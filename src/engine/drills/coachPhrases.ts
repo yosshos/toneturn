@@ -313,6 +313,8 @@ export const RUN_LINES = {
   again: (ml: T2) => T(`${bare(ml).en} — again.`, `${bare(ml).he} — שוב.`),
   /** "Almost": the same tempo again. */
   almostAgain: (ml: T2) => T(`Almost. ${bare(ml).en} — again.`, `כמעט. ${bare(ml).he} — שוב.`),
+  /** A counted miss at the lowest tempo the item is played at (its written start: step.ts floorBpm): nothing slower comes. */
+  sameTempo: (ml: T2) => T(`${bare(ml).en}. Once more, same tempo.`, `${bare(ml).he}. שוב, באותו טמפו.`),
   /** A "one" miss, or the HOLDS_BACK-th hold stepping back one mark. */
   littleSlower: (ml: T2) => T(`${bare(ml).en}. A little slower.`, `${bare(ml).he}. קצת לאט יותר.`),
   /** The ALMOSTS_TO_EASE-th "almost" in a row (the drill coach): one step easier. */
@@ -334,6 +336,17 @@ export const RUN_LINES = {
   readyForTempo: (bpm: number) => T(`Ready for tempo: ♩${bpm}.`, `מוכנים לטמפו: ${tempoMark(bpm, 'he')}.`),
   oneMoreFree: () => T('One more clean take in free time.', 'עוד פעם אחת נקייה בלי קצב.'),
 };
+
+/**
+ * The line of a take that was not clean in a list run (Drills, Licks, Encore), said from the tempo that really comes next (step.ts
+ * retryStep: `from` the take's ♩, `to` the next one), never from the grade alone: at its written start an item said "Slower." and
+ * played at the same tempo again (played run, 2026-12-23). `grade`: the miss's grade (none for "almost"); `gl`: the grade's own line.
+ */
+export function retryLine(ml: T2, o: { from: number; to: number; grade?: 'hold' | 'one' | 'two' | 'reset'; almost?: boolean; gl?: T2 | null }): T2 {
+  const hold = !!o.almost || !o.grade || o.grade === 'hold';
+  if (o.to < o.from - 1e-9) return hold ? RUN_LINES.littleSlower(ml) : o.gl ? RUN_LINES.graded(ml, o.gl) : o.grade === 'one' ? RUN_LINES.littleSlower(ml) : RUN_LINES.slower(ml);
+  return o.almost ? RUN_LINES.almostAgain(ml) : !hold ? RUN_LINES.sameTempo(ml) : o.gl ? RUN_LINES.graded(ml, o.gl) : RUN_LINES.again(ml);
+}
 
 /** The tempo ladder's message after a take (ladder.ts applyTake). */
 export const LADDER_LINES = {

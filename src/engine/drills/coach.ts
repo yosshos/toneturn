@@ -20,7 +20,7 @@ import { CHAL_CAP, CHAL_GAP, chalSessionNote, chalSessionStart, chalClose, chalD
 import { chalAreaOf, chalInstOf, chalTakeOf, drillChalSize, drillLambda, drillOwnEp } from './chalDrill';
 import { MIN_BPM as KS_MIN_BPM, ksAfter, missDrop, ksMoveOn, ksStart, ksSummary, ksTake, ksTargetNps, ksTimeUp, stepQuality, type KsState } from './keyCoach';
 import { notesPerBeat } from './analyze';
-import { line, nextTail, PHRASES, RESULT_WORDS, RUN_LINES, tempoText, wordCount, type CoachLine } from './coachPhrases';
+import { line, nextTail, PHRASES, RESULT_WORDS, retryLine, RUN_LINES, tempoText, wordCount, type CoachLine } from './coachPhrases';
 import { axesFor, axisGaps, axisUse, axisVarMark, axisWeak, conById, sessionSlotOf } from './variationAxes';
 import { itemTier } from './tiers';
 import { CLICK_SHORT, clickLadder, clickSay, clickThinnable, exprCandidates, exprMark, exprName, materialOf, parseExpr, plainOfExpr, withClick, type ThinClick } from './expr';
@@ -1657,7 +1657,7 @@ function coachAfterCore(fam0: FamilyDef, c0: CoachState, take: CoachTake, m: Tak
     }
     L.at = m.verdict === 'almost' || (mg ? mg.grade === 'hold' : noTempoPenalty(m)) ? Math.min(L.at ?? take.bpm, take.bpm) : mg ? missBpm(take.bpm, notesPerBeat(take.drill), mg) : afterMiss(take.bpm, notesPerBeat(take.drill));
     c.lead = L;
-    return next(m.verdict === 'almost' ? RUN_LINES.almostAgain(missLine(m)) : RUN_LINES.slower(ml));
+    return next(retryLine(ml, { from: take.bpm, to: L.at, grade: L.at < take.bpm ? 'two' : mg ? mg.grade : undefined, almost: m.verdict === 'almost' }));
   }
 
   // (an older save's warm-up on the step below: dropped, SPEC-WARMUP)
@@ -2106,8 +2106,8 @@ function coachAfterCore(fam0: FamilyDef, c0: CoachState, take: CoachTake, m: Tak
     // (L-127: the miss line + this line + the tempo announced after it stay within one short line: the compact form when the
     // full one has no room)
     const rl = mg?.grade === 'reset' ? (wordCount(`${ml.en} ${missGradeLine(mg)!.en} ♩60`) > RESULT_WORDS ? missGradeLine(mg, undefined, true) : missGradeLine(mg)) : null;
-    if (rl) return graded(next(RUN_LINES.graded(ml, rl)));
-    return graded(next(c.misses === 1 && mg?.grade !== 'two' ? RUN_LINES.littleSlower(ml) : RUN_LINES.slower(ml)));
+    // (said from the tempo that follows: at the lowest tempo nothing slower comes)
+    return graded(next(retryLine(ml, { from: take.bpm, to: c.at, grade: c.misses === 1 && mg?.grade !== 'two' ? 'one' : 'two', gl: rl })));
   }
   if (c.misses === 1) return next(RUN_LINES.again(ml));
   if (!park) return next(RUN_LINES.noRush(ml));
