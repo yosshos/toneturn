@@ -395,12 +395,14 @@ export interface BpsVisit {
   /** The add-ornaments step (owner 2026-12-13): this visit's ask (♩) and the tempo it climbs to (the bars' own steady
    *  tempo); `key` the ornament span (`from-to`, BpsState.orn.at). */
   orn?: { bpm: number; top: number; key: string };
-  /** A visit on bars that broke in a run: the clean takes in a row that close it, and the run to play again after it. */
-  fix?: { need: number; run: { from: number; to: number } };
+  /** A visit on bars that broke in a run: the clean takes in a row that close it, and the run to play again after it. `at` (♩): the
+   *  most it asks — the tempo of the run they broke in, then one run step over each clean take (owner 2026-12-23: a faster start is no
+   *  repair and reads as faster after a miss). */
+  fix?: { need: number; at: number; run: { from: number; to: number } };
 }
 interface BpsSession {
   /** The broken spots still to visit (fixBroken), the worst first; `fixRounds`: how often each broken bar (written) was sent here. */
-  fix?: { from: number; to: number; need: number; run: { from: number; to: number }; bar: number }[];
+  fix?: { from: number; to: number; need: number; at: number; run: { from: number; to: number }; bar: number }[];
   fixRounds?: Record<string, number>;
   budget: number;
   /** The takes of the visit that just ended (a challenge never stretches a visit past its cap). */
@@ -1817,7 +1819,7 @@ export class Bps {
       const [ca, cz] = [this.c(f.from), this.c(f.to)];
       // (no visit of its segment: the segment's visits a session are not used up)
       const sg = cz - ca === f.to - f.from ? this.segOver(ca, cz) : this.segOver(f.from, f.to);
-      s.visit = { seg: sg.id, from: f.from, to: f.to, takes: 0, secs: 0, streak: 0, misses: 0, narrowed: false, free: 0, freeTakes: 0, freeLeft: false, why: 'spot', fix: { need: f.need, run: f.run } };
+      s.visit = { seg: sg.id, from: f.from, to: f.to, takes: 0, secs: 0, streak: 0, misses: 0, narrowed: false, free: 0, freeTakes: 0, freeLeft: false, why: 'spot', fix: { need: f.need, at: f.at, run: f.run } };
     }
     // every session ends on a likely success: a zoom-out when time is short and none was played lately
     if (this.cfg.zoom && remaining < 60 && s.sinceZoom >= 5 && !s.visit) {
@@ -1941,8 +1943,9 @@ export class Bps {
     if (chk !== null) bpm = Math.max(this.floorOf(v.from, v.to), Math.min(bpm, Math.max(chk, held, proved)));
     // owner 2026-12-23: after a clean take the same part never comes back slower this session, whatever set the lower ask
     // (the check's ceiling, a bar that slipped in a clean take, the section's level); a miss on the visit decides instead
-    const kept = v.missBpm === undefined && proved > bpm;
+    const kept = v.missBpm === undefined && !v.fix && proved > bpm;
     if (kept) bpm = proved;
+    if (v.fix) bpm = Math.max(Math.min(this.floorOf(v.from, v.to), v.fix.at), Math.min(bpm, v.fix.at));
     return { from: v.from, to: v.to, bpm, ctx, zoom: false, seg: v.seg, why: v.why, ...(kept ? { nestFloor: true as const } : {}), ...(v.fix ? { fix: true as const } : {}) };
   }
 
@@ -2567,6 +2570,7 @@ export class Bps {
     } else if (o.clean) {
       v.misses = 0;
       delete v.missBpm;
+      if (v.fix && t.bpm !== null) v.fix = { ...v.fix, at: Math.max(t.bpm + 1, Math.round(t.bpm * Math.exp(PIECE_RUN_STEP))) };
       // (a clean warm-up take is the visit's start, not a step of its exit streak)
       v.streak = warmPass ? 0 : atGoal || this.cfg.streakAnyClean ? v.streak + 1 : 0;
       if (v.streak >= this.cfg.spotExit) end = true;
@@ -2695,7 +2699,7 @@ export class Bps {
       return (sg.needs === 0 || this.st.segLastDay[sg.id] !== undefined) && (s.fixRounds?.[this.c(x.bar)] ?? 0) < this.cfg.fixRounds;
     });
     if (!met.length) return;
-    s.fix = met.sort((a, b) => b.n - a.n || b.w - a.w || a.from - b.from).slice(0, this.cfg.fixSpots).map((x) => ({ from: x.from, to: x.to, need: x.n >= 2 ? 2 : 1, run: { from: t.from, to: t.to }, bar: this.c(x.bar) }));
+    s.fix = met.sort((a, b) => b.n - a.n || b.w - a.w || a.from - b.from).slice(0, this.cfg.fixSpots).map((x) => ({ from: x.from, to: x.to, need: x.n >= 2 ? 2 : 1, at: t.bpm ?? this.st.target, run: { from: t.from, to: t.to }, bar: this.c(x.bar) }));
     s.fixRounds = { ...(s.fixRounds ?? {}), ...Object.fromEntries(s.fix.map((f) => [f.bar, (s.fixRounds?.[f.bar] ?? 0) + 1])) };
   }
   /** The visit is over (its cap, its exit streak, or the frustration ladder's leave: `zoomNow`, a run around it now). */
