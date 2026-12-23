@@ -4103,7 +4103,7 @@ function DrillRun({ onMode, subW, lang, ds, cal, queue, start, items, onTake, on
       // a break suggested: the run pauses before the next count-in (Resume continues)
       if (!rr || rr.step !== 'next') return hfSchedule(retryLine(ml, { from: bpm, to: rr ? rr.bpm : bpm, grade: rg?.grade, almost, gl }), false, () => (setRes(null), setAgain(true), setBpm(rr ? rr.bpm : bpm), setTake((t) => t + 1)), { rest: !!rg?.rest, bpm: rr ? rr.bpm : bpm });
       // (the same chart comes again: nothing to come back to)
-      return hfSchedule(same ? RUN_LINES.sameTempo(ml) : RUN_LINES.comeBack(nextTx), false, goNext, passage ? { bpm } : {});
+      return hfSchedule(same ? retryLine(ml, { from: bpm, to: bpm, grade: rg?.grade, almost, gl }) : RUN_LINES.comeBack(nextTx), false, goNext, passage ? { bpm } : {});
     }
     // (the same rule by hand: a clean take never lowers the tempo, a miss drops by the measured amount, "almost" holds)
     setBpm((b) => (m.verdict === 'clean' ? clampToStop(drill.itemId, Math.max(b, lad.next.bpm), fgStops.current) : rNext(b)));

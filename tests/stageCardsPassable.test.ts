@@ -8,7 +8,7 @@ import { improvChecks } from '../src/engine/drills/analyze';
 import { stageRunsIn, STAGES } from '../src/engine/improv/stageLadder';
 import { stageSpecOf } from '../src/engine/improv/stageGen';
 import { probeLickIds, stageProbeDrill } from '../src/engine/improv/testProbe';
-import { lickPlaces } from '../src/engine/improv/todayLick';
+import { lickPlaces } from '../src/engine/improv/namedLick';
 import { lickById, type Lick } from '../src/engine/licks';
 import { pairTriads, TRIAD_PAIRS } from '../src/engine/theoryPlay';
 import { qualityOfIntervals } from '../src/engine/lickDetect';

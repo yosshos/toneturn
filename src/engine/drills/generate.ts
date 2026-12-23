@@ -21,7 +21,7 @@ import { applyGradeSpeeds } from './gradeSpeeds'; // CALIBRATION-PIANO-GRADES §
 import { capStartNps } from '../tempo/start'; // the ladder start of a level whose target is its tier's grade speed
 import { chartDrillData, chartIsStraight } from './chartDrills';
 import { roles, SHELL_ROOT_LO } from '../voicing/build';
-import { cadenceBass, closeUp, rootGuideShells, sixDrop, SIX_DROPS, vlDistance, voiceCadenceSteps, voiceNear } from '../voicing/build';
+import { cadenceBass, closeUp, rootGuideShells, rootlessNear, sixDrop, SIX_DROPS, voiceCadenceSteps, voiceNear } from '../voicing/build';
 import { applyForm, type FormPlan, type FormSection } from './roadmap';
 import { parseChart } from '../charts';
 import { genKeysRhythm, keysRhythmFamily } from './keysRhythm'; // AUDIT-CONTENT-THEORY R-1/R-2/R-5
@@ -3518,7 +3518,7 @@ function genBalancePiece(s: DrillSpec): Drill {
     if (n.hand === 'L' && Math.min(...buf.notes.filter((o) => o.hand === 'L' && o.beat === n.beat).map((o) => o.pitch)) < 33) n.ott = -12;
   }
   const d = finish(s, buf, title([ex.name, `${keyName(key, ex.minor)}${ex.minor ? 'm' : ''}`], s), goalOf(s, false, { dynamics: 'voicing' }), 60, ex.meter, SIG[mod(ex.minor ? key + 3 : key, 12)]);
-  return ex.raised ? { ...d, sharps: ex.raised.map((x) => mod(key + x, 12)) } : d;
+  return ex.raised ? { ...d, sharps: pcsAbove(key, ex.raised) } : d;
 }
 
 /** L6–L7, classical (`balance-top`): the scale in the top voice of first-inversion triads (parallel 6/3 chords), each hand
@@ -6027,13 +6027,6 @@ const ROOTLESS_AB: Record<string, [number[], number[]]> = {
   hd7: [[3, 6, 10, 14], [10, 14, 15, 18]],
   dim7: [[3, 6, 9, 12], [9, 12, 15, 18]],
 };
-/** Of a chord's voicings (intervals above the root), in any octave between `lo` and `hi`, the one that moves least from `prev`
- *  (the first chord: its lowest note nearest `start`). */
-function rootlessNear(kinds: readonly number[][], root: number, prev: number[], lo: number, hi: number, start: number): number[] {
-  const cands = kinds.flatMap((v) => [-12, 0, 12, 24].map((o) => v.map((x) => pitchIn(root, 48) + x + o))).filter((v) => v[0] >= lo && v[v.length - 1] <= hi);
-  const pool = cands.length ? cands : [kinds[0].map((x) => pitchIn(root, 48) + x)];
-  return prev.length ? pool.reduce((a, b) => (vlDistance(b, prev) < vlDistance(a, prev) ? b : a)) : pool.reduce((a, b) => (Math.abs(b[0] - start) < Math.abs(a[0] - start) ? b : a));
-}
 /**
  * Comping while soloing (RESEARCH-TOP-TIERS §4.1 T8, SPEC-HOLISTIC-2 §8.8; after k-bebop-7): the left hand comps rootless
  * voicings in short cells — a 4-beat chord on 1 and the "and" of 2 (the Charleston), a 2-beat chord on its first beat —

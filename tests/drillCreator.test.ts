@@ -456,7 +456,12 @@ describe('drill creator: presets, copies, share codes, back-compat', () => {
     ];
     for (const c of olds) {
       expect(validateCustom(c)).toEqual([]);
-      for (let k = 0; k < 12; k++) expect(customToDrill(c, k), `${c.id} ${k}`).toEqual(legacyToDrill(c, k));
+      for (let k = 0; k < 12; k++) {
+        // (every drill carries its signature glyphs since 2026-12-22, exerciseSig.ts, written beside the notes; the exercise itself is as before)
+        const { sig, ...d } = customToDrill(c, k);
+        expect(sig, `${c.id} ${k}`).toBeTruthy();
+        expect(d, `${c.id} ${k}`).toEqual(legacyToDrill(c, k));
+      }
     }
   });
 });

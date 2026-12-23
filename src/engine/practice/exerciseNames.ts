@@ -20,6 +20,11 @@ const N = (en: string, he: string): ExerciseName => ({ en, he });
  * Guard: tests/trackLeakSweep.test.ts (no repeated row name in one learner's Drills, no other-track word).
  */
 export const EXERCISE_NAME_NARROW: Readonly<Record<string, ExerciseName>> = {
+  // (Touch above Level 4 has one classical and one jazz form a level, owner 2026-12-22: each track's row still does what the name
+  // says; under the family's title both rows of a one-track learner were called "Control")
+  'control@balance:classical': N('Top note and one hand louder', 'הצליל העליון ויד אחת חזקה יותר'),
+  'control@balance:jazz': N('Top note and one hand louder', 'הצליל העליון ויד אחת חזקה יותר'),
+  'control@dynamics:classical': N('Loud, soft, crescendo and accents on scales', 'חזק, חלש, קרשנדו והטעמות על סולמות'),
   'voicings@build:classical': N('Seventh chords and ii–V–I shapes', 'ספטאקורדים וצורות ii–V–I'),
   'voicings@connect:classical': N('Triads I–IV–V, smooth', 'משולשים I–IV–V, חלק'),
   'accomp@bass:classical': N('Classical bass lines in the cadences', 'קווי בס קלאסיים בקדנצות'),
@@ -45,6 +50,7 @@ export const EXERCISE_NAME: Readonly<Record<string, ExerciseName>> = {
   'k-modes@scales': N('Modes: each hand, together, a 3rd and 6th apart', 'מודוסים: כל יד, יחד, בטרצה ובסקסטה'),
   'k-gospel@scales': N('Gospel scales', 'סולמות גוספל'),
   'k-mmhm@scales': N('Altered, Lydian dominant, whole-tone, diminished', 'אלטרד, לידי דומיננטי, טון שלם ומוקטן'),
+  'k-sharm@arpeggios': N('Arpeggiated triads on every degree', 'משולשים שבורים על כל דרגה'),
   'arpeggios@arpeggios': N('Triad and 7th-chord arpeggios', 'ארפג׳יו של משולשים וספטאקורדים'),
   'fingers@fingers': N('Five-finger, Hanon, held notes, trills', 'חמש אצבעות, הנון, צלילים מוחזקים, טרילים'),
   'k-first@fingers': N('First hand positions in C, G and F', 'תנוחות יד ראשונות בדו, סול ופה'),

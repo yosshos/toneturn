@@ -65,3 +65,12 @@ export function closeUp(pcs: number[], low: number): number[] {
   }
   return out;
 }
+
+/** Of a chord's voicings (intervals above the root), in any octave between `lo` and `hi`, the one that moves least from `prev`
+ *  (the first chord: its lowest note nearest `start`). */
+export function rootlessNear(kinds: readonly number[][], root: number, prev: number[], lo: number, hi: number, start: number): number[] {
+  const base = 48 + mod(root - 48);
+  const cands = kinds.flatMap((v) => [-12, 0, 12, 24].map((o) => v.map((x) => base + x + o))).filter((v) => v[0] >= lo && v[v.length - 1] <= hi);
+  const pool = cands.length ? cands : [kinds[0].map((x) => base + x)];
+  return prev.length ? pool.reduce((a, b) => (vlDistance(b, prev) < vlDistance(a, prev) ? b : a)) : pool.reduce((a, b) => (Math.abs(b[0] - start) < Math.abs(a[0] - start) ? b : a));
+}
