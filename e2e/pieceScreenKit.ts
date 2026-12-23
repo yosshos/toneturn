@@ -39,6 +39,20 @@ export async function seedLearner(page: Page, lang: 'en' | 'he', extra: Record<s
 }
 
 /**
+ * The coach asks for these bars (0-based) whatever its plan says: a screen spec walks the parts of a piece without playing its
+ * way to each. (The dev server's module, as served to this page only.)
+ */
+export async function askForBars(page: Page, from: number, to: number): Promise<void> {
+  await page.route('**/src/engine/piece/balanced.ts*', async (route) => {
+    const res = await route.fetch();
+    const src = await res.text();
+    const out = src.replace(/return \{\s*\.\.\.t,\s*bps:/, `return { ...t, from: ${from}, to: ${to}, bps:`);
+    if (out === src) throw new Error('askForBars: balancedTask changed');
+    await route.fulfill({ response: res, body: out });
+  });
+}
+
+/**
  * Open library pieces on their take screen: each piece's chunks past the read-through, hands and rubato stages (the
  * tempo ladder runs). `owner`: the Minuet gets the owner's plan of 2026-12-09 (tests/fixtures/minuetRun-2026-12-09.json).
  * Returns the stored piece ids, in the order given.

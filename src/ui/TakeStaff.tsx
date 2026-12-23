@@ -103,13 +103,13 @@ export function TakeStaff({ drill: drill0, result, live, beat = -1, upTo, cue = 
     if (dp.greyHand) alongOf(drill).forEach((a, j) => now.has(`${a.pitch}@${a.beat.toFixed(4)}`) && out.add(dp.noteOf.length + j));
     return out.size ? out : undefined;
   }, [sounding, drill, dp]);
-  // the fingering under the heads (before the take; the review's marks take the staff after it)
+  // the fingering under the heads (before the take; the review's marks take its place after it: labelsOff)
   const labels = useMemo(() => {
-    if (!fingering || rhythmOnly || result) return undefined;
+    if (!fingering || rhythmOnly) return undefined;
     const m = new Map<number, string>();
     drill.notes.forEach((n, i) => n.finger && m.set(dp.noteOf[i], String(n.finger)));
     return m.size ? m : undefined;
-  }, [fingering, rhythmOnly, result, drill, dp]);
+  }, [fingering, rhythmOnly, drill, dp]);
   // a rule-card take: the note-role dots of each bar's chord while it runs
   const dots = useMemo(() => (!result && roles?.length ? new Map(roles.map((r, bar) => [bar, r] as const).filter(([, r]) => r?.length)) : undefined), [result, roles]);
   // the playhead: the take's beat, read every frame (no React render per frame), in the piece's quarter beats
@@ -145,6 +145,7 @@ export function TakeStaff({ drill: drill0, result, live, beat = -1, upTo, cue = 
       <div
         className="take-staff"
         data-take-staff="1"
+        data-mid={plan ? '1' : undefined}
         data-review={result ? 1 : undefined}
         data-take-page={paged ? `${from}-${to}` : undefined}
         data-now-beat={playing ? beat.toFixed(3) : undefined}
@@ -180,6 +181,7 @@ export function TakeStaff({ drill: drill0, result, live, beat = -1, upTo, cue = 
           cue={cue && !result}
           chordRow={!!dp.piece.chords?.length}
           labels={labels}
+          labelsOff={!!result}
           rangeFrom={Number.isFinite(firstBad) ? firstBad : 0}
           focusKey={drill.itemId}
           scrollKey={result ? 'review' : 'take'}

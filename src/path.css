@@ -1735,6 +1735,9 @@ button.chip.on {
 }
 @media (min-width: 900px) { .pc-practice .score-view { max-height: max(46vh, min(64vh, calc(100vh - 330px))); } }
 .score-view .score-inner { position: relative; }
+/* (a wide screen's take: the lines follow the player, or a hand's scroll; a scrollbar would take its width from the music) */
+.score-view[data-mid] { scrollbar-width: none; }
+.score-view[data-labels-off] .vf-annotation:not([data-chord]) { visibility: hidden; }
 /* one staff renderer: a short line in a question card (LineScore) — the card look the line staff had, no scroll box */
 .score-view:where(.score-card) { max-height: none; overflow: visible; width: 100%; max-width: 420px; box-sizing: border-box; padding: 4px 8px 4px 12px; border-radius: 14px; background: #fff6ea; }
 .score-view:where(.score-card) svg { max-width: 100%; height: auto; margin-inline: auto; }
@@ -2298,6 +2301,12 @@ html[data-taking] .pc-practice.pc-fit > .pc-task:has(.own-reset) .pc-top-tempo s
    Play in the width there is — the count-in at the start; how to start (or a notice in its place) and the input at the end */
 @media (min-width: 1024px) {
   html[data-taking] .pc-practice.pc-fit, html[data-taking] .coach-run { --take-slack: 0; }
+  /* (this frame has no "lines 1–2 of 5" row) */
+  html[data-taking] .pc-practice.pc-fit { --page-row: 0; }
+  /* (a full run's "No repeats" stands on this line before the take: the line keeps its height without it) */
+  html[data-taking] .pc-practice.pc-fit > .pc-task { min-height: 32px; }
+  /* (Listen and Clear marks keep a row of their own: two lines that fill the room reach its very edge) */
+  html[data-taking] .pc-practice.pc-fit > .score-clear-row { margin-block-start: 0; }
   html[data-taking] .pc-practice.pc-fit > .pc-take { height: 96px; overflow: visible; }
   html[data-taking] .pc-practice.pc-fit > .pc-take > .drill-take { position: relative; box-sizing: border-box; height: 100%; margin: 0; align-content: center; }
   html[data-taking] .pc-practice.pc-fit > .pc-take > .drill-take[data-take-phase='ready'] { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 0 var(--space-8); align-items: center; }

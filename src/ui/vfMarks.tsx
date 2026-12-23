@@ -52,8 +52,8 @@ export function drawPerf(svg: SVGSVGElement | null, L: PerfLayout, sp: number, k
   }
   for (const s of L.slur) {
     // a slur thick in the middle, thin at the ends: the outer and inner curves filled between
-    const t = 0.16 * sp;
-    const d = `M${n2(s.x0)} ${n2(s.y0)}Q${n2(s.cx)} ${n2(s.cy - t)} ${n2(s.x1)} ${n2(s.y1)}Q${n2(s.cx)} ${n2(s.cy + t)} ${n2(s.x0)} ${n2(s.y0)}Z`;
+    const t = 0.11 * sp;
+    const d = `M${n2(s.x0)} ${n2(s.y0)}C${n2(s.c0)} ${n2(s.cy - t)} ${n2(s.c1)} ${n2(s.cy - t)} ${n2(s.x1)} ${n2(s.y1)}C${n2(s.c1)} ${n2(s.cy + t)} ${n2(s.c0)} ${n2(s.cy + t)} ${n2(s.x0)} ${n2(s.y0)}Z`;
     g.append(box(el('path', { d, fill: INK, stroke: INK, 'stroke-width': n2(0.04 * sp), 'data-perf': 'slur' }), s.box));
   }
   for (const o of L.ott) {

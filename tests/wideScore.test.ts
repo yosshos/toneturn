@@ -4,7 +4,8 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import '../src/engine/topics';
-import { TAKE_CAP_GAP, TAKE_COMFY_GAP, takeBarUnits, takeHeadUnits, takeLayout } from '../src/ui/lookLayout';
+import { TAKE_CAP_GAP, TAKE_COMFY_GAP, TAKE_FLOOR_GAP, TAKE_MAX_K, TAKE_PART_GAP, takeBarUnits, takeHeadUnits, takeLayout } from '../src/ui/lookLayout';
+import { settleRoom, settleScale, type PageRoom, type PartScale } from '../src/ui/pageRoom';
 import { LEDGER_MAX, ledgersOf, relieveLedgers } from '../src/engine/notation/ledgerRelief';
 import { families, specDrills } from '../src/engine/drills/plan';
 import { drillPiece } from '../src/engine/notation/drillPiece';
@@ -45,9 +46,160 @@ describe('takeLayout: a take on a wide screen', () => {
         expect(p.shown, `${bars} bars, ${onsets} onsets`).toBeGreaterThanOrEqual(Math.min(2, p.lines));
       }
   });
+  // Czerny op. 599 no. 89 on a 1280 × 720 screen (owner 2026-12-22): 2/4, eight notes a bar, one sharp, tall systems
+  const czerny = (o: Partial<Parameters<typeof takeLayout>[0]> = {}) => takeLayout({ bars: 24, barU: takeBarUnits(8), headU: takeHeadUnits(1), sysU: () => 306, boxW: 1220, boxH: 570, next: true, pageRow: 0, part: { from: 0, to: 3 }, ...o });
+  const inView = (p: ReturnType<typeof takeLayout>, part: { from: number; to: number }) => Math.floor((part.to + (p.pad ?? 0)) / p.k) - Math.floor((part.from + (p.pad ?? 0)) / p.k) + 1 <= p.shown;
+  it('the whole part in view beats a bigger staff, down to the part floor: bars 1–4 on one line, the full width', () => {
+    for (const part of [{ from: 0, to: 3 }, { from: 8, to: 11 }]) {
+      const p = czerny({ part });
+      expect(p.k).toBe(4);
+      expect(inView(p, part)).toBe(true);
+      expect(gap(p)).toBeGreaterThanOrEqual(TAKE_PART_GAP);
+      expect(p.w / 1220).toBeGreaterThan(0.97);
+    }
+    // (without the part, the old rule: three bigger bars)
+    expect(czerny({ part: undefined }).k).toBeLessThan(5);
+  });
+  it('a line begins where the part does: any four bars stand on one line, wherever they are in the piece', () => {
+    for (let from = 0; from < 21; from++)
+      for (const boxH of [430, 540, 620]) {
+        const part = { from, to: from + 3 };
+        const p = czerny({ part, boxH });
+        expect((from + (p.pad ?? 0)) % p.k, `${from}`).toBe(0);
+        expect(inView(p, part), `${from}`).toBe(true);
+        expect(gap(p), `${from}`).toBeGreaterThanOrEqual(TAKE_PART_GAP);
+        expect(p.lines).toBe(Math.ceil((24 + (p.pad ?? 0)) / p.k));
+      }
+  });
+  it('a part too long for that: whole lines, the next one in view', () => {
+    const p = czerny({ part: { from: 0, to: 15 }, sysU: () => 210, boxH: 600 });
+    expect(p.shown).toBeGreaterThanOrEqual(2);
+    expect(gap(p)).toBeGreaterThanOrEqual(TAKE_FLOOR_GAP);
+    // (a low laptop window, a tall grand staff: still two lines)
+    const q = czerny({ part: { from: 0, to: 23 }, sysU: () => 285, boxH: 480 });
+    expect(q.shown).toBe(2);
+    expect(q.k).toBe(4);
+  });
+  it('where the height limits the size the lines fill the width: more bars a line, or wider ones', () => {
+    for (const bars of [2, 4, 8, 16, 32])
+      for (const onsets of [2, 4, 8, 12])
+        for (const sysU of [190, 250, 310])
+          for (const boxH of [320, 440, 600])
+            for (const boxW of [920, 1220, 1480]) {
+              const p = takeLayout({ bars, barU: takeBarUnits(onsets), headU: 107, sysU: () => sysU, boxW, boxH, next: true, part: { from: 0, to: Math.min(bars, 4) - 1 } });
+              const say = `${bars} bars, ${onsets} onsets, system ${sysU}, box ${boxW}×${boxH}: k ${p.k}, gap ${gap(p).toFixed(1)}`;
+              expect(p.w, say).toBeLessThanOrEqual(boxW);
+              expect(p.shown * sysU * p.scale, say).toBeLessThanOrEqual(boxH + 1);
+              expect(p.bar!, say).toBeGreaterThanOrEqual(takeBarUnits(onsets));
+              if (gap(p) < TAKE_CAP_GAP - 0.01) expect(p.w / boxW, say).toBeGreaterThan(0.95);
+              // (a line of four is a phrase; five and six only for a part of that length)
+              expect(p.k, say).toBeLessThanOrEqual(TAKE_MAX_K);
+            }
+  });
+  it('a running take keeps its lines: a height measured later only settles the size', () => {
+    const p = czerny();
+    const q = czerny({ keep: { k: p.k, bar: p.bar! }, sysU: () => 330 });
+    expect([q.k, q.bar]).toEqual([p.k, p.bar]);
+    expect(q.scale).toBeLessThanOrEqual(p.scale + 1e-6);
+    expect(q.w).toBeLessThanOrEqual(1220);
+  });
   it('a lead sheet that turns its own pages keeps every line in view', () => {
     const p = one({ whole: true, boxH: 260 });
     expect(p.shown).toBe(p.lines);
+  });
+});
+
+describe('settleRoom: a room is settled once (0.261.0 flashed)', () => {
+  const read = (o: Partial<Parameters<typeof settleRoom>[1]> = {}) => ({ w: 905, h: 333, taking: true, slack: 24, win: '1280x720|0px', ...o });
+  /** What a screen reads for the room it was given; how often the room changed. */
+  const run = (screen: (r: PageRoom, i: number) => ReturnType<typeof read>, first = read(), n = 400) => {
+    let r = settleRoom(null, first);
+    let changes = 0;
+    let last = 0;
+    for (let i = 0; i < n; i++) {
+      const next = settleRoom(r, screen(r, i));
+      if (next !== r) (changes++, (last = i));
+      r = next;
+    }
+    return { r, changes, last };
+  };
+  it('the live loop (a size that scrolls the page → a scrollbar → narrower → smaller → no scrollbar → …) comes to rest', () => {
+    for (const taking of [true, false])
+      for (const bar of [8, 15, 17])
+        for (const over of [250, 290, 320]) {
+          const { r, changes, last } = run((x) => read({ taking, w: x.h > over ? 905 - bar : 905, h: x.h > over ? over - 20 : over + 60 }), read({ taking }));
+          expect(changes, `${taking} ${bar} ${over}`).toBeLessThanOrEqual(taking ? 4 : 12);
+          expect(last).toBeLessThan(20);
+          expect(r.w).toBeLessThanOrEqual(905);
+        }
+  });
+  it('whatever the page does it never alternates: at most one growth during a take, a few between takes', () => {
+    let seed = 7;
+    const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    for (const taking of [true, false])
+      for (let t = 0; t < 200; t++) {
+        let ups = 0;
+        let r = settleRoom(null, read({ taking }));
+        for (let i = 0; i < 200; i++) {
+          const n = settleRoom(r, read({ taking, w: 700 + Math.round(rnd() * 300), h: 200 + Math.round(rnd() * 300) }));
+          if (n.w > r.w || n.h > r.h) ups++;
+          r = n;
+        }
+        expect(ups).toBeLessThanOrEqual(taking ? 1 : 4);
+      }
+  });
+  it('a room that follows its own drawing (ten px narrower with every one) comes to rest too', () => {
+    for (const taking of [true, false]) expect(run((x) => read({ taking, w: x.w - 10 }), read({ taking })).changes).toBeLessThanOrEqual(taking ? 3 : 8);
+  });
+  it('gives way to a row that must fit; a row that steps aside draws nothing again; the slack is there to be used', () => {
+    const r = settleRoom(null, read());
+    expect(r.h).toBe(309);
+    expect(settleRoom(r, read({ h: 400 }))).toBe(r);
+    expect(settleRoom(r, read({ h: 312 }))).toBe(r);
+    expect(settleRoom(r, read({ h: 280 })).h).toBe(256);
+  });
+  it('another window, the side menu away or back, a take begun or over: read afresh', () => {
+    const r = settleRoom(null, read({ h: 280 }));
+    for (const o of [{ win: '1536x730|0px' }, { win: '1280x720|232px' }, { taking: false }]) expect(settleRoom(r, read({ h: 500, ...o })).h).toBeGreaterThan(400);
+  });
+});
+
+describe('settleScale: a scaled part is settled once (the level test crashed: "Maximum update depth exceeded")', () => {
+  const base = { key: 'a', own: 200, w: 1200, h: 400, partW: 704, max: 1.9 };
+  it('whatever its height and its room do as it is scaled, it is set again four times at most', () => {
+    let seed = 11;
+    const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    const answers: ((k: number, i: number) => { own: number; h: number })[] = [
+      // (taller than its share when large, much smaller when small: the case that went round)
+      (k) => ({ own: k > 1.4 ? 330 : 180, h: 400 }),
+      // (the room follows the part)
+      (k) => ({ own: 200, h: k > 1.3 ? 260 : 460 }),
+      () => ({ own: 100 + rnd() * 400, h: 200 + rnd() * 500 }),
+    ];
+    for (const f of answers)
+      for (let t = 0; t < 50; t++) {
+        let s: PartScale | null = null;
+        let changes = 0;
+        for (let i = 0; i < 300; i++) {
+          const n: PartScale = settleScale(s, { ...base, ...f(s?.k ?? 1, i) });
+          if (n.k !== s?.k) changes++;
+          s = n;
+        }
+        expect(changes).toBeLessThanOrEqual(5);
+      }
+  });
+  it('no key holds a size of the part or of its room (the count would start again)', () => {
+    const pr = src('src/ui/pageRoom.ts');
+    expect(pr).toMatch(/key: `\$\{room\.win\}\|\$\{room\.taking\}\|\$\{o\.id\}`/);
+    expect(pr).toMatch(/win: `\$\{innerWidth\}x\$\{innerHeight\}\|\$\{cs\.getPropertyValue\('--side-w'\)\}`/);
+    for (const f of ['src/ui/ChordChart.tsx', 'src/ui/KeysDiagram.tsx']) expect(src(f).match(/useRoomScale\(.*id: `([^`]*)`/)![1], f).not.toMatch(/height|width|rect|grow|offset/i);
+  });
+  it('fills its room, another diagram is read afresh', () => {
+    const s = settleScale(null, base);
+    expect(s.k).toBe(1.7);
+    expect(settleScale(s, base)).toBe(s);
+    expect(settleScale(s, { ...base, own: 300 }).k).toBe(1.3);
+    expect(settleScale(s, { ...base, key: 'b', h: 280 }).k).toBe(1.36);
   });
 });
 

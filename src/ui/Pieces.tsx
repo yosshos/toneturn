@@ -2739,6 +2739,7 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
               octaveClef={inst.notation.octaveClef}
               cursorBeat={cursor === null ? null : cursor + (p.bars[task.from]?.start ?? 0)}
               activeBar={cursor === null ? null : Math.min(task.to, p.bars.findIndex((b) => b.start + b.beats > cursor + (p.bars[task.from]?.start ?? 0)))}
+              part={{ from: preview?.from ?? task.from, to: preview?.to ?? task.to }}
               rangeFrom={listenRange?.from ?? preview?.from ?? task.from}
               rangeTo={listenRange?.to ?? preview?.to ?? task.to}
               marks={rawMarks}
@@ -2752,7 +2753,6 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
               }
               live={rawLive}
               played={toWritten(rawPlayed)}
-              holdRoom={running || (untimed && wait && !waiting)}
               cursorSource={untimed && wait ? waitSource : cursorSource}
               fitNext
               repeats={repeatStyleFor(lib?.level)}

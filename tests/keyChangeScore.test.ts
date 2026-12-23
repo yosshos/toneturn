@@ -72,7 +72,7 @@ describe('ScoreView (the one score renderer) uses the per-bar key everywhere it 
   it('spells and applies accidentals by the bar\'s key, not the opening key; the bar is given the room the signature takes', () => {
     const s = sv();
     expect(s).toMatch(/VF\.Accidental\.applyAccidentals\(tv\.map\(\(x\) => x\.v\), keySpec\)/);
-    expect(s).toMatch(/const keyPc = keyPcOf\(dispKeys\[li \* perLine \+ k\]/);
+    expect(s).toMatch(/const keyPc = keyPcOf\(dispKeys\[at \+ k\]/);
     // (staff part 4: the width is named once, for the played-head room after the format too)
     expect(s).toMatch(/const fw = Math\.max\(40, .*: w - keyX\[k\]/);
     expect(s).toMatch(/fmt\.format\(voices, fw\);/);

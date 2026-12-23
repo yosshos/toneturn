@@ -192,6 +192,8 @@
 /* Owner 2026-12-22: while a take plays (from the count-in) the side menu is away and the music takes its width; Pause, Stop and
    leaving bring it back (ui/takeFrame.ts). The width changes at once, so the score is laid out once; only the menu fades. */
 @media (min-width: 1024px) {
+  /* (0.261.0 flashed: a page's scrollbar never takes its width from the music, whether it is there or not) */
+  html { scrollbar-gutter: stable; }
   .side-nav { transition: opacity 0.18s ease-out; }
   html[data-menu-away]:not(:has([data-take-toggle='paused']:not([data-piece-toggle]), [data-coach-pause='paused'])) .app.with-side { margin-inline-start: 0; --side-w: 0px; }
   html[data-menu-away]:not(:has([data-take-toggle='paused']:not([data-piece-toggle]), [data-coach-pause='paused'])) .side-nav { opacity: 0; visibility: hidden; pointer-events: none; }
