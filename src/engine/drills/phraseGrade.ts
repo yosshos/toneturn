@@ -44,7 +44,8 @@ export function analyzePhraseTake(drill: Drill, bpm: number, played: PlayedNote[
   // the errors in words, spelled as the drill spells them (docs/SPEC-TAKE-VERDICT.md §2); a wrong first note keeps its own tip
   const at = drill.phrase?.at ?? 0;
   const said = errorsSay(r.errors, { name: (p) => noteName(drill, p), where: (b) => barWhere(drill, b + at) });
-  const errors = said ? { ...r.errors, say: said } : r.errors;
+  // (on the drill's own beats: the phrase starts after its call)
+  const errors = { ...r.errors, list: r.errors.list.map((e) => ({ ...e, beat: e.beat + at })), ...(said ? { say: said } : {}) };
   const missing = r.notes.filter((c) => c.verdict === 'missing').length;
   const span = Math.max(1e-6, ...drill.notes.map((n) => n.beat + n.dur)) - Math.min(...drill.notes.map((n) => n.beat));
   return {

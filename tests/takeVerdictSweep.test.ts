@@ -69,7 +69,7 @@ const piece = (flexible: boolean) => (ns: ExpNote[], played: PlayedNote[]): Grad
   const plan = initPlan(p, { target: BPM }, '2026-12-23');
   const drill = drillOf(ns, { itemId: 'piece:t' });
   const flow = initFlow(p, plan, flexible ? 'flexible' : 'strict');
-  const task = { ...flowTask(plan, flow), pre: undefined, memory: undefined, task: { chunk: plan.chunks[0].id, kind: 'chunk', from: 0, to: p.bars.length - 1, tempo: BPM } } as unknown as Parameters<typeof pieceTake>[0]['ft'];
+  const task = { ...flowTask(plan, flow, p), pre: undefined, memory: undefined, task: { chunk: plan.chunks[0].id, kind: 'chunk', from: 0, to: p.bars.length - 1, tempo: BPM } } as unknown as Parameters<typeof pieceTake>[0]['ft'];
   const cal = { latencyMs: 0, velMin: 20, velMax: 110 };
   const out = pieceTake({ p, plan, flow, ft: task, drill, m: { ...analyzeTake(drill, BPM, played, cal), src: 'midi' }, played, cal, inst: PIANO, src: 'midi', bpm: BPM, flexible, lang: 'en', now: new Date('2026-12-23T10:00:00Z'), day: '2026-12-23' });
   return { acc: out.res.acc, verdict: repVerdict(out.res) };

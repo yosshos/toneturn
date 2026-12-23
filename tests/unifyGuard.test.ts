@@ -75,8 +75,8 @@ const CONCERNS: Concern[] = [
   {
     id: 'verdict',
     item: 'W3',
-    rule: 'clean / almost / not comes from drills/analyze.ts (analyzeTake, VERDICT_PROFILES, verdictOf*, passesScore) and tempo/step.ts takeQuality; no own verdictOf, no inline score cut-off',
-    canonical: (f) => f === 'engine/drills/analyze.ts' || f === 'engine/tempo/step.ts',
+    rule: 'errors are counted and clean / almost / not decided in engine/verdict/ (count.ts, bar.ts: docs/SPEC-TAKE-VERDICT.md); drills/analyze.ts analyzeTake measures the take, tempo/step.ts takeQuality sizes the step; no own verdictOf, no inline score cut-off',
+    canonical: (f) => f.startsWith('engine/verdict/') || f === 'engine/drills/analyze.ts' || f === 'engine/tempo/step.ts',
     detect: (_f, t) => count(/(?:function|const)\s+\w*[vV]erdict(?:Of)?\s*[=(]|\b(?:score|acc|accuracy|quality|q)\s*>=\s*0\.[5-9]\d?\b|\bRC_CLEAN\b|\bREAD_CLEAN_ACC\b|\beasyTake\s*\(/, t),
     exempt: {
       'engine/takes/read.ts': 'read model: maps a stored verdict, decides none',

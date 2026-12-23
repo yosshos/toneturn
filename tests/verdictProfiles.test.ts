@@ -1,33 +1,28 @@
-// ONE-ENGINE item 1 (owner 2026-12-18): every score-to-verdict cut-off lives in the one VERDICT_PROFILES module
-// (engine/drills/analyze.ts). Pass rules are frozen: this file pins today's numbers; the one change is My song's "almost"
-// (0.60 -> 0.70, like everything else).
+// Every cut-off of a verdict lives in the one module, engine/verdict/bar.ts (docs/SPEC-TAKE-VERDICT.md, owner 2026-12-23): one bar
+// for every take with written notes (95 % / 90 %), its two exceptions (§5), and the scores that are not in this round (voice,
+// games, My song), which keep the numbers they had.
 import { describe, expect, it } from 'vitest';
 import fs from 'fs';
 import path from 'path';
-import { PASS_ALMOST_MARGIN, passesScore, verdictAgainstPass, verdictOf, verdictOfScore, VERDICT_PROFILES } from '../src/engine/drills/analyze';
+import { PASS_ALMOST_MARGIN, passesScore, verdictAgainstPass, verdictOfScore, VERDICT_PROFILES } from '../src/engine/verdict/bar';
 import { verdictOf as voiceVerdict } from '../src/engine/voiceTestSteps';
 import { gradeTempo } from '../src/engine/clicks';
 import { phraseStars } from '../src/engine/transcribe';
 import type { PhraseResult } from '../src/engine/transcribe';
 
-describe('the profile numbers (pinned: frozen pass rules)', () => {
-  it('every named profile keeps the cut-offs its module had', () => {
+describe('the bar and the scores (pinned: a pass rule changes only on an owner decision)', () => {
+  it('one bar for written notes, sight and rules kept the only exceptions, the rest scores of other rounds', () => {
     const pins = {
-      timed: [1, 0.95],
-      untimed: [0.95, 0.8],
-      harris: [0.9, 0.85],
-      piece: [0.95, 0.9],
+      take: [0.95, 0.9],
       sight: [0.85, 0.7],
       song: [0.85, 0.7],
-      phrase: [1, 0.7],
       rhythm: [0.7, 0.7],
       gameRound: [0.7, 0.7],
       sungPhrase: [0.7, 0.7],
-      looseNotes: [1, 0.75],
-      voiceLead: [1, 0.85],
       run: [0.85, 0.85],
       sungTake: [0.6, 0.6],
       rulesKept: [0.85, 0.6],
+      quiz: [1, 0.8],
     } as const;
     for (const [name, [clean, almost]] of Object.entries(pins)) {
       const p = VERDICT_PROFILES[name as keyof typeof VERDICT_PROFILES];
@@ -54,10 +49,7 @@ describe('the other score callers read the same profiles', () => {
     expect(voiceVerdict(0.65, 0.8)).toBe('almost');
     expect(voiceVerdict(0.64, 0.8)).toBe('not');
   });
-  it('transcribe: almost from 0.70 and clean only by the caller (faults); the stars use the same 0.70', () => {
-    expect(verdictOf({ right: 0.7, faults: 1, profile: 'phrase' })).toBe('almost');
-    expect(verdictOf({ right: 0.69, faults: 1, profile: 'phrase' })).toBe('not');
-    expect(verdictOf({ right: 0.99, faults: 1, profile: 'phrase' })).toBe('almost');
+  it('transcribe: the phrase star for a real try stays at 0.70 of its score', () => {
     expect(phraseStars({ verdict: 'almost', score: 0.7 } as PhraseResult, null)).toBe(1);
     expect(phraseStars({ verdict: 'almost', score: 0.69 } as PhraseResult, null)).toBe(0);
   });
@@ -67,18 +59,14 @@ describe('the other score callers read the same profiles', () => {
     expect(passesScore(0.7, 'gameRound')).toBe(true);
     expect(gradeTempo([0, 500, 1000, 1500, 2000, 2500], { bpm: 120, beats: 6 }).pass).toBe(true);
   });
-  it('the sparse-profile drills keep their "almost" shares', () => {
-    expect(VERDICT_PROFILES.looseNotes.almost).toBe(0.75);
-    expect(VERDICT_PROFILES.voiceLead.almost).toBe(0.85);
-  });
 });
 
 // ---------------------------------------------------------------------------------------------------------------
-// Sweep: no verdict cut-off literal outside the profile module (analyze.ts). A three-way verdict by hand, a pass line on a
+// Sweep: no verdict cut-off literal outside the bar's module (verdict/bar.ts). A three-way verdict by hand, a pass line on a
 // score by hand, or a number beside "almost" is a copy of the one verdict.
 const SRC = path.resolve(__dirname, '../src');
 const OUT_OF_SCOPE = new Set([
-  'engine/drills/analyze.ts', // the profile module itself
+  'engine/verdict/bar.ts', // the bar's module itself
   'engine/drills/guitarAnalyze.ts', // 'almost' on a note-share factor (a factor severity, not a score cut-off)
   'engine/statusLadder.ts', // an item's status ladder (learning / almost / closed), not a take's verdict
 ]);

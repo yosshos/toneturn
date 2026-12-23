@@ -78,6 +78,6 @@ describe('the same verdict, hold and drop in every context', () => {
       const pv = repVerdict({ acc: want === 'clean' ? 1 : want === 'almost' ? 0.92 : 0.8, timingOk: true });
       expect(pv === 'not' ? 'miss' : pv).toBe(want);
       // and the analyser's own decision rule is the same function
-      expect(verdictOf({ right: 1, wrong: 0, n: 16 })).toBe('clean');
+      expect(verdictOf({ right: 1 })).toBe('clean');
     });
 });
