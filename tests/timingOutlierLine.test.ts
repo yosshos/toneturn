@@ -1,12 +1,13 @@
-// Owner 2026-12-21 (drills, accomp:alberti in C, 33 of 33 notes right, an "almost" card and "try again", no reason): when every
-// note is right and ONE onset far off the beat decides the verdict, the one diagnosis line names what was measured, the bar,
-// the beat and the way (early / late), against the grader's own limit (never a restated number) — and the note is marked
-// early / late on the staff by the existing mark.
+// Owner 2026-12-21 (drills, accomp:alberti in C, 33 of 33 notes right, an "almost" card and "try again", no reason): a take that a
+// note far off the beat kept from clean says which note, which way and where, and the note is marked on the staff.
+// Since 2026-12-23 (SPEC-TAKE-VERDICT, owner) a note at the wrong moment is one error of the take: one in 33 is inside the 95 % and
+// the take is clean; two are not. The old measure "One note 110 ms early" is gone with that decision.
 import { beforeEach, describe, expect, it } from 'vitest';
 import '../src/engine/topics';
 import { catalog, generate } from '../src/engine/drills/generate';
 import { analyzeTake, expTimeMs, setGradeTier } from '../src/engine/drills/analyze';
 import { missWhy } from '../src/engine/diagnose/missWhy';
+import { takeWords } from '../src/engine/resultWords';
 import { markOf, markWin } from '../src/engine/noteMarks';
 import { takeSpots, spotLine } from '../src/engine/drills/takeSpots';
 import type { Drill } from '../src/engine/drills/types';
@@ -19,44 +20,42 @@ function alberti(): Drill {
   }
   throw new Error('no alberti drill');
 }
-const take = (d: Drill, bpm: number, at: number, ms: number) =>
+const take = (d: Drill, bpm: number, at: readonly number[], ms: number) =>
   d.notes.map((n, i) => {
-    const on = expTimeMs(d, n.beat, bpm) - 30 + (i % 5) * 2 + (i === at ? ms : 0);
+    const on = expTimeMs(d, n.beat, bpm) - 30 + (i % 5) * 2 + (at.includes(i) ? ms : 0);
     return { pitch: n.pitch, on, off: on + (n.dur * 60000) / bpm - 20, vel: 70 };
   });
 
-describe('one far-off onset, every note right', () => {
-  it('the line leads with the ms, the bar, the beat and the way, against the limit; the staff marks the note', () => {
+describe('a note far off the beat, every key right', () => {
+  const marks = (m: ReturnType<typeof analyzeTake>, way: 'early' | 'late') => m.perNote.flatMap((r, i) => (markOf(r, markWin(m)) === way ? [i] : []));
+  it('one in 33 is inside the 95 %: clean, and still marked on the staff', () => {
     const d = alberti();
-    const bpm = 88;
-    const played = take(d, bpm, 14, -110);
-    const m = analyzeTake(d, bpm, played);
-    expect(m.accuracy).toBe(1);
-    expect(m.verdict).toBe('almost');
-    // (as the grader returns it: the one line, with the staff's first fault not yet read)
-    const w = missWhy(m);
-    expect(w.src).toBe('factor');
-    expect(w.en).toMatch(/^One note \d+ ms early, bar 2 beat 4; aim under \d+ ms$/);
-    expect(w.he).toMatch(/צליל אחד \d+ מ״ש מוקדם, תיבה 2 פעמה 4/);
-    // the limit is the grader's own (2.5 x the timing SD limit), not a number of this test
-    const lim = Number(/aim under (\d+) ms/.exec(w.en)![1]);
-    expect(lim).toBe(Math.round(2.5 * m.sdLim!));
-    // a notes-right count never leads
-    expect(w.en).not.toMatch(/notes right|of 33/);
-    // the note is marked early on the staff
-    const win = markWin(m);
-    expect(m.perNote.map((r) => markOf(r, win))).toContain('early');
-    // the staff's spot line (the coach's "again") names the same bar and beat
-    const line = spotLine(d, takeSpots(d, m, played, bpm).spots, bpm)!;
-    expect(line.en).toMatch(/^Bar 2, beat 4 came \d+ ms early$/);
-    expect(line.he).toMatch(/מוקדם ב־\d+ מ״ש/);
-    // ...and with that line read (the screen's order) the diagnosis is it: where, how far, which way, in a line
-    expect(missWhy({ ...m, mistake: line }).en).toBe(line.en);
+    const played = take(d, 88, [14], -110);
+    const m = analyzeTake(d, 88, played);
+    expect([d.notes.length, m.errors!.n, m.errors!.list[0].kind, m.verdict]).toEqual([33, 1, 'time', 'clean']);
+    expect(marks(m, 'early')).toEqual([14]);
+    expect(spotLine(d, takeSpots(d, m, played, 88).spots, 88)!.en).toMatch(/^Bar 2, beat 4 came \d+ ms early$/);
   });
-  it('a late one says late', () => {
+  it('two are not: "almost", and the line says how many, how many are allowed, which note, which way and where', () => {
     const d = alberti();
-    const m = analyzeTake(d, 88, take(d, 88, 20, 120));
-    expect(m.accuracy).toBe(1);
-    expect(missWhy(m).en).toMatch(/^One note \d+ ms late, bar \d+ beat \d+; aim under \d+ ms$/);
+    const played = take(d, 88, [14, 20], -110);
+    const m = analyzeTake(d, 88, played);
+    expect(m.verdict).toBe('almost');
+    const w = missWhy(m);
+    expect(w.src).toBe('notes');
+    expect(w.en).toMatch(/^2 errors, 1 allowed: [A-G][♭♯]? early, bar 2$/);
+    expect(w.he).toMatch(/^2 טעויות, מותרת אחת: .* מוקדם, תיבה 2$/);
+    // (never the count of right notes, which says nothing about why)
+    expect(w.en).not.toMatch(/notes right|of 33/);
+    expect(marks(m, 'early')).toEqual([14, 20]);
+    expect(takeWords(m).line!.en).toMatch(/^Start with bar 2: [A-G][♭♯]? early$/);
+    expect(spotLine(d, takeSpots(d, m, played, 88).spots, 88)!.he).toMatch(/מוקדם ב־\d+ מ״ש/);
+  });
+  it('late ones say late', () => {
+    const d = alberti();
+    const m = analyzeTake(d, 88, take(d, 88, [14, 20], 120));
+    expect(m.verdict).toBe('almost');
+    expect(missWhy(m).en).toMatch(/^2 errors, 1 allowed: [A-G][♭♯]? late, bar 2$/);
+    expect(marks(m, 'late')).toEqual([14, 20]);
   });
 });

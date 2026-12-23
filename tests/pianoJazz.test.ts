@@ -145,9 +145,11 @@ describe('PIANO_JAZZ sweep (synthetic human takes)', () => {
         }
         const sd = 2 * thresholds(tempoBand(npsOf(d, bpm))).sd;
         const onsets = new Set(d.notes.map((x) => x.beat)).size;
-        const seeds = onsets < 6 ? [5, 6, 7, 8] : [5];
+        // (six chords count with the short ones: pianoAudit.test.ts)
+        const few = onsets <= 6;
+        const seeds = few ? [5, 6, 7, 8] : [5];
         const clean = seeds.filter((seed) => analyzeTake(d, bpm, humanTake(d, bpm, sd, seed)).verdict === 'clean').length;
-        if (clean > (onsets < 6 ? 1 : 0)) bad.push(`sloppy ${lv.id} ${d.itemId}@${bpm} ×${clean}`);
+        if (clean > (few ? 1 : 0)) bad.push(`sloppy ${lv.id} ${d.itemId}@${bpm} ×${clean}`);
       }
     expect(n).toBeGreaterThan(500);
     expect(bad).toEqual([]);
