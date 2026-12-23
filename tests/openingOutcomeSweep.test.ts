@@ -3,11 +3,12 @@
 // file proves what comes out of it: every timed piano item, opened the way each entry opens it, for six learners.
 //   learners   a day-one beginner; the owner's real record; Level 5 classical; a strong jazz player; the owner after 60 days away;
 //              a sloppy learner (clean in half of the takes)
-//   entries    gap (a list run: startBpm at the item's target), by topic and the workout (the family coach's own takes),
-//              by key (whole key sessions)
+//   entries    list (the start rule itself: startBpm at the item's target), gap (a named gap: the step's own session, started on it),
+//              by topic and the workout (the family coach's own takes), by key (whole key sessions)
 //   B1 the opening, in notes a second, is in a sensible band for that learner: not under the written start (eased by the
 //      first-contact terms), not under half of what similar work shows, never over the target unless the item itself was there;
-//   B2 the second visit never opens under the first after clean takes;
+//   B2 the next session never opens under the last one after clean takes: its first working take against the first of the visit
+//      before (decided 2026-12-23: a new session keeps the notch under where the item was LEFT, and the visit climbed from its opening);
 //   B3 no more than three minutes on one item within ±3 ♩ while clean (tests/tooEasySweep.test.ts E4 is the family version).
 // Levels: each learner's own level and up to two above it. OUTCOME_PRINT=1 prints the failures by family.
 import { describe, expect, it } from 'vitest';
@@ -72,12 +73,12 @@ function least(w: Who, d: Drill, target: number): number {
 }
 
 /** One visit through the family coach on this item alone: its working takes' tempos. */
-function visit(x: One, w: Who, items: Record<string, ItemState>, now0: number, entry: 'topic' | 'workout', rng: () => number, max: number): { bpm: number; ok: boolean; sec: number }[] {
+function visit(x: One, w: Who, items: Record<string, ItemState>, now0: number, entry: 'topic' | 'workout' | 'gap', rng: () => number, max: number): { bpm: number; ok: boolean; sec: number }[] {
   const key = x.d.spec.key;
   const l: LevelDef = { ...x.l, specs: [x.l.specs[x.i]], keys: [key] } as LevelDef;
   const fam = { ...x.fam, levels: [l] } as FamilyDef;
   let now = now0;
-  let c = coachStart(fam, items, 'fifths-up', now, { skilled: true, noProbe: true, noVary: true, subW: subW(w.level), minutes: 12, ...(entry === 'topic' ? { spiral: true } : { walk: true, resumeAt: 0, spiral: true }) } as never);
+  let c = coachStart(fam, items, 'fifths-up', now, { skilled: true, noProbe: true, noVary: true, subW: subW(w.level), minutes: 12, ...(entry === 'topic' ? { spiral: true } : entry === 'gap' ? { spiral: true, startKey: key, startStep: l.id, startSpec: 0 } : { walk: true, resumeAt: 0, spiral: true }) } as never);
   const out: { bpm: number; ok: boolean; sec: number }[] = [];
   for (let n = 0; n < 12 && out.length < max; n++) {
     const t = coachTake(fam, c, items, 'fifths-up');
@@ -116,23 +117,19 @@ describe('every piano item × six learners × gap, topic, workout', () => {
         const say = (b: number) => `opens at ♩${b} (${nps(x.d, b).toFixed(2)} notes a second), sensible ♩${Math.round(lo)}–${Math.round(hi)}, written ♩${x.d.startBpm}, target ♩${target}`;
         const gap = FT.startBpm(w.items, x.d, itemTargetBpm(x.d), w.now, { level: w.level });
         n++;
-        if (gap < lo || gap > hi) fail('B1', x, w, 'gap', say(gap));
-        // the gap's one take, clean: the next opening is no lower
-        const at = new Date(w.now).toISOString();
-        const st1 = { ...(w.items[x.d.itemId] ?? newItem(x.d)), takes: 1, fails: 0, failsAt: undefined, last: at, cleanBpm: Math.max(gap, w.items[x.d.itemId]?.cleanBpm ?? 0), history: [...(w.items[x.d.itemId]?.history ?? []), { at, bpm: gap, cv: 0.03 }] } as ItemState;
-        const again = FT.startBpm({ ...w.items, [x.d.itemId]: st1 }, x.d, itemTargetBpm(x.d), w.now + 600_000, { level: w.level });
-        if (again < gap) fail('B2', x, w, 'gap', `♩${gap} clean, then opens at ♩${again}`);
-        // (one entry of the coach a learner and item: topic and workout share the take path, alternated over the items)
-        const entry = n % 2 ? 'topic' : 'workout';
-        const items = { ...w.items };
-        const rng = mulberry32(n);
-        const v1 = visit(x, w, items, w.now, entry, rng, 3);
-        if (!v1.length) continue;
-        n++;
-        if (v1[0].bpm < lo || v1[0].bpm > hi) fail('B1', x, w, entry, say(v1[0].bpm));
-        if (v1.every((r) => r.ok)) {
-          const v2 = visit(x, w, items, w.now + DAY, entry, rng, 1);
-          if (v2.length && v2[0].bpm < v1[0].bpm) fail('B2', x, w, entry, `♩${v1.map((r) => r.bpm).join(' ')} clean, then the next day at ♩${v2[0].bpm}`);
+        if (gap < lo || gap > hi) fail('B1', x, w, 'list', say(gap));
+        // (topic and workout share the take path: alternated over the items; the gap is played for every item)
+        for (const entry of ['gap', n % 2 ? 'topic' : 'workout'] as const) {
+          const items = { ...w.items };
+          const rng = mulberry32(n);
+          const v1 = visit(x, w, items, w.now, entry, rng, 3);
+          if (!v1.length) continue;
+          n++;
+          if (v1[0].bpm < lo || v1[0].bpm > hi) fail('B1', x, w, entry, say(v1[0].bpm));
+          if (v1.every((r) => r.ok)) {
+            const v2 = visit(x, w, items, w.now + DAY, entry, rng, 1);
+            if (v2.length && v2[0].bpm < v1[0].bpm) fail('B2', x, w, entry, `♩${v1.map((r) => r.bpm).join(' ')} clean, then the next day at ♩${v2[0].bpm}`);
+          }
         }
       }
     if (PRINT) {

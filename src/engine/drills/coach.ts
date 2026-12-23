@@ -41,7 +41,7 @@ import type { OfferCtx } from '../offer/gate';
 import { needsOf, stepShortName } from '../needs';
 import { achieved, climbCap, keysInProgress, missCap, reachedBpm, touched } from './achievement';
 import { hereBpm, learnerAt, startBpm } from '../tempo/firstTempo';
-import { TOO_EASY } from '../tempo/start';
+import { STRETCH as STRETCH_UP, TOO_EASY } from '../tempo/start';
 import { reachedOf } from './reached';
 import { afterMiss, CATCH_UP, dropNps, frustration, FRUSTRATION, MIN_BPM, missBars, missBpm, missGrade, missGradeLine, nextMissRun, noTempoPenalty, stepCtx, tempoStep, typicalUpNps, type MissGrade, type MissGradeName, type MissRun, type UpCtx } from '../tempo/step';
 import { complexityOf } from '../tempo/complexity';
@@ -288,10 +288,13 @@ const SURE_MISS = 0.15;
 const sureOf = (c: CoachState, id: string): boolean => c.missLow?.[id] === undefined && (c.missN ?? 0) <= SURE_MISS * c.takes;
 /** Above its target, how far the climb may go (a ceiling for the arithmetic, never a goal). */
 const OVER_MAX = 1.6;
+/** A finishing tempo under this share of the item's written start is not measured again when the start engine opens it higher. */
+const SLOW_END = 0.8;
 /** The ceiling of a climb with nowhere else to go (one item, one key: `over`), ♩. Decided 2026-12-23 (a voicing step climbed to
  *  ♩311 over a ♩100 target, 10 % over its own new best each time): what a challenge may ask, CHAL_CAP x the target, or the tempo
- *  the item was opened at this session when the learner was past that already. At it: a little back, and up again. */
-const overRoof = (c: CoachState, d: Drill, target: number): number => Math.round(Math.max(CHAL_CAP * target, ((c.dayStart?.[d.itemId] ?? 0) * 60) / Math.max(0.25, notesPerBeat(d))));
+ *  a stretch (STRETCH_UP) over the tempo the item was opened at this session when the learner was past that already. At it: a
+ *  little back, and up again. */
+const overRoof = (c: CoachState, d: Drill, target: number): number => Math.round(Math.max(CHAL_CAP * target, (STRETCH_UP * (c.dayStart?.[d.itemId] ?? 0) * 60) / Math.max(0.25, notesPerBeat(d))));
 /** After the limit with nowhere else to go: back by tempoStep's two-step drop (§9.2b, tempoRule missBpm "two"), and up
  *  again (a wave, never the same take). */
 const waveBack = (bpm: number, d: Drill): number => missBpm(bpm, notesPerBeat(d), { grade: 'two' });
@@ -1312,13 +1315,17 @@ function coachTakeCore(fam0: FamilyDef, c: CoachState, items: Record<string, Ite
   // before this session) is its declared warm-up, at least a mark under the take after it (the measuring take at last
   // time's finishing tempo when due, else the working tempo); an in-session return gets none; the clean takes climb from there
   const st0 = items[drill.itemId];
-  const after = measureDue(st0, sessionStartOf(c)) && !c.coldDone?.includes(drill.itemId) ? measureBpm(st0, sessionStartOf(c), itemTargetBpm(drill)) || work : work;
+  // (an item left well under its written start, which the start engine now opens higher (a clean slow take, or similar work far above
+  // it): measuring it at that slow tempo says nothing — ♩30 a third time for the owner's triads, 2026-12-22)
+  const end0 = measureDue(st0, sessionStartOf(c)) ? measureBpm(st0, sessionStartOf(c), itemTargetBpm(drill)) : 0;
+  const slowEnd = c.at === undefined && end0 > 0 && end0 < SLOW_END * drill.startBpm && work > end0 + 0.5;
+  const after = !slowEnd && measureDue(st0, sessionStartOf(c)) && !c.coldDone?.includes(drill.itemId) ? measureBpm(st0, sessionStartOf(c), itemTargetBpm(drill)) || work : work;
   // (owner 2026-12-22: an item at its target that owes checks opens on the check itself: returns.ts checkFirst)
   const check1 = stage === null && c.at === undefined && !c.probe && !c.coldDone?.includes(drill.itemId) && !c.warmDone?.includes(drill.itemId) && checkFirst(items, drill.itemId, itemTargetBpm(drill), sessionStartOf(c), c.takes);
   // (an item never played whose evidence is another form of it: that form's last take says whether the hands are cold — no
   // warm-up in the middle of a session that has just played its sibling)
   const hereA = stage === null && c.at === undefined ? achieved(items, drill, sessionStartOf(c)) : null;
-  const plan = stage === null && c.at === undefined && !c.probe && !check1 && !c.warmDone?.includes(drill.itemId) ? warmPlan({ st: st0, ...(st0?.last ? {} : { last: hereA!.keyAt }), ref: hereBpm(hereA!, sessionStartOf(c)), next: after, now: sessionStartOf(c) }) : null;
+  const plan = stage === null && c.at === undefined && !c.probe && !check1 && !c.warmDone?.includes(drill.itemId) ? warmPlan({ st: st0, ...(st0?.last ? {} : { last: hereA!.keyAt }), ref: Math.max(hereBpm(hereA!, sessionStartOf(c)), slowEnd ? work : 0), next: after, now: sessionStartOf(c) }) : null;
   const first = warmOn(plan);
   // the item's warm take missed — once more, a notch lower (warmNext; then on, whatever it does)
   if (c.warmRedo !== undefined && stage === null && !c.probe) return { drill, level, stage, bpm: c.warmRedo, demo: false, kind: 'main', spec: c.spec, warm: true, declared: true };
@@ -1331,7 +1338,7 @@ function coachTakeCore(fam0: FamilyDef, c: CoachState, items: Record<string, Ite
   // Owner Q44/Q46 (2026-12-06): the cold check is the measuring take — due (warmUp.ts measureDue: a finishing tempo from an
   // earlier day, none measured today) and played at last time's finishing tempo, whatever the warm-up did (a measurement
   // never moves with the warm-up); one per item and session.
-  if (!first && stage === null && !c.probe && !c.coldDone?.includes(drill.itemId) && measureDue(items[drill.itemId], sessionStartOf(c))) {
+  if (!first && !slowEnd && stage === null && !c.probe && !c.coldDone?.includes(drill.itemId) && measureDue(items[drill.itemId], sessionStartOf(c))) {
     const bpm = Math.max(MIN_BPM, measureBpm(items[drill.itemId], sessionStartOf(c), itemTargetBpm(drill)) || work);
     return { drill, level, stage, bpm, demo: false, kind: 'main', spec: c.spec, coldCheck: true };
   }
@@ -1833,7 +1840,8 @@ function coachAfterCore(fam0: FamilyDef, c0: CoachState, take: CoachTake, m: Tak
         // one tempo rule: never up after a miss or an "almost" (the wave's floor is never above the take just missed),
         // and a clean take already at or under the wave's floor climbs from there (never the same take twice)
         const back = waveBack(best, take.drill);
-        c.at = !clean ? Math.min(back, m.verdict === 'almost' || (mg ? mg.grade === 'hold' : noTempoPenalty(m)) ? take.bpm : mg ? missBpm(take.bpm, notesPerBeat(take.drill), mg) : afterMiss(take.bpm, notesPerBeat(take.drill))) : take.bpm <= back + 0.5 ? climbFrom(take.bpm, m, take.drill, Math.max(take.bpm + 2, overRoof(c, take.drill, targetBpmOf(level, take.drill))), upCtx) : back;
+        const top1 = Math.max(targetBpmOf(level, take.drill), overRoof(c, take.drill, targetBpmOf(level, take.drill)));
+        c.at = !clean ? Math.min(back, m.verdict === 'almost' || (mg ? mg.grade === 'hold' : noTempoPenalty(m)) ? take.bpm : mg ? missBpm(take.bpm, notesPerBeat(take.drill), mg) : afterMiss(take.bpm, notesPerBeat(take.drill))) : take.bpm > back + 0.5 ? back : take.bpm < top1 - 0.5 ? climbFrom(take.bpm, m, take.drill, top1, upCtx) : waveBack(take.bpm, take.drill);
         if (clean && c.at > take.bpm + 0.5) return withCeil(next({ he: `${praise.he} מהר יותר.`, en: `${praise.en} Faster.` }));
         c.limit = Math.max(c.limit ?? 0, best);
         // owner 2026-11-27: a drop with no word why felt arbitrary — say what set the limit, and come back to it soon
@@ -1985,6 +1993,11 @@ function coachAfterCore(fam0: FamilyDef, c0: CoachState, take: CoachTake, m: Tak
       if (c.thin?.hold) {
         c.at = take.bpm;
         return next(holdLine(past));
+      }
+      // (already at the ceiling: a little back, never the same take)
+      if (c.at <= take.bpm + 0.5) {
+        c.at = waveBack(take.bpm, take.drill);
+        return next({ he: `${praise.he} יורדים קצת ובונים שוב למעלה.`, en: `${praise.en} A little slower, then up again.` });
       }
       return next(past);
     }

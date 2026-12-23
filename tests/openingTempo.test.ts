@@ -20,7 +20,10 @@ import { newItem } from '../src/engine/drills/ladder';
 import { lineWork, startBpm } from '../src/engine/tempo/firstTempo';
 import { complexityOf } from '../src/engine/tempo/complexity';
 import { FRESH_MAX_SHARE } from '../src/engine/tempo/start';
-import type { Drill, ItemState } from '../src/engine/drills/types';
+import type { Drill, ItemState, TakeMetrics } from '../src/engine/drills/types';
+import { stepStart } from '../src/engine/drills/stepSession';
+import { coachAfter, coachStart, coachTake } from '../src/engine/drills/coach';
+import { subOf } from '../src/engine/subAreas';
 
 const PRINT = !!process.env.OPENING_PRINT;
 const HIS = (FX as unknown as { items: Record<string, ItemState> }).items;
@@ -50,6 +53,26 @@ describe('the owner’s triads on every degree', () => {
   it('O1: the clean take at ♩30 does not hold it there', () => {
     const b = startBpm({ ...HIS, [ta.d.itemId]: at30 }, ta.d, TGT, T, { level: 0 });
     expect(b).toBeGreaterThanOrEqual(ta.d.startBpm);
+  });
+  it('O1: the gap named in the level bar opens the step’s own session at that tempo, and goes on from there', () => {
+    const go = (items: Record<string, ItemState>) => {
+      const s = stepStart(ta.l, { levelId: ta.l.id, key: 0, minor: false, hand: 'R', itemId: ta.d.itemId }, 'fifths-up')!;
+      const c0 = coachStart(sharm, items, 'fifths-up', T, { skilled: true, gate: 'piano', spiral: true, startKey: s.key, startStep: s.levelId, startSpec: s.spec, subW: { [subOf(ta.l.id)!]: 0 } });
+      const t = coachTake(sharm, c0, items, 'fifths-up');
+      // (its warm-up first when it is known: the take after it is the opening)
+      const w = t.warm ? coachTake(sharm, coachAfter(sharm, c0, t, { verdict: 'clean', bpm: t.bpm, nps: nps(t.drill, t.bpm), accuracy: 1, wrong: 0, missing: 0, hesitations: 0, timingSD: 15 } as unknown as TakeMetrics, items, 'fifths-up', T + 40_000).state, items, 'fifths-up') : t;
+      return { t, w };
+    };
+    const known = go({ ...HIS, [ta.d.itemId]: at30 });
+    expect(known.t.drill.itemId).toBe(ta.d.itemId);
+    expect(known.w.drill.itemId).toBe(ta.d.itemId);
+    if (PRINT) console.log(`gap hl-ta: ${known.t.warm ? `warm-up ♩${known.t.bpm}, then ` : ''}♩${known.w.bpm}`);
+    expect(known.w.stage).toBeNull();
+    expect(known.w.bpm).toBeGreaterThanOrEqual(ta.d.startBpm);
+    // never played: its free take first (rubato, then tempo), planned at the same opening
+    const fresh = go(HIS);
+    expect(fresh.t.stage).toBe('free');
+    expect(fresh.t.bpm).toBeGreaterThanOrEqual(ta.d.startBpm);
   });
   it('O2: with no evidence elsewhere, a clean first take at ♩30 opens the next session higher, and so on up to the written start', () => {
     let b = 30;
