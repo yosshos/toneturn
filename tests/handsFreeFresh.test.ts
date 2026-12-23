@@ -90,10 +90,9 @@ describe('does the next take show other music (drawsAnew)?', () => {
   });
 });
 
-describe('the take line shows the tempo of the take that comes', () => {
-  it('every hands-free line of a repeat carries its tempo, and the line in the frame reads it', () => {
-    const hf = readFileSync('src/ui/handsFree.tsx', 'utf8');
-    expect(hf).toMatch(/<TakeLine[^\n]*bpm=\{Math\.round\(hf\.bpm \?\? l\.bpm\)\}/);
+describe('the strip names the tempo of the take that comes', () => {
+  it('every hands-free line of a repeat carries its tempo, and the strip\'s Next reads it', () => {
+    expect(readFileSync('src/ui/Drills.tsx', 'utf8')).toMatch(/nextAsk\(cur, listAsk\(drill, hf!\.bpm \?\? bpm\)/);
     const drills = readFileSync('src/ui/Drills.tsx', 'utf8');
     // (a line whose next take sets another tempo hands it over)
     for (const l of drills.split('\n').filter((x) => /hfSchedule\(/.test(x) && /setBpm\(/.test(x))) expect(l, l.trim().slice(0, 80)).toMatch(/\bbpm:/);

@@ -151,7 +151,8 @@ describe('6b. the result on the screen', () => {
           const t = renderToStaticMarkup(h(TakeReview, { m, drill: d, lang, onAgain: () => {}, cal: {} } as never));
           expect(t, s.code).not.toContain('data-chip="notes"');
           expect(t.replace(/<[^>]+>/g, ' '), s.code).not.toMatch(/(^|[^\d.])0 ?(\/|of|מתוך) ?\d/);
-          if (m.verdict !== 'clean') expect(plain(t), s.code).toContain(plain(missWhy(m)[lang]).split(/[♩♪]/)[0].replace(/&/g, '&amp;').replace(/'/g, '&#x27;').trim());
+          // (what happened is the line, what to do about it the small one under it)
+          if (m.verdict !== 'clean') for (const x of plain(missWhy(m)[lang]).split(/[♩♪]/)[0].replace(/&/g, '&amp;').replace(/'/g, '&#x27;').split(/(?<=[.!?])\s+/)) expect(plain(t), s.code).toContain(x.trim().replace(/[.]$/, ''));
         }
       }
   });

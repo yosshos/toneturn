@@ -5091,21 +5091,6 @@ function DrillRun({ onMode, subW, lang, ds, cal, queue, start, items, onTake, on
   return (
     <div className={`drill-run ${TF} ${TF_KEEP}`} data-drill={drill.itemId} onClickCapture={hfTakeOver} data-res-on={res ? '1' : undefined}>
       {res && resultTop(drill.rubatoOnly || drill.untimed ? null : (takePlay(drill, Math.round(res.m.bpm || bpm))?.bpm ?? Math.round(res.m.bpm || bpm)))}
-      {res && !hf && fgOfferStop?.itemId === drill.itemId && (
-        <p className="fg-note" data-fg-stop="1">
-          <span>{stopLineManual(fgOfferStop.sitePc, fgOfferStop.down, fgOfferStop.hand, fgOfferStop.stopBpm)[lang]}</span>{' '}
-          <Button size="sm" variant="ghost"
-            
-            onClick={() => {
-              const td = trainDrill(drill, fgOfferStop, isOwn(own, drill.itemId) ? own?.[drill.itemId] : null);
-              if (td) openTrain(fgOfferStop, td);
-            }}
-            data-fg-train-open="1"
-          >
-            {TRAIN.button[lang]}
-          </Button>
-        </p>
-      )}
       <div className="drill-goal tempo-ladder" data-tempo-step={stage ?? 'tempo'}>
         <span className="tl-count">
           <bdi dir="ltr">
@@ -5202,6 +5187,12 @@ function DrillRun({ onMode, subW, lang, ds, cal, queue, start, items, onTake, on
             acts={
               <>
                 {diagLineEl}
+                {/* SPEC-FINGERING: the broken spot alone, offered where the run does not go there by itself */}
+                {!hf && fgOfferStop?.itemId === drill.itemId && (
+                  <Button size="sm" variant="ghost" title={stopLineManual(fgOfferStop.sitePc, fgOfferStop.down, fgOfferStop.hand, fgOfferStop.stopBpm)[lang]} onClick={() => ((td) => td && openTrain(fgOfferStop, td))(trainDrill(drill, fgOfferStop, isOwn(own, drill.itemId) ? own?.[drill.itemId] : null))} data-fg-train-open="1">
+                    {TRAIN.button[lang]}
+                  </Button>
+                )}
                 {fgEl}
                 {diagEl}
               </>

@@ -370,8 +370,9 @@ export const LADDER_LINES = {
 
 const capT = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
 export const SPOT_LINES = {
-  /** A timed take far under "almost": untimed once more. (No share here: the take's own line counts its notes, one number a take.) */
-  free: (loop: T2) => T(`${capT(loop.en)} once more, no click.`, `${loop.he} עוד פעם, בלי קליק.`),
+  /** A timed take far under "almost": untimed once more. (The result strip counts the take's notes itself and leaves this share out:
+   *  one number a take on screen, engine/resultWords.ts.) */
+  free: (loop: T2, pct: number) => T(`${capT(loop.en)}: ${pct}% right. Once more, no click.`, `${loop.he}: ${pct}% נכון. עוד פעם, בלי קליק.`),
   /** The untimed passes are through (or skipped): the loop in time. */
   timed: (bpm: number) => T(`In time now: ♩ = ${bpm}.`, `עכשיו בקצב: ${tempoMark(bpm, 'he', ' = ')}.`),
 };

@@ -750,8 +750,6 @@ html[data-taking] .k-tf > :not(.k-tf-keep):not(.score-view):not(.take-staff):not
   :root:root[data-taking] .coach-bar > .coach-sig { flex: 0 1 auto; min-width: 14rem; }
   :root:root[data-taking] .coach-bar > .coach-line { flex: 0 1 auto; min-width: 14em; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; line-height: var(--lh-tight); }
   :root:root[data-taking] .coach-bar > .coach-line.named { display: none; }
-  :root:root[data-taking] .coach-bar > .coach-sig + .coach-line[data-coach-line='1'] { flex-shrink: 0.4; }
-  :root:root .coach-under { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--space-2) var(--space-8); }
   :root:root .coach-bar > .coach-sig { order: -3; }
   :root:root .coach-key { font-size: var(--fs-title); }
 }
@@ -796,7 +794,7 @@ html[data-taking] .k-tf > :not(.k-tf-keep):not(.score-view):not(.take-staff):not
   :root:root .k-res-m { flex: 1 1 0; }
   :root:root .k-res-m > p, :root:root .k-res-nt > b { font-size: var(--fs-result); }
   :root:root .k-res-m > small { margin-block-start: 0; }
-  :root:root .k-res-acts { flex: none; flex-direction: column; align-items: stretch; }
+  :root:root .k-res-acts { flex: 0 1 auto; flex-direction: column; align-items: stretch; max-width: 32%; }
   :root:root .k-res-next { flex: none; min-width: 23rem; max-width: 46%; height: 100%; padding-inline: var(--space-9); }
   :root:root .k-res-ring { width: 64px; height: 64px; }
 }

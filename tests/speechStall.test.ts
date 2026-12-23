@@ -260,7 +260,8 @@ describe('the piece coach screen is wired to all of it', () => {
     // the abort release (untilAbort) now lives inside the capped helper every line goes through (speechWithCap)
     expect(src).toMatch(/return toniSays\(lang, \{ feedback: lines \}, stop\.signal, o\.take\)/);
     expect(readFileSync('src/ui/takeVoice.ts', 'utf8')).toMatch(/speechWithCap\(done, ac, /);
-    expect(src).toMatch(/useAnyNote\(talking && [^;]*\(\) => \(next\(\), setGoNote[^;]*, 1000/);
+    expect(src).toMatch(/stripOn = [^;]*\(waiting \|\| \(talking && !!toast\)\)/); // (the strip listens: ui/kit/result.tsx)
+    expect(src).toMatch(/onGo: \(\) => \(next\(\), setGoNote/);
     expect(src).toMatch(/useToniReady\(lang, task\?\.tempo\)/);
     expect(src).toMatch(/traceSpeech\('take-end'\)/);
   });

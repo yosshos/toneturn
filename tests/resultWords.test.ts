@@ -68,6 +68,9 @@ describe('what is asked next', () => {
     expect(leftOver('Bar 1: F instead of E. A little slower.', 'en', ['Bar 1: F instead of E'])).toBeNull();
     expect(leftOver("Bar 1: F instead of E. We'll come back to this. Now: G major.", 'en', ['Bar 1: F instead of E'])).toBe("We'll come back to this");
     expect(leftOver('נקי. עכשיו: ⁨G⁩ מז׳ור.', 'he')).toBeNull();
+    // (the strip counts the notes itself: no second number for the same take)
+    expect(leftOver('Bars 1–4: 70% right. Once more, no click.', 'en')).toBeNull();
+    expect(leftOver('תיבות 1–4: 70% נכון. עוד פעם, בלי קליק.', 'he')).toBeNull();
     expect(leftOver('Clean. Target reached. Next stage.', 'en')).toBe('Target reached. Next stage');
   });
 });

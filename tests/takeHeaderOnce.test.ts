@@ -22,12 +22,13 @@ describe('the exercise is named once in the take header', () => {
     expect(namedOnce('Both hands, two octaves. ♩60', T)).toBeNull();
     expect(namedOnce('x', '')).toBeNull();
   });
-  it('wiring: one row on a wide screen, the result’s offers under the score', () => {
+  it('wiring: one row on a wide screen; the result and its offers are the strip under the score', () => {
     const css = readFileSync('src/kit.css', 'utf8');
     expect(css).toMatch(/\[data-taking\] \.drill-run\.coach-run > \.coach-bar \{[^}]*flex-wrap: nowrap/);
     expect(css).toMatch(/\.coach-key \{[^}]*text-overflow: ellipsis/);
     const d = readFileSync('src/ui/Drills.tsx', 'utf8');
-    expect(d.match(/\{under\}/g)).toHaveLength(2);
-    expect(d.match(/\{!extrasUnder && extras\}/g)).toHaveLength(1);
+    // (the take on the staff, and the next one announced: the same strip under both)
+    expect(d.match(/\{strip\}/g)).toHaveLength(2);
+    expect(d).toMatch(/const barText = cLine \? '' :/);
   });
 });

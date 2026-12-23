@@ -113,6 +113,7 @@ import { progressStores } from './courseProgress';
 import { isEtudeLib } from '../engine/etudes';
 import { Button, Chip, IconButton, Reason, ResultStrip, Row, Rows, TakeLine, TakeToggle, TF, TF_KEEP, Where, BetaPill } from './kit';
 import { leftOver, pieceWords, type NextAsk, type ResultWords } from '../engine/resultWords';
+import { twoHandsOn } from '../engine/registry';
 import { StartClock } from '../engine/startClock';
 import { pieceInTrack } from '../engine/tracks';
 import type { TrackId } from '../engine/styles';
@@ -662,7 +663,7 @@ export function coachLine(evs: CoachEvent[], lang: 'en' | 'he', p: Piece, plan: 
       case 'stepUp': if (wrong > 0) return he ? `עבר — עולים ל־${tempoMark(e.tempo, 'he', ' = ')}.` : `Passed — up to ♩ = ${e.tempo}.`;
         return e.big ? (he ? `נקי ובביטחון — צעד גדול יותר: ${tempoMark(e.tempo, 'he', ' = ')}.` : `Clean, with room to spare — a bigger step: ♩ = ${e.tempo}.`) : he ? `נקי — עולים ל־${tempoMark(e.tempo, 'he', ' = ')}.` : `Clean — up to ♩ = ${e.tempo}.`;
       // the untimed pass (coachPhrases SPOT_LINES)
-      case 'spotFree': return SPOT_LINES.free(lbl(e.from, e.to))[lang];
+      case 'spotFree': return SPOT_LINES.free(lbl(e.from, e.to), Math.floor(e.acc * 100 + 1e-9))[lang];
       case 'spotTimed': return SPOT_LINES.timed(e.tempo)[lang];
       case 'warmDone': return he ? `החימום נגמר. עכשיו ${tempoMark(e.tempo, 'he', ' = ')}.` : `Warm-up done. Now ♩ = ${e.tempo}.`;
       // 2026-12-08: the balanced scheduler (piece/bps.ts) — a run around the work, a spot left for later
@@ -1911,7 +1912,7 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
     const words = (l: 'en' | 'he') => {
       const bars = t.from === 0 && t.to >= p.bars.length - 1 ? (l === 'he' ? 'כל היצירה' : 'the whole piece') : barLabel(p, t.from, t.to, l);
       const h = f.pre === 'hands-R' ? 'R' : f.pre === 'hands-L' ? 'L' : null;
-      const head = f.memory ? (l === 'he' ? 'מהזיכרון' : 'From memory') : h ? (inst.id === 'piano' ? { R: { en: 'Right hand', he: 'יד ימין' }, L: { en: 'Left hand', he: 'יד שמאל' } }[h][l] : cap(inst.parts[h][l])) : null;
+      const head = f.memory ? (l === 'he' ? 'מהזיכרון' : 'From memory') : h ? partAlone(inst, h, l) : null;
       return head ? `${head} · ${bars}` : cap(bars);
     };
     return { what: { en: words('en'), he: words('he') }, bpm: f.pre ? null : t.tempo, unit: '♩', noClick: !!f.pre };
@@ -2937,7 +2938,7 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
                 line={result && waiting ? result.w.line?.[he ? 'he' : 'en'] : toast}
                 count={result && waiting ? result.w.count?.[he ? 'he' : 'en'] : null}
                 note={result && waiting ? result.note : null}
-                next={{ ask: result && waiting ? result.ask : null, how: waiting || auto ? 'auto' : 'wait', input: !hasMidi ? 'mic' : inst.id === 'piano' ? 'keys' : 'strings', onGo: () => (next(), setGoNote((n) => n + 1)), label: he ? 'להתחיל' : 'Start', clock: (now) => (waiting ? (clock.current?.left(now) ?? null) : null) }}
+                next={{ ask: result && waiting ? result.ask : null, how: waiting || auto ? 'auto' : 'wait', input: !hasMidi ? 'mic' : twoHandsOn(inst.id) ? 'keys' : 'strings', onGo: () => (next(), setGoNote((n) => n + 1)), label: he ? 'להתחיל' : 'Start', clock: (now) => (waiting ? (clock.current?.left(now) ?? null) : null) }}
               >
                 {waiting && barCmp}
               </ResultStrip>
