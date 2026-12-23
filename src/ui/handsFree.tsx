@@ -4,7 +4,7 @@
 // still opens with its brief (taskBrief.ts: the count-in waits for Ready). ONE loop for Drills, Licks and Encore (ONE-ENGINE
 // item 2, owner 2026-12-18): the line is said by the one take speaker and capped (between.ts), never waited on for ever.
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { BetweenTakes, speechCeilingMs, speechWithCap, untilAbort, type BetweenPhase } from '../engine/piece/between';
+import { BetweenTakes, speechCeilingMs, speechWithCap, untilAbort, type BetweenPhase, type LineOnScreen } from '../engine/piece/between';
 import { SpeechProgress } from '../speech/speechProgress';
 import { speakTake } from '../speech/takeSpeech';
 import type { TakeMetrics } from '../engine/drills/types';
@@ -16,6 +16,7 @@ import { Icon } from './icons';
 import { Button, TakeLine, TakeToggle, Toast } from './kit';
 import { glueTempo } from '../engine/drills/isoLatin';
 import { clearMarksNow } from './MarksClear';
+import { lineOnScreen, usePainted } from './painted';
 import { blockOver, expireBlock, pauseActivity, resumeActivity } from './activity';
 
 type Lang = 'he' | 'en';
@@ -93,6 +94,8 @@ export interface HfShow {
   line: T2;
   clean: boolean | null;
   ahead?: boolean;
+  /** The line's reading time, from its painting (owner 2026-12-23): the next take never starts before it. */
+  read?: LineOnScreen;
 }
 
 export interface HfLoopDeps {
@@ -160,10 +163,10 @@ export class HandsFreeLoop {
     if (!this.d.defer?.(a)) a();
   }
   /** After a take: show and say `line`, then run `act` (the next take). `rest`: a break is suggested — held until Resume. */
-  schedule(line: T2, clean: boolean | null, act: () => void, o: { ahead?: boolean; rest?: boolean } = {}) {
+  schedule(line: T2, clean: boolean | null, act: () => void, o: { ahead?: boolean; rest?: boolean; read?: LineOnScreen } = {}) {
     this.act = act;
-    this.show = { line, clean, ...(o.ahead ? { ahead: true } : {}) };
-    this.between.after([line.en], { rest: !!o.rest });
+    this.show = { line, clean, ...(o.ahead ? { ahead: true } : {}), ...(o.read ? { read: o.read } : {}) };
+    this.between.after([line.en], { rest: !!o.rest, ...(o.read ? { read: o.read } : {}) });
     this.d.onChange();
   }
   /** The Pause / Resume button. */
@@ -221,6 +224,7 @@ export function useHandsFree(lang: Lang, o: { defer?: (go: () => void) => boolea
   const he = lang === 'he';
   const hf = loop.show;
   const paused = loop.paused;
+  usePainted(hf?.read ?? null);
   // a pause (or a suggested rest) is no active time: the block's clock stops with it, the 15 s input grace included
   useEffect(() => {
     if (!paused) return;
@@ -243,10 +247,10 @@ export function useHandsFree(lang: Lang, o: { defer?: (go: () => void) => boolea
     ) : null;
   /** The take frame between takes (design harvest item 5, mockup frame 7): the take's line with Pause, and the result as a
    *  toast over the staff with Next — instead of the bar over a review card. Null when paused (the host shows its review). */
-  const frameWith = (l: { what: ReactNode; bpm: number; target?: number | null; unit?: string }) =>
+  const frameWith = (l: { /** The take's own signature: the line keeps its height, so the staff under it keeps its place. */ sig?: ReactNode; what: ReactNode; bpm: number; target?: number | null; unit?: string }) =>
     hf && !paused ? (
       <>
-        <TakeLine what={l.what} bpm={l.bpm} target={l.target} unit={l.unit} toggle={<TakeToggle paused={false} lang={lang} onToggle={() => loop.toggle()} data-hf-pause="running" />} data-take-line="hf" />
+        <TakeLine sig={l.sig} what={l.what} bpm={l.bpm} target={l.target} unit={l.unit} toggle={<TakeToggle paused={false} lang={lang} onToggle={() => loop.toggle()} data-hf-pause="running" />} data-take-line="hf" />
         <Toast
           data-hf-bar="1"
           data-hf-toast-line="1"
@@ -280,7 +284,7 @@ export function useHandsFree(lang: Lang, o: { defer?: (go: () => void) => boolea
     barWith,
     frameWith,
     after,
-    schedule: (line: T2, clean: boolean | null, act: () => void, so: { ahead?: boolean; rest?: boolean } = {}) => loop.schedule(line, clean, act, so),
+    schedule: (line: T2, clean: boolean | null, act: () => void, so: { ahead?: boolean; rest?: boolean } = {}) => loop.schedule(line, clean, act, { ...so, read: lineOnScreen(line[lang]) }),
     stop: () => loop.stop(),
     skip: () => loop.skip(),
     /** Pause / Resume (the take frame's one toggle, design harvest 2026-12-21; the bar's own button does the same). */

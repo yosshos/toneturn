@@ -14,7 +14,7 @@ import { drillPiece } from '../engine/notation/drillPiece';
 import { playDrill } from './HearDrill';
 import { piano } from './services';
 import { KeysPad, type KeyDot } from './Instrument';
-import { LiveLeadSheet, txSourceOf, type HeardNote } from './ImprovTranscript';
+import { HeldLegend, LiveLeadSheet, txSourceOf, type HeardNote } from './ImprovTranscript';
 import { ScoreView } from './ScoreView';
 import { StageRulesHelp } from './StageRules';
 import { Button, Pill, Toggle } from './kit';
@@ -150,7 +150,7 @@ function HandsKeys({ drill, beat, lang }: { drill: Drill; beat: number; lang: La
 }
 
 /** The take of an improvisation stage, before and while it is played. */
-export function ImproTake({ drill, heard, beat, lang, colours, onColours, lickOnce }: { drill: Drill; heard: readonly HeardNote[] | null; beat: number; lang: Lang; colours: boolean; onColours: (on: boolean) => void; /** The level test: the lick is heard once before the take. */ lickOnce?: boolean }) {
+export function ImproTake({ drill, heard, beat, lang, colours, onColours, lickOnce, held = false }: { /** The take is over and the next one comes by itself (owner 2026-12-23: an empty page between two takes): the same screen, size and place, with what was played in its two colours; the result line stands over the task sentence. */ held?: boolean; drill: Drill; heard: readonly HeardNote[] | null; beat: number; lang: Lang; colours: boolean; onColours: (on: boolean) => void; /** The level test: the lick is heard once before the take. */ lickOnce?: boolean }) {
   const taking = beat >= 0;
   const roles = useMemo(() => barRoles(drill), [drill]);
   const given = useMemo(() => givenNotes(drill), [drill]);
@@ -158,7 +158,7 @@ export function ImproTake({ drill, heard, beat, lang, colours, onColours, lickOn
   const pass = useMemo(() => passLines(drill), [drill]);
   const extra = extraRule(drill);
   return (
-    <section className="impro" data-impro={drill.goal.stage!.code} data-impro-taking={taking ? '1' : undefined}>
+    <section className="impro" data-impro={drill.goal.stage!.code} data-impro-taking={taking || held ? '1' : undefined} data-impro-held={held ? '1' : undefined}>
       <div className="impro-top">
         <div>
           <h2 className="impro-task" data-impro-task="1">
@@ -170,11 +170,12 @@ export function ImproTake({ drill, heard, beat, lang, colours, onColours, lickOn
             </p>
           )}
         </div>
-      {drill.goal.improv?.today && <LickCard drill={drill} lang={lang} once={lickOnce} taking={taking} />}
+      {drill.goal.improv?.today && <LickCard drill={drill} lang={lang} once={lickOnce} taking={taking || held} />}
       </div>
-      <LiveLeadSheet src={src} heard={heard} beat={beat} lang={lang} colours={colours} onColours={onColours} roles={roles} given={given} bass={!!leftJob(drill)} />
+      <LiveLeadSheet src={src} heard={heard} beat={beat} lang={lang} colours={colours || held} held={held} onColours={onColours} roles={roles} given={given} bass={!!leftJob(drill)} />
       <div className="impro-foot">
-        <HandsKeys drill={drill} beat={beat} lang={lang} />
+        <HandsKeys drill={drill} beat={held ? 0 : beat} lang={lang} />
+        {held && <HeldLegend src={src} lang={lang} />}
         <div className="impro-pass" data-impro-pass={pass.length}>
           <p>
             <b>{TX.pass[lang]}</b>{' '}

@@ -47,8 +47,15 @@ export function onTalk(cb: (on: boolean) => void): () => void {
   };
 }
 
-/** How long to leave a line on screen when it isn't spoken (automated runs don't wait). */
-export function readingMs(text: string): number {
+/** The least a take's result line stays on screen: it is read from the instrument, after the hands and the eyes come off the staff. */
+export const RESULT_READ_MIN_MS = 2500;
+const RESULT_READ_MAX_MS = 8000;
+
+/** How long to leave a line on screen when it isn't spoken (automated runs don't wait). `result`: a take's result line (owner
+ *  2026-12-23: "Passed." was gone in 0.2 s) — at least 2.5 s, longer for a longer line, in an automated run too (what is measured
+ *  there is what the learner gets). */
+export function readingMs(text: string, o: { result?: boolean } = {}): number {
+  if (o.result) return Math.min(RESULT_READ_MAX_MS, Math.max(RESULT_READ_MIN_MS, 500 + text.length * 55));
   if (automated()) return 0;
   return Math.min(3200, 500 + text.length * 32);
 }
