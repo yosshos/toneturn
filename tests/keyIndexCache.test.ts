@@ -110,8 +110,8 @@ describe('saved key index (L-024 follow-up)', () => {
     setKeyIndexKV(null);
   });
 
-  it('never hangs: a build that makes no progress (the page kept busy) is finished in one go by the watchdog', async () => {
-    // a browser-like page whose slices never run (a practice screen holds idle work), the save empty
+  it('while a take is on nothing is built, past the watchdog too; after it the build goes on in slices to its end', async () => {
+    // a browser-like page with a practice screen on (it holds idle work), the save empty
     const g = globalThis as unknown as { window?: unknown; document?: unknown };
     const hadWindow = 'window' in g;
     g.window = globalThis;
@@ -119,12 +119,14 @@ describe('saved key index (L-024 follow-up)', () => {
     resetKeyIndexJob();
     const release = holdPracticeScreen();
     try {
-      const t0 = Date.now();
       ensureKeyIndex('k3', { fams: () => fams, order: 'fifths-up' }, true);
+      await new Promise((r) => setTimeout(r, WATCHDOG_MS + 1000));
+      expect(keyIndexState('k3')?.idx).toBeNull();
+      expect(keyIndexState('k3')?.pct).toBe(0);
+      release();
       for (let i = 0; i < 1000 && !keyIndexState('k3')?.idx; i++) await new Promise((r) => setTimeout(r, 10));
-      expect(keyIndexState('k3')?.from).toBe('forced');
+      expect(keyIndexState('k3')?.from).toBe('built');
       expect(keyIndexState('k3')?.pct).toBe(100);
-      expect(Date.now() - t0).toBeLessThan(WATCHDOG_MS + 3000);
       expect(full(keyIndexState('k3')!.idx!)).toEqual(full(buildKeyIndex(fams, 'fifths-up')));
     } finally {
       release();

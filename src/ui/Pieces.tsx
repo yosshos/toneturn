@@ -60,7 +60,7 @@ import { courseOfPiece } from '../engine/takes/read';
 import { isImport, loadPieces, savePieces, type StoredPiece } from '../storage/pieceStore';
 import { scoreRecords, requestPersist } from '../storage/myScores';
 import { activityStore } from '../storage/activity';
-import { holdTake, pauseActivity, resumeActivity } from './activity';
+import { blockOver, expireBlock, holdTake, pauseActivity, resumeActivity } from './activity';
 import { pieceSessionId } from '../engine/activity';
 import { noteSubject } from '../storage/sessionSubjects';
 import { normCourse } from '../engine/courses';
@@ -1600,7 +1600,8 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
       onCut: () => traceSpeech('speech-cut'),
       // `speak` above already runs under speechWithCap (never-started / started cap): this class's own cap is only the ceiling behind it
       capMs: speechCeilingMs,
-      go: () => goRef.current(),
+      // the workout block's time is up: no next take, the next block (as the hands-free loop; the step reached is saved already)
+      go: () => (blockOver() ? expireBlock() : goRef.current()),
       // owner 2026-12-21: never start the next take under one that is running (a stale timer after a pause / resume, a take that began by key)
       busy: () => runningRef.current,
       onHeld: () => traceSpeech('go-held'),
