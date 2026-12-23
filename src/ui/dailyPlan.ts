@@ -910,8 +910,9 @@ function planOf(c: Ctx, src: DaSource): DaPlan | null {
   const famOf = (k: string) => cands.find((x) => x.key === k)?.fam ?? '';
   // SPEC-LEVEL-TEST-ADAPTIVE §6.6: the session's quick confirmation takes, at most confirmCap(T) over all its blocks
   let confirmLeft = confirmCap(T);
+  const pickOf = (axis: string, minutes: number, confirmMax: number): string[] => pickCells(cands.filter((x) => !usedRung.has(x.rung) && !usedFam.has(x.fam ?? '')), axis, minutes, { weekRoot: week?.root ?? null, weekGroup: week?.group ?? 'major', day: c.day, ...(src.subGap ? { subGap: src.subGap } : {}), ...(src.unitLevels ? { unitLevels: src.unitLevels } : {}), ...(src.roundFocus ? { roundFocus: src.roundFocus } : {}), ...(c.pieceLinks?.length ? { pieceLinks: c.pieceLinks } : {}), confirmMax });
   const pick = (axis: string, minutes: number): string[] => {
-    const ks = pickCells(cands.filter((x) => !usedRung.has(x.rung) && !usedFam.has(x.fam ?? '')), axis, minutes, { weekRoot: week?.root ?? null, weekGroup: week?.group ?? 'major', day: c.day, ...(src.subGap ? { subGap: src.subGap } : {}), ...(src.unitLevels ? { unitLevels: src.unitLevels } : {}), ...(src.roundFocus ? { roundFocus: src.roundFocus } : {}), ...(c.pieceLinks?.length ? { pieceLinks: c.pieceLinks } : {}), confirmMax: confirmLeft });
+    const ks = pickOf(axis, minutes, confirmLeft);
     confirmLeft -= ks.filter((k) => (cands.find((x) => x.key === k)?.confirm ?? 0) > 0).length;
     return ks;
   };
@@ -969,6 +970,27 @@ function planOf(c: Ctx, src: DaSource): DaPlan | null {
     if (ks?.length) claim(ks);
     warmBlock = { id: 'da-warm', target: src.warmTarget(ks ?? []), minutes: warmLine.minutes };
   } else if (warmLine) carry += warmLine.minutes;
+  // owner 2026-12-23: a block whose planned cells are played with time left goes on to ANOTHER exercise, never the last one
+  // again: its reserve — the block's own minutes' worth of cells of the same area at the learner's level (the same selection,
+  // by need, nothing the session already holds), then of another area due today — claimed here so no two blocks share one
+  for (const p of plan) {
+    const t = p.target;
+    if (t.kind !== 'rung' || !t.cells?.length || t.back || !p.axis) continue;
+    const got: string[] = [];
+    let left = Math.max(2, p.minutes);
+    const from = (axis: string) => {
+      if (left <= 0) return;
+      const ks = pickOf(axis, left, 0);
+      claim(ks);
+      for (const k of ks) {
+        got.push(k);
+        left -= cands.find((x) => x.key === k)?.minutes ?? 1;
+      }
+    };
+    from(p.axis);
+    for (const o of plan.filter((q) => q !== p && q.target.kind === 'rung' && !!q.axis && q.axis !== p.axis).sort((a, b) => (lag[b.axis!] ?? 0) - (lag[a.axis!] ?? 0))) from(o.axis!);
+    if (got.length) p.target = { ...t, reserve: got };
+  }
   // leftover minutes (a last empty area, an unused warm-up): to the most lagging planned segment, else the largest block
   if (carry > 0 && plan.length) {
     const segs = plan.filter((p) => p.axis);

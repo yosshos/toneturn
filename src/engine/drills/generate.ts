@@ -7578,6 +7578,9 @@ export interface FamilyDef {
   /** BYKEY-AUDIT P2/P3: the start (ms) of every session played in this key (any item of any gated rung), ascending — the
    *  clock the coach's balance terms count "sessions since" on (keyCoach keySelect). */
   keySessions?: number[];
+  /** A list run (planFamily, owner 2026-12-23): how many of the leading levels the plan chose; the levels after them are the
+   *  reserve — other exercises, in the order they are served once the plan has been played (coach.ts walkNext). Absent: all. */
+  planned?: number;
 }
 
 /**
