@@ -13,6 +13,9 @@ export interface TakeVerdict {
   clean?: boolean | null;
   /** The next take is the same one again. */
   again?: boolean;
+  /** What comes next, from the coach itself (owner 2026-12-23: "he just says Passed and not what we play next"): said whatever the
+   *  shown line's wording is. `bpm`: its tempo when it is news (another passage, another tempo); null: untimed. */
+  next?: { again: boolean; bpm?: number | null };
 }
 
 /** Wrong notes are said by number up to this many (each count has its recording). */
@@ -43,7 +46,7 @@ const RULES: readonly Rule[] = [
   v(/^(?:nearly|almost)\b/i, P('almost')),
   v(/\bpassed\b(?! twice)/i, PASSED.en),
   v(/(?:^|[.:—,] ?|\bhands? |\bpiece )clean\b(?! enough| tempo| take)|\ba clean\b/i, P('clean')),
-  r(/\bpiece is learned\b|\bpiece learned\b|\bfully learned\b|\bmark earned\b|\btempo reached\b/i, P('target')),
+  r(/\bpiece is learned\b|\bpiece learned\b|(?<!\bfor )\bfully learned\b|\bmark earned\b|\btempo reached\b/i, P('target')),
   // what comes next: the hand
   r(/\bright hand\b/i, P('right')),
   r(/\bleft hand\b/i, P('left')),
@@ -67,8 +70,8 @@ const RULES: readonly Rule[] = [
   r(/\beach hand on its own\b|\bon their own first\b/i, P('handsSep')),
   r(/\btiming check\b/i, P('check')),
   r(/\bthat is the list\b/i, P('done')),
-  w(/^from memory, |^the music stage: |^from here the music\b|^adding the (?:touch|ornaments)\b/i, P('stage')),
-  w(/(?<!for |here |level )\bnow\b(?!\.|: | the (?:right|left) hand| at tempo| in time)|\bmoving on\b|\bnext part\b|\bcome back\b|\bnew:|\banother passage\b|\bthe next starting point\b/i, P('nextOne')),
+  w(/^from memory, |^the music stage: |^from here the music\b|\bnow the (?:touch|music) too\b|^adding the (?:touch|ornaments)\b/i, P('stage')),
+  w(/(?<!for |here |level )\bnow\b(?!\.|: | the (?:right|left) hand| the (?:touch|music) too| at tempo| in time)|\bmoving on\b|\bnext part\b|\bcome back\b|\bnew:|\banother passage\b|\bthe next starting point\b/i, P('nextOne')),
 ];
 
 /** The count of wrong notes a line names ("7 of 212 notes wrong", "3 wrong notes", "12 of 15 notes right", "2 wrong, 1 missing"), or null. */
@@ -132,7 +135,18 @@ function read(piece: string, has: (s: string) => boolean, clean: boolean): Found
  * says its verdict and never comes back empty; a line with nothing to say from recordings comes back empty (it is read).
  */
 export function spokenTake(pieces: readonly string[], has: (s: string) => boolean, o: TakeVerdict = {}): string[] {
-  const found = pieces.map((p) => p.trim()).filter(Boolean).flatMap((p) => read(p, has, !!o.clean));
+  let found = pieces.map((p) => p.trim()).filter(Boolean).flatMap((p) => read(p, has, !!o.clean));
+  if (o.next) {
+    const { again, bpm } = o.next;
+    // the coach's number is the next take's tempo: a number read from the words never stands against it
+    const num = typeof bpm === 'number' ? tempoPhrase(Math.round(bpm)) : null;
+    if (num) found = found.filter((f) => !f.tempo || f.say[0] === num);
+    // (a level or a mark earned is how it went, not what follows; "3 wrong notes, again." says both)
+    const past = [P('newLevel'), P('target')];
+    if (!found.some((f) => (!f.verdict && !f.tempo && !f.say.every((s) => past.includes(s))) || (f.verdict && f.say.some((s) => /\bagain\b/i.test(s))))) found.push({ at: 0, say: [P(again ? 'again' : 'nextOne')] });
+    if (bpm === null && !found.some((f) => f.say.includes(P('free')))) found.push({ at: 0, say: [P('free')] });
+    if (num && !found.some((f) => f.tempo)) found.push({ at: 0, say: [num], tempo: true });
+  }
   // one verdict: the first; "Next one." only when nothing more exact says where to
   const exact = found.some((f) => !f.verdict && !f.weak && !f.tempo);
   let said = found.some((f) => f.verdict);
@@ -147,6 +161,9 @@ export function spokenTake(pieces: readonly string[], has: (s: string) => boolea
   const out: string[] = [];
   for (const s of kept.flatMap((f) => f.say)) if (has(s) && !out.includes(s)) out.push(s);
   if (o.clean === false && o.again && out.length === 1 && !/again/i.test(out[0]) && has(P('again'))) out.push(P('again'));
+  // (a long line keeps its number: the next tempo is never what is cut)
+  const num = kept.find((f) => f.tempo)?.say[0];
+  if (out.length > SAY_MAX && num && out.indexOf(num) >= SAY_MAX) return [...out.slice(0, SAY_MAX - 1), num];
   return out.slice(0, SAY_MAX);
 }
 

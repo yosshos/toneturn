@@ -157,6 +157,7 @@ describe('the planner gives each rung block its reserve (owner 2026-12-23)', () 
       }
       // none is an exercise the block plays itself (the same exercise in another key is the same exercise)
       const own = new Set(rungs(t.cells!));
+      expect(new Set(rungs(res)).size, 'an exercise stands once in the reserve, not once a key').toBe(res.length);
       for (const r of rungs(res)) expect(own.has(r), `${r} is in the block and its reserve`).toBe(false);
       // the same area comes before any other
       const axes = res.map((k) => cellAxis('keys', all.get(k)!));

@@ -2,9 +2,10 @@
 // (the build restarted from nothing every time the screen remounted). Now one shared job per settings key, outside the
 // screen: started in idle time after the app starts (drillWarm.ts), read from the device's save when there is one
 // (keyIndexCache.ts), otherwise built spec by spec between frames and then saved in idle time. A screen that needs it
-// asks for it urgently: the same job goes on with bigger slices on a timer, and a watchdog finishes it in one go when
-// no step ran for WATCHDOG_MS (a page kept busy, a pause that never lifted) — it never hangs. Progress is the share of
-// specs folded, for the screen's bar.
+// asks for it urgently: the same job goes on with bigger slices on a timer, and a watchdog starts its slices again when
+// no step ran for WATCHDOG_MS. The rest is never built in one go (owner 2026-12-23: 20–27 s of a frozen page, 3 s into a
+// by-key take on a cold device), and while a take is on nothing is built: the job waits for the screen after it.
+// Progress is the share of specs folded, for the screen's bar.
 
 import type { DrillSettings } from '../engine/drills/types';
 import type { FamilyDef } from '../engine/drills/generate';
@@ -14,6 +15,7 @@ import { specWarmSteps } from '../engine/drills/plan';
 import { keyIndexStamp, restoreKeyIndex, saveKeyIndexSteps, type SavedKeyIndex } from '../engine/drills/keyIndexCache';
 import { indexedKV, memoryKV, type KV } from '../storage/kv';
 import { APP_BUILT, APP_COMMIT, APP_VERSION } from '../version';
+import { practiceBusy } from './activity';
 import { reportBackgroundError, runSliced, type IdleJob } from './idleWork';
 
 type Order = DrillSettings['keyOrder'];
@@ -21,7 +23,7 @@ type Order = DrillSettings['keyOrder'];
 /** The settings key of an index (null: drums have no key pages). Every drill setting, as the screen always keyed it. */
 export const keyIndexKey = (ds: DrillSettings, bassTuning: string | undefined | null): string | null => (ds.instrument === 'drums' ? null : `${JSON.stringify(ds)}|${bassTuning ?? ''}`);
 
-/** No step for this long while a screen waits (and the page is visible): finish in one go. */
+/** No step for this long while a screen waits (the page visible, no take on): the slices start again. */
 export const WATCHDOG_MS = 2500;
 /** The device's save is read for at most this long before the build starts anyway. */
 export const LOAD_WAIT_MS = 3000;
@@ -46,7 +48,7 @@ export interface KeyIndexState {
   /** 0..100, never down. */
   pct: number;
   /** Where the index came from (measurement, tests). */
-  from?: 'saved' | 'built' | 'forced';
+  from?: 'saved' | 'built';
 }
 
 interface Job extends KeyIndexState {
@@ -105,15 +107,6 @@ function finish(j: Job, idx: KeyIndex, from: KeyIndexState['from']) {
   if (job === j) notify();
 }
 
-/** The rest of the build in one go (the watchdog). */
-function forceFinish(j: Job) {
-  if (j.dead || j.idx || !j.steps || !j.build) return;
-  j.runner?.cancel();
-  j.runner = null;
-  for (let r = j.steps.next(); !r.done; r = j.steps.next()) r.value();
-  finish(j, j.build.index, 'forced');
-}
-
 function startRunner(j: Job) {
   if (!j.steps || j.dead || j.idx) return;
   j.runner?.cancel();
@@ -134,9 +127,13 @@ function startWatchdog(j: Job) {
   j.lastStepAt = Date.now();
   j.watchdog = setInterval(() => {
     if (j.idx || j.dead) return void (j.watchdog && clearInterval(j.watchdog));
-    if (typeof document !== 'undefined' && document.hidden) return void (j.lastStepAt = Date.now());
-    // (still reading the save: LOAD_WAIT_MS starts the build) no step for too long: finish here
-    if (j.steps && Date.now() - j.lastStepAt > WATCHDOG_MS) forceFinish(j);
+    // a take on (or a hidden page): idleWork holds the slices on purpose, that is no stall
+    if (practiceBusy() || (typeof document !== 'undefined' && document.hidden)) return void (j.lastStepAt = Date.now());
+    // (still reading the save: LOAD_WAIT_MS starts the build) no step for too long: its slices start again
+    if (j.steps && Date.now() - j.lastStepAt > WATCHDOG_MS) {
+      j.lastStepAt = Date.now();
+      startRunner(j);
+    }
   }, 250);
 }
 

@@ -23,6 +23,9 @@ export interface DayCreditHost {
   buildPlan(course: CourseId, day: string): DayPlan | null;
   /** After a take was logged: the progress after it (the run cache refreshes from it), the fact and its match. */
   onRecorded?(p: Progress, f: TakeFact, m: PlanMatch): void;
+  /** The workout is booking the player's time itself right now (a live block, or a session it opened): a take inside it is
+   *  the same time, never a second booking. */
+  inRun?(): boolean;
   /** The active course (a game result carries none). */
   course(): CourseId;
   /** Whether a lesson id is a step of the current path unit (it fills the path block). */
@@ -74,7 +77,10 @@ export async function writeDayPlan(plan: Omit<DayPlan, 'created' | 'device' | 'r
  * the state before this take); (2) matched (`matchTake`, the room order from today's credit) and added to the log; (3)
  * the host refreshes the run cache; (4) the match goes back to the module for its session end (the off-plan note).
  */
-export async function recordTake(f: TakeFact, now = Date.now()): Promise<PlanMatch> {
+export async function recordTake(f0: TakeFact, now = Date.now()): Promise<PlanMatch> {
+  // played run 2026-12-23: a 2-minute Repertoire block was over after 78 s — the live clock and each piece take both booked it.
+  // Inside the run the take is logged (what sounded, and when) with no minutes of its own; the run's facts name their block.
+  const f: TakeFact = !f0.block && f0.module !== 'workout' && host?.inRun?.() ? { ...f0, activeMs: 0 } : f0;
   const day = localDayOf(now);
   let m: PlanMatch = { kind: 'off', reason: 'none', planTarget: { kind: 'none' } };
   // one section: two takes in flight never lose each other

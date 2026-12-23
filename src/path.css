@@ -2202,7 +2202,7 @@ html[data-motion='reduced'] .score-view [data-cue='1'] > .vf-notehead, html[data
      "bars 4–5", the Pause bar's corners). A hidden box is still a scroll container: a small button's hit area (kit.css
      .k-sm::after, 2 px past its box) made it 2 px wider than its view, and a focus or a scroll-into-view moved it
      sideways with nothing to move it back. A clipped box cannot be scrolled at all. */
-  .pc-practice.pc-fit { height: calc(100dvh - 20px - env(safe-area-inset-bottom)); box-sizing: border-box; overflow: clip; gap: 6px; }
+  .pc-practice.pc-fit { height: calc(100dvh - 20px - var(--wm-h, 0px) - env(safe-area-inset-bottom)); box-sizing: border-box; overflow: clip; gap: 6px; }
   .pc-practice.pc-fit > * { flex: none; min-width: 0; }
   .pc-practice.pc-fit > .score-view { flex: 1 1 0; min-height: 88px; max-height: none; }
   .pc-practice.pc-fit .pc-pausebar .k-btn { min-height: 44px; }
@@ -2228,8 +2228,8 @@ html[data-taking] .pc-practice.pc-fit:not(:has(> .wait-mode)) > .k-legend-1 { di
 html[data-taking] .pc-practice.pc-fit > .score-clear-row { position: relative; z-index: 3; height: 22px; margin-block-start: -26px; pointer-events: none; padding-inline: 8px; }
 html[data-taking] .pc-practice.pc-fit > .score-clear-row > * { pointer-events: auto; height: 22px; background: var(--card, #fff); box-shadow: 0 0 0 1px var(--line, rgba(0, 0, 0, 0.12)); }
 /* the page's own top padding and the take's two buttons give back a little height too (the score keeps >= 85 % of it) */
-html[data-taking] .app:has(> .pc-practice.pc-fit) { padding-top: 4px; padding-bottom: calc(2px + env(safe-area-inset-bottom)); }
-html[data-taking] .pc-practice.pc-fit { position: relative; gap: 4px; height: calc(100dvh - 6px - env(safe-area-inset-bottom)); box-sizing: border-box; overflow: clip; }
+html[data-taking] .app:has(> .pc-practice.pc-fit) { padding-top: calc(4px + var(--wm-h, 0px)); padding-bottom: calc(2px + env(safe-area-inset-bottom)); }
+html[data-taking] .pc-practice.pc-fit { position: relative; gap: 4px; height: calc(100dvh - 6px - var(--wm-h, 0px) - env(safe-area-inset-bottom)); box-sizing: border-box; overflow: clip; }
 html[data-taking] .pc-practice.pc-fit .pc-take .k-take { min-height: 40px; }
 /* the compact line: what + tempo on one row, the Pause pill on the end of that same row */
 /* (the line itself is the kit's TakeLine; here: room for the Pause pill that floats on its end, and its chips step aside) */
@@ -2290,7 +2290,7 @@ html[data-taking] .pc-practice.pc-fit > .pc-task:has(.own-reset) .pc-top-tempo s
   .pc-practice.pc-fit:has(> .pc-res) > :is(.pc-take, .wait-mode, .score-clear-row, .k-legend-1) { display: none; }
 }
 @media (min-width: 900px) {
-  html[data-taking] .pc-practice.pc-fit { height: calc(100dvh - 6px); }
+  html[data-taking] .pc-practice.pc-fit { height: calc(100dvh - 6px - var(--wm-h, 0px)); }
   html[data-taking] .pc-practice.pc-fit > * { flex: none; min-width: 0; }
   html[data-taking] .pc-practice.pc-fit > .score-view { flex: 1 1 0; min-height: 160px; max-height: none; }
 }
