@@ -9,7 +9,7 @@ import type { Drill, DrillSettings, FamilyId, ItemState, TakeMetrics } from './t
 import type { FamilyDef, LevelDef } from './generate';
 import { missWhy } from '../diagnose/missWhy';
 import { firstSpecDrill, firstSpecDrillWarm, itemTargetBpm, levelKeys, specDrills, targetBpmOf } from './plan';
-import { itemPass, ladderStep, newItem, PASS_SHARE, wholeBpm } from './ladder';
+import { itemPass, ladderStep, newItem, noCeiling, PASS_SHARE, wholeBpm } from './ladder';
 import { measureBpm, measureDue } from './measure';
 import { checkBack, checkFirst, type CheckLevel } from './returns';
 import { warmNext, warmOn, warmPlan, WARM_MAX, type WarmOn } from '../tempo/warm';
@@ -293,8 +293,8 @@ const SLOW_END = 0.8;
 /** The ceiling of a climb with nowhere else to go (one item, one key: `over`), ♩. Decided 2026-12-23 (a voicing step climbed to
  *  ♩311 over a ♩100 target, 10 % over its own new best each time): what a challenge may ask, CHAL_CAP x the target, or the tempo
  *  a stretch (STRETCH_UP) over the tempo the item was opened at this session when the learner was past that already. At it: a
- *  little back, and up again. */
-const overRoof = (c: CoachState, d: Drill, target: number): number => Math.round(Math.max(CHAL_CAP * target, (STRETCH_UP * (c.dayStart?.[d.itemId] ?? 0) * 60) / Math.max(0.25, notesPerBeat(d))));
+ *  little back, and up again. An improvisation stage has no ceiling (owner 2026-12-13, ladder.ts noCeiling). */
+const overRoof = (c: CoachState, d: Drill, target: number): number => noCeiling(d.itemId) ? Math.round(OVER_MAX * Math.max(target, c.peak ?? 0)) : Math.round(Math.max(CHAL_CAP * target, (STRETCH_UP * (c.dayStart?.[d.itemId] ?? 0) * 60) / Math.max(0.25, notesPerBeat(d))));
 /** After the limit with nowhere else to go: back by tempoStep's two-step drop (§9.2b, tempoRule missBpm "two"), and up
  *  again (a wave, never the same take). */
 const waveBack = (bpm: number, d: Drill): number => missBpm(bpm, notesPerBeat(d), { grade: 'two' });
