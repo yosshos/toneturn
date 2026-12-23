@@ -23,6 +23,9 @@ const BEFORE: Record<string, number[]> = {
 /** Cells the §5.2 moves empty on purpose (each step moved to its ABRSM grade; the area ranks past an empty level by its
  *  lower levels, axisRank rankRange). Content to refill them is a follow-up (PIANO-SUBAREAS §5). */
 const EMPTIED: Record<string, string> = {
+  // 2026-12-23: a drill step of Repertoire's families ranks where its sub-area is (no area reads a drill pass in Repertoire);
+  // Repertoire Level 8 is the library's pieces (KNOWN_EMPTY pieces@8)
+  'repertoire@8': 'areaMap.ts rankAreaOf 2026-12-23',
   // touch@0 (control-1 → L5) was refilled by SPEC-PRACTICE-BY-SUBAREA §10 B10: control-17 / -19 (five-finger staccato, f / p)
   // byear@3 (k-ear-7 → L8) is refilled at the area by B10's transposition L3 (k-ear-19); harmonic@3 itself stays empty
   // time@3 (k-rhythm-4 → L6) and time@5 (k-rhythm-6 → beyond L8) were refilled by SPEC-PIANO-DEPTH (k-rhythm-9, k-rhythm-11)
@@ -65,7 +68,7 @@ describe('piano sub-area × level cells', () => {
     // byear@3 → harmonic@3, time@5 → subdivision@5; harmony@1 is refilled by k-first-10 (block chords, Harmony · building)
     // and k-vl-1 (connect@1, SPEC-PIANO-DEPTH Q3)
     // and time@3 (k-rhythm-4) is odd meters below their first level L6; touch@0 → articulation@0 was refilled by B10
-    const perSub: Record<string, string | null> = {};
+    const perSub: Record<string, string | null> = { 'repertoire@8': null };
     expect(Object.keys(perSub).sort()).toEqual(Object.keys(EMPTIED).sort());
     // (byear@3 was refilled at the area by transposition L3, k-ear-19, B10; harmonic@3 by AUDIT-PIANO-READY S4: k-ear-26 / -27)
     expect(KNOWN_EMPTY['harmonic@3']).toBeUndefined();

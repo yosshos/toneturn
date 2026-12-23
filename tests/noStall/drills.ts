@@ -109,6 +109,8 @@ export interface Row {
   sec: number;
   /** The line after the take. */
   line: string;
+  /** After this take the coach has nothing after the item (CoachState.over: one item, one key, the last step). */
+  alone?: true;
   end: boolean;
   /** §3.7: a take at the learner's own slower tempo; `stuck`: the session had nothing else to rotate to after it. */
   slow?: boolean;
@@ -308,7 +310,7 @@ export function runCoach(mod: CoachMod, profile: Profile, seed: number, o: { ses
           items[x.itemId] = { ...cur, stages: x.stages, ...(x.ceil ? { ceil: x.ceil } : {}) } as ItemState;
         }
         const tgtB = !c.ks ? targetBpmOf(t.level, d) : 0;
-        rows.push({ s, n, item: d.itemId, sec, bpm: t.bpm, nps, tn: tnOf, ...(c.ks ? {} : { ti: (itemTargetBpm(d) * notesPerBeat(d)) / 60 }), shown, thin: t.thin, v, chal: !!t.challenge, warm: !!t.warm || !!t.declared || t.kind === 'warmup', ...(t.variation ? { vary: true } : {}), ...(t.stage === 'free' || t.stage === 'quarters' ? { meet: true } : {}), ...(tgtB > 0 ? { tgt: tgtB } : {}), ...(sv?.tempo ? { stage: t.level.id, target: sv.tempo.targetNps } : {}), ...(sv ? { done: sv.stages.filter((x) => x.state === 'done').length, strip: `${sv.title.en}|${sv.stages.map((x) => x.code).join(' ')}` } : {}), line: nx.line.en, end: nx.end, ...(t.own?.kind === 'slow' ? { slow: true } : {}), ...(nx.state.ownSlow?.stuck ? { stuck: true } : {}) });
+        rows.push({ ...(nx.state.over ? { alone: true as const } : {}), s, n, item: d.itemId, sec, bpm: t.bpm, nps, tn: tnOf, ...(c.ks ? {} : { ti: (itemTargetBpm(d) * notesPerBeat(d)) / 60 }), shown, thin: t.thin, v, chal: !!t.challenge, warm: !!t.warm || !!t.declared || t.kind === 'warmup', ...(t.variation ? { vary: true } : {}), ...(t.stage === 'free' || t.stage === 'quarters' ? { meet: true } : {}), ...(tgtB > 0 ? { tgt: tgtB } : {}), ...(sv?.tempo ? { stage: t.level.id, target: sv.tempo.targetNps } : {}), ...(sv ? { done: sv.stages.filter((x) => x.state === 'done').length, strip: `${sv.title.en}|${sv.stages.map((x) => x.code).join(' ')}` } : {}), line: nx.line.en, end: nx.end, ...(t.own?.kind === 'slow' ? { slow: true } : {}), ...(nx.state.ownSlow?.stuck ? { stuck: true } : {}) });
         if (TRACE === `${mod}${o.tier ?? ''}${o.fam ?? ''}:${profile}:${s}`) console.log(`#${n} ${d.itemId} ${t.stage ?? ''} ♩${shown} nps ${nps.toFixed(2)} tn ${tnOf.toFixed(2)} item ${((itemTargetBpm(d) * notesPerBeat(d)) / 60).toFixed(2)} ${t.thin ?? ''}${t.challenge ? ' CHAL' : ''}${t.warm ? ' warm' : ''} ${v} → "${nx.line.en}"`);
         if (ow && ownBefore) {
           const where = `${mod} session ${s + 1} take ${n} ${d.itemId}`;

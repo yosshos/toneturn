@@ -96,7 +96,7 @@ describe('no two layers: STEP_SUB against the live area map', () => {
     // §10.6 item 7 moved k-harm, the Harmonize steps and jazz-8 in the live map too, so they left this list (k-harm-1, the
     // melody alone, is Repertoire in both: LEVEL_HOME, SKILL-MAP v7.2)
     'k-bebop': [7, 11],
-    'k-solo': [11, 12],
+    // (owner 2026-12-23: k-solo-11/12 are Solo piano in both, LEVEL_HOME)
     // (+ SPEC-LH-FOUNDATIONS §4, Q1: an LH-alone step lives in the sub-area of the step it prepares: k-comp-9, k-brazil-15,
     // k-montuno-30…34, k-harrisline-37, k-pop-7)
     // (+ v0.2 §12.5: the RH rungs over the comp rhythms live with their R4 steps in LH harmony: k-comp-11, 12)
@@ -143,8 +143,8 @@ describe('gates', () => {
     expect(SUB_AREA.sing.gates).toBe(false);
   });
   it('gatingSubs grows by level and track; sing never gates', () => {
-    expect(gatingSubs(0, 'jazz')).toEqual(['scales', 'arpeggios', 'fingers', 'dynamics', 'articulation', 'pulse', 'build', 'connect', 'bass', 'lines', 'melodic', 'reading', 'pieces', 'standards']);
-    expect(gatingSubs(1, 'jazz')).toEqual(expect.arrayContaining(['hands', 'balance', 'transpose']));
+    expect(gatingSubs(0, 'jazz')).toEqual(['scales', 'arpeggios', 'fingers', 'dynamics', 'articulation', 'pulse', 'connect', 'bass', 'lines', 'melodic', 'reading', 'pieces', 'standards']);
+    expect(gatingSubs(1, 'jazz')).toEqual(expect.arrayContaining(['hands', 'balance', 'transpose', 'build'])); // build: from L1 (owner 2026-12-23)
     expect(gatingSubs(2, 'jazz')).toContain('comping');
     for (let L = 0; L <= 8; L++) for (const o of ['comping', 'lines', 'vocabulary'] as const) expect(gatingSubs(L, 'classical')).not.toContain(o);
     expect(gatingSubs(5, 'jazz')).not.toContain('oddmeter');

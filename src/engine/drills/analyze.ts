@@ -1913,6 +1913,7 @@ function analyzeTakeCore(drill: Drill, bpm: number, played0: PlayedNote[], cal: 
     ...(captured ? { captured } : {}),
     ...(lhAcc ? { lhAcc } : {}),
     ...(rungPart && lhServed ? { lhRung: lhServed.v } : {}),
+    ...(goal.stage && drill.spec.lhComp ? { comped: true as const } : {}),
     ...(lhMismatch ? { lhMismatch: true as const } : {}),
     ...(twoHand ? { twoHand: true as const } : {}),
     // SPEC-LICKS-IN-IMPROV §3: the improvised line, for the lick search at the take boundary (not kept)

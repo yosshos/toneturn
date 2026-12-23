@@ -31,7 +31,7 @@ import { DA_FLOOR } from './blockFloors';
 import { COURSE_DEFS } from './registry';
 import { EAR_TIER } from '../content/earTier';
 import { EAR_AREA_DEFS } from './earAreas';
-import { STEP_SUB, SUB_AREA } from './subAreas';
+import { STEP_SUB, SUB_AREA, WAS_PREFIX, type PianoSubId } from './subAreas';
 
 export interface AreaDef {
   id: string;
@@ -458,6 +458,12 @@ export const LEVEL_HOME: Record<string, string> = {
   'harris-10': 'k-sixdim',
   'harris-13': 'k-sixdim',
   'jazz-8': 'k-tex',
+  // Owner 2026-12-23: comp and solo is Solo piano (as STEP_SUB has it: left-hand harmony)
+  'k-solo-11': 'k-lh',
+  'k-solo-12': 'k-lh',
+  // Owner 2026-12-23: arpeggiated triads on every degree are Technique, arpeggios
+  'k-sharm-7': 'arpeggios',
+  'k-sharm-8': 'arpeggios',
   // SOLO v0.6 §10.6 item 7: the reharm steps of other families moved with Harmonize to Solo piano
   'k-reharm-4': 'k-rbr',
   'k-reharm-16': 'k-rbr',
@@ -649,8 +655,24 @@ export function storedPassArea(course: CourseId, exerciseId: string): string | u
   const i = exerciseId.indexOf(RUNG_SEP);
   return primaryArea(course, i < 0 ? exerciseId : exerciseId.slice(0, i)) ?? undefined;
 }
-/** Rule 11: keep a pass record on `area` only when it counts there now (unknown ids are kept). */
-export function keepStoredPass(course: CourseId, area: string, exerciseId: string): boolean {
+/**
+ * Owner 2026-12-23 (stored passes never fall): the levels an owner decision moved to another area, and until when a pass counts
+ * where it was earned too — in the old area, and in the old sub-area (`sub`, where that changed). A pass from after the move
+ * counts in the new home only.
+ */
+export const MOVED_LEVELS: Readonly<Record<string, { from: string; sub?: PianoSubId; until: number }>> = {
+  'k-sharm-7': { from: 'harmony', sub: 'build', until: Date.parse('2026-12-24T12:00:00Z') },
+  'k-sharm-8': { from: 'harmony', sub: 'build', until: Date.parse('2026-12-24T12:00:00Z') },
+  'k-solo-11': { from: 'improv', until: Date.parse('2026-12-24T12:00:00Z') },
+  'k-solo-12': { from: 'improv', until: Date.parse('2026-12-24T12:00:00Z') },
+};
+/** The record id of a pass from before its level's move, read by its old sub-area (subAreas.ts `subOf`). */
+export const wasRecordId = (sub: PianoSubId, levelId: string): string => `${WAS_PREFIX}${sub}:${levelId}`;
+/** Rule 11: keep a pass record on `area` only when it counts there now (unknown ids are kept), or was earned there before the
+ *  level moved (`at`, MOVED_LEVELS). */
+export function keepStoredPass(course: CourseId, area: string, exerciseId: string, at?: number): boolean {
+  const m = MOVED_LEVELS[exerciseId];
+  if (m && m.from === area && at !== undefined && at < m.until) return true;
   const a = storedPassArea(course, exerciseId);
   return a === undefined || a === area;
 }

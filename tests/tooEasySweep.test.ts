@@ -54,7 +54,8 @@ function flat(rows: Row[]): { sec: number; item: string; bpm: number; again: num
   return best;
 }
 /** The most clean takes in a row past its target one item got in a session. An item with nothing after it (one item, one key:
- *  the coach's own "Past the target. On above it.") climbs on by design and is left out from there. */
+ *  the coach's own state `over`) climbs on by design and is left out from there. (Read from the state since 2026-12-23: its line
+ *  "Past the target. On above it." is not said when a variation or a new key's last step comes with it.) */
 function over(rows: Row[]): { n: number; item: string } {
   let best = { n: 0, item: '' };
   const run = new Map<string, number>();
@@ -62,7 +63,7 @@ function over(rows: Row[]): { n: number; item: string } {
   for (const r of rows) {
     const k = `${r.s}|${r.item}`;
     if (!working(r) || !r.tgt || alone.has(k)) continue;
-    if (r.line.includes('On above it.')) alone.add(k);
+    if (r.alone) alone.add(k);
     const n = r.v !== 'clean' && !r.chal ? 0 : (run.get(k) ?? 0) + (r.v === 'clean' && r.bpm > r.tgt + 0.5 ? 1 : 0);
     run.set(k, n);
     if (n > best.n) best = { n, item: r.item };

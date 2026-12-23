@@ -79,28 +79,29 @@ describe('required keys follow the level content (Q15)', () => {
 describe('Q13 coverage: Level N ready needs one pass in every key of the set', () => {
   const core = (rank: number | null): AxisRankCore => ({ status: rank === null ? 'started' : 'ranked', rank, rankHW: rank, shownRank: rank, ready: null, placed: null, top: 8, bandWaived: null, bar: null, provisional: false });
   it('passes in C only: not ready at a level whose set is C, G, F', () => {
-    const passes = [pass('cadences-1', 0, C), pass('k-sharm-7', 0, C), pass('k-sharm-8', 0, C)];
-    const cov = keyCoverage('harmony', 0, passes);
+    // (Level 1: Building chords starts there since 2026-12-23, when the arpeggiated triads moved to Technique)
+    const passes = [pass('k-vl-1', 1, C), pass('k-first-10', 1, C), pass('k-sharm-71', 1, C)];
+    const cov = keyCoverage('harmony', 1, passes);
     expect(cov.ok).toBe(false);
     expect(cov.subs.map((s) => [s.sub, s.missing.map(keyLabel)])).toEqual([['build', ['G', 'F']], ['connect', ['G', 'F']]]);
-    const g = keyGatedReady({ course: 'keys', area: 'harmony', ready: core(0), hw: null, readyAt: () => T0, passes });
-    expect(g.ready.rank).toBeNull();
-    expect(g.ready.bar).toMatchObject({ next: 0, missing: ['key'], have: 2, need: 6 });
-    expect(g.readyAt(0)).toBeNull();
+    const g = keyGatedReady({ course: 'keys', area: 'harmony', ready: core(1), hw: 0, readyAt: () => T0, passes });
+    expect(g.ready.rank).toBe(0);
+    expect(g.ready.bar).toMatchObject({ next: 1, missing: ['key'], have: 2, need: 6 });
+    expect(g.readyAt(1)).toBeNull();
   });
   it('after covering every key it is ready, from the time the last key was covered', () => {
-    const passes = [pass('cadences-1', 0, C), pass('cadences-1', 0, G, T0 + DAY), pass('cadences-1', 0, F, T0 + 2 * DAY), pass('k-sharm-7', 0, C), pass('k-sharm-7', 0, G), pass('k-sharm-8', 0, F, T0 + 3 * DAY)];
-    expect(keyCoverage('harmony', 0, passes).ok).toBe(true);
-    const g = keyGatedReady({ course: 'keys', area: 'harmony', ready: core(0), hw: null, readyAt: () => T0, passes });
-    expect(g.ready.rank).toBe(0);
-    expect(g.readyAt(0)).toBe(T0 + 3 * DAY);
+    const passes = [pass('k-vl-1', 1, C), pass('k-vl-1', 1, G, T0 + DAY), pass('k-vl-1', 1, F, T0 + 2 * DAY), pass('k-first-10', 1, C), pass('k-first-10', 1, G), pass('k-first-10', 1, F, T0 + 3 * DAY)];
+    expect(keyCoverage('harmony', 1, passes).ok).toBe(true);
+    const g = keyGatedReady({ course: 'keys', area: 'harmony', ready: core(1), hw: null, readyAt: () => T0, passes });
+    expect(g.ready.rank).toBe(1);
+    expect(g.readyAt(1)).toBe(T0 + 3 * DAY);
   });
   it('D1 (SPEC-REHARM v2 §3.1): a gating sub-area with no pass at the level blocks too; the stored high-water never falls', () => {
-    const conn = [pass('cadences-1', 0, C), pass('cadences-1', 0, G), pass('cadences-1', 0, F)];
-    const c = keyCoverage('harmony', 0, conn);
+    const conn = [pass('k-vl-1', 1, C), pass('k-vl-1', 1, G), pass('k-vl-1', 1, F)];
+    const c = keyCoverage('harmony', 1, conn);
     expect(c.ok).toBe(false);
     expect(c.subs.filter((s) => s.missing.length).map((s) => s.sub)).toEqual(['build']);
-    expect(keyCoverage('harmony', 0, [...conn, pass('k-sharm-7', 0, C), pass('k-sharm-7', 0, G), pass('k-sharm-7', 0, F)]).ok).toBe(true);
+    expect(keyCoverage('harmony', 1, [...conn, pass('k-first-10', 1, C), pass('k-first-10', 1, G), pass('k-first-10', 1, F)]).ok).toBe(true);
     const g = keyGatedReady({ course: 'keys', area: 'harmony', ready: core(2), hw: 1, readyAt: () => T0, passes: [pass('cadences-1', 2, C)] });
     expect(g.ready.rank).toBe(1);
   });
@@ -111,14 +112,14 @@ describe('Q13 coverage: Level N ready needs one pass in every key of the set', (
   });
   it('end to end through the one area row (progressView): C + G is not ready, C + G + F is', () => {
     const stub = (ps: AxisPass[]) => ({ passes: (_c: string, area: string) => (area === 'harmony' ? ps : []), rankHW: () => null, shownHW: () => null, barHW: () => null, placedTier: () => null, courseHW: () => null }) as never;
-    // owner 2026-12-20 (area level = the minimum of its required sub-areas): the area waits for Build and Connect to hold Level 0
-    // themselves, each by the one rank rule (3 distinct exercises: its tier 0 steps and one at tier 1); the fixture gives each
-    // sub-area those, in C and G only, so the key gate is the only thing still open
-    const two: AxisPass[] = [['k-sharm-7', 0], ['k-sharm-8', 0], ['k-sharm-65', 1], ['cadences-1', 0], ['cadences-11', 0], ['k-vl-1', 1]].flatMap(([id, tier]) => [pass(id as string, tier as number, C), pass(id as string, tier as number, G)]);
+    // owner 2026-12-20 (area level = the minimum of its required sub-areas): the area waits for its required sub-areas to hold
+    // Level 0 themselves — Connect alone since 2026-12-23 (Building starts at Level 1); the fixture gives it its Level 0 steps and one
+    // at tier 1, in C and G only, so the key gate is the only thing still open
+    const two: AxisPass[] = [['cadences-1', 0], ['cadences-11', 0], ['k-vl-1', 1]].flatMap(([id, tier]) => [pass(id as string, tier as number, C), pass(id as string, tier as number, G)]);
     const row = (ps: AxisPass[]) => courseAreas('keys', { items: {}, axis: stub(ps), now: T0 + 10 * DAY, track: 'classical' }).find((a) => a.area === 'harmony')!;
     expect(row(two).level).toBeNull();
     expect(row(two).bar?.missing).toEqual(['key']);
-    expect(row([...two, pass('cadences-1', 0, F), pass('k-sharm-7', 0, F)]).level).toBe(0);
+    expect(row([...two, pass('cadences-1', 0, F)]).level).toBe(0);
   });
 });
 
@@ -177,7 +178,7 @@ describe('§4.4 key state and §4.5–§4.6 lines', () => {
   });
   it('"already done for Level N+1" counts only passes of level-(N+1) items', () => {
     const done = alreadyDoneNext('harmony', 0, [pass('k-first-10', 1, G), pass('k-sharm-7', 0, F), pass('cadences-1', 0, C)]);
-    expect(done).toEqual([{ sub: 'build', keys: [{ key: maj(G), extra: false }] }]);
+    expect(done).toEqual([{ sub: 'build', keys: [{ key: maj(G), extra: true }] }]); // (extra: Building asks no key at Level 0 since 2026-12-23)
     expect(alreadyDoneNext('harmony', 0, [pass('k-sharm-7', 0, F), pass('cadences-1', 0, C)])).toEqual([]);
   });
 });

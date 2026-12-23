@@ -18,7 +18,7 @@
 // piano sub-area level `subCore(data, sub)` / `subLevel(data, sub)` (SPEC-PRACTICE-BY-SUBAREA B0: the same rule as the
 // Technique sub-areas, high-water null).
 
-import { areaFamilies, areasOf, familyOfLevelId, keepStoredPass, primaryArea, rankAreaOf, twinsElsewhere, type AreaDef } from './areaMap';
+import { areaFamilies, areasOf, familyOfLevelId, keepStoredPass, MOVED_LEVELS, primaryArea, rankAreaOf, twinsElsewhere, wasRecordId, type AreaDef } from './areaMap';
 import { axisRankStageA, BLOCK_PREFIX, instrumentAreaLevel, mergePassRecords, type AxisCondition, type AxisExercise, type AxisPass, type TierChecks } from './axisRank';
 import { voiceExercises, voicePlayedByArea, voiceWarmPasses, type VoiceTakeLike } from './voicePasses';
 import { courseLevel, isCounted, majorityLevel, topOf, type AreaLevel, type CourseHW, type CourseLevelView, type LevelUp } from './progressModel';
@@ -502,7 +502,12 @@ function instrumentRows(course: CourseId, src: ProgressSources): AreaRow[] {
   let coursePasses: AxisPass[] | null = null;
   // (2026-12-23: a pass of a level whose identical twin ranks in another area is read by the twin's sub-area too — one take
   // still moves one area's breadth, but the sub-area that asks for a key the twin alone offers gets it: areaMap twinsElsewhere)
-  const withTwins = (p: AxisPass): AxisPass[] => [p, ...twinsElsewhere(course, p.exerciseId).flatMap((id) => {
+  // (owner 2026-12-23: a pass from before its level moved sub-area is read by the old one too: areaMap MOVED_LEVELS)
+  const wasOf = (p: AxisPass): AxisPass[] => {
+    const m = MOVED_LEVELS[p.exerciseId];
+    return m?.sub && p.at < m.until ? [{ ...p, exerciseId: wasRecordId(m.sub, p.exerciseId) }] : [];
+  };
+  const withTwins = (p: AxisPass): AxisPass[] => [p, ...wasOf(p), ...twinsElsewhere(course, p.exerciseId).flatMap((id) => {
     const tier = contentTier(id);
     return tier === null ? [] : [{ ...p, exerciseId: id, tier }];
   })];
@@ -627,8 +632,8 @@ function instrumentRows(course: CourseId, src: ProgressSources): AreaRow[] {
     }
     // SKILLS-FIX §2.2 rules 10–11 (M8): a pass record counts only in the area its level counts in NOW — a level that moved
     // area stops counting in its old one at once, identical material counts once (its primary area), unknown ids stay
-    for (let i = passes.length - 1; i >= 0; i--) if (!keepStoredPass(course, axis.id, passes[i].exerciseId)) passes.splice(i, 1);
-    const storedRaw = (stored?.passes(course, axis.id) ?? []).filter((p) => keepStoredPass(course, axis.id, p.exerciseId));
+    for (let i = passes.length - 1; i >= 0; i--) if (!keepStoredPass(course, axis.id, passes[i].exerciseId, passes[i].at)) passes.splice(i, 1);
+    const storedRaw = (stored?.passes(course, axis.id) ?? []).filter((p) => keepStoredPass(course, axis.id, p.exerciseId, p.at));
     // the axis's whole exercise list only when something can rank on it (the breadth rule needs |E(t)|); a started axis
     // with no pass shows "started" and no bar (never "0 of N")
     const exs0 = !axis.repertoire && (passes.length || storedRaw.length) ? instrumentExercises(course, axis) : [];

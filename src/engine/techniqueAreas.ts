@@ -9,6 +9,7 @@
 //   • `techSubOf(course, exerciseId)`: the exercise's Technique sub-area (piano scales / arpeggios / independence; guitar
 //     scales / arpeggios / picking / fretting; bass scales / plucking / fretting; drums one), and `TECH_SUBS` in order.
 
+import { LEVEL_HOME } from './areaMap';
 import type { CourseId } from './courses';
 import { COURSE_DEFS } from './registry';
 import type { Drill } from './drills/types';
@@ -96,7 +97,7 @@ export function techSubOf(course: CourseId, exerciseId: string): string {
   }
   const levelId = levelOfExercise(exerciseId);
   const fam = familyOfLevel(levelId);
-  const direct = FAM_SUB[fam];
+  const direct = FAM_SUB[LEVEL_HOME[levelId] ?? fam]; // a level moved in sits where its new home family does (k-sharm-7: arpeggios)
   if (direct && subs.includes(direct)) return direct;
   // the key-ladder rows (k-keyx, g-speed): the rung's ladder area wins (scale rungs → scales, arpeggio rungs → arpeggios)
   const inst = instOf(course);

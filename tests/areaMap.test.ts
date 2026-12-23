@@ -100,13 +100,16 @@ describe('areaMap: generated blocks (regenerate with GEN_AREA_MAP=1)', () => {
     expect(thirds.length).toBeGreaterThan(0);
     for (const [id, home] of thirds) expect(LEVEL_HOME[id], id).toBe(home);
     // no stale 3rds row: every generated row's level is still all-3rds
-    const rows = Object.entries(LEVEL_HOME).filter(([id]) => /^(k-sharm|g-harm)-\d+$/.test(id));
+    // (owner 2026-12-23: k-sharm-7 and -8, the arpeggiated triads, are authored rows, not generated ones)
+    const rows = Object.entries(LEVEL_HOME).filter(([id]) => /^(k-sharm|g-harm)-\d+$/.test(id) && !ARP_TRIADS.has(id));
     expect(rows).toEqual(thirds);
     expect(LEVEL_TWINS.map((g) => [...g])).toEqual(twins);
   });
 });
 
 // ----------------------------------------------------------------------------------------------------------- tests
+/** Owner 2026-12-23: arpeggiated triads on every degree are Technique, arpeggios. */
+const ARP_TRIADS = new Set(['k-sharm-7', 'k-sharm-8']);
 describe('am2-every-family', () => {
   it('every family of every catalogue has exactly one area or is coverage', () => {
     for (const course of INSTRUMENT_COURSES) {
@@ -191,7 +194,7 @@ describe('am2-thirds-mixed (rule 7, m18)', () => {
     // the catalogue: the generated rows move to technique, every other k-sharm / g-harm level stays Harmony
     for (const fam of ['k-sharm', 'g-harm']) {
       const course: CourseId = fam === 'k-sharm' ? 'keys' : 'guitar';
-      for (const lv of familyById(fam as FamilyId)?.levels ?? []) expect(rankAreaOf(course, fam, lv.id), lv.id).toBe(thirdsHome(lv) ? 'technique' : 'harmony');
+      for (const lv of familyById(fam as FamilyId)?.levels ?? []) expect(rankAreaOf(course, fam, lv.id), lv.id).toBe(thirdsHome(lv) || ARP_TRIADS.has(lv.id) ? 'technique' : 'harmony');
     }
   });
 });

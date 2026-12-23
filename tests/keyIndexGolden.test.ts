@@ -5,6 +5,8 @@
 // middle key of each spec of the other levels, taken from the code BEFORE the change (tests/fixtures/
 // keyIndexGolden.json). A generator change that moves any note, title or id fails here; an intended one regenerates the file
 // (KI_GOLDEN_UPDATE=1 npx vitest run tests/keyIndexGolden.test.ts), the diff of which is the review.
+// Re-recorded 2026-12-23, `k-istage` alone: no left hand in an improvisation stage take (owner 2026-12-22) — its notes, title and
+// signature are the right hand's; the ids and every other family's digest are unchanged.
 //
 // The second half checks the small replaced pieces against the straightforward versions they replaced (kept here as the
 // oracle, not in src): pcOptimum's numeric memo key, the guitar placement and drop-2 searches with early pruning.
