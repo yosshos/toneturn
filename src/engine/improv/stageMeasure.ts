@@ -20,7 +20,7 @@ import { playingProfile, type PlayingProfile } from './profile';
 import type { PlayedNote } from '../drills/types';
 import { isoLatin, tempoMark, FSI, LRI, PDI } from '../drills/isoLatin';
 import { rotationMetrics, type HarmonySpan } from '../rotation';
-import { LH_LINE_TOP, RULE_CARDS, cardKept, checkCard } from '../ruleCards';
+import { EARLY_BEATS, LH_LINE_TOP, RULE_CARDS, cardKept, checkCard } from '../ruleCards';
 import type { ModeId } from '../modes';
 import { countNoun } from '../plural';
 import { tfChip, tfTake, type TfRule } from './timeFeel';
@@ -398,7 +398,7 @@ export function classifyNotes(g: StageGoal, notes: readonly BeatNoteIn[]): Captu
   const kind = poolKindOf(g);
   const poolOf = (sc: StageGoal['scales'][number]): number[] => (kind === '37' ? sc.cts.filter((pc) => [3, 4, 10, 11].includes(mod12(pc - sc.root))) : kind === 'ct' ? sc.cts : sc.pcs);
   return ns.map((n, k) => {
-    const sc = scaleAt(g, n.beat + 0.01);
+    const sc = scaleOfNote(g, n.beat);
     const pc = mod12(n.midi);
     const base = { ...n, ct: !!sc && sc.cts.includes(pc) };
     if (!sc) return { ...base, rule: 'in' as const };
@@ -407,14 +407,16 @@ export function classifyNotes(g: StageGoal, notes: readonly BeatNoteIn[]): Captu
     const pool = n.hand === 'L' ? sc.pcs : poolOf(sc);
     if (pool.includes(pc)) return { ...base, rule: 'in' as const };
     const nx = ns.slice(k + 1).find((x) => x.hand === n.hand && x.beat > n.beat + 0.01);
-    const sc2 = nx ? scaleAt(g, nx.beat + 0.01) : null;
+    const sc2 = nx ? scaleOfNote(g, nx.beat) : null;
     const resolves = !!nx && !!sc2 && nx.beat - n.beat <= 1.05 && Math.abs(nx.midi - n.midi) === 1 && (n.hand === 'L' ? sc2.pcs : poolOf(sc2)).includes(mod12(nx.midi));
     if (resolves && scalePool) return { ...base, rule: 'in' as const, appr: true as const };
     return { ...base, rule: 'out' as const, ...(resolves || sc.pcs.includes(pc) ? { elsewhere: true as const } : {}) };
   });
 }
 
-const scaleAt = (g: StageGoal, b: number) => g.scales.find((s) => b >= s.at - EPS && b < s.at + s.beats - EPS) ?? null;
+const scaleAt = (g: Pick<StageGoal, 'scales'>, b: number) => g.scales.find((s) => b >= s.at - EPS && b < s.at + s.beats - EPS) ?? null;
+/** The scale a note played at `b` is read against: the next chord's when it is up to EARLY_BEATS early, as the pass rules read it. */
+export const scaleOfNote = (g: Pick<StageGoal, 'scales'>, b: number) => scaleAt(g, b + EARLY_BEATS) ?? scaleAt(g, b);
 /** The chord a note belongs to (an anticipation up to an eighth early belongs to the next chord when it fits it). */
 function chordOfNote(g: StageGoal, n: N) {
   const here = scaleAt(g, n.beat);

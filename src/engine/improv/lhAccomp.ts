@@ -12,6 +12,7 @@
 // The thresholds are first guesses (§14.4), calibrated in shadow like the stage's other new measures. Pure.
 
 import { walkRules, type WalkChord } from '../drills/bassAnalyze';
+import { EARLY_BEATS } from '../ruleCards';
 import type { TakePart } from '../subAreas';
 import type { CapturedNote, StageGoal } from './stageMeasure';
 
@@ -97,7 +98,7 @@ export function lhAccomp(g: StageGoal, notes: readonly CapturedNote[], bpm: numb
   } else {
     const vs = groups.filter((x) => x.length >= 2);
     const fits = vs.filter((x) => {
-      const s = scaleAt(x[0].beat + 0.15) ?? scaleAt(x[0].beat);
+      const s = scaleAt(x[0].beat + EARLY_BEATS) ?? scaleAt(x[0].beat);
       if (!s) return false;
       const guide = s.cts.filter((pc) => [3, 4, 10, 11].includes(mod12(pc - s.root)));
       return x.every((n) => s.pcs.includes(mod12(n.midi))) && x.some((n) => guide.includes(mod12(n.midi)));

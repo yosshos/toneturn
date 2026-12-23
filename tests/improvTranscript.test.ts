@@ -16,6 +16,7 @@ import '../src/engine/topics';
 import { generate } from '../src/engine/drills/generate';
 import { STAGES } from '../src/engine/improv/stageLadder';
 import { capturedNotes, classifyNotes, inferHands, type StageGoal } from '../src/engine/improv/stageMeasure';
+import { EARLY_BEATS } from '../src/engine/ruleCards';
 import { openGoal, quantiseLine, transcriptOf, selectionBeats } from '../src/engine/improv/transcript';
 import { parseChart } from '../src/engine/charts';
 import { encoreSend, encoreSrcOf, homeOf, withKeys } from '../src/engine/improv/sendToEncore';
@@ -52,6 +53,23 @@ describe('colours are the rule verdict', () => {
       expect(new Set(t.colour).has('ink')).toBe(false);
       expect(t.counts.in + t.counts.out).toBe(line.length);
     }
+  });
+  // Played run 2026-12-23: a chord tone 10-60 ms early at a change was read against the chord before it and shown red, while the
+  // pass rule (ruleCards EARLY_BEATS) gave it to the new chord.
+  it('a note a hair early at a chord change is read against the chord it goes to, live and after the take', () => {
+    // bar 2 is G7: its B, no chord tone of Dm7
+    const ms = 60_000 / 112;
+    for (const early of [0, 10, 30, 60]) {
+      const at = 4 - early / ms;
+      expect(classifyNotes(strict, [{ beat: at, dur: 0.8, midi: 71 }])[0].rule, `${early} ms early`).toBe('in');
+      const cap = capturedNotes(strict, 112, [{ pitch: 71, on: at * ms, off: (at + 0.8) * ms, vel: 80 }] as PlayedNote[]);
+      expect(cap[0], `${early} ms early`).toMatchObject({ rule: 'in', ct: true });
+      expect(transcriptOf(strict, cap, { ...T, mode: 'graded', bpm: 112 }).why).toEqual([]);
+    }
+    // the same boundary as the pass rule: past EARLY_BEATS it is a note of the chord still sounding
+    expect(classifyNotes(strict, [{ beat: 4 - EARLY_BEATS - 0.02, dur: 0.8, midi: 71 }])[0].rule).toBe('out');
+    // and a tone of the old chord held to its last moment is not a tone of the new one
+    expect(classifyNotes(strict, [{ beat: 3.5, dur: 0.4, midi: 69 }])[0].rule).toBe('in');
   });
   it('chord tones only: E (a scale tone) and G♯ are red; under the scale rule the resolved C♯ is an allowed approach', () => {
     const s = classifyNotes(strict, line);
