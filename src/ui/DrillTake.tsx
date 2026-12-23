@@ -86,7 +86,7 @@ import { theoryForDrill, type TheoryTarget } from './TheoryHelp';
 import { useLessonLink } from './LessonLink';
 import { takeCounting, takePlaying } from './takeClock';
 import { holdPracticeScreen, holdTake } from './activity';
-import { holdTaking } from './takeFrame';
+import { holdPlayed, holdTaking } from './takeFrame';
 import { bothHandsOf } from '../engine/drills/bothHands';
 import { withOtherHand } from '../engine/drills/otherHand';
 import { specStoredAs } from '../engine/registry/owner';
@@ -750,6 +750,7 @@ export function DrillTake({ line, drill: drillIn, bpm, lang, onDone, onBeat, dru
   // Pause inside the take frame (design harvest 2026-12-21): the take stops ungraded (as About or Stop never grade an
   // aborted take), the frame stays (nothing moves), the line's Pause turns into Resume in its place; nothing starts by itself
   const [paused, setPaused] = useState(false);
+  useEffect(() => (phase !== 'ready' ? holdPlayed() : undefined), [phase]);
   useEffect(() => (paused ? holdTaking() : undefined), [paused]);
   const autoGo = autoStart && !paused && !briefOpen && !drill.untimed && !askDrums && !drumBlocked && !pianoBlocked && !midiMissing && !calNeeded;
   // Owner 2026-11-26: in a flowing run (the coach) a new task's brief is read, then the count-in starts by itself.

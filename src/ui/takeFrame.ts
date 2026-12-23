@@ -9,6 +9,8 @@
 import { useEffect } from 'react';
 
 let taking = 0;
+/** Takes being played now, from the count-in (a frame held between two takes is not one). */
+let live = 0;
 let running = 0;
 let away = false;
 let linger: ReturnType<typeof setTimeout> | null = null;
@@ -19,6 +21,9 @@ const sync = (): void => {
   const root = document.documentElement;
   if (taking > 0) root.setAttribute('data-taking', '1');
   else root.removeAttribute('data-taking');
+  // (what is drawn is set anew only while nobody plays from it: ui/pageRoom.ts)
+  if (live > 0) root.setAttribute('data-take-live', '1');
+  else root.removeAttribute('data-take-live');
   // Owner 2026-12-22: on a wide screen the side menu steps aside with the count-in and comes back when the learner stops or
   // leaves (desktop.css, the one rule: html[data-menu-away]). It follows the take's own state; a run that goes on by itself
   // (useMenuAway) keeps it through the short result, so the score is laid out once, at the count-in, and never moves again.
@@ -41,7 +46,7 @@ export function useMenuAway(active: boolean): void {
     };
   }, [active]);
 }
-/** A take is playing: hold the flag; the returned function releases it (once). */
+/** The take screen is up: hold the flag; the returned function releases it (once). */
 export function holdTaking(): () => void {
   taking++;
   sync();
@@ -50,6 +55,19 @@ export function holdTaking(): () => void {
     if (done) return;
     done = true;
     taking = Math.max(0, taking - 1);
+    sync();
+  };
+}
+/** A take is being played, from its count-in (html[data-take-live]): the music is read in time and stays where it is. A Pause and
+ *  the gap between two takes hold the frame alone. */
+export function holdPlayed(): () => void {
+  live++;
+  sync();
+  let done = false;
+  return () => {
+    if (done) return;
+    done = true;
+    live = Math.max(0, live - 1);
     sync();
   };
 }

@@ -13,7 +13,7 @@ import { Icon } from './icons';
 import { freeTempo, stopAllowedMs, WAIT_STOP_MS, type WaitMiss } from '../engine/piece/waitTake';
 import type { WaitLog } from '../engine/takeDetail';
 import { ORN_STEP } from '../engine/piece/accept';
-import { holdTaking } from './takeFrame';
+import { holdPlayed, holdTaking } from './takeFrame';
 import { bothFrom, OPP, type BothHandsResult } from '../engine/drills/bothHandsCore';
 import { repClean } from '../engine/piece/coach';
 
@@ -253,6 +253,7 @@ export function WaitMode({ piece, from, to, hand, lang, bpm = 50, quiet = false,
   // key (or at once, `quiet`: no result line is on screen waiting to be read) until the pass is done or left
   const [begun, setBegun] = useState(false);
   useEffect(() => (hasMidi && !ended && (begun || quiet) ? holdTaking() : undefined), [hasMidi, begun, quiet, ended]);
+  useEffect(() => (hasMidi && !ended && begun ? holdPlayed() : undefined), [hasMidi, begun, ended]);
   useEffect(() => {
     let cap: CaptureHandle | null = null;
     let gone = false;
