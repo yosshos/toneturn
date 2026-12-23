@@ -33,6 +33,10 @@ const TX = {
   target: { en: 'as the chord starts', he: 'כשהאקורד מתחיל' },
   fresh: { en: 'new', he: 'חדש' },
   colours: { en: 'Colors while playing', he: 'צבעים בזמן נגינה' },
+  /** (a phone: one short row) */
+  coloursShort: { en: 'Colors', he: 'צבעים' },
+  all: { en: 'All', he: 'כל ה־' },
+  less: { en: 'Less', he: 'פחות' },
   lick: { en: 'Today’s lick', he: 'הליק של היום' },
   listen: { en: 'Listen', he: 'להאזין' },
   stop: { en: 'Stop', he: 'עצירה' },
@@ -157,6 +161,8 @@ export function ImproTake({ drill, heard, beat, lang, colours, onColours, lickOn
   const src = useMemo(() => txSourceOf(drill), [drill]);
   const pass = useMemo(() => passLines(drill), [drill]);
   const extra = extraRule(drill);
+  // a phone shows the first two lines of the conditions, and the rest at a tap: the ready screen stays one screen
+  const [whole, setWhole] = useState(false);
   return (
     <section className="impro" data-impro={drill.goal.stage!.code} data-impro-taking={taking || held ? '1' : undefined} data-impro-held={held ? '1' : undefined}>
       <div className="impro-top">
@@ -177,7 +183,7 @@ export function ImproTake({ drill, heard, beat, lang, colours, onColours, lickOn
         <HandsKeys drill={drill} beat={held ? 0 : beat} lang={lang} />
         {held && <HeldLegend src={src} lang={lang} />}
         <div className="impro-pass" data-impro-pass={pass.length}>
-          <p>
+          <p className={whole ? undefined : 'impro-pass-cut'}>
             <b>{TX.pass[lang]}</b>{' '}
             {pass.map((x, i) => (
               <span key={x.id} data-pass={x.id}>
@@ -188,7 +194,12 @@ export function ImproTake({ drill, heard, beat, lang, colours, onColours, lickOn
           </p>
           <div className="impro-pass-foot">
             <StageRulesHelp d={drill} lang={lang} />
-            <Toggle checked={colours} onChange={onColours} label={TX.colours[lang]} data-tx-colours={colours ? 'on' : 'off'} />
+            {pass.length > 2 && (
+              <Button size="sm" variant="ghost" className="impro-pass-all" onClick={() => setWhole((x) => !x)} aria-expanded={whole} data-impro-pass-all={whole ? '1' : '0'}>
+                {whole ? TX.less[lang] : lang === 'he' ? `${TX.all.he}${pass.length}` : `${TX.all.en} ${pass.length}`}
+              </Button>
+            )}
+            <Toggle checked={colours} onChange={onColours} label={<><span className="impro-w">{TX.colours[lang]}</span><span className="impro-n">{TX.coloursShort[lang]}</span></>} data-tx-colours={colours ? 'on' : 'off'} />
           </div>
         </div>
       </div>
