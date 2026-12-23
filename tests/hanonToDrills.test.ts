@@ -203,3 +203,14 @@ describe('no Hanon in any library list', () => {
     for (const t of [PIECE_FACTS, TECH_SPANS, READ_WINDOWS]) expect(Object.keys(t).filter(hanon)).toEqual([]);
   });
 });
+
+describe('a load waits for the saves on their way', () => {
+  it('owner 2026-12-23 (Czerny 599 no. 89, learned, its level not read): a load right after an unawaited save has that take', async () => {
+    await _setStoredRows([]);
+    const row = (n: number) => ({ id: 'x', libId: 'czerny-599-89', addedAt: '2026-12-20T00:00:00.000Z', minutes: { '2026-12-23': n }, piece: { bars: [], notes: [] }, plan: { target: 60, log: [], chunks: [] } }) as unknown as Parameters<typeof savePieces>[0][number];
+    void savePieces([row(1)]);
+    void savePieces([row(2)]);
+    const got = await loadPieces();
+    expect(got.map((p) => p.minutes['2026-12-23'])).toEqual([2]);
+  });
+});

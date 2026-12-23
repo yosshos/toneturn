@@ -99,6 +99,9 @@ export const retiredPieceRows = async (): Promise<StoredRow[]> => ((await kv.get
  *  its own record here, once; a row whose score is not on this device is left in the list (never dropped) but not shown.
  *  A retired library piece (Hanon) stays in the list, not shown. */
 export async function loadPieces(): Promise<StoredPiece[]> {
+  // a save still on its way is part of the list (owner 2026-12-23: an étude learned at its target; the level write at the end
+  // screen read the list from before that take, so its level waited for the next session)
+  await saving;
   const rows = (await kv.get<StoredRow[]>('all')) ?? [];
   let moved = false;
   const out: StoredPiece[] = [];
@@ -137,7 +140,14 @@ export async function hideFromInProgress(id: string, at = new Date().toISOString
 }
 /** Learned pieces whose spaced review run is due on `day` (SPEC-PIECE §2.10; the workout adds a piece-review block). */
 export const piecesDue = (ps: StoredPiece[], day: string) => ps.filter((sp) => reviewDue(sp.plan, day));
-export const savePieces = async (ps: StoredPiece[]) => {
+let saving: Promise<void> = Promise.resolve();
+/** One save after another, in order; a load waits for them. */
+export const savePieces = (ps: StoredPiece[]): Promise<void> => {
+  const run = saving.then(() => saveNow(ps));
+  saving = run.catch(() => undefined);
+  return run;
+};
+const saveNow = async (ps: StoredPiece[]): Promise<void> => {
   // a piece is never removed by a save: a screen holding the list it loaded never drops a piece the sync brought in
   // meanwhile (owner 2026-12-07). Only deletePieces removes one, and its tombstone keeps a stale screen's copy out.
   const rows = await Promise.all(ps.map(toRow));

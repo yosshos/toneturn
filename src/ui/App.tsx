@@ -5094,6 +5094,7 @@ export function App() {
         setProgress(p);
         dayHost.current.refresh(p);
       },
+      inRun: () => !!liveBlock.current || !!liveTimeUp.current || !!workoutPending.current,
       course: () => dayHost.current.course,
       isPathStep: (id) => !!dayHost.current.path.units.find((u) => u.status === 'current')?.steps.some((x) => x.step.lesson === id || x.step.id === id),
       goalSet: () => dayHost.current.goal,
@@ -6030,7 +6031,9 @@ export function App() {
       : undefined;
   // owner 2026-12-20: a screen a block handed the player to (the improvisation studio, the piece coach …) shows the workout
   // strip — the block's name and its time left; at 0 the take in progress finishes first (liveTimeUp), then the hand-over
-  const stripBlock = wrun && !wrun.finished && wrun.day === today && !!liveBlock.current && WORKOUT_STRIP_ROUTES.has(route) ? wrun.blocks.find((b) => b.id === liveBlock.current!.id) : undefined;
+  // (the live block is closed at its time-up: the line stays, on that block, until the hand-over)
+  const stripId = liveBlock.current?.id ?? (liveTimeUp.current ? wrun?.between : undefined);
+  const stripBlock = wrun && !wrun.finished && wrun.day === today && !!stripId && WORKOUT_STRIP_ROUTES.has(route) ? wrun.blocks.find((b) => b.id === stripId) : undefined;
   // SPEC-COURSE-START: the level-test offer (after the first session for "well", after session 3 for the rest) and the
   // first-week card (sessions 2–3 weave in the path's probe steps).
   const csSessions = sessionsSince(progress.history, activeC, cStart?.tasteDoneAt);

@@ -18,7 +18,7 @@ describe('the placement probe (the short level check)', () => {
   const src = readFileSync('src/ui/Drills.tsx', 'utf8');
   it('the workout block and today\'s plan run start with noProbe', () => {
     expect(src).toMatch(/\.\.\.\(view\.today \? \{ noProbe: true, walk: true/);
-    expect(src).toMatch(/\.\.\.\(view\.block \? \{ noProbe: true, minutes: view\.block\.minutes/);
+    expect(src).toMatch(/\.\.\.\(view\.block \? \{ noProbe: true, block: true, minutes: view\.block\.minutes/);
   });
   it('a run whose level is decided is never re-armed by the intro state, and its intro shows no check row', () => {
     expect(src).toMatch(/const probeFixed = !!coachBg\?\.noProbe;\s+const \[noProbe, setNoProbe\] = useState\(\(\) => !!coachBg\?\.fromZero \|\| probeFixed\)/);
