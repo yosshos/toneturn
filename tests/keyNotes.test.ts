@@ -11,6 +11,7 @@ import { analyzeFree } from '../src/engine/drills/rubato';
 import type { Drill, DrillSpec, PlayedNote } from '../src/engine/drills/types';
 import { asksOf, KEY_MODULES, KEY_TABLE } from '../src/engine/verdict/keyTable';
 import { colourFault, coloursOfSym, keyFault, modeFault, modeHeard, scaleNamed, sungKeyFault, tellingInts, tellingPcs, type ModeSpan } from '../src/engine/verdict/keyNotes';
+import { takeWords } from '../src/engine/resultWords';
 import { errorsAllowed, verdictAgainstPass, verdictOf } from '../src/engine/verdict/bar';
 import { MODE_STEPS } from '../src/engine/modes';
 import { MODE_LEVELS, sungScales, underPass } from '../src/engine/vocal';
@@ -193,6 +194,19 @@ describe('the one reader: the same 95 %, "almost" at the most', () => {
     const f = keyFault(per, { ...say, pairs });
     expect([f.missed, f.faults, f.line!.en]).toEqual([1, 1, 'The wrong triad on top, bar 1']);
     expect(verdictOf({ right: 1, faults: f.faults })).toBe('almost');
+  });
+  it('it is the result strip’s one line, in both languages', () => {
+    const d = generate(spec('scales', 'scale', { scale: 'lydian', octaves: 2 }));
+    const K = keyIdx(d).slice(0, 2);
+    const m = analyzeTake(d, 80, play(d, 80, (i, p) => (i === K[0] ? null : p)));
+    const w = takeWords(m);
+    expect([w.verdict, w.line!.en, w.line!.he]).toEqual(['almost', 'F♯ of C Lydian missed, bar 1', `${FSI}F♯${PDI} של ${FSI}C${PDI} ${FSI}לידי${PDI} חסר, תיבה 1`]);
+    // a switch keeps its fuller line, which says how it was missed
+    const sw = generate(spec('k-switch', 'sw-pair', { option: 1 }));
+    const k = keyIdx(sw)[0];
+    const t = analyzeTake(sw, 60, play(sw, 60, (i, p) => (i === k ? p - 1 : p)));
+    expect(t.verdict).toBe('almost');
+    expect(takeWords(t).line!.en).toMatch(/^Bar \d+: you (stayed|switched)/);
   });
   it('the right note at the wrong moment is an error of the take, not a missed key note; a wrong key put right at once is one', () => {
     const d = generate(spec('scales', 'scale', { scale: 'lydian', octaves: 2 }));
