@@ -412,8 +412,8 @@ import type { ChartStyle } from '../engine/charts';
 import { isRepLesson, repGoal, repItem, repResult, repResults, type RepCourse, type RepItem, type RepWay } from '../engine/repertoire';
 import { repItemStyle } from '../engine/repStyleGoal';
 import { isDrillWay, repDrills } from '../engine/repertoireDrills';
-import { planRoleTake, playableRoles, roleToStart, type SoloSubId } from '../engine/tuneRoleTakes';
-import { addTake, currentTuneOf, emptyTuneStore, makeTake, realisationResult, tunePage, tunesTrackOf, tunesTracks, tuneStoreKey, withCurrentTune, type RealisationAsk, type TakeComponents, type TakeVariant, type TunesTrack } from '../engine/tunes';
+import { planRoleTake, playableRoles, tuneStart, type SoloSubId } from '../engine/tuneRoleTakes';
+import { addTake, currentTuneOf, emptyTuneStore, makeTake, realisationResult, tunesTrackOf, tunesTracks, tuneStoreKey, withCurrentTune, type RealisationAsk, type TakeComponents, type TakeVariant, type TunesTrack } from '../engine/tunes';
 /** SPEC-STANDARDS-LIBRARY v1.8: a tune page's Role take run (AppRun.tune). */
 const EMPTY_TUNES = emptyTuneStore();
 
@@ -3554,7 +3554,7 @@ export function App() {
   /** SPEC-STANDARDS-LIBRARY v1.8 §13.1 / §14.15: the tune page's "Practise <Role> in <key>": the Role's drill of the tune in
    *  that key through the shared session frame (Drills: count-in, click, cursor, hands-free takes, debrief); every take is
    *  saved to the tune take store (`noteTuneTake`), and the queue's end comes back to the page. */
-  const openTuneRole = (e: LibEntry, role: string, keyPc: number, level: number, sub?: string | null, onPlanned?: () => void): boolean => {
+  const openTuneRole = (e: Pick<LibEntry, 'ref' | 'std' | 'item'>, role: string, keyPc: number, level: number, sub?: string | null, onPlanned?: () => void): boolean => {
     if (!settings || !progress) return false;
     const rec = standardById(e.ref.kind === 'std' ? e.ref.id : e.std);
     const tt = tuneTrackNow();
@@ -5135,29 +5135,35 @@ export function App() {
       return null;
     }
   }, [repPick, storedPieces, wCourse, suggestion.da, s.courseTracks]); // eslint-disable-line react-hooks/exhaustive-deps
+  /** The learner's Improv level in the tunes track (the cap of a take's improvisation rule). */
+  const tuneImprovLevel = (tt: TunesTrack): number | null => {
+    const improv = tt.roles.find((r) => r.id === (tt.improvRole ?? 'improvise'));
+    return trackLevelsOf(tt.course, progress).tracks.find((x) => x.track === tt.track)?.areas.find((a) => a.area === improv?.area)?.level ?? null;
+  };
   /** The Roles of a tune that can be played at the learner's level (tuneRoleTakes.ts playableRoles): the only ones offered or started. */
   const repRolesOf = (tuneId: string): string[] => {
     const tc = tuneCtxOf();
     const rec = standardById(tuneId);
-    if (!tc || !rec || rec.kind !== 'tune' || !progress) return [];
-    const improv = tc.tt.roles.find((r) => r.id === (tc.tt.improvRole ?? 'improvise'));
-    const improvLevel = trackLevelsOf(tc.tt.course, progress).tracks.find((x) => x.track === tc.tt.track)?.areas.find((a) => a.area === improv?.area)?.level ?? null;
-    return playableRoles(tc.tt.roles.map((r) => r.id), { rec, W: Math.max(0, tc.you ?? 0), improvLevel });
+    if (!tc || !rec || rec.kind !== 'tune') return [];
+    return playableRoles(tc.tt.roles.map((r) => r.id), { rec, W: Math.max(0, tc.you ?? 0), improvLevel: tuneImprovLevel(tc.tt) });
   };
-  /** §3.4: a Role take of a tune, set as the Repertoire tune in progress; the key and level the tune page suggests, through
-   *  the tune page's own starter (openTuneRole). The block's clock starts only with a take that was planned (2026-12-23: it ran while
+  /** §3.4: a Role take of a tune, set as the Repertoire tune in progress; the Role, key and level the tune page would open on
+   *  (tuneStart), through the tune page's own starter (openTuneRole). The block's clock starts only with a take that was planned (2026-12-23: it ran while
    *  "Choose and start" led nowhere); a tune with none to play at this level opens the picker on its pieces. */
   const startRepTune = (tuneId: string, asked: string, block?: string) => {
     const tc = tuneCtxOf();
-    const rec = standardById(tuneId);
     const pieceInstead = () => setRepPick({ sub: 'pieces', ...(block ? { block } : {}) });
-    const role = roleToStart(repRolesOf(tuneId), asked);
-    if (!tc || !rec || rec.kind !== 'tune' || !role) return pieceInstead();
+    const st = tc && tuneStart({ ...tc, rec: standardById(tuneId), improvLevel: tuneImprovLevel(tc.tt), asked, byId: standardById });
+    if (!tc || !st) return pieceInstead();
     const key = tuneStoreKey(tc.tt);
-    updateSettings((cur) => ({ tunes: { ...(cur.tunes ?? {}), [key]: withCurrentTune(cur.tunes?.[key], tuneId, role, Date.now()) } }));
-    const v = tunePage({ tt: tc.tt, record: rec, store: tc.store, you: tc.you, role, soloLevel: tc.soloLevel, byId: standardById });
-    const entry = libraryFor(wCourse, 'on').find((e) => (e.ref.kind === 'std' ? e.ref.id : e.std) === tuneId);
-    if (!v.sel || !entry || !openTuneRole(entry, role, v.sel.pc, v.W, role === 'solo' ? v.suggestSub : null, () => block && startLive(block))) pieceInstead();
+    // (a tune the course's road covers only as another item's changes has no library row of its own: it is played all the same)
+    const entry = libraryFor(wCourse, 'on').find((e) => (e.ref.kind === 'std' ? e.ref.id : e.std) === tuneId) ?? { ref: { kind: 'std' as const, id: tuneId } };
+    // (in progress only once its take is planned: a start that leads nowhere is not a choice)
+    const planned = () => {
+      updateSettings((cur) => ({ tunes: { ...(cur.tunes ?? {}), [key]: withCurrentTune(cur.tunes?.[key], tuneId, st.role, Date.now()) } }));
+      if (block) startLive(block);
+    };
+    if (!openTuneRole(entry, st.role, st.keyPc, st.W, st.sub, planned)) pieceInstead();
   };
   /** §3.5: "Choose and start" — a piece or étude through the library's own start (stored with its first stage, then the
    *  piece coach), a tune through its Role take. Choosing is not a take (§7). */

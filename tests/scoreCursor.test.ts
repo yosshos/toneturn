@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { parseMusicXml } from '../src/engine/piece/score';
 import { layoutPiece, type LayoutBar } from '../src/engine/piece/layout';
-import { barAt, CARRY_MS, carriedBeat, cursorPos, scoreFitWidth, type ScoreGeometry } from '../src/engine/piece/scoreCursor';
+import { barAt, CARRY_MS, carriedBeat, cursorPos, followTop, scoreFitWidth, type ScoreGeometry } from '../src/engine/piece/scoreCursor';
 import { waitGroups } from '../src/ui/WaitMode';
 
 const src = (f: string) => readFileSync(join(__dirname, '..', f), 'utf8');
@@ -187,5 +187,52 @@ describe('two systems in view (owner 2026-12-04: the next line, both hands, read
     expect(src('src/ui/Pieces.tsx')).toMatch(/\n\s+fitNext\r?\n/);
     expect(src('src/ui/SungStaff.tsx')).not.toMatch(/fitNext/);
     expect(src('src/ui/ScoreView.tsx')).toMatch(/fitNext !== true \|\| sung\) return setFitW\(null\)/);
+  });
+});
+
+// Owner 2026-12-23 (Czerny Op. 599 No. 89, bars 1-8 on two lines, both in view: at bar 5 the sheet slid 297 px).
+describe('the sheet moves only for what is not in view (followTop)', () => {
+  const geo = geometry(layoutPiece(minuet).slice(0, 32), 4);
+  const LINE = 230;
+  /** Scrolls while the cursor goes through these systems, the box holding `lines` whole lines. */
+  const run = (order: number[], lastBar: number, lines: number, start = 2) => {
+    const view = { top: start, h: lines * LINE, pxPerUnit: 1 };
+    const max = geo.height - view.h;
+    const moves: number[] = [];
+    for (const sys of order) {
+      const y = followTop(geo, sys, lastBar, view);
+      if (y === null) continue;
+      const top = Math.max(0, Math.min(max, y - 8));
+      if (top !== view.top) moves.push(top);
+      view.top = top;
+    }
+    return moves;
+  };
+  it('a two-line part in a two-line box: no movement, the first time, on the repeat and on a jump back', () => {
+    expect(run([0, 1], 7, 2)).toEqual([]);
+    expect(run([0, 1, 0, 1], 7, 2)).toEqual([]);
+    // the part further down the piece: bars 17-24
+    expect(run([4, 5, 4, 5], 23, 2, 4 * LINE + 2)).toEqual([]);
+  });
+  it("a wide take's box ends a hair above the next line (ScoreView: 8 px): its whole lines are in view all the same", () => {
+    // as drawn on a 1371 px laptop: each line down to the next, 146 px a line on screen
+    const P = 230;
+    const k = 292 / P;
+    const wide: ScoreGeometry = { ...geo, height: 8 * P, bars: geo.bars.map((b) => ({ ...b, y0: b.sys * P + 4, y1: b.sys * P + 4 + P - 6 })), fit: { above: 0, apart: 0, below: 0 } };
+    const view = { top: 0, h: 2 * P * k - 8, pxPerUnit: k };
+    expect(followTop(wide, 0, 7, view)).toBeNull();
+    expect(followTop(wide, 1, 7, view)).toBeNull();
+    expect(followTop(wide, 1, 11, view)).toBeCloseTo((P + 4) * k, 3);
+  });
+  it('a longer part follows a whole line at a time and stops when its last line is in view', () => {
+    expect(run([0, 1, 2, 3], 15, 2)).toEqual([LINE + 2, 2 * LINE + 2]);
+    expect(run([0, 1, 2, 3, 4, 5, 6, 7], 31, 3)).toHaveLength(5);
+  });
+  it('a jump back to a line out of view brings it back', () => {
+    expect(run([0, 1, 2, 0], 15, 2).at(-1)).toBeLessThanOrEqual(2);
+  });
+  it('a one-line box goes line by line; a part inside one line never moves', () => {
+    expect(run([0, 1, 2], 11, 1)).toEqual([LINE + 2, 2 * LINE + 2]);
+    expect(run([0], 3, 1)).toEqual([]);
   });
 });

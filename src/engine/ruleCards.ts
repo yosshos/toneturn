@@ -181,8 +181,11 @@ function spanAt(ctx: CardCtx, beat: number): CSpan | null {
   for (const s of ctx.spans) if (beat >= s.at - EPS && beat < s.at + s.beats - EPS) return s;
   return null;
 }
-/** The span of a note (a note a hair early — under 0.15 beat — belongs to the chord it anticipates). */
-const spanOfNote = (ctx: CardCtx, n: CNote): CSpan | null => spanAt(ctx, n.beat + 0.15) ?? spanAt(ctx, n.beat);
+/** A note a hair early — up to this share of a beat — belongs to the chord it anticipates: the pass rules here and the colours
+ *  of the notes played (improv/stageMeasure.ts classifyNotes) read the same chord (2026-12-23: they did not). */
+export const EARLY_BEATS = 0.15;
+/** The span of a note (EARLY_BEATS). */
+const spanOfNote = (ctx: CardCtx, n: CNote): CSpan | null => spanAt(ctx, n.beat + EARLY_BEATS) ?? spanAt(ctx, n.beat);
 const frac = (b: number): number => b - Math.floor(b);
 const onBeat = (b: number): boolean => frac(b) < 0.15 || frac(b) > 0.85;
 const isChordTone = (ctx: CardCtx, n: CNote): boolean => {
@@ -431,9 +434,9 @@ function handGroups(ctx: CardCtx): { beat: number; ns: CNote[] }[] {
 }
 /** The scale shown over a beat (opt.scales), else the chord's default scale; pitch classes. */
 function scalePcsAt(ctx: CardCtx, beat: number): number[] | null {
-  const shown = ctx.opt?.scales?.find((s) => beat >= s.at - 0.15 - EPS && beat < s.at + s.beats - 0.15 - EPS);
+  const shown = ctx.opt?.scales?.find((s) => beat >= s.at - EARLY_BEATS - EPS && beat < s.at + s.beats - EARLY_BEATS - EPS);
   if (shown) return shown.pcs.map(mod12);
-  const s = spanAt(ctx, beat + 0.15) ?? spanAt(ctx, beat);
+  const s = spanAt(ctx, beat + EARLY_BEATS) ?? spanAt(ctx, beat);
   return s ? [...new Set([...scaleOf(s.iv), ...s.iv.map((x) => x % 12)])].map((x) => mod12(x + s.root)) : null;
 }
 /** Scale steps from `lo` up to `hi` inside a seven-note scale (a 6th = 5, a 10th = 9, an octave = 7); null when either

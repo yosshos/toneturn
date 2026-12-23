@@ -9,7 +9,7 @@ import { toniSays } from './takeVoice';
 import type { TakeVerdict } from '../speech/spokenTake';
 import type { TakeMetrics } from '../engine/drills/types';
 import { missLine } from '../engine/drills/coach';
-import { nextTail, retryLine, RUN_LINES } from '../engine/drills/coachPhrases';
+import { nextTail, ONCE_MORE, retryLine, RUN_LINES } from '../engine/drills/coachPhrases';
 import { missGrade, nextMissRun, retryStep, type MissRun, type RetryRun } from '../engine/tempo/step';
 import { Icon } from './icons';
 import { Button, TakeLine, TakeToggle, Toast } from './kit';
@@ -33,11 +33,14 @@ export type HfStep = 'raise' | 'next' | 'again' | 'slower';
  * What a hands-free list run says it goes on to after a take, and whether it does. At the end of the list a FRESH item (a
  * passage drawn anew for every take: sight reading, by ear, reharm — storage/freshCall.ts) is not finished: the list is one
  * item, its next take is another passage, so the run continues by itself with "Another passage" until the block's time ends
- * (owner 2026-12-20: every passage needed a Play click, and the line said "that is the list"). Pure.
+ * (owner 2026-12-20: every passage needed a Play click, and the line said "that is the list"). `anew` false (an improvisation over
+ * one chart: freshCall.ts drawsAnew): it goes on too, and the line says once more (`same`: the caller's miss line says so itself,
+ * nothing is left to come back to). Pure.
  */
-export function listTail(next: T2 | null | undefined, fresh: boolean): { tail: T2; passage: boolean } {
+export function listTail(next: T2 | null | undefined, fresh: boolean, anew = true): { tail: T2; passage: boolean; same: boolean } {
   const passage = !next && fresh;
-  return { tail: nextTail(next, true, passage), passage };
+  const same = passage && !anew;
+  return { tail: same ? ONCE_MORE : nextTail(next, true, passage), passage, same };
 }
 
 export interface HfMemory {
@@ -93,6 +96,8 @@ export interface HfShow {
   line: T2;
   clean: boolean | null;
   ahead?: boolean;
+  /** The next take's tempo (the same item again): the take line shows it with the line that says it, one number (as the piece coach). */
+  bpm?: number;
   /** The line's reading time, from its painting (owner 2026-12-23): the next take never starts before it. */
   read?: LineOnScreen;
 }
@@ -162,9 +167,9 @@ export class HandsFreeLoop {
     if (!this.d.defer?.(a)) a();
   }
   /** After a take: show and say `line`, then run `act` (the next take). `rest`: a break is suggested — held until Resume. */
-  schedule(line: T2, clean: boolean | null, act: () => void, o: { ahead?: boolean; rest?: boolean; read?: LineOnScreen } = {}) {
+  schedule(line: T2, clean: boolean | null, act: () => void, o: { ahead?: boolean; rest?: boolean; bpm?: number; read?: LineOnScreen } = {}) {
     this.act = act;
-    this.show = { line, clean, ...(o.ahead ? { ahead: true } : {}), ...(o.read ? { read: o.read } : {}) };
+    this.show = { line, clean, ...(o.ahead ? { ahead: true } : {}), ...(o.bpm ? { bpm: o.bpm } : {}), ...(o.read ? { read: o.read } : {}) };
     this.between.after([line.en], { rest: !!o.rest, ...(o.read ? { read: o.read } : {}) });
     this.d.onChange();
   }
@@ -242,7 +247,7 @@ export function useHandsFree(lang: Lang, o: { defer?: (go: () => void) => boolea
   const frameWith = (l: { /** The take's own signature: the line keeps its height, so the staff under it keeps its place. */ sig?: ReactNode; what: ReactNode; bpm: number; target?: number | null; unit?: string }) =>
     hf && !paused ? (
       <>
-        <TakeLine sig={l.sig} what={l.what} bpm={l.bpm} target={l.target} unit={l.unit} toggle={<TakeToggle paused={false} lang={lang} onToggle={() => loop.toggle()} data-hf-pause="running" />} data-take-line="hf" />
+        <TakeLine sig={l.sig} what={l.what} bpm={Math.round(hf.bpm ?? l.bpm)} target={l.target} unit={l.unit} toggle={<TakeToggle paused={false} lang={lang} onToggle={() => loop.toggle()} data-hf-pause="running" />} data-take-line="hf" />
         <Toast
           data-hf-bar="1"
           data-hf-toast-line="1"
@@ -276,7 +281,7 @@ export function useHandsFree(lang: Lang, o: { defer?: (go: () => void) => boolea
     barWith,
     frameWith,
     after,
-    schedule: (line: T2, clean: boolean | null, act: () => void, so: { ahead?: boolean; rest?: boolean } = {}) => loop.schedule(line, clean, act, { ...so, read: lineOnScreen(line[lang]) }),
+    schedule: (line: T2, clean: boolean | null, act: () => void, so: { ahead?: boolean; rest?: boolean; bpm?: number } = {}) => loop.schedule(line, clean, act, { ...so, read: lineOnScreen(line[lang]) }),
     stop: () => loop.stop(),
     skip: () => loop.skip(),
     /** Pause / Resume (the take frame's one toggle, design harvest 2026-12-21; the bar's own button does the same). */
