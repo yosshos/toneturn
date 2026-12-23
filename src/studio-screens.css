@@ -1242,7 +1242,12 @@ html[data-motion='reduced'] .stage-strip .ss-fill { transition: none; }
 }
 /* a coach run: the block its takes have (path.css .coach-res) */
 @media (min-width: 1024px) {
-  :root:root[data-taking] .coach-run > .coach-res { max-width: none; padding-block: var(--space-2) 0; }
+  /* (the legend's row is the block's own first line, in the take and after it: a mark that brings its words moves nothing) */
+  :root:root[data-taking] .coach-run { position: relative; }
+  :root:root[data-taking] .coach-run > .staff-legend { position: absolute; inset-inline: 0; inset-block-end: calc(var(--space-9) * 6 - 20px); max-width: none; min-height: 18px; align-items: center; }
+  :root:root[data-taking] .coach-run:has(> .drill-take[data-take-phase='ready']) > .staff-legend { inset-block-end: calc(var(--space-9) * 6 + var(--space-1)); }
+  :root:root[data-taking] .coach-run > .drill-take:not([data-take-phase='ready']) { padding-block-start: 22px; }
+  :root:root[data-taking] .coach-run > .coach-res { max-width: none; padding-block: 22px 0; }
   :root:root[data-taking] .coach-run > .coach-res > .k-res { height: 100%; }
 }
 /* a card that is no staff (by ear, by name): its block stands at the foot too, where the strip will be */

@@ -236,7 +236,6 @@
 }
 /* dark and high-contrast: the fills stay (the wrong one a step lighter, with ink on it); words on the page go light */
 :root:root:root:is([data-theme='dark'], [data-theme='contrast']) {
-  --score-along: #6f6590;
   --fb-right: #14a796; /* dark: a lighter step of the same teal, ink on it; keeps right/wrong apart under protanopia */
   --fb-right-on: #1e1033;
   --fb-wrong: #e8466a;
@@ -283,7 +282,7 @@
   --pv-r: #6d4fd1; /* a preview's sounding heads: right hand */
   --pv-l: #0f8f80; /* left hand */
   --score-wrong: #d6337a; /* the shared staff's wrong-note heads (ScoreView MARK.wrong, PlayedHeads): their legend */
-  --score-along: #a79fbd; /* the hand that is not asked: its heads, stems, beams and rests */
+  --score-along: #a79fbd; /* the hand that is not asked: its heads, stems, beams and rests (the score's paper is light in every theme) */
   --score-right: #0b7a6d; /* the shared staff's right / early / late heads (ScoreView MARK): the marks legend paints them the same */
   --score-early: #c25a12;
   --score-late: #6d28d9;

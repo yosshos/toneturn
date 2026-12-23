@@ -1973,7 +1973,8 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
       if (nft.task) setUp({ ft: nft, pl });
       setPeek((n) => n + 1);
     };
-    const marksFirst = !o.clean && !!ahead && !o.rest;
+    const moved = !!nft.task && (nft.task.from !== task?.from || nft.task.to !== task?.to); // (also where the coach's own line names the bars)
+    const marksFirst = !o.clean && (!!ahead || moved) && !o.rest;
     if (!marksFirst) turn();
     // a rest recommendation is a question: nothing plays or moves on until it is answered (Continue / Stop here);
     // review 2 N4: the count in the same line ("2 wrong notes. Take a break?")
