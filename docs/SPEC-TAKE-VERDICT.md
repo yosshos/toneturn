@@ -1,4 +1,4 @@
-# SPEC-TAKE-VERDICT v1.1: one rule for what a take is worth
+# SPEC-TAKE-VERDICT v1.2: one rule for what a take is worth
 
 Doc status: canonical — how errors are counted, when a take is clean and how clean it was, one rule for every module (2026-12-23)
 
@@ -30,7 +30,8 @@ Every take with written notes, in every module:
 - **Clean:** accuracy of 95 % or more, and every other measure of the exercise inside its limit. **Almost:** 90 % or more, others within 1.5 times their limit. Otherwise not yet.
 - 95 % allows 0 errors under 20 notes, 1 from 20, 2 from 40, 3 from 60, 11 in 232.
 - **One error in an exercise of fewer than 20 written notes is always "almost"** (owner 2026-12-23): never "not" and never clean, in every module (timed, free time, by ear). Two errors follow the percentage. Other faults (a stop, a measure past 1.5 times its limit) still count as they do: they can make it "not". Reading at sight keeps its own bar (§5). Done in verdict/bar.ts: the graders hand over their count (`errors`), the bar lifts the share to the almost line.
-- No second lock: nothing else in the grader may fail a take because of a note error the 95 % allows.
+- **The key notes** (owner 2026-12-23, SPEC-FOCUS-NOTES): the notes the exercise exists for are clean at the same 95 % of their own. A miss there keeps the take from clean, never from "almost".
+- No other lock: nothing else in the grader may fail a take because of a note error the 95 % allows.
 - The line names each error by its kind and place ("C instead of D, bar 3"), and how many are allowed.
 
 ## 3. How clean: the size of the next step

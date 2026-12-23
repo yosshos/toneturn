@@ -21,6 +21,7 @@ import type { FamilyDef, LevelDef, SpecTemplate } from './generate';
 import { EXAM_NPS, genScaleWith, itemIdOf, keyName, pianoTitle, type CustomScale } from './generate';
 import { HARMONIC_MINOR, HM_MODES, MAJOR, MELODIC_MINOR, MM_MODES, modeOf } from '../scaleModes';
 import { spellScale } from '../keyTheory';
+import { scaleNamed, type AskedScale } from '../verdict/keyNotes';
 
 type T2 = { en: string; he: string };
 const t = (en: string, he: string): T2 => ({ en, he });
@@ -170,7 +171,10 @@ function familyRun(s: DrillSpec, derived: boolean): Drill {
   const down = (s.hands === 'L' && top > 67) || top > 86 ? 12 : 0;
   if (down) segs.forEach((seg, i) => (segs[i] = { ...seg, notes: seg.notes.map((n) => ({ ...n, pitch: n.pitch - down })) }));
   let at = 0;
+  const asks: AskedScale[] = [];
   const notes = segs.flatMap((seg, i) => {
+    const said = scaleNamed(MODES[F.opts[i]].name.en, derived ? mod12(key + F.parent[i]) : key);
+    if (said) asks.push({ from: at, to: at + seg.beats, ...said });
     const out = seg.notes.map((n) => ({ ...n, beat: Math.round((n.beat + at) * 1e6) / 1e6, ...(n.chordId !== undefined ? { chordId: n.chordId + i * 10000 } : {}) }));
     at += seg.beats;
     return out;
@@ -184,6 +188,7 @@ function familyRun(s: DrillSpec, derived: boolean): Drill {
     itemId: itemIdOf(s),
     title: pianoTitle([ttl, s.motion === 'contrary' ? t('contrary motion', 'תנועה נגדית') : s.hands === 'RL' ? t('parallel', 'תנועה מקבילה') : null, t('1 oct', '1 אוק׳')], s),
     notes,
+    asks,
     beats: Math.round(at * 1e6) / 1e6,
     meter: 4,
     // derived through a major parent: every note is the parent's, so its signature; otherwise accidentals as spelled

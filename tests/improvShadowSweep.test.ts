@@ -3,7 +3,8 @@
 // five takes (a good line, a sparse line, wrong chord tones, skipped bars, rushed time) and its verdict, its "why" and its
 // factors of severity >= 1 are compared with the baseline recorded on the engine BEFORE the shadow measures existed
 // (tests/fixtures/improvShadowBaseline.json). A legitimate rule change (the pass rules are frozen: owner decision only)
-// regenerates it: `WRITE_SHADOW_BASELINE=1 npx vitest run tests/improvShadowSweep.test.ts`.
+// regenerates it: `WRITE_SHADOW_BASELINE=1 npx vitest run tests/improvShadowSweep.test.ts` (last: 2026-12-23, the mode asked or shown over
+// a chord is judged, SPEC-FOCUS-NOTES: 39 takes clean -> almost, none to "not").
 import { describe, expect, it } from 'vitest';
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { STAGES, stageRunsIn } from '../src/engine/improv/stageLadder';

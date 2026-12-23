@@ -11,6 +11,7 @@ import { expTimeMs, npsOf, tempoBand, thresholds, barWhere, noteName } from './a
 import { notesClean, verdictOf } from '../verdict/bar';
 import { errorNotes, FAR_SDS, lateNotes, onsetSpread, takeErrors, withErr } from '../verdict/take';
 import { errorsSay } from '../verdict/say';
+import { keyFault } from '../verdict/keyNotes';
 import { gradeVoicings, stepLine, type VLGoal, type VLStep } from './voiceLead';
 
 const mod12 = (n: number): number => ((n % 12) + 12) % 12;
@@ -210,17 +211,22 @@ export function analyzeVoiceLeadTake(drill: Drill, bpm: number, played: PlayedNo
 
   const worstF = F.reduce<Factor | null>((a, b) => (!a || b.sev > a.sev ? b : a), null);
   const saidF = noteF && !notesClean(accuracy) && !(worstF && worstF.sev > noteF.sev) ? noteF : worstF;
-  const verdict: Verdict = verdictOf({ right: accuracy, errors, worst: worstF?.sev ?? 0, faults: hesitations });
+  // the colours the symbols name (docs/SPEC-FOCUS-NOTES.md)
+  const key = keyFault(withErr(pn, errors), { name: (p) => noteName(drill, p), where: (b) => barWhere(drill, b) });
+  const verdict: Verdict = verdictOf({ right: accuracy, errors, worst: worstF?.sev ?? 0, faults: hesitations + key.faults });
+  const keyLed = verdict === 'almost' && !!key.faults && !(worstF && worstF.sev > 1);
   const why =
     verdict === 'clean'
       ? rubato
         ? { en: 'Smooth voice leading', he: 'הובלת קולות חלקה' }
         : { en: `Clean at ♩ = ${Math.round(bpm)}`, he: `נקי ב־${tempoMark(bpm, 'he', ' = ')}` }
+      : keyLed
+        ? key.line!
       : saidF && saidF.sev > 0
         ? { en: saidF.en, he: saidF.he }
         : { en: 'Almost — one more', he: 'כמעט — עוד אחד' };
   // owner rule 2026-12-11: the target of the measured line (engine/diagnose/missWhy.ts)
-  const whyAim = verdict !== 'clean' && saidF && saidF.sev > 0 ? saidF.aim : undefined;
+  const whyAim = keyLed ? { en: 'as written', he: 'כמו שכתוב' } : verdict !== 'clean' && saidF && saidF.sev > 0 ? saidF.aim : undefined;
 
   // Per written note: right when its tone was played, in a chord of the right shape that moved as asked
   const perNote: NoteResult[] = withErr(pn, errors).map((r, i) => {
@@ -260,6 +266,7 @@ export function analyzeVoiceLeadTake(drill: Drill, bpm: number, played: PlayedNo
     verdict,
     why,
     ...(whyAim ? { whyAim } : {}),
+    ...(key.of ? { key: { ...key, ...(keyLed ? { led: true as const } : {}) } } : {}),
     vl: report,
   };
 }

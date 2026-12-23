@@ -26,14 +26,15 @@ import { ALMOST_SEV, errorsAllowed, notesClean, verdictOf } from '../verdict/bar
 import { driftOf, errorNotes, FAR_SDS, onsetSpread, takeErrors } from '../verdict/take';
 import { errorsSay } from '../verdict/say';
 import type { TakeErrors } from '../verdict/count';
-import { measureSwitches, switchFactors, switchWhy, WAIT_LINE } from './switchMeasure';
+import { measureSwitches, switchWait, switchWhy, WAIT_LINE } from './switchMeasure';
+import { keyFault, modeFault, modesNamed } from '../verdict/keyNotes';
 import { octaveLine, octaveOff, octaveOnlyLine, wholeOctave } from '../diagnose/octave';
 import { spellIn } from '../aids';
 import type { PitchClass } from '../pitch';
 import { specOnNeck } from '../registry/owner';
 import { twoHandsOn } from '../registry';
 import { lickBeats, lickById } from '../licks';
-import { capturedNotes, measureStage, stageFactors, stageLine, type StageGoal } from '../improv/stageMeasure';
+import { capturedNotes, measureStage, poolKindOf, stageFactors, stageLine, type StageGoal } from '../improv/stageMeasure';
 import { lhAccomp } from '../improv/lhAccomp';
 import { ownComp } from '../improv/ownComp';
 import { servesLeftHand } from './handsServed';
@@ -564,6 +565,7 @@ function onsetsOf(drill: Drill, bpm: number, hand: Hand, match: (number | null)[
 
 // ───────────────────────────── the analysis ─────────────────────────────
 
+const AS_WRITTEN = { en: 'as written', he: 'כמו שכתוב' };
 interface Factor {
   sev: number;
   en: string;
@@ -640,12 +642,12 @@ export function micUnmeasurable(drill: Pick<Drill, 'goal' | 'notes'> & { spec?: 
 }
 
 /**
- * Triad-pair voicings: how many chords were played with all their notes but in the wrong shape — the three highest
+ * Triad-pair voicings: the chords (chordId) played with all their notes but in the wrong shape — the three highest
  * notes are not the named top triad, or the lowest notes are not the lower triad's root and 5th / the bass.
  * `pitchOf(i)`: the played pitch matched to expected note i (null = missed; a missed chord is counted by accuracy).
  */
-export function pairVoicingMisses(exp: { chordId?: number }[], specs: NonNullable<Drill['goal']['pairVoicing']>, pitchOf: (i: number) => number | null): number {
-  let bad = 0;
+export function pairVoicingMisses(exp: { chordId?: number }[], specs: NonNullable<Drill['goal']['pairVoicing']>, pitchOf: (i: number) => number | null): number[] {
+  const bad: number[] = [];
   const pcs = (xs: number[]) => [...new Set(xs.map((x) => ((x % 12) + 12) % 12))].sort((a, b) => a - b).join(',');
   for (const v of specs) {
     const idx = exp.map((e, i) => (e.chordId === v.chordId ? i : -1)).filter((i) => i >= 0);
@@ -655,7 +657,7 @@ export function pairVoicingMisses(exp: { chordId?: number }[], specs: NonNullabl
     let ok = pcs(sorted.slice(-3)) === pcs(v.top);
     if (ok && v.low) ok = pcs(sorted.slice(0, 2)) === pcs(v.low);
     if (ok && v.bass !== undefined) ok = (((sorted[0] - v.bass) % 12) + 12) % 12 === 0;
-    if (!ok) bad++;
+    if (!ok) bad.push(v.chordId);
   }
   return bad;
 }
@@ -1168,7 +1170,6 @@ function analyzeTakeCore(drill: Drill, bpm: number, played0: PlayedNote[], cal: 
 
   // Chord tones on the beats (harmony of a bar = the chord-tone pitch classes written in that bar).
   let chordToneOnBeats: number | null = null;
-  let ctMiss = 0;
   if (goal.chordTonesOnBeats) {
     const meter = drill.meter || 4;
     const barSet = new Map<number, Set<number>>();
@@ -1191,7 +1192,6 @@ function analyzeTakeCore(drill: Drill, bpm: number, played0: PlayedNote[], cal: 
     }
     if (req.size) {
       chordToneOnBeats = hit / req.size;
-      ctMiss = req.size - hit;
     }
   }
 
@@ -1260,9 +1260,14 @@ function analyzeTakeCore(drill: Drill, bpm: number, played0: PlayedNote[], cal: 
   // Factors (severity > 1 = misses the goal; ≤ 1.5 = almost).
   const F: Factor[] = [...touch.factors];
   const pct = (x: number) => r1(x * 100);
-  // SPEC-TAKE-VERDICT §2 (no second lock): a note error is counted in the accuracy and nowhere else. What names one more
-  // closely (a voice that did not move, a chord tone missed on a beat, the section, the register, the switch) waits here: it may
-  // be the line of a take whose notes are not clean, never a measure of its own.
+  // SPEC-TAKE-VERDICT §2: a note error is counted in the accuracy; the notes the exercise is about are read once more, at the
+  // same 95 % (SPEC-FOCUS-NOTES, verdict/keyNotes.ts): a miss there keeps the take from clean, never from "almost".
+  const written0 = keyFault(perNote, {
+    name: (p) => noteName(drill, p),
+    where: (b) => barWhere(drill, b),
+    graces: ga.graces.missed,
+    ...(goal.pairVoicing?.length ? { pairs: pairVoicingMisses(exp, goal.pairVoicing, (i) => (match[i] !== null ? played[match[i]!].pitch : null)) } : {}),
+  });
   // (a take with more than a slip or two (a chord is one) at the wrong moment ran loose as a whole; the spread of ALL its notes says how loose:
   // its line, and the size of the tempo's drop, step.ts missGrade. Never the verdict, which counts those notes as errors)
   const lateN = errors.list.filter((e) => e.kind === 'time').length;
@@ -1274,7 +1279,8 @@ function analyzeTakeCore(drill: Drill, bpm: number, played0: PlayedNote[], cal: 
   const said = loose !== null ? null : errorsSay(errors, { name: (p) => noteName(drill, p), where: (b) => barWhere(drill, b) });
   if (said) errors.say = said;
   const noteF: Factor | null = loose !== null ? { notes: true, sev: 1 + (errors.n / Math.max(1, nExp)) * 20, en: `Timing unsteady (SD ${Math.round(loose)} ms)`, he: `תזמון לא יציב (סטיית תקן ${Math.round(loose)} ms)`, aim: { en: `under ${Math.round(th.sd)} ms`, he: `מתחת ל־${Math.round(th.sd)} ms` } } : said ? { notes: true, sev: 1 + (errors.n / Math.max(1, nExp)) * 20, ...said.line, aim: said.aim } : null;
-  const noteLines: Factor[] = [];
+  // Where the errors gather (a section of the tune, another register): the line of a take whose notes are not clean, no measure.
+  const gathered: Factor[] = [];
   // the timing factors (IOI evenness, onset SD, hands together): F[timing0, timing1)
   const timing0 = F.length;
   if (goal.evenness) {
@@ -1433,33 +1439,12 @@ function analyzeTakeCore(drill: Drill, bpm: number, played0: PlayedNote[], cal: 
       aim: { en: `all ${holdN} held`, he: `כל ה־${holdN} מוחזקים` },
     });
   }
-  // Borrowing: a borrowed or returning note missed — name the voice.
-  {
-    const miss = exp.findIndex((n, i) => n.vox !== undefined && n.chordId === undefined && !ok[i]);
-    if (miss >= 0) {
-      const n = exp[miss];
-      // (the voice is the lesson: its name leads the note's)
-      noteLines.push({
-        sev: Math.max(2, (noteF?.sev ?? 0) + 0.01),
-        en: n.ret ? `${VOICE_EN[n.vox!]} didn't return` : `${VOICE_EN[n.vox!]} didn't move to the borrowed note`,
-        he: n.ret ? `${VOICE_HE[n.vox!]} לא חזר` : `${VOICE_HE[n.vox!]} לא עבר לצליל המושאל`,
-        aim: { en: `the written note`, he: `הצליל הכתוב` },
-      });
-    }
-  }
   for (const ha of handArt) {
     const hn = ha.hand === 'R' ? 'RH' : 'LH';
     const hh = ha.hand === 'R' ? 'יד ימין' : 'יד שמאל';
     if (ha.art === 'legato' && ha.kot !== null && ha.kot < 0) F.push({ sev: -ha.kot / 10, en: `${hn} not legato (gaps ${Math.round(-ha.kot)} ms)`, he: `${hh} לא לגאטו (רווחים של ${Math.round(-ha.kot)} ms)`, aim: { en: 'gaps under 10 ms', he: 'רווחים מתחת ל־10 ms' } });
     if (ha.art === 'staccato' && ha.kdr !== null) F.push({ sev: ha.kdr / 0.5, en: `${hn} staccato too long (${pct(ha.kdr)}%)`, he: `${hh}: סטקטו ארוך מדי (${pct(ha.kdr)}%)`, aim: { en: 'under 50%', he: 'מתחת ל־50%' } });
   }
-  if (chordToneOnBeats !== null && chordToneOnBeats < 1)
-    noteLines.push({
-      sev: 1 + (1 - chordToneOnBeats) * 4,
-      en: `Chord tones missed on ${ctMiss} beat${ctMiss === 1 ? '' : 's'}`,
-      he: `צלילי אקורד חסרים ב-${ctMiss} פעמות`,
-      aim: { en: `a chord tone on every beat`, he: `צליל אקורד בכל פעמה` },
-    });
   if (voiceLeading !== null) {
     const lim = Math.max(1.5, expVL + 0.5);
     F.push({
@@ -1508,6 +1493,9 @@ function analyzeTakeCore(drill: Drill, bpm: number, played0: PlayedNote[], cal: 
     ? measureStage(goal.stage, bpm, played0, drill.meter || 4, goal.improv?.licks, { ...(cal ? { velBand: { p: velocityBand('p', cal), f: velocityBand('f', cal) } } : {}), ...(opts.rawPlayed ? { rawPlayed: opts.rawPlayed } : {}), lick: todayLickSpans(drill, bpm, played0) })
     : null;
   if (stageM && goal.stage) for (const f of stageFactors(stageM, goal.stage, bpm)) F.push(f);
+  // SPEC-FOCUS-NOTES: the mode asked or shown over each chord of an improvisation (a chord-tone pool shows no mode)
+  const modes = modesNamed(drill).filter(() => !goal.stage || poolKindOf(goal.stage) === 'scale');
+  const key = modes.length ? modeFault(goal.stage ? stageLine(goal.stage, bpm, played0) : improvNotes(drill, bpm, played0), modes, drill.meter || 4) : written0;
   // AUDIT-DEPTH-3 C8 (the whole tune): name the section whose written notes slipped (intro, head, head out, ending).
   const sections = goal.sections?.map((sec) => {
     const idx = exp.map((_, i) => i).filter((i) => exp[i].land === undefined && exp[i].beat >= sec.from - 1e-6 && exp[i].beat < sec.to - 1e-6);
@@ -1515,7 +1503,7 @@ function analyzeTakeCore(drill: Drill, bpm: number, played0: PlayedNote[], cal: 
   });
   for (const sec of sections ?? []) {
     if (!sec.total || notesClean(sec.ok / sec.total)) continue;
-    noteLines.push({
+    gathered.push({
       sev: 1 + (0.95 - sec.ok / sec.total) * 8,
       en: `${sec.name.en}: ${sec.total - sec.ok} of ${sec.total} notes missed`,
       he: `${sec.name.he}: ${sec.total - sec.ok} מתוך ${sec.total} צלילים הוחמצו`,
@@ -1555,22 +1543,11 @@ function analyzeTakeCore(drill: Drill, bpm: number, played0: PlayedNote[], cal: 
       else high++;
     });
     if (low + high > 0)
-      noteLines.push({
+      gathered.push({
         sev: 1.3,
         en: low >= high ? `Too low (${low} notes): muddy — keep the 3rd and 7th between C3 and G4` : `Too high (${high} notes): thin — keep the 3rd and 7th between C3 and G4`,
         he: low >= high ? `נמוך מדי (${low} צלילים): עכור — טרצה וספטימה בין C3 ל־G4` : `גבוה מדי (${high} צלילים): דק — טרצה וספטימה בין C3 ל־G4`,
         aim: { en: `C3–G4`, he: `C3–G4` },
-      });
-  }
-  // Triad-pair voicings (tpairDrills.ts): the named triad on top, the lower triad / the bass below.
-  if (goal.pairVoicing?.length) {
-    const bad = pairVoicingMisses(exp, goal.pairVoicing, (i) => (match[i] !== null ? played[match[i]!].pitch : null));
-    if (bad > 0)
-      F.push({
-        sev: 1.6,
-        en: `Voicing: ${bad === 1 ? 'one chord' : `${bad} chords`} with the wrong triad on top or the wrong note at the bottom`,
-        he: `קול: ${bad === 1 ? 'אקורד אחד' : `${bad} אקורדים`} עם המשולש הלא נכון למעלה או הצליל הלא נכון למטה`,
-        aim: { en: `the named triad on top`, he: `המשולש הנקוב למעלה` },
       });
   }
   if (hesitations > 0)
@@ -1613,7 +1590,8 @@ function analyzeTakeCore(drill: Drill, bpm: number, played0: PlayedNote[], cal: 
         );
       })()
     : null;
-  if (swm) for (const f of switchFactors(swm)) (f.id === 'switch-wait' ? F : noteLines).push({ sev: f.sev, en: f.en, he: f.he });
+  const wait = swm ? switchWait(swm) : null;
+  if (wait) F.push(wait);
 
   // A2: by microphone every note sounds at velocity 64 with no release, so a loudness / articulation / pedal goal would
   // pass on the notes alone (an "even p" take "in band" at 64). Such a take is not measured and never passes.
@@ -1630,33 +1608,26 @@ function analyzeTakeCore(drill: Drill, bpm: number, played0: PlayedNote[], cal: 
   const timingFail = timingF.some((f) => f.sev > 1);
   const clean = notesClean(accuracy);
   const worst = F.reduce<Factor | null>((a, b) => (!a || b.sev > a.sev ? b : a), null);
-  // THE verdict (verdict/bar.ts): the notes right, the worst other measure; a hesitation keeps it from clean
-  let verdict: Verdict = verdictOf({ right: accuracy, errors, worst: worst?.sev ?? 0, faults: hesitations });
+  // THE verdict (verdict/bar.ts): the notes right, the worst other measure; a stop or a missed key note keeps it from clean
+  const verdict: Verdict = verdictOf({ right: accuracy, errors, worst: worst?.sev ?? 0, faults: hesitations + key.faults });
   // the line of the notes, when they are what kept the take from clean: the closest name for the errors
-  const noteWhy = clean ? null : noteLines.reduce<Factor | null>((a, b) => (!a || b.sev > a.sev ? b : a), noteF);
+  const noteWhy = clean ? null : gathered.reduce<Factor | null>((a, b) => (!a || b.sev > a.sev ? b : a), noteF);
   const led = noteWhy && !(worst && worst.sev > Math.max(1, noteWhy.sev)) ? noteWhy : worst;
-  // A grace left out: soft (reported only), or — an item about graces — it keeps the take from clean.
+  // what the exercise is about leads the line, unless another measure is over its limit
+  const keyLed = verdict === 'almost' && !!key.faults && !(worst && worst.sev > 1);
   const graceMiss = ga.graces.total - ga.graces.ok;
-  if (graceMiss > 0 && goal.graces === 'strict' && verdict === 'clean') verdict = 'almost';
   let why: { en: string; he: string } = { en: `Clean at ♩ = ${Math.round(bpm)}`, he: `נקי ב־${tempoMark(bpm, 'he', ' = ')}` };
-  if (verdict !== 'not' && graceMiss > 0 && (goal.graces === 'strict' || verdict === 'clean'))
+  // (a grace left out where graces are not the subject: said, no more)
+  if (verdict === 'clean' && graceMiss > 0)
     why = {
-      en: `${verdict === 'clean' ? `Clean at ♩ = ${Math.round(bpm)} — ` : ''}${graceMiss === 1 ? 'a grace note was' : `${graceMiss} grace notes were`} left out: the small note just before the main one`,
-      he: `${verdict === 'clean' ? `נקי ב־${tempoMark(bpm, 'he', ' = ')} — ` : ''}${graceMiss === 1 ? 'צליל חן אחד חסר' : `${graceMiss} צלילי חן חסרים`}: הצליל הקטן שלפני הצליל הראשי`,
-    };
-  else if (verdict === 'clean')
-    why = {
-      en: `Clean at ♩ = ${Math.round(bpm)}`,
-      he: `נקי ב־${tempoMark(bpm, 'he', ' = ')}`,
+      en: `${why.en} — ${graceMiss === 1 ? 'a grace note was' : `${graceMiss} grace notes were`} left out: the small note just before the main one`,
+      he: `${why.he} — ${graceMiss === 1 ? 'צליל חן אחד חסר' : `${graceMiss} צלילי חן חסרים`}: הצליל הקטן שלפני הצליל הראשי`,
     };
   // owner 2026-12-11 (no bare "not yet"): every non-pass why names what was measured, and `whyAim` what it should have
   // been (missWhy composes the one line); an "almost" with nothing over its limit names its closest factor
   let whyAim: { en: string; he: string } | undefined;
-  if (verdict === 'clean' || (verdict !== 'not' && graceMiss > 0 && goal.graces === 'strict')) {
-    if (verdict !== 'clean') whyAim = { en: 'every grace note', he: 'כל צלילי החן' };
-  } else {
-    if (led && led.sev > 0) ((why = { en: led.en, he: led.he }), (whyAim = led.aim));
-  }
+  if (keyLed) ((why = key.line!), (whyAim = AS_WRITTEN));
+  else if (verdict !== 'clean' && led && led.sev > 0) ((why = { en: led.en, he: led.he }), (whyAim = led.aim));
   // Owner 2026-12-06 (L-143: "a little slower" after a take that rushed): a take that ran steadily ahead of the click (or
   // fell behind it) is named so — and when that was its only fault (every note right, nothing else missed), the coaches
   // hold the tempo (tempoRule noTempoPenalty): slowing down is not the cure for rushing.
@@ -1685,11 +1656,12 @@ function analyzeTakeCore(drill: Drill, bpm: number, played0: PlayedNote[], cal: 
   if (ratioInfo?.only) ((why = ratioInfo.line), (whyAim = ratioInfo.aim));
   // owner 2026-12-22: an improvisation stage's take says what happened and what to do, with the bars (improv/stageSay.ts);
   // the verdict, its factors and `why` stay the grader's
-  const say = goal.stage && !goal.stage.block && stageM && verdict !== 'clean' ? stageSay(drill, { bpm, played: played0, stage: stageM, worst: led && led.sev > 1 ? led : null, checks: improv, playRestMiss: !!po?.playRest && po.playRest.ok / Math.max(1, po.playRest.total) < 0.85 }) : null;
+  const say = keyLed && goal.stage ? { line: { en: `${key.line!.en}. ${key.todo!.en}`, he: `${key.line!.he}. ${key.todo!.he}` }, aim: { en: 'the note of the mode', he: 'הצליל של המודוס' }, bars: key.at ?? [] } : goal.stage && !goal.stage.block && stageM && verdict !== 'clean' ? stageSay(drill, { bpm, played: played0, stage: stageM, worst: led && led.sev > 1 ? led : null, checks: improv, playRestMiss: !!po?.playRest && po.playRest.ok / Math.max(1, po.playRest.total) < 0.85 }) : null;
   // SPEC-SCALE-SWITCHING §5.4: the coach line — the first named switch / change miss, else the wait, else the normal why
+  let switchSaid: { en: string; he: string } | null = null;
   if (swm && verdict !== 'clean') {
-    const sl = !clean || F.some((f) => f.sev > 1 && f.en === WAIT_LINE.en) ? switchWhy(drill, swm) : null;
-    if (sl) ((why = sl), (whyAim = { en: 'as written', he: 'כמו שכתוב' }));
+    switchSaid = !clean || key.faults || F.some((f) => f.sev > 1 && f.en === WAIT_LINE.en) ? switchWhy(drill, swm) : null;
+    if (switchSaid) ((why = switchSaid), (whyAim = AS_WRITTEN));
   }
 
   // An octave-shifted keyboard (small MIDI keyboards start an octave low or high): most expected notes have a played
@@ -1830,6 +1802,8 @@ function analyzeTakeCore(drill: Drill, bpm: number, played0: PlayedNote[], cal: 
     ...(extras.length ? { extras } : {}),
     ...(errors.brushes.length ? { brushes: errors.brushes.map((j) => ({ pitch: freeKeys[j].pitch, on: freeKeys[j].on, beat: freeKeys[j].beat })) } : {}),
     ...(ga.graces.total ? { graces: ga.graces } : {}),
+    // (it leads the line where nothing else does: a named switch says how it was missed)
+    ...(key.of ? { key: { ...key, ...(keyLed && why === key.line ? { led: true as const } : {}) } } : {}),
     ...(octaveShift !== undefined ? { octaveShift } : {}),
     ...(slip ? { slip: true as const } : {}),
     ...(oneHand ? { oneHand } : {}),

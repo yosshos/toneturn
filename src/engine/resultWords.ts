@@ -98,6 +98,8 @@ export function takeWords(m: TakeMetrics, o: { notes?: boolean; free?: boolean; 
   if (!o.line && own?.say && 'src' in miss && miss.src === 'notes' && miss.en === own.say.line.en) return { verdict: m.verdict, line: firstOf(own.say.first, own.n > 1), count };
   // (nothing more exact than the count of the notes: said once, as the line)
   if (!o.line && 'src' in miss && miss.src === 'notes' && count) return { verdict: m.verdict, line: count, count: null };
+  // (a key note missed: whose it is and where, as it is)
+  if ('src' in miss && miss.src === 'key') return { verdict: m.verdict, line: { en: miss.en, he: miss.he }, count };
   const line = firstOf(miss, total - right > 1);
   // (what happened is the line; what to do about it, the sentence after it, the small one under it)
   const [en, he] = [line.en.split(/(?<=[.!?])\s+/), line.he.split(/(?<=[.!?])\s+/)];

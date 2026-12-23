@@ -28,6 +28,7 @@ import '../newgames.css';
 import '../rotation.css';
 import { countNoun } from '../engine/plural';
 import { STANDARDS, chartText } from '../engine/standardsLib';
+import { isModalTask } from '../engine/verdict/keyTable';
 
 type Lang = 'en' | 'he';
 /** The charts the rotation runs on (the improvisation levels in one key, moved to the key of the day). */
@@ -195,7 +196,7 @@ export function ScaleRotation({ settings, lang, tier, dayKey, piece, onTier, onT
   useEffect(() => setBpm(readRotTempo(tempoKey) ?? Math.min(chart.bpm, tier === 1 ? 92 : tier === 2 ? 104 : 116)), [tempoKey, chart.bpm, tier]);
   const stats: ModeStats = settings.rotationStats ?? {};
   // a waltz is laid out in 3/4 (the backing plays it in 3)
-  const build = (seed: number) => buildRotationSheet(chart.text, { tier, stats, seed, meter: rotationMeter(chart.style) });
+  const build = (seed: number) => buildRotationSheet(chart.text, { tier, stats, seed, meter: rotationMeter(chart.style), modal: isModalTask(chart.id.replace(/^lv:/, 'c').replace(/^std:/, '')) });
   // the sheet stays as played until the next take (its colour marks belong to it); the next take picks again by need
   // (a new seed, and the stats the last take moved)
   const [sheet, setSheet] = useState<RotationSheet | null>(() => build(1));
@@ -303,7 +304,7 @@ export function ScaleRotation({ settings, lang, tier, dayKey, piece, onTier, onT
     // SPEC-PROGRESS-CHARTS §1: the take's in-scale share feeds the snapshot's in-scale rate
     // SPEC-SKILLS-FIX §3.1: over a level's progression the take is a block take candidate (the writer decides)
     const lvN = chart.id.startsWith('lv:') ? Number(chart.id.slice(3)) : null;
-    const block = lvN !== null ? { mode: 'rotation' as const, course: courseOf(settings.activeCourse).id, level: lvN, key: practiceKey(lvN, dayKey), notes: notes.current.map((n) => ({ beat: n.beat, midi: n.midi, dur: n.dur })), bpm, bars: sheet.bars * sheet.choruses, score: g.score, midi: midi.devices.length > 0 } : undefined;
+    const block = lvN !== null ? { mode: 'rotation' as const, course: courseOf(settings.activeCourse).id, level: lvN, key: practiceKey(lvN, dayKey), notes: notes.current.map((n) => ({ beat: n.beat, midi: n.midi, dur: n.dur })), bpm, bars: sheet.bars * sheet.choruses, score: g.score, midi: midi.devices.length > 0, modes: g.key } : undefined;
     onTake?.({ ...improvTake('rotation', { score: g.score, notes: notes.current.length, tier, bpm, stats: g.stats }), ...(block ? { block } : {}), ...(notes.current.length ? { inSet: g.m.inSet } : {}) }, { notes: [...notes.current], chart: chart.text, bars: sheet.bars * sheet.choruses, bpm, memory });
   };
   const stop = () => {
@@ -436,6 +437,7 @@ export function ScaleRotation({ settings, lang, tier, dayKey, piece, onTier, onT
         </p>
       )}
       {grade && (grade.m.colourSpans ? <RotationStats g={grade} lang={lang} tier={tier} /> : <p className="field-hint" data-rs-plain={grade.m.inSet > 0 ? '1' : undefined}>{grade.m.inSet > 0 ? tx.plain : tx.none}</p>)}
+      {grade?.key.line && <p className="field-hint" data-rs-key-miss>{grade.key.line[lang]}</p>}
       <div className="rs-controls">
         <span className="rs-tempo" data-rs-tempo={bpm}>
           <small>{tx.tempo}</small> <bdi dir="ltr">♩{bpm}</bdi>

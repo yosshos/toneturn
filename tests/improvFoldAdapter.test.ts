@@ -1,6 +1,7 @@
 // SPEC-IMPROV-FOLD §9 tests 1, 5, 6 and the Q7 one-ladder check (owner 2026-12-20). The studio's check computation
 // (ImprovCheck.start, deleted in the fold) is replayed here line by line as the reference: an engine take over the same
 // chart, key and notes must give the identical improvLog entry, rating event, XP and mode × function stats.
+import { isModalTask } from '../src/engine/verdict/keyTable';
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import '../src/engine/topics';
@@ -42,12 +43,12 @@ function studioCheck(n: number, key: number, notes: { beat: number; midi: number
   const meter = L.style === 'waltz' ? 3 : 4;
   const bpm = Math.min(L.bpm, tier === 1 ? 92 : tier === 2 ? 104 : 116);
   const p = parseChart(text, meter);
-  const sheet = buildRotationSheet(p, { tier, stats, meter, choruses: 1 });
+  const sheet = buildRotationSheet(p, { tier, stats, meter, choruses: 1, modal: isModalTask(`c${n}`) });
   const total = p.bars * meter;
   const inTake = notes.filter((x) => x.beat >= -0.25 && x.beat <= total);
   const g = sheet ? gradeRotation(sheet, inTake, stats, AT) : null;
   const score = g?.score ?? 0;
-  const block: BlockTakeIn = { mode: 'check', course: 'keys', level: n, key, notes: inTake.map((x) => ({ beat: x.beat, midi: x.midi, dur: x.dur })), bpm, bars: p.bars, score, midi: true, ...(rid ? { rid } : {}) };
+  const block: BlockTakeIn = { mode: 'check', course: 'keys', level: n, key, notes: inTake.map((x) => ({ beat: x.beat, midi: x.midi, dur: x.dur })), bpm, bars: p.bars, score, midi: true, ...(rid ? { rid } : {}), ...(g ? { modes: g.key } : {}) };
   return { ...improvTake('rotation', { score, notes: inTake.length, tier: blockTierOf(n) ?? 1, bpm, stats: g?.stats, at: AT }), block };
 }
 

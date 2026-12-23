@@ -282,7 +282,8 @@ export interface ExpNote {
   hold?: boolean;
   /** Borrowing (Barry Harris): the voice of a 4-note chord this note belongs to (0 = top … 3 = bottom), for feedback. */
   vox?: number;
-  /** Borrowing: the voice's return to its chord tone after the borrowed note. */
+  /** Borrowing: the voice's return to its chord tone after the borrowed note (false: the borrowed note, where it is part of a
+   *  whole chord struck again). */
   ret?: boolean;
   /**
    * PIANO_JAZZ (trading fours): a landing inside the player's free bars — any of these pitch classes (the chord's tones),
@@ -375,6 +376,9 @@ export interface ExpNote {
    * it. A tell on the bar note itself is marked 'tell' (Drill.switches[j].beat still gives the bar note).
    */
   sw?: { j: number; role: 'bar' | 'tell' | 'tell2' };
+  /** A key note: what separates what was asked from its plain version (docs/SPEC-FOCUS-NOTES.md; verdict/keyNotes.ts
+   *  withKeyNotes marks it, once, in generate()). */
+  keyNote?: import('../verdict/keyNotes').KeyTag;
 }
 
 /** What a drill is: everything needed to generate its notes. */
@@ -556,6 +560,10 @@ export interface Drill {
    * never graded (the graded symbol stays `chordSets[].chord`).
    */
   chords?: import('./chordSymbols').HarmonySpan[];
+  /** The modes asked one after another, when the title names a family of them ("all the major modes on C"): SPEC-FOCUS-NOTES. */
+  asks?: import('../verdict/keyNotes').AskedScale[];
+  /** The keys the exercise moves through, each from its beat (a key change: SPEC-FOCUS-NOTES). */
+  keyPath?: { at: number; key: number; minor?: boolean }[];
   /** Songs (songDrills.ts): chord names per bar, shown above the staff as a chart. */
   chart?: string[];
   /** SPEC-CHART-PLAYER §1.1: a chart drill's chart as a chart piece (pieceFromChart), when the drill was built from one. */
@@ -1311,6 +1319,8 @@ export interface TakeMetrics {
   brushes?: { pitch: number; on: number; beat: number }[];
   /** Grace notes (engine/drills/grace.ts): played / written, and the indexes (into notes) of the main notes whose graces were left out. */
   graces?: { ok: number; total: number; missed: number[] };
+  /** The key notes of the take (docs/SPEC-FOCUS-NOTES.md): how many, how many missed; `led`: they are the take's one line. */
+  key?: import('../verdict/keyNotes').KeyFault & { led?: true };
   verdict: Verdict;
   /** AUDIT-BY-EAR G3: a by-ear take's hearings of the call — the one inside the take plus every "Hear again" / "Slower"
    *  before it (absent on other takes). Recorded only: no pass rule reads it (pass-rule freeze). */

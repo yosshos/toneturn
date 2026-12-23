@@ -5,9 +5,11 @@
 
 import { parseChart, type ChartStyle, type ParsedChart } from './charts';
 import { spansOfChart } from './ruleCards';
-import { assignScales, avoidPcs, classifyNotes, colourNotes, harmonyOf, keyAreas, subRootName, qualityOf, rotationMetrics, spanColours, updateModeStats, type Fn, type HarmonySpan, type KeyCentre, type ModeStats, type PlayedNote, type RotationMetrics } from './rotation';
+import { assignScales, avoidPcs, classifyNotes, colourNotes, harmonyOf, keyAreas, subRootName, qualityOf, rotationMetrics, soundingOf, spanColours, updateModeStats, type Fn, type HarmonySpan, type KeyCentre, type ModeStats, type PlayedNote, type RotationMetrics } from './rotation';
 import { applyVariant, tierDevices, type VariantDensity } from './harmony/variant';
+import { modeFault, modeSpans, type KeyFault } from './verdict/keyNotes';
 import { MODE_FAMILY, MODE_NAMES, MODE_STEPS, type ModeId } from './modes';
+import { pcsOfChord } from './chordPcs';
 import type { RatingEvent } from './rating';
 
 type L = { en: string; he: string };
@@ -156,6 +158,8 @@ export interface RotationSheet {
   /** Bars per chorus. */
   bars: number;
   choruses: number;
+  /** The modes are the exercise (a modal vamp or tune): their telling notes are played, not only kept. */
+  modal?: true;
   plan: { span: HarmonySpan; mode: ModeId; window: number }[];
   cells: SheetCell[];
 }
@@ -165,7 +169,7 @@ export interface RotationSheet {
  * subs a tier opens (applyVariant with the tier's device set). `choruses` defaults to enough for 8 bars (at least 2, so the rotation is heard) and
  * 1 for a long form.
  */
-export function buildRotationSheet(chart: string | ParsedChart, o: { tier: number; stats?: ModeStats; seed?: number; tonic?: number; choruses?: number; meter?: number }): RotationSheet | null {
+export function buildRotationSheet(chart: string | ParsedChart, o: { tier: number; stats?: ModeStats; seed?: number; tonic?: number; choruses?: number; meter?: number; /** A modal vamp or tune (verdict/keyTable.ts isModalTask). */ modal?: boolean }): RotationSheet | null {
   const meter = o.meter ?? 4;
   const p = typeof chart === 'string' ? parseChart(chart, meter) : chart;
   if (!p.chords.length || p.bars < 1) return null;
@@ -206,7 +210,7 @@ export function buildRotationSheet(chart: string | ParsedChart, o: { tier: numbe
     }
     return { at: s.at, beats: s.beats, chorus: Math.floor(s.at / (bars * meter) + 1e-6), bar: Math.floor(inChorus / meter + 1e-6), sym: prettySym(sym), sub, fn: s.fn, mode: x.mode, root: s.sub ? s.sub.root : s.root, rootName, fam: scaleFamily(x.mode), window: x.window, ...(same ? { same } : {}) };
   });
-  return { tonic, minor, tier: o.tier, meter, bars, choruses, plan, cells };
+  return { tonic, minor, tier: o.tier, meter, bars, choruses, ...(o.modal ? { modal: true as const } : {}), plan, cells };
 }
 
 /** A sub chord's suffix from its intervals. */
@@ -269,6 +273,8 @@ export interface RotationGrade {
    *  function's default scale, which adds no colour notes) (null). */
   hits: (boolean | null)[];
   stats: ModeStats;
+  /** The mode the sheet shows over each chord, heard or not (docs/SPEC-FOCUS-NOTES.md): a miss keeps the take from clean. */
+  key: KeyFault;
   /** 0..1: in the set, colour coverage, chord tones on strong beats. */
   score: number;
 }
@@ -285,7 +291,9 @@ export function gradeRotation(sheet: RotationSheet, notes: PlayedNote[], stats: 
     return idx.length ? idx.some((i) => cls[i] === 'colour') : null;
   });
   const score = inTake.length ? Math.max(0, Math.min(1, 0.4 * m.inSet + 0.4 * m.colour + 0.2 * m.strongCt)) : 0;
-  return { m, hits, stats: updateModeStats(stats, sheet.plan, inTake, at), score };
+  const root = (p: (typeof sheet.plan)[number]) => (p.span.sub ? p.span.sub.root : p.span.root);
+  const spans = modeSpans(sheet.plan.map((p, i) => ({ at: p.span.at, beats: p.span.beats, root: root(p), mode: p.mode, cts: pcsOfChord(soundingOf(p.span)), sym: sheet.cells[i]?.rootName ?? '' })), { meter: sheet.meter, modal: !!sheet.modal });
+  return { m, hits, key: modeFault(inTake, spans, sheet.meter), stats: updateModeStats(stats, sheet.plan, inTake, at), score };
 }
 
 // ---------------------------------------------------------------- one rated result per take (everything connects)

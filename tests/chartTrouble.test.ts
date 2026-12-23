@@ -112,8 +112,10 @@ describe('the hard-bar coach on a chart (T7)', () => {
     const late = gradeChartComp(p, 0, 7, 'charleston', hits.map((h) => ({ beat: h.beat + (h.pbar === 5 ? 0.45 : 0), pcs: h.guide })), { win: COMP_WIN, bpm: 96, key: { key: 4, minor: true } });
     expect(late.faults.cf[5]).toContain('late');
     expect(Math.round(late.worst!.ms!)).toBe(Math.round(0.45 * 625));
-    // every change on time with its guide tones: clean (the timed profile: all hits, no extras)
-    expect(gradeChartComp(p, 0, 7, 'charleston', hits.map((h) => ({ beat: h.beat, pcs: h.guide })), { win: COMP_WIN, bpm: 112, key: { key: 4, minor: true } }).clean).toBe(true);
+    // every change on time with its guide tones: clean (the timed profile: all hits, no extras), once the ♭9 the E7b9 names sounds too (SPEC-FOCUS-NOTES)
+    const take = (flat9: boolean) => gradeChartComp(p, 0, 7, 'charleston', hits.map((h) => ({ beat: h.beat, pcs: flat9 && h.sym === 'E7b9' ? [...h.guide, 5] : h.guide })), { win: COMP_WIN, bpm: 112, key: { key: 4, minor: true } });
+    expect(take(true).clean).toBe(true);
+    expect([take(false).verdict, take(false).worst, take(false).key.line!.en]).toEqual(['almost', { bar: 7, sym: 'E7b9', fault: 'colour' }, '♭9 of E7♭9 missing, bar 8']);
   });
 
   it('Comp Caller grades as before through the shared matcher', () => {

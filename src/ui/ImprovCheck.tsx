@@ -7,6 +7,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { chartBacking, parseChart } from '../engine/charts';
 import { takeClickEvents } from '../engine/drills/timeline';
+import { isModalTask } from '../engine/verdict/keyTable';
 import { blockTierOf, chartInKey, levelOf, type BlockItem, type BlockTakeIn, type ImprovLogEntry } from '../engine/improvEvidence';
 import { buildRotationSheet, gradeRotation, improvTake, type ImprovTake, type RbiTier } from '../engine/rotationSheet';
 import type { ModeStats, PlayedNote } from '../engine/rotation';
@@ -67,7 +68,7 @@ export function ImprovCheck({ lang, course, t, items, rid, tier, stats, onTake, 
 
   const start = async () => {
     const p = parseChart(text, meter);
-    const sheet = buildRotationSheet(p, { tier, stats, meter, choruses: 1 });
+    const sheet = buildRotationSheet(p, { tier, stats, meter, choruses: 1, modal: isModalTask(`c${item.level}`) });
     ctl.current?.abort();
     const c = new AbortController();
     ctl.current = c;
@@ -89,7 +90,7 @@ export function ImprovCheck({ lang, course, t, items, rid, tier, stats, onTake, 
     const inTake = notes.current.filter((n) => n.beat >= -0.25 && n.beat <= total);
     const g = sheet ? gradeRotation(sheet, inTake, stats, new Date().toISOString()) : null;
     const score = g?.score ?? 0;
-    const block: BlockTakeIn = { mode: 'check', course, level: item.level, key: item.key, notes: inTake.map((n) => ({ beat: n.beat, midi: n.midi, dur: n.dur })), bpm, bars: p.bars, score, midi: hasMidi, rid };
+    const block: BlockTakeIn = { mode: 'check', course, level: item.level, key: item.key, notes: inTake.map((n) => ({ beat: n.beat, midi: n.midi, dur: n.dur })), bpm, bars: p.bars, score, midi: hasMidi, rid, ...(g ? { modes: g.key } : {}) };
     const entry = await onTake({ ...improvTake('rotation', { score, notes: inTake.length, tier: blockTierOf(item.level) ?? 1, bpm, stats: g?.stats }), block });
     // a take that did not count (too few notes, not on MIDI) is not spent: the same solo again
     if (entry) setVerdicts((v) => [...v, entry]);

@@ -30,6 +30,7 @@ import type { CourseId } from './courses';
 import { keyboardPiecesIn } from './registry';
 import { roundPasses, roundRid, ROUND_CLEAN, ROUND_TAKES, type RoundRecord } from './promotion';
 import type { Verdict } from './drills/types';
+import type { KeyFault } from './verdict/keyNotes';
 
 // ---------------------------------------------------------------------------------------------------- block tiers
 
@@ -134,6 +135,8 @@ export interface BlockTakeIn {
   /** The chart actually played when it is a part of the level's (trade: its first 4 bars); absent = the level's chart in
    *  `key`. */
   chart?: string;
+  /** The modes the sheet showed, heard or not (docs/SPEC-FOCUS-NOTES.md): with a fault the take is not clean. */
+  modes?: Pick<KeyFault, 'faults'>;
 }
 
 /** The level's rule cards on the take (charts.ts `rules`, checked by improvRules.ts `checkRules`): every card kept? */
@@ -234,7 +237,7 @@ export function blockEntry(t: BlockTakeIn, log: readonly ImprovLogEntry[], at: n
   const novel = !mine.filter(counted).some((e) => lineSimilarity(e.lineKey, lineKey) >= NOVELTY_MAX);
   const score = Math.max(0, Math.min(1, t.score));
   const cardsPass = cards.pass;
-  return { takeId: `blk:${t.course}:${n}:${key}:${at.toString(36)}`, at, level: n, key, tier, score, cardsPass, clean: cardsPass && score >= blockBar(tier) - 1e-9, fresh, novel, src: t.mode, lineKey, ...(t.rid ? { rid: t.rid } : {}) };
+  return { takeId: `blk:${t.course}:${n}:${key}:${at.toString(36)}`, at, level: n, key, tier, score, cardsPass, clean: cardsPass && score >= blockBar(tier) - 1e-9 && !(t.modes?.faults && levelOf(n)?.rules?.note !== 'chord-tones'), fresh, novel, src: t.mode, lineKey, ...(t.rid ? { rid: t.rid } : {}) };
 }
 
 const okEntry = (x: unknown): x is ImprovLogEntry => {

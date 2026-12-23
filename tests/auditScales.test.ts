@@ -290,7 +290,7 @@ describe('Barry Harris borrowing (oblique motion)', () => {
     // named (SPEC-TAKE-VERDICT §2, owner 2026-12-23)
     const gone = d.notes.filter((n) => n.beat >= firstRet.beat).slice(0, errorsAllowed(d.notes.length) + 1);
     const take = perfect(d).filter((p) => !gone.some((n) => n.pitch === p.pitch && Math.abs(p.on - (n.beat * 60000) / d.startBpm) < 1));
-    expect(analyzeTake(d, d.startBpm, take).why.en).toBe("Alto didn't return");
+    expect(analyzeTake(d, d.startBpm, take).why.en).toMatch(/^The alto’s return \([A-G][♭♯]?\) missed, bar \d+/);
   });
   it('the ear topic: which voice, from where, which pair', () => {
     expect(TOPIC_GEN['bh-borrow'].levels).toHaveLength(3);

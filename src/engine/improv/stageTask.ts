@@ -7,6 +7,7 @@
 import { notesClean } from '../verdict/bar';
 import type { Drill, TakeMetrics } from '../drills/types';
 import { RULE_CARDS, cardNeed } from '../ruleCards';
+import { MODES_NAMED_FROM } from './stageLadder';
 import { STAGE_LIMITS, constraintName, poolKindOf, stageFactors, type StageFactorId, type StageGoal } from './stageMeasure';
 import { lhStepName, lhStepRhythm, PIANO_LH } from './lhRung';
 import { countNoun } from '../plural';
@@ -232,7 +233,7 @@ export function handKeys(d: Drill, beat: number): HandKeys | null {
   for (let m = low; m < low + 12; m++) if (pool.includes(mod12(m))) right.push(m);
   const target = (g.targets ?? []).find((t) => Math.abs(t.at - sc.at) < 0.01)?.pcs ?? [];
   const left = [...new Set(d.notes.filter((n) => n.hand === 'L' && n.beat >= sc.at - EPS && n.beat < sc.at + sc.beats - EPS).map((n) => n.pitch))].sort((a, b) => a - b);
-  const scale = g.level >= 5 && sc.mode && kind === 'scale' ? T(scaleName(sc.mode, 'en'), scaleName(sc.mode, 'he')) : null;
+  const scale = g.level >= MODES_NAMED_FROM && sc.mode && kind === 'scale' ? T(scaleName(sc.mode, 'en'), scaleName(sc.mode, 'he')) : null;
   return { sym: sc.sym, scale: scale?.en ? scale : null, split: g.split ?? null, left, right, target: right.filter((m) => target.includes(mod12(m))) };
 }
 

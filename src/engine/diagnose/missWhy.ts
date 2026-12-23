@@ -16,7 +16,7 @@ export interface MissWhy extends T2 {
   /** What it should have been; null only when the grader gave no target (the principle sweep fails on it). */
   aim: T2 | null;
   /** Where the line came from (the order below). */
-  src: 'drift' | 'ratio' | 'octave' | 'spot' | 'notes' | 'stops' | 'factor' | 'timing' | 'hands' | 'none';
+  src: 'drift' | 'ratio' | 'octave' | 'spot' | 'key' | 'notes' | 'stops' | 'factor' | 'timing' | 'hands' | 'none';
 }
 
 /**
@@ -86,6 +86,8 @@ export function missWhy(m: TakeMetrics): MissWhy {
   }
   // the errors of the one count (docs/SPEC-TAKE-VERDICT.md §2): each by its kind and place, and how many are allowed
   const counted0 = m.errors && !m.oneHand ? m.errors : null;
+  // the notes the exercise is about (SPEC-FOCUS-NOTES): what was missed and where, in one line
+  if (m.key?.led && m.key.line) return { ...m.key.line, got: m.key.line, aim: aimOf() ?? { en: 'as written', he: 'כמו שכתוב' }, src: 'key' };
   const notesFail = !!counted0 && counted0.n > 0 && !notesClean(counted0.share);
   if (notesFail && counted0.say) {
     const { line, aim } = counted0.say;

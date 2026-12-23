@@ -46,6 +46,8 @@ import { HarrisWay } from './HarrisWay';
 import { harrisTierOf, type HarrisTier } from '../engine/harrisTrack';
 import { buildRotationSheet, gradeRotation, improvTake, type ImprovTake, type RbiTier, type RotationGrade } from '../engine/rotationSheet';
 import type { ModeStats } from '../engine/rotation';
+import { pooledModes } from '../engine/verdict/keyNotes';
+import { isModalTask } from '../engine/verdict/keyTable';
 import { ReportButton } from './ReportProblem';
 import { NO_COUNT_IN, clickRun, countInBeats } from '../engine/drills/timeline';
 import { useExitMoment } from './session/ExitLevelUp';
@@ -293,12 +295,16 @@ export function ImprovStudioScreen({ settings, onBack, onOpenChart, onLickUsed, 
     const c = checkCard(id, { notes: played.map((n) => ({ beat: n.beat, dur: n.dur ?? 0.25, midi: n.midi })), spans: spansOfChart(p, 4, bars), meter: 4, bpm: takeBpm, opt: { licks: vocab?.pool ?? [], ...(vocab?.today ? { today: vocab.today } : {}), ...(vocab?.closed ? { closedKeys: vocab.closed } : {}), ...(vocab?.tol ? { lickTol: vocab.tol } : {}) } });
     return { id, ok: c.ok, total: c.total, kept: cardKept(id, c) };
   };
-  const CovLine = ({ g }: { g: RotationGrade }) =>
-    g.m.colourSpans ? (
-      <p className="is-cov" data-is-cov={Math.round(g.m.colour * 100)}>
-        {tx.covLine} <bdi dir="ltr">{Math.round(g.m.colour * 100)}%</bdi> · {tx.inSetLine} <bdi dir="ltr">{Math.round(g.m.inSet * 100)}%</bdi>
-      </p>
-    ) : null;
+  const CovLine = ({ g }: { g: RotationGrade }) => (
+    <>
+      {g.m.colourSpans ? (
+        <p className="is-cov" data-is-cov={Math.round(g.m.colour * 100)}>
+          {tx.covLine} <bdi dir="ltr">{Math.round(g.m.colour * 100)}%</bdi> · {tx.inSetLine} <bdi dir="ltr">{Math.round(g.m.inSet * 100)}%</bdi>
+        </p>
+      ) : null}
+      {g.key.line && <p className="is-cov" data-is-key-miss>{g.key.line[lang]}</p>}
+    </>
+  );
 
   const startPhrasing = async () => {
     setRunning(true);
@@ -315,11 +321,11 @@ export function ImprovStudioScreen({ settings, onBack, onOpenChart, onLickUsed, 
     keepChartTake({ kind: 'improv', title: { en: `Phrasing · ${L.text.split('|')[0].trim()}`, he: `משפטים · ${L.text.split('|')[0].trim()}` }, notes: played.map((n) => ({ start: n.beat * beatS, end: (n.beat + Math.max(0.1, n.dur)) * beatS, midi: n.midi })), bpm, meter: 4, chart: L.text, style: L.style, loops: 2, source: midi.devices.length ? 'midi' : 'screen' });
     const chk = checkPhraseRule(played, total, RULES[rule]);
     const mot = motifReturns(played);
-    const sh = buildRotationSheet(p, { tier, stats, meter: chartOf().L.style === 'waltz' ? 3 : 4, choruses: 2 });
+    const sh = buildRotationSheet(p, { tier, stats, meter: chartOf().L.style === 'waltz' ? 3 : 4, choruses: 2, modal: isModalTask(`c${L.n}`) });
     const g = sh ? gradeRotation(sh, played, stats, new Date().toISOString()) : null;
     const phraseScore = (chk.ok ? 0.5 : 0.2) + 0.25 * developmentScore(mot.returns) + 0.25 * (g?.score ?? 0);
     // SPEC-SKILLS-FIX §3.1: over a level's chart (as written) the take is a block take candidate
-    const block = { mode: 'phrasing' as const, course: courseOf(settings.activeCourse).id, level: L.n, key: 0, notes: played.map((n) => ({ beat: n.beat, midi: n.midi, dur: n.dur })), bpm, bars: p.bars * 2, score: phraseScore, midi: midi.devices.length > 0 };
+    const block = { mode: 'phrasing' as const, course: courseOf(settings.activeCourse).id, level: L.n, key: 0, notes: played.map((n) => ({ beat: n.beat, midi: n.midi, dur: n.dur })), bpm, bars: p.bars * 2, score: phraseScore, midi: midi.devices.length > 0, ...(g ? { modes: g.key } : {}) };
     onTake?.({ ...improvTake('phrasing', { score: phraseScore, notes: played.length, tier, bpm, stats: g?.stats }), block, ...(g && played.length ? { inSet: g.m.inSet } : {}) });
     const licksFound = bookLicks(played, p, p.bars * 2, bpm, `phrase-${Date.now().toString(36)}`);
     setResult(
@@ -391,7 +397,7 @@ export function ImprovStudioScreen({ settings, onBack, onOpenChart, onLickUsed, 
     const scores: number[] = [];
     let tStats = stats;
     const grades: RotationGrade[] = [];
-    const sh = buildRotationSheet(four, { tier, stats, meter: chartOf().L.style === 'waltz' ? 3 : 4, choruses: 1 });
+    const sh = buildRotationSheet(four, { tier, stats, meter: chartOf().L.style === 'waltz' ? 3 : 4, choruses: 1, modal: isModalTask(`c${L.n}`) });
     let played = 0;
     const fourOnly = { ...four, chords: four.chords.filter((c) => c.bar < four.bars) };
     const turnBeats = tradeTurnBeats(four.bars);
@@ -444,12 +450,12 @@ export function ImprovStudioScreen({ settings, onBack, onOpenChart, onLickUsed, 
     const licksFound = bookLicks(allMine, fourOnly, four.bars * 3, bpm, `trade-${Date.now().toString(36)}`);
     // the rounds' colour coverage together (each round's spans pooled)
     const cov = grades.reduce((a, g) => ({ hit: a.hit + g.m.colour * g.m.colourSpans, n: a.n + g.m.colourSpans, inSet: a.inSet + g.m.inSet }), { hit: 0, n: 0, inSet: 0 });
-    const pooled: RotationGrade | null = grades.length ? { ...grades[grades.length - 1], m: { ...grades[grades.length - 1].m, colour: cov.n ? cov.hit / cov.n : 0, colourSpans: cov.n, inSet: cov.inSet / grades.length }, stats: tStats } : null;
+    const pooled: RotationGrade | null = grades.length ? { ...grades[grades.length - 1], m: { ...grades[grades.length - 1].m, colour: cov.n ? cov.hit / cov.n : 0, colourSpans: cov.n, inSet: cov.inSet / grades.length }, key: pooledModes(grades.map((g) => g.key)), stats: tStats } : null;
     if (scores.length) {
       const dev = scores.reduce((a, b) => a + b, 0) / scores.length;
       const tScore = 0.5 * dev + 0.5 * (pooled ? 0.5 * pooled.m.colour + 0.5 * pooled.m.inSet : 0);
       // SPEC-SKILLS-FIX §3.1: the whole trade (3 rounds) over the level's first four bars is a block take candidate
-      const block = { mode: 'trade' as const, course: courseOf(settings.activeCourse).id, level: L.n, key: 0, notes: allMine.map((n) => ({ beat: n.beat, midi: n.midi, dur: n.dur })), bpm, bars: four.bars * scores.length, rounds: scores.length, score: tScore, midi: midi.devices.length > 0, chart: chartHead(L.text, four.bars) };
+      const block = { mode: 'trade' as const, course: courseOf(settings.activeCourse).id, level: L.n, key: 0, notes: allMine.map((n) => ({ beat: n.beat, midi: n.midi, dur: n.dur })), bpm, bars: four.bars * scores.length, rounds: scores.length, score: tScore, midi: midi.devices.length > 0, chart: chartHead(L.text, four.bars), ...(pooled ? { modes: pooled.key } : {}) };
       onTake?.({ ...improvTake('trade', { score: tScore, notes: played, tier, bpm, stats: grades.length ? tStats : undefined }), block, ...(pooled ? { inSet: pooled.m.inSet } : {}) }, lead === 'band' ? 'ear-fresh' : undefined);
       setResult(
         <div className="is-result" data-is-result="trade">

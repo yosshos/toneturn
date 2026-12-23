@@ -11,6 +11,7 @@ import { chartInKey, levelOf, practiceKey, type BlockMode, type BlockTakeIn } fr
 import { parseChart } from '../charts';
 import { buildRotationSheet, gradeRotation, improvTake, type ImprovTake, type RbiTier } from '../rotationSheet';
 import type { ModeStats, PlayedNote } from '../rotation';
+import { isModalTask } from '../verdict/keyTable';
 import type { CourseId } from '../courses';
 
 /** One engine take over a ladder chart, as the adapter reads it. */
@@ -49,13 +50,13 @@ export function chartTake(t: ChartTakeIn): ImprovTake & { block: BlockTakeIn; in
   const meter = L.style === 'waltz' ? 3 : 4;
   const p = parseChart(chartTextOf(t.n, t.key), meter);
   const choruses = Math.max(1, t.choruses);
-  const sheet = buildRotationSheet(p, { tier: t.tier, stats: t.stats, meter, choruses });
+  const sheet = buildRotationSheet(p, { tier: t.tier, stats: t.stats, meter, choruses, modal: isModalTask(`c${t.n}`) });
   const total = p.bars * meter * choruses;
   // the studio's window: a note up to a sixteenth early still belongs to the take
   const inTake: PlayedNote[] = t.notes.filter((n) => n.beat >= -0.25 && n.beat <= total).map((n) => ({ beat: n.beat, midi: n.midi, dur: n.dur ?? 0.25 }));
   const g = sheet ? gradeRotation(sheet, inTake, t.stats, t.at ?? new Date().toISOString()) : null;
   const score = g?.score ?? 0;
   const mode: BlockMode = t.rid ? 'check' : 'rotation';
-  const block: BlockTakeIn = { mode, course: t.course, level: t.n, key: t.key, notes: inTake.map((n) => ({ beat: n.beat, midi: n.midi, dur: n.dur })), bpm: t.bpm, bars: p.bars * choruses, score, midi: t.midi, ...(t.rid ? { rid: t.rid } : {}) };
+  const block: BlockTakeIn = { mode, course: t.course, level: t.n, key: t.key, notes: inTake.map((n) => ({ beat: n.beat, midi: n.midi, dur: n.dur })), bpm: t.bpm, bars: p.bars * choruses, score, midi: t.midi, ...(t.rid ? { rid: t.rid } : {}), ...(g ? { modes: g.key } : {}) };
   return { ...improvTake('rotation', { score, notes: inTake.length, tier: L.level || 1, bpm: t.bpm, stats: g?.stats, ...(t.at ? { at: t.at } : {}) }), block, ...(g && inTake.length ? { inSet: g.m.inSet } : {}) };
 }

@@ -12,6 +12,7 @@ import { gradeHits, RHYTHMS, type CompAttack, type HitSpec, type RhythmId } from
 import { noteIn, type Home } from '../stdKey';
 import { countNoun } from '../plural';
 import { decisionShare, notesClean, verdictOf } from '../verdict/bar';
+import { colourFault, type KeyFault } from '../verdict/keyNotes';
 
 /** A fault on a chart bar (§1.6). */
 export type ChartFault = 'voicing' | 'late' | 'early' | 'missed-change' | 'rule';
@@ -115,8 +116,10 @@ export interface FeedbackIn {
   /** 1-based bar number as shown, the chord at its change. */
   bar: number;
   sym: string;
-  fault: ChartFault | 'clean';
+  fault: ChartFault | 'colour' | 'clean';
   bpm: number;
+  /** colour: the extension the symbol names that never sounded (verdict/keyNotes.ts). */
+  key?: { en: string; he: string };
   /** voicing: the guide tone missing, named for the key. */
   missing?: { tone: '3rd' | '7th'; name: string };
   /** late / early: the change's offset in ms. */
@@ -145,6 +148,7 @@ export function chartFeedback(f: FeedbackIn, lang: 'en' | 'he'): Seg[] {
     if (n === 1) return he ? [tx(`תיבה ${f.bar} על האקורדים · `), iso(tempo)] : [tx(`Bar ${f.bar} on the changes · `), iso(tempo)];
     return he ? [tx(`כל ${n} התיבות על האקורדים · `), iso(tempo)] : [tx(`All ${countNoun(n, 'bars', 'en')} on the changes · `), iso(tempo)];
   }
+  if (f.fault === 'colour' && f.key) return [tx(he ? f.key.he : f.key.en)];
   if (f.fault === 'voicing' && f.mic)
     return he ? [tx(`תיבה ${f.bar} · `), iso(pretty(f.sym)), tx(`: הווייסינג לא נמדד במיקרופון. הבא: ${barsHe}`), iso(nx), tx(' שוב.')] : [tx(`Bar ${f.bar} · `), iso(pretty(f.sym)), tx(`: voicing not measured on the microphone. Next: ${barsEn}`), iso(nx), tx(' again.')];
   if (f.fault === 'voicing') {
@@ -250,9 +254,19 @@ export interface ChartCompTake {
   verdict: Verdict;
   clean: boolean;
   acc: number;
+  /** The colours the chords' symbols name (docs/SPEC-FOCUS-NOTES.md): the voicing is free, a named extension sounds. */
+  key: KeyFault;
   extras: number;
   /** The worst fault's feedback facts (first in bar order among the worst bar's faults); null on a clean take. */
-  worst: { bar: number; sym: string; fault: ChartFault; ms?: number; missing?: { tone: '3rd' | '7th'; name: string } } | null;
+  worst: { bar: number; sym: string; fault: ChartFault | 'colour'; ms?: number; missing?: { tone: '3rd' | '7th'; name: string } } | null;
+}
+
+/** What sounded over each chord of the take (its first attack to the next chord's), for the colours its symbol names. */
+function coloursPlayed(changes: readonly ChartHit[], attacks: readonly CompAttack[], win: number): KeyFault {
+  return colourFault(changes.map((h, k) => {
+    const mine = attacks.filter((a) => a.pcs?.length && a.beat >= h.beat - win - 1e-6 && a.beat < (changes[k + 1]?.beat ?? Infinity) - win - 1e-6);
+    return { sym: h.sym, bar: h.pbar + 1, pcs: mine.length ? new Set(mine.flatMap((a) => a.pcs!)) : null };
+  }));
 }
 
 /** Grade a comping take on bars `from`–`to` through the one matcher (compCaller gradeHits) and write its faults (§1.6). */
@@ -288,14 +302,17 @@ export function gradeChartComp(p: Piece, from: number, to: number, rhythm: Rhyth
     }
   }
   const acc = decisionShare(ok, hits.length, g.extras);
-  return { hits, marks: g.marks, barMarks, changes, faults, verdict: verdictOf({ right: acc }), clean: notesClean(acc), acc, extras: g.extras, worst };
+  const key = coloursPlayed(hits.filter((h) => h.change), attacks, o.win);
+  // (every guide tone was there: the extension is what kept the take from clean)
+  if (key.line && notesClean(acc)) worst = { bar: key.at![0] - 1, sym: key.sym!, fault: 'colour' };
+  return { hits, marks: g.marks, barMarks, changes, faults, verdict: verdictOf({ right: acc, faults: key.faults }), clean: notesClean(acc) && !key.faults, acc, key, extras: g.extras, worst };
 }
 
 /**
  * An untimed pass on the chart (the coach's spot pass with no click, recordSpotFree): the changes in order, each taking
  * the next attack after the one before; right when (MIDI) its guide tones sound. Timing is not judged. `acc` = share right.
  */
-export function gradeChartUntimed(p: Piece, from: number, to: number, attacks: CompAttack[]): { acc: number; barMarks: Record<number, 'ok' | 'bad'>; worst: { bar: number; sym: string; missing?: { tone: '3rd' | '7th'; pc: number } } | null } {
+export function gradeChartUntimed(p: Piece, from: number, to: number, attacks: CompAttack[]): { acc: number; key: KeyFault; barMarks: Record<number, 'ok' | 'bad'>; worst: { bar: number; sym: string; missing?: { tone: '3rd' | '7th'; pc: number } } | null } {
   const changes = chartCompHits(p, from, to, 'charleston').filter((h) => h.change);
   const seq = [...attacks].sort((a, b) => a.beat - b.beat);
   const barMarks: Record<number, 'ok' | 'bad'> = {};
@@ -303,8 +320,10 @@ export function gradeChartUntimed(p: Piece, from: number, to: number, attacks: C
   let i = 0;
   let ok = 0;
   let worst: ReturnType<typeof gradeChartUntimed>['worst'] = null;
+  const heard: Parameters<typeof colourFault>[0][number][] = [];
   for (const h of changes) {
     const a = seq[i++];
+    heard.push({ sym: h.sym, bar: h.pbar + 1, pcs: a?.pcs?.length ? new Set(a.pcs) : null });
     const miss = a ? chartGuide(h.sym).find((g) => a.pcs && !a.pcs.includes(g.pc)) : undefined;
     if (a && !miss) ok++;
     else {
@@ -312,5 +331,5 @@ export function gradeChartUntimed(p: Piece, from: number, to: number, attacks: C
       worst ??= { bar: h.pbar, sym: h.sym, ...(miss ? { missing: { tone: miss.tone, pc: miss.pc } } : {}) };
     }
   }
-  return { acc: decisionShare(ok, changes.length), barMarks, worst };
+  return { acc: decisionShare(ok, changes.length), key: colourFault(heard), barMarks, worst };
 }

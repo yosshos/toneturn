@@ -42,6 +42,7 @@ import {
   synthHold,
   synthMelody,
   tipFor,
+  underPass,
   VOCAL_LEVELS,
   synthVibratoPhrase,
   vibratoConsistency,
@@ -883,7 +884,7 @@ function VocalSession({
       return false;
     }
   });
-  const best = useRef<Record<string, { score: number; take: VocalTake }>>(saved?.best ?? {});
+  const best = useRef<Record<string, { score: number; take: VocalTake; /** Its key notes were missed (SPEC-FOCUS-NOTES): the level is not passed on it. */ keyMiss?: true }>>(saved?.best ?? {});
   const feed = useMemo(() => new SingFeed(), []);
   // SPEC-EAR-SUNG-CHORD §3.2.4: the sung staff's "drawn" signal; a take waits for it (≤ 1.5 s) before the reference
   const staffLatch = useRef(createStaffLatch());
@@ -1229,7 +1230,8 @@ function VocalSession({
     // The take's grid (frames already shifted so beat 1 = 0): only when its zero is known (§12.3); else as before.
     const grid: MelodyGrid | null = pulse && zero !== null ? { zero: 0, onsets: pulse.onsets, beat: pulse.beat, end: pulse.length } : null;
     setTakeGrid(grid);
-    const g = got ? (MORE_KINDS.includes(item.kind) ? gradeMore(item, got, range, grid) : gradeTake(item, got, range, style, noteIdx, grid)) : { unclear: true, score: 0, metrics: [], weakest: null };
+    const g0 = got ? (MORE_KINDS.includes(item.kind) ? gradeMore(item, got, range, grid) : gradeTake(item, got, range, style, noteIdx, grid)) : { unclear: true, score: 0, metrics: [], weakest: null };
+    const g = typeof level === 'number' ? underPass(g0, levelDef(level).pass) : g0;
     setGrade(g);
     if (!g.unclear && !SIMULATED) noteVocalDetail(g, got ?? [], grid, agc);
     if (!g.unclear && g.score >= 0.8) strongTakes.current[item.id] = (strongTakes.current[item.id] ?? 0) + 1;
@@ -1249,7 +1251,7 @@ function VocalSession({
       if (memoryItem(item)) m.references = refsRef.current;
       // SPEC-VOICE-2 §5: `agc` of this take's own capture
       const tk: VocalTake = { at: new Date().toISOString(), item: item.id, level: typeof level === 'number' ? level : 0, score: g.score, m, ...(agc !== undefined ? { agc } : {}) };
-      if (!best.current[key] || best.current[key].score < g.score) best.current[key] = { score: g.score, take: tk };
+      if (!best.current[key] || best.current[key].score < g.score) best.current[key] = { score: g.score, take: tk, ...(g.key?.faults ? { keyMiss: true as const } : {}) };
     }
   };
 
@@ -1315,7 +1317,7 @@ function VocalSession({
     // SPEC-VOICE-2 §4.2: a sparse level (repeats in another key) also needs two different things sung clean (as many as
     // this session's fitting items offer, up to 2)
     const meanOk = !!lvDef && mean >= lvDef.pass;
-    const passed = lvDef ? meanOk && sparsePassOk(lvDef.level, perItem.filter((x) => x.score >= lvDef.pass).map((x) => x.it), items, range) : false;
+    const passed = lvDef ? meanOk && !Object.values(best.current).some((b) => b.keyMiss) && sparsePassOk(lvDef.level, perItem.filter((x) => x.score >= lvDef.pass).map((x) => x.it), items, range) : false;
     const rated = perItem.filter((x) => Object.keys(best.current).some((k) => k === x.it.id || k.startsWith(`${x.it.id}#`)));
     const now = new Date().toISOString();
     const r: LessonResult = {
@@ -1696,7 +1698,7 @@ function VocalSession({
               {grade.chordMade && <p className="take-remark">{fill(t.barryMade, { chord: `${pcLabel(grade.chordMade.root)}${grade.chordMade.kind === 'dom7' ? '7' : 'm6'}` })}</p>}
               {item.bh?.mode === 'free' && !grade.chordMade && <p className="take-remark">{t.barryNotHalfStep}</p>}
               {/* One line that matches the score: a strong take gets no correction; a weak one its single most useful remark. */}
-              {!strong && (remarkLine ? <p className="take-remark"><Icon k="target" /> {remarkLine}</p> : tipKey && weakestScore < 0.8 ? <p className="take-tip"><Icon k="tip" /> {t.vocalTips[tipKey]}</p> : null)}
+              {!strong && (grade?.key?.line ? <p className="take-remark" data-key-miss><Icon k="target" /> {grade.key.line[settings.uiLang === 'en' ? 'en' : 'he']}</p> : remarkLine ? <p className="take-remark"><Icon k="target" /> {remarkLine}</p> : tipKey && weakestScore < 0.8 ? <p className="take-tip"><Icon k="tip" /> {t.vocalTips[tipKey]}</p> : null)}
               {!strong && why && <MetricBars t={t} g={grade} />}
               {memoryItem(item) && refs > 0 && <p className="field-hint"><Icon k="repeat" /> {fill(t.refCost, { n: refs, p: Math.round((1 - memoryFactor(refs)) * 100) })}</p>}
             </>

@@ -7,6 +7,7 @@ import { barWhere, noteName, notesPerBeat, otherHandsNote } from './analyze';
 import { verdictOf } from '../verdict/bar';
 import { takeErrors, withErr } from '../verdict/take';
 import { errorsSay } from '../verdict/say';
+import { keyFault } from '../verdict/keyNotes';
 import { withOtherHand } from './otherHand';
 import { isDrumDrill } from './events';
 import type { Drill, ItemState, NoteResult, PlayedNote, TakeMetrics } from './types';
@@ -241,9 +242,10 @@ export function analyzeFree(drill0: Drill, played: PlayedNote[]): TakeMetrics {
   const accuracy = errors.share;
   const wrong = keys.length - errors.brushes.length;
   const missing = perNote.filter((x) => !x.ok).length;
-  const graceMiss = fg.graces.total - fg.graces.ok;
-  // THE verdict (verdict/bar.ts), untimed: the notes only; a strict grace left out keeps it from clean
-  const verdict: TakeMetrics['verdict'] = verdictOf({ right: accuracy, errors, faults: graceMiss > 0 && drill.goal.graces === 'strict' ? 1 : 0 });
+  const say = { name: (p: number) => noteName(drill, p), where: (b: number) => barWhere(drill, b) };
+  const key = keyFault(withErr(perNote, errors), { ...say, graces: fg.graces.missed });
+  // THE verdict (verdict/bar.ts), untimed: the notes only; a missed key note keeps it from clean
+  const verdict: TakeMetrics['verdict'] = verdictOf({ right: accuracy, errors, faults: key.faults });
   // SPEC-SCALE-SWITCHING §5.5: the free stage's switches (read from the order alignment) name a miss; its notes are counted
   // once, in the errors above. Pauses at the bar line are information only
   const swm = drill.switches?.length ? measureSwitches(drill, freeReader(drill, played, perNote, others.size ? new Set([...usedPlayed, ...others]) : usedPlayed)) : null;
@@ -251,9 +253,10 @@ export function analyzeFree(drill0: Drill, played: PlayedNote[]): TakeMetrics {
     const paused = freePauses(drill, perNote);
     if (paused > 0) swm.paused = paused;
   }
-  const said = verdict === 'clean' ? null : errorsSay(errors, { name: (p) => noteName(drill, p), where: (b) => barWhere(drill, b) });
+  const said = verdict === 'clean' ? null : errorsSay(errors, say);
   if (said) errors.say = said;
-  let why = said?.line ?? { en: 'Every note in place — time comes next.', he: 'כל הצלילים במקום — עכשיו מוסיפים זמן.' };
+  const keyLed = verdict === 'almost' && !!key.faults;
+  let why = (keyLed ? key.line : said?.line) ?? { en: 'Every note in place — time comes next.', he: 'כל הצלילים במקום — עכשיו מוסיפים זמן.' };
   if (swm && verdict !== 'clean') why = switchWhy(drill, swm) ?? why;
   else if (swm?.paused) {
     const n = swm.total || drill.switches!.length;
@@ -290,7 +293,8 @@ export function analyzeFree(drill0: Drill, played: PlayedNote[]): TakeMetrics {
     ...(swm ? { switch: swm } : {}),
     verdict,
     why,
-    ...(said ? { whyAim: said.aim } : {}),
+    ...(keyLed ? { whyAim: { en: 'as written', he: 'כמו שכתוב' } } : said ? { whyAim: said.aim } : {}),
+    ...(key.of ? { key: { ...key, ...(keyLed && why === key.line ? { led: true as const } : {}) } } : {}),
   };
 }
 
