@@ -28,7 +28,7 @@ function parse(csv: string): Line[] {
 const SOURCES = { P: 'docs/research/PIANO-ORDER-FABLE-2026-12-23.md', I: 'docs/research/IMPROV-PATH-FABLE-REV2-2026-12-23.md' };
 const STATUS = ['unsorted', 'info', 'question', 'rejected', 'todo', 'building', 'done'];
 /** Lines nobody has read against the code yet: only ever fewer. */
-const UNSORTED_MAX = 3373;
+const UNSORTED_MAX = 3250;
 
 describe('the research ledger', () => {
   const all = parse(readFileSync('docs/research/ledger/ledger.csv', 'utf8'));
