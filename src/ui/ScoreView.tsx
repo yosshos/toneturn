@@ -1562,9 +1562,9 @@ export function headCentre(geo: ScoreGeometry, piece: Piece, i: number): { x: nu
 
 /** One octave-shift line over (8va, 15ma) or under (8vb, 15mb) its notes, clear of their heads; the end hook only where
  *  the line really stops (not where a system cuts it); a line running on from the system before is written "(8va)"
- *  as the edition writes its continuation. Returns the vertical extent it drew (null: nothing drawn), so the system
- *  can make room for it. */
-function drawOttava(VF: VF, ctx: ReturnType<InstanceType<VF['Renderer']>['getContext']>, ott: number, notes: InstanceType<VF['StaveNote']>[], hook: boolean, runsOn = false): { top: number; bottom: number } | null {
+ *  as the edition writes its continuation. Returns what it drew (null: nothing drawn): its extent is measured once the
+ *  whole score is drawn, so the system can make room for it. */
+function drawOttava(VF: VF, ctx: ReturnType<InstanceType<VF['Renderer']>['getContext']>, ott: number, notes: InstanceType<VF['StaveNote']>[], hook: boolean, runsOn = false): SVGGElement | null {
   if (!notes.length) return null;
   let grp: SVGGElement | null = null;
   try {
@@ -1586,8 +1586,7 @@ function drawOttava(VF: VF, ctx: ReturnType<InstanceType<VF['Renderer']>['getCon
     grp = ctx.openGroup('ottava') as SVGGElement;
     tb.setContext(ctx).draw();
     ctx.closeGroup();
-    const bb = typeof grp.getBBox === 'function' ? grp.getBBox() : null;
-    return bb && bb.height > 0 ? { top: bb.y, bottom: bb.y + bb.height } : null;
+    return grp;
   } catch {
     /* a bracket that cannot be placed is skipped: the notes are still drawn where they are written */
     if (grp) ctx.closeGroup();
@@ -1852,6 +1851,8 @@ function drawScore(VF: VF, el: HTMLDivElement, piece: Piece, bars: LayoutBar[], 
   const staveY = (li: number) => (tight ? li * sysH : 10 + roomBefore(li) + li * sysH) + topLine - 40;
   // (`pad`: the first line is this many bars short, so that a line begins where the part being played does)
   const pad = opts.pad ?? 0;
+  /** The bars' notes to measure once the drawing is whole (their x fills the bar's anchors). */
+  const toMeasure: { byAt: Map<number, InstanceType<VF['StaveNote']>>; anchors: { at: number; x: number }[] }[] = [];
   const lineAt = (li: number) => Math.max(0, li * perLine - pad);
   const lines = Math.ceil((bars.length + pad) / perLine);
   // room each system has for an 8va / 15ma line over its notes and an 8vb / 15mb under them (opts.ottRoom: measured by a
@@ -1964,6 +1965,8 @@ function drawScore(VF: VF, el: HTMLDivElement, piece: Piece, bars: LayoutBar[], 
   const ottCarry: Partial<Record<'R' | 'L', number>> = {};
   // what each system's lines drew, to measure the room they need (the first pass; a second pass lays it out)
   const ottDrawn: { li: number; top: number; bottom: number }[] = [];
+  /** The brackets as drawn: measured together after the last system (a reading between two drawings lays all of it out again). */
+  const ottGroups: { li: number; grp: SVGGElement }[] = [];
   const ottOpen: Partial<Record<'R' | 'L', OttRun>> = {};
   const ottDone: OttRun[] = [];
   const ottEnd = (h: 'R' | 'L', cut = false) => {
@@ -2235,13 +2238,16 @@ function drawScore(VF: VF, el: HTMLDivElement, piece: Piece, bars: LayoutBar[], 
       const t = tv[0];
       const bv = bvs[0] ?? null;
       const noteX0 = top.getNoteStartX();
-      const byAt = new Map<number, number>();
-      const put = (evs: LayoutEv[], ns: InstanceType<VF['StaveNote']>[]) => evs.forEach((e, j) => ns[j] && !byAt.has(e.at) && byAt.set(e.at, headX(ns[j]) / W));
+      // (the heads are measured once, after everything is drawn: measuring inside this loop made the browser lay the growing
+      // drawing out again at every bar — about 5 s of a frozen screen on a 32-bar etude, played run of 2026-12-23)
+      const byAt = new Map<number, InstanceType<VF['StaveNote']>>();
+      const put = (evs: LayoutEv[], ns: InstanceType<VF['StaveNote']>[]) => evs.forEach((e, j) => ns[j] && !byAt.has(e.at) && byAt.set(e.at, ns[j]));
       put(b.hands.R, t.notes);
       if (tv[1] && b.hands2?.R) put(b.hands2.R, tv[1].notes);
       if (bv) put(b.hands.L, bv.notes);
       if (bvs[1] && b.hands2?.L) put(b.hands2.L, bvs[1].notes);
-      const anchors = [...byAt.entries()].map(([at, xx]) => ({ at, x: xx })).sort((p, q) => p.at - q.at);
+      const anchors: { at: number; x: number }[] = [];
+      toMeasure.push({ byAt, anchors });
       const y0 = tight ? li * sysH : y;
       geo.bars.push({ x0: noteX0 / W, x1: (x + w) / W, y0, y1: tight ? y0 + sysH - 6 : y + (bot ? 200 : 100), sys: li, anchors });
       x += w;
@@ -2261,11 +2267,15 @@ function drawScore(VF: VF, el: HTMLDivElement, piece: Piece, bars: LayoutBar[], 
       const h = r.hand ?? 'R';
       const runsOn = carryIn[h] === r.ott && !!r.lead;
       if (r.cut) ottCarry[h] = r.ott;
-      let ext: { top: number; bottom: number } | null = null;
-      ink(li, h, () => (ext = drawOttava(VF, ctx, r.ott, r.notes, !r.cut, runsOn)));
-      if (ext) ottDrawn.push({ li, ...(ext as { top: number; bottom: number }) });
+      let grp: SVGGElement | null = null;
+      ink(li, h, () => (grp = drawOttava(VF, ctx, r.ott, r.notes, !r.cut, runsOn)));
+      if (grp) ottGroups.push({ li, grp });
     }
     flushPerf(li, piece.bars[row[0].index]?.start ?? 0, nextBar ? (piece.bars[nextBar.index]?.start ?? Infinity) : Infinity);
+  }
+  for (const { li, grp } of ottGroups) {
+    const bb = typeof grp.getBBox === 'function' ? grp.getBBox() : null;
+    if (bb && bb.height > 0) ottDrawn.push({ li, top: bb.y, bottom: bb.y + bb.height });
   }
   // a finger number under a note of a beamed group stood on the beam, or on a neighbour's head: it moves down clear of them
   if (opts.labelU && labelled.length) clearLabels(labelled, inked);
@@ -2308,6 +2318,11 @@ function drawScore(VF: VF, el: HTMLDivElement, piece: Piece, bars: LayoutBar[], 
   }
   pendingTie = {};
   // each drawn note carries its Piece.notes indexes, for the live marks
+  // every head's x in one reading: nothing is drawn from here to the end of this loop
+  const xOf = new Map<unknown, number>();
+  const headAt = (sn: unknown): number => xOf.get(sn) ?? (xOf.set(sn, headX(sn)), xOf.get(sn)!);
+  for (const { byAt, anchors } of toMeasure) for (const [at, sn] of [...byAt.entries()].sort((p, q) => p[0] - q[0])) anchors.push({ at, x: headAt(sn) / W });
+  for (const [sn] of tagged) headAt(sn);
   geo.heads = new Map();
   for (const [sn, refs, st, clefAt, ev] of tagged) {
     const g = sn.getSVGElement();
@@ -2323,7 +2338,7 @@ function drawScore(VF: VF, el: HTMLDivElement, piece: Piece, bars: LayoutBar[], 
         if (he && per[k]?.length) he.setAttribute('data-hi', per[k].join(' '));
       });
     }
-    const h = { x: headX(sn), top: st.getYForLine(0), sp: st.getSpacingBetweenLines(), bass: clefAt === 'bass', topStep: TOP_STEP[clefAt] };
+    const h = { x: headAt(sn), top: st.getYForLine(0), sp: st.getSpacingBetweenLines(), bass: clefAt === 'bass', topStep: TOP_STEP[clefAt] };
     for (const r of refs) geo.heads.set(r, h);
   }
   const svg = el.querySelector('svg');
