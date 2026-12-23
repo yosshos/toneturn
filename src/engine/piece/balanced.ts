@@ -19,10 +19,10 @@ import type { Piece } from './score';
 import { ornamentBars } from './ornTake';
 import { canonOf } from '../practice/material';
 import { windowParts, windowsOf } from './pieceDifficulty';
-import { Bps, BPS_TUNED, CANON_V, canonFor, WHOLE, cloneBps, newBpsState, reviveBps, type BpsGate, type BpsOutcome, type BpsState, type BpsTake, type BpsWhy } from './bps';
+import { Bps, BPS_TUNED, CANON_V, canonFor, WHOLE, cloneBps, newBpsState, reviveBps, writtenBar, type BpsGate, type BpsOutcome, type BpsState, type BpsTake, type BpsWhy } from './bps';
 import { dayNumber, decayEst, EST_DEFAULT, gradeOf, observeEst } from '../mastery/tempoEstimate';
 import { qualifies, sessionsOf } from '../measure/sessionsAdapter';
-import { floorOf, LEGACY_CHUNK_KEYS, LEGACY_PLAN_KEYS, repClean, repVerdict, reviewDue, withFloors, type Chunk, type CoachEvent, type LegacyPlanFields, type PlanState, type RepResult, type Task } from './coach';
+import { brokenIn, floorOf, LEGACY_CHUNK_KEYS, LEGACY_PLAN_KEYS, openBreaks, repClean, repVerdict, reviewDue, withFloors, type Chunk, type CoachEvent, type LegacyPlanFields, type PlanState, type RepResult, type Task } from './coach';
 import { ownResolve, type OwnPlan } from '../challenge';
 import { roleOfWhy, stateOfWhy, type LoopDecision, type LoopState } from '../practice/loop';
 import { pieceSlowStartBpm } from '../tempo/start';
@@ -416,6 +416,8 @@ function durOf(st: Stored, from: number, to: number, bpm: number | null): number
 /** The chunk a scheduler take (`t`; `out`: the same take in the piece's bars) is shown as: a unit's base chunk, a join's
  *  seam, a zoom-out's block (made when missing). */
 function chunkFor(s: PlanState, t: BpsTake, out: BpsTake): { id: string; kind: Task['kind'] } {
+  // (the bars that broke: a part of a unit, or over its edge, with a record of their own)
+  if (t.fix) return { id: `j${out.from}-${out.to}`, kind: 'trouble' };
   const base = bases(s);
   const st = s.bps!;
   if (!t.zoom && t.seg.startsWith('U')) {
@@ -467,7 +469,7 @@ function taskOf(s: PlanState, t0: BpsTake): Task {
   const tempo = t.bpm ?? pieceSlowStartBpm(s.target, floorOf(s, t));
   const ce = copyOfSpan(st, t0.from, t0.to);
   const copy = ce ? mspan(st, ce[0], ce[1]) : null;
-  const bps = { seg: t.seg, why: (t.why ?? 'weakest') as BpsWhy, zoom: t.zoom, ctx: t.ctx, ...(t.around ? { around: t.around } : {}), ...(t.chal ? { chal: { base: t.chal.base, ...(t.chal.follow ? { follow: t.chal.follow } : {}) } } : {}), ...(copy ? { copyOf: copy } : {}), ...(t.warmTo ? { warmTo: t.warmTo } : {}), ...(t.ownFrom ? { ownFrom: t.ownFrom } : {}), ...(t.orn ? { orn: true as const } : {}) };
+  const bps = { seg: t.seg, why: (t.why ?? 'weakest') as BpsWhy, zoom: t.zoom, ctx: t.ctx, ...(t.around ? { around: t.around } : {}), ...(t.chal ? { chal: { base: t.chal.base, ...(t.chal.follow ? { follow: t.chal.follow } : {}) } } : {}), ...(copy ? { copyOf: copy } : {}), ...(t.warmTo ? { warmTo: t.warmTo } : {}), ...(t.ownFrom ? { ownFrom: t.ownFrom } : {}), ...(t.orn ? { orn: true as const } : {}), ...(t.fix ? { fix: true as const } : {}) };
   if (t.bpm === null) return { chunk: c.id, kind: 'trouble', from: t.from, to: t.to, tempo, spot: 'free', bps };
   return { chunk: c.id, kind: c.kind, from: t.from, to: t.to, tempo, bps };
 }
@@ -547,7 +549,7 @@ function outcomeOf(st: Stored, task: Task, res: RepResult, clean: boolean, dur: 
     }
   }
   // (in the scheduler's bars)
-  return { barErrors: mrec(st, barErrors), barNotes: mrec(st, barNotes), acc: res.acc, clean, dur, timingOk: res.timingOk, ...(task.bps?.orn ? { ornTried: !!res.orn?.some((g) => g.mark !== 'skip') } : {}), ...(res.stopped ? { stopped: true } : {}), ...(res.mic ? { mic: true } : {}), ...(res.notesOnly ? { notesOnly: true } : {}), ...(!clean && (res.verdict ?? repVerdict(res)) === 'almost' ? { almost: true } : {}) };
+  return { barErrors: mrec(st, barErrors), barNotes: mrec(st, barNotes), acc: res.acc, clean, dur, timingOk: res.timingOk, ...(task.bps?.orn ? { ornTried: !!res.orn?.some((g) => g.mark !== 'skip') } : {}), ...(res.stopped ? { stopped: true } : {}), ...(res.stopBars?.length ? { stopBars: res.stopBars.map((b) => mir(st, b)) } : {}), ...(res.mic ? { mic: true } : {}), ...(res.notesOnly ? { notesOnly: true } : {}), ...(!clean && (res.verdict ?? repVerdict(res)) === 'almost' ? { almost: true } : {}) };
 }
 
 /** The chunks follow the scheduler: opened units are open; a unit's working tempo shows its estimate (the screens read it). */
@@ -581,6 +583,13 @@ function switchWhy(s: PlanState, st: Stored, eng: Bps, task: Task, clean: boolea
   return { prev: { from: task.from, to: task.to, tempo: task.tempo }, weak: [wf, wt], whole: nt.from === 0 && nt.to === end };
 }
 
+/** BpsState.trouble: the written bars that broke at least twice and are not closed (scheduler bars). */
+function syncTrouble(st: Stored, open: Record<number, number>): void {
+  const bars = Object.entries(open).filter(([, n]) => n >= 2).map(([b]) => st.canon?.[mir(st, Number(b))] ?? mir(st, Number(b)));
+  if (bars.length) st.trouble = [...new Set(bars)].sort((a, b) => a - b);
+  else delete st.trouble;
+}
+
 /**
  * One take on a balanced plan (mutates `s`, a clone of the plan). The scheduler is asked for its take again (the same as
  * the task, unless the task came from elsewhere — then the take is evidence only).
@@ -598,6 +607,11 @@ export function balancedRep(s: PlanState, task: Task, res: RepResult, clean: boo
   const same = t.from === ef && t.to === et && (t.bpm === null) === untimed && !!t.chal === !!task.bps?.chal;
   const dur = durOf(st, ef, et, untimed ? null : task.tempo);
   const o = outcomeOf(st, task, res, clean, dur);
+  // the one trouble memory (coach.ts, from the log: this take is in it): the bars that broke now, and those still open
+  const open = openBreaks(s);
+  const last = s.log[s.log.length - 1];
+  if (!clean && !untimed && last) o.broke = Object.fromEntries(brokenIn(last).map((b) => [mir(st, b), open[writtenBar(st, b)] ?? 1]));
+  syncTrouble(st, open);
   // SPEC-PRACTICE-LOOP §3.7: a take at the learner's own tempo carries its kind (and a faster one its episode)
   const own = untimed ? undefined : task.bps?.own;
   if (same) eng.record({ ...t, bpm: untimed ? null : task.tempo, ...(own ? { own } : {}) }, o);
@@ -636,7 +650,7 @@ export function balancedRep(s: PlanState, task: Task, res: RepResult, clean: boo
   const [nf0, nt0] = mspan(st, nxs.from, nxs.to);
   for (let i = openedBefore; i < st.opened; i++) {
     const c = base[unitBase(st, i)];
-    if (c && !eng.isCopyUnit(i) && c.from === nf0 && c.to === nt0) ev.push({ k: 'newChunk', chunk: c.id });
+    if (c && !eng.isCopyUnit(i) && c.from === nf0 && c.to === nt0 && !(c.from === task.from && c.to === task.to)) ev.push({ k: 'newChunk', chunk: c.id });
   }
   // ...and a part opened earlier is announced when its first visit comes (the take it names is the next one)
   if (nxs.why === 'new' && nxs.bpm !== null && !ev.some((e) => e.k === 'newChunk')) {
@@ -688,6 +702,7 @@ export function balancedRep(s: PlanState, task: Task, res: RepResult, clean: boo
     ensureChunk(s, c, nt.kind, nt.from, nt.to, nt.tempo);
     if (nx.zoom) ev.push({ k: 'zoomOut', from: nx.from, to: nx.to, tempo: nt.tempo, ...(nx0.warmTo ? { warmTo: nx0.warmTo } : {}), ...switchWhy(s, st, eng, task, clean, nx0, nt) });
     else if (nx.bpm === null) ev.push({ k: 'spotFree', from: nx.from, to: nx.to, acc: Math.round(res.acc * 100) / 100 });
+    else if (nx.fix) ev.push({ k: 'fix', from: nx.from, to: nx.to, tempo: nt.tempo });
     else if ((st.sess.parked.length && st.sess.parked.includes(t.seg)) || nx.why === 'narrow') ev.push({ k: 'park', from: tp.from, to: tp.to, nextFrom: nx.from, nextTo: nx.to });
     else ev.push({ k: 'rotate', chunk: c });
   } else if (nx.bpm === null) ev.push({ k: 'spotFree', from: nx.from, to: nx.to, acc: Math.round(res.acc * 100) / 100 });
@@ -729,6 +744,7 @@ export function balancedDay(s: PlanState, day: string, o: { pace?: number; sessi
     return;
   }
   eng.endSession(closingQualifies(s));
+  syncTrouble(st, openBreaks(s));
   eng.startSession(Number.isFinite(d) ? d : st.day + 1, o.sessionSec ?? BALANCED_SESSION_SEC);
   syncChunks(s);
 }

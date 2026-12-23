@@ -22,8 +22,9 @@ export interface TakeWords {
   result: string | null;
   /** The next take is the same passage again (so "again" is true). */
   same: boolean;
-  /** Owner 2026-12-23: the same passage again, slower: the coach's step ("A little slower: ♩ = 33.") is said beside the one issue. */
-  slower?: boolean;
+  /** Owner 2026-12-23: the result is the only word on what comes next (the same passage slower, the bars that broke): it is said beside
+   *  the one issue. */
+  step?: boolean;
   /** Owner 2026-12-07: every slip recovered at once, kept going ("Two slips, back on the beat both times."; recovery.ts),
    *  said in place of the wrong-note count; null / absent otherwise. */
   recovery?: string | null;
@@ -78,7 +79,7 @@ export function takeFeedbackParts(t: TakeWords, lang: Lang): string[] {
     if (count) return t.result ? [count, t.result] : [count];
     return t.result ? [countLine(t.wrong, lang, false), t.result] : [countLine(t.wrong, lang, t.same)];
   }
-  if (!t.clean && t.issue) return t.slower && t.result ? [t.issue, t.result] : [t.issue];
+  if (!t.clean && t.issue) return t.step && t.result ? [t.issue, t.result] : [t.issue];
   if (t.result) return [t.result];
   return [t.clean ? PASSED[lang] : t.same ? NOT_CLEAN[lang] : NOT_CLEAN_MOVE[lang]];
 }

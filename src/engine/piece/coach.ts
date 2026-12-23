@@ -67,6 +67,9 @@ export interface RepResult {
   stopped?: boolean;
   /** Bar (piece index) with the most errors, when known. */
   errorBar?: number | null;
+  /** The bars (piece indexes) the player stopped in (judge.ts stopBarsOf), when known: the stop counts against them and the
+   *  bar before each, never against the rest of the take (owner 2026-12-23). */
+  stopBars?: number[];
   /** How far inside the clean bar the take was (0 = just clean … 1 = near perfect; judge.ts). Absent: from `acc`. */
   margin?: number;
   /** The worst timing measure ÷ its tolerance (judge.ts; ≤ 1 = fine). Absent: from `timingOk` (fine, or past it). */
@@ -111,6 +114,8 @@ export interface RepLog {
   /** 2026-12-08 (balanced-piece-practice §5 Q8): the notes not right per bar (piece bar index → count; bars with none left
    *  out), stored on every take that knew them — the per-bar mastery picture and its validation need more than the worst bar. */
   be?: Record<number, number>;
+  /** Owner 2026-12-23: the bars the player stopped in, on a take that was not clean (troubleOf: a stop breaks its bar). */
+  sb?: number[];
   // ---- SPEC-REPERTOIRE-READING §5 (written at take time; absent on older takes: derived, piece/repState.ts) ----
   /** The bars the take covered (piece indexes): a full-passage run is told by them. */
   from?: number;
@@ -166,6 +171,8 @@ export interface PieceRead {
 
 /** Trouble bars (0.49): a bar that keeps failing across sessions — failures, clean passes since, the days it failed. */
 export interface Trouble {
+  /** Breaks since the bar was last closed (openBreaks). */
+  open?: number;
   fails: number;
   clean: number;
   days: string[];
@@ -286,6 +293,8 @@ export type CoachEvent =
   | { k: 'zoomOut'; from: number; to: number; tempo: number; /** F1 (owner 2026-12-12): the run is much slower than the passage just played clean — that passage (`prev`, its last ♩), the bars that set the run's tempo (`weak`, written bars) and whether the run is the whole piece. */ prev?: { from: number; to: number; tempo: number }; weak?: [number, number]; whole?: boolean; /** Owner 2026-12-13 (the Minuet: a run at ♩110 after ♩140 with no reason): the run is this session's declared warm-up (F6) — the tempo the next run goes back to. */ warmTo?: number }
   /** F3 (owner 2026-12-12): the last part just opened (or a plan already there, once): from here the whole piece rises to ♩`target`. Once a piece (BpsState.allOpenSaid). */
   | { k: 'allOpen'; target: number; /** The tempo of the whole-piece take that comes with the line (the next take is that run). */ tempo: number }
+  /** Owner 2026-12-23: the next take is the bars `from`–`to` that broke in the run just played (their lead-in included), at ♩`tempo`. */
+  | { k: 'fix'; from: number; to: number; tempo: number }
   /** Bars `from`–`to` rest for now (they open tomorrow's session, or come back after other work); next `nextFrom`–`nextTo`. */
   | { k: 'park'; from: number; to: number; nextFrom: number; nextTo: number };
 
@@ -301,7 +310,7 @@ export interface Task {
   /** An untimed pass (no click). */
   spot?: SpotStage;
   /** The loop's take — its segment, why it was chosen, a zoom-out (around: the bars it widens). */
-  bps?: { seg: string; why: BpsWhy; zoom: boolean; ctx: boolean; around?: [number, number]; chal?: { base: number; follow?: number }; /** SPEC-PRACTICE-LOOP §5.3: every bar played is a copy of these bars (the originals), named once a session. */ copyOf?: [number, number]; /** SPEC-PRACTICE-LOOP P6: the §1.4 branch that decided it. */ branch?: import('../practice/loop').LoopBranch; /** SPEC-PRACTICE-LOOP §3.7: at the learner's own tempo (balanced.ts pieceOwnTask): the scheduler's ask and, faster, the self-announced challenge's episode. */ own?: { kind: 'fast' | 'slow'; ask: number; ep?: ChalEpisode }; /** F6 (owner 2026-12-12): the session's declared warm-up run — the tempo the next whole run goes back to. */ warmTo?: number; /** Owner 2026-12-13: asked from the learner's own clean tempo on these bars this session (♩). */ ownFrom?: number; /** Owner 2026-12-13: the add-ornaments step (bps.ts BpsTake.orn). */ orn?: true };
+  bps?: { seg: string; why: BpsWhy; zoom: boolean; ctx: boolean; around?: [number, number]; chal?: { base: number; follow?: number }; /** SPEC-PRACTICE-LOOP §5.3: every bar played is a copy of these bars (the originals), named once a session. */ copyOf?: [number, number]; /** SPEC-PRACTICE-LOOP P6: the §1.4 branch that decided it. */ branch?: import('../practice/loop').LoopBranch; /** SPEC-PRACTICE-LOOP §3.7: at the learner's own tempo (balanced.ts pieceOwnTask): the scheduler's ask and, faster, the self-announced challenge's episode. */ own?: { kind: 'fast' | 'slow'; ask: number; ep?: ChalEpisode }; /** F6 (owner 2026-12-12): the session's declared warm-up run — the tempo the next whole run goes back to. */ warmTo?: number; /** Owner 2026-12-13: asked from the learner's own clean tempo on these bars this session (♩). */ ownFrom?: number; /** Owner 2026-12-13: the add-ornaments step (bps.ts BpsTake.orn). */ orn?: true; /** Owner 2026-12-23: the bars that broke in the last run (bps.ts BpsTake.fix). */ fix?: true };
 }
 
 // ---------------------------------------------------------------- the verdict
@@ -531,8 +540,8 @@ export const sectionStarts = (p: Piece): number[] => p.bars.flatMap((b, i) => (i
 const clone = (s: PlanState): PlanState => ({ ...s, chunks: s.chunks.map((c) => ({ ...c })), order: [...s.order], log: [...s.log] });
 
 /**
- * The trouble memory (SPEC-PRACTICE-LOOP P5, no two layers): derived from the log — the source of truth: a missed take's worst bar and every bar with 2+ wrong notes failed (its written
- * bar's record), a clean take passes every bar it covered; a missed challenge or an own-tempo take that gave no evidence is
+ * The trouble memory (SPEC-PRACTICE-LOOP P5, no two layers): derived from the log — the source of truth: a missed take's worst bar, every bar with 2+ wrong notes and every bar
+ * the player stopped in failed (its written bar's record), a clean take passes every bar it covered; a missed challenge or an own-tempo take that gave no evidence is
  * no miss. The stored `trouble` of a plan from before the scheduler was read once, at adoption (its estimates). Pure.
  */
 export function troubleOf(s: PlanState): Record<number, Trouble> {
@@ -548,12 +557,12 @@ export function troubleOf(s: PlanState): Record<number, Trouble> {
     const day = x.at.slice(0, 10);
     const fail = new Set<number>();
     if (!x.clean) {
-      if (x.bar !== null && x.bar !== undefined) fail.add(wb(x.bar));
-      for (const [b, e] of Object.entries(x.be ?? {})) if (e >= 2) fail.add(wb(Number(b)));
+      for (const b of brokenIn(x)) fail.add(wb(b));
     }
     for (const b of fail) {
-      const t = (out[b] ??= { fails: 0, clean: 0, days: [] });
+      const t = (out[b] ??= { fails: 0, clean: 0, days: [], open: 0 });
       t.fails++;
+      t.open = (stillOpen(t) ? (t.open ?? 0) : 0) + 1;
       t.clean = 0;
       if (!t.days.includes(day)) t.days = [...t.days, day].slice(-10);
     }
@@ -565,6 +574,23 @@ export function troubleOf(s: PlanState): Record<number, Trouble> {
     }
   }
   return out;
+}
+/** The bars a missed take broke on (piece indexes): its worst bar, those with 2+ wrong notes, those the player stopped in. */
+export function brokenIn(x: Pick<RepLog, 'bar' | 'be' | 'sb'>): number[] {
+  const out = new Set<number>(x.sb ?? []);
+  if (x.bar !== null && x.bar !== undefined) out.add(x.bar);
+  for (const [b, e] of Object.entries(x.be ?? {})) if (e >= 2) out.add(Number(b));
+  return [...out].sort((a, b) => a - b);
+}
+/** Clean takes in a row over a broken bar that close it: one after a single break, two once it broke again (owner 2026-12-23). */
+export const FIX_ONCE = 1;
+export const FIX_AGAIN = 2;
+export const fixNeed = (breaks: number): number => (breaks >= 2 ? FIX_AGAIN : FIX_ONCE);
+const stillOpen = (t: Pick<Trouble, 'open' | 'clean'>): boolean => (t.open ?? 0) > 0 && t.clean < fixNeed(t.open ?? 0);
+/** The written bars still broken and how often (breaks since they were last closed): what the scheduler works on after a
+ *  missed run (balanced.ts), one trouble memory for the coach, the summary and the scheduler. */
+export function openBreaks(s: PlanState): Record<number, number> {
+  return Object.fromEntries(Object.entries(troubleOf(s)).filter(([, t]) => stillOpen(t)).map(([b, t]) => [Number(b), t.open ?? 0]));
 }
 /** Bars that failed on at least two different days and are not yet clean three times since — worst first. */
 export function troubleBars(s: PlanState): number[] {
@@ -798,7 +824,7 @@ export function recordRep(st: PlanState, task: Task, res: RepResult, now: Date, 
   const fullNow = !s.full && (hasOrn(s) || hasTouch(s)) && layersOk && !!s.bps && wholeRun && gate?.fullRun !== false && !weakPart(s, task, res);
   // the add-a-layer step's take: clean only with its layers clean (its ornaments, its touch)
   const stepOk = (res.orn?.length ? ornOk : true) && res.tOk !== false;
-  s.log = [...s.log, { at: now.toISOString(), chunk: task.chunk, tempo: task.tempo, acc: Math.round(res.acc * 1000) / 1000, clean, bar: res.errorBar ?? null, ...(be ? { be } : {}), from: task.from, to: task.to, cold, stops, ...(cont?.restarts ? { restarts: cont.restarts } : {}), ...(cont?.rec !== null && cont?.rec !== undefined ? { rec: cont.rec } : {}), u: Math.round((runBpm / (s.target || task.tempo || 1)) * 1000) / 1000, ...(chal ? { chal: true } : {}), ...(own ? { own: own.kind } : {}), ...(full ? { full: s.day } : {}), ...(ornTask ? { orn: true } : {}), ...(res.orn?.length && ornOk ? { ornOk: true } : {}), ...(res.tOk !== undefined ? { tOk: res.tOk } : {}), ...(res.tf?.length && task.from === 0 && task.to === end ? { tf: res.tf } : {}), ...(res.chart?.cf && Object.keys(res.chart.cf).length ? { cf: res.chart.cf } : {}), ...(res.chart?.key !== undefined ? { key: res.chart.key } : {}), ...(res.chart?.step ? { step: res.chart.step } : {}), ...(res.chart?.seed !== undefined ? { seed: res.chart.seed } : {}) }].slice(-2000);
+  s.log = [...s.log, { at: now.toISOString(), chunk: task.chunk, tempo: task.tempo, acc: Math.round(res.acc * 1000) / 1000, clean, bar: res.errorBar ?? null, ...(be ? { be } : {}), ...(!clean && res.stopBars?.length ? { sb: [...res.stopBars] } : {}), from: task.from, to: task.to, cold, stops, ...(cont?.restarts ? { restarts: cont.restarts } : {}), ...(cont?.rec !== null && cont?.rec !== undefined ? { rec: cont.rec } : {}), u: Math.round((runBpm / (s.target || task.tempo || 1)) * 1000) / 1000, ...(chal ? { chal: true } : {}), ...(own ? { own: own.kind } : {}), ...(full ? { full: s.day } : {}), ...(ornTask ? { orn: true } : {}), ...(res.orn?.length && ornOk ? { ornOk: true } : {}), ...(res.tOk !== undefined ? { tOk: res.tOk } : {}), ...(res.tf?.length && task.from === 0 && task.to === end ? { tf: res.tf } : {}), ...(res.chart?.cf && Object.keys(res.chart.cf).length ? { cf: res.chart.cf } : {}), ...(res.chart?.key !== undefined ? { key: res.chart.key } : {}), ...(res.chart?.step ? { step: res.chart.step } : {}), ...(res.chart?.seed !== undefined ? { seed: res.chart.seed } : {}) }].slice(-2000);
   if (!s.bps) return { state: s, events: ev };
   // §3 stage 7: a whole run at the target graded for touch sets the bars the add-a-layer step visits (its failed lines' bars)
   if (hasTouch(s) && res.tOk !== undefined && task.from === 0 && task.to === end && task.tempo >= s.target) touchBarsOf(s, res.tOk ? [] : res.tf ?? []);
