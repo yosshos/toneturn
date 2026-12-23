@@ -13,7 +13,7 @@ import { analyzeHeldChoiceTake } from './ctFreeAnalyze';
 import { analyzeRbrTake } from './rbrDrills';
 import { analyzeFreeCompTake } from './freeCompAnalyze';
 import { analyzePhraseTake } from './phraseGrade';
-import { RULE_CARDS, TARGET_CARDS, cardKept, cardNeed, changeLandings, checkCard, targetPcs, type CNote } from '../ruleCards';
+import { RULE_CARDS, TARGET_CARDS, cardKept, cardNeed, changeLandings, checkCard, lickHits, targetPcs, type CNote } from '../ruleCards';
 import { phraseOrg, playRestCheck, PHRASE_BAND_NAME, type PhraseOrgReport } from '../phraseOrg';
 import { analyzeTouch, dottedTarget, measureDotted, measureSwing, pianoTouch, RATIO_SD, RATIO_TOL, retimeDotted, swingBand } from './touch';
 import { gradeAxes, lineAim } from './axisGrade';
@@ -28,7 +28,7 @@ import { spellIn } from '../aids';
 import type { PitchClass } from '../pitch';
 import { specOnNeck } from '../registry/owner';
 import { twoHandsOn } from '../registry';
-import { lickById } from '../licks';
+import { lickBeats, lickById } from '../licks';
 import { capturedNotes, measureStage, stageFactors, stageLine, type StageGoal } from '../improv/stageMeasure';
 import { lhAccomp } from '../improv/lhAccomp';
 import { ownComp } from '../improv/ownComp';
@@ -563,6 +563,15 @@ export function improvChecks(drill: Drill, bpm: number, played0: PlayedNote[]): 
     out.push({ card, ok: c.ok, total: c.total, pass, ...(bars ? { bars } : {}) });
   }
   return out;
+}
+
+/** Where the named lick of an improvised take was heard (its rule card's own search), for the bars it fills (stageMeasure.ts). */
+export function todayLickSpans(drill: Drill, bpm: number, played0: PlayedNote[]): { from: number; to: number; on: number[] }[] {
+  const g = drill.goal.improv;
+  const lick = g?.today ? lickById(g.today) : undefined;
+  if (!g || !lick) return [];
+  const ctx = { notes: improvNotes(drill, bpm, played0), spans: g.spans, meter: drill.meter || 4, bpm };
+  return lickHits(ctx, [lick]).flatMap(({ at }) => (at === undefined ? [] : [{ from: at, to: at + lickBeats(lick), on: lick.notes.map((n) => at + n[1]) }]));
 }
 
 /** Slice 8: the note landed on at each chord change, for the target cards of an improvised take (empty without one). */
@@ -1560,7 +1569,7 @@ function analyzeTakeCore(drill: Drill, bpm: number, played0: PlayedNote[], cal: 
   }
   // SPEC-PRACTICE-BY-SUBAREA §5.2 (B5): an improvisation stage's measures — what was played against the target
   const stageM = goal.stage
-    ? measureStage(goal.stage, bpm, played0, drill.meter || 4, goal.improv?.licks, { ...(cal ? { velBand: { p: velocityBand('p', cal), f: velocityBand('f', cal) } } : {}), ...(opts.rawPlayed ? { rawPlayed: opts.rawPlayed } : {}) })
+    ? measureStage(goal.stage, bpm, played0, drill.meter || 4, goal.improv?.licks, { ...(cal ? { velBand: { p: velocityBand('p', cal), f: velocityBand('f', cal) } } : {}), ...(opts.rawPlayed ? { rawPlayed: opts.rawPlayed } : {}), lick: todayLickSpans(drill, bpm, played0) })
     : null;
   if (stageM && goal.stage) for (const f of stageFactors(stageM, goal.stage, bpm)) F.push(f);
   // AUDIT-DEPTH-3 C8 (the whole tune): name the section whose written notes slipped (intro, head, head out, ending).

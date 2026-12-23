@@ -20,6 +20,8 @@ export interface LickHit {
   /** Index of the first improvised note of the match, its beat, and the transposition (semitones from C). */
   index: number;
   beat: number;
+  /** The beat the lick itself starts from here (its own beat 0), on the grid of eighths; absent on an approach cell. */
+  at?: number;
   transpose: number;
   /** exact = the same intervals (a few notes may differ); shape = the same contour and rhythm; varied = at least 60 %
    *  of the notes in order (a note dropped or changed, the start displaced) — SPEC-LICKS-IN-IMPROV §3. */
@@ -156,11 +158,14 @@ export function findLick(l: Lick, imp: ImpNote[], chart: ChartSpan[], o: FindOpt
     if (!best) continue;
     const { t, shift } = best;
     let viaSub = false;
+    // (where the lick is, on the grid of eighths: eighths played even in a swing item, or a touch early, sit a little before their
+    // place, and the lick's first chord was then read one chord too soon — the lick as it is drawn was "not heard", 2026-12-23)
+    const place = Math.round(shift * 2) / 2;
     const overChord = l.chords.every((c, ci) => {
       const at = l.chords.slice(0, ci).reduce((x, y) => x + y[2], 0);
       // Only chords the lick's notes actually sound over count (a final long chord is entered on its first note).
       if (!L.some((n) => chordAt(l.chords, n[1]) === ci)) return true;
-      const sp = chartSpanAt(chart, at + shift + 0.01) ?? chartSpanAt(chart, L.find((n) => chordAt(l.chords, n[1]) === ci)![1] + shift);
+      const sp = chartSpanAt(chart, at + place + 0.01) ?? chartSpanAt(chart, L.find((n) => chordAt(l.chords, n[1]) === ci)![1] + place);
       if (!sp) return false;
       if (mod(sp.root) === mod(c[0] + t) && famOf(sp.q) === famOf(c[1])) return true;
       // a dominant lick over the tritone substitute of its dominant: the same notes over another bass
@@ -168,7 +173,7 @@ export function findLick(l: Lick, imp: ImpNote[], chart: ChartSpan[], o: FindOpt
       return false;
     });
     const last = best.got[best.got.length - 1];
-    hits.push({ index: s, beat: notes[s].beat, end: notes[last.k].beat, transpose: mod(t), kind: best.kind, overChord, share: best.kind === 'shape' ? 0 : best.share, timing: best.timing, tight: best.timing <= tol, ...(viaSub ? { viaSub } : {}) });
+    hits.push({ index: s, at: place, beat: notes[s].beat, end: notes[last.k].beat, transpose: mod(t), kind: best.kind, overChord, share: best.kind === 'shape' ? 0 : best.share, timing: best.timing, tight: best.timing <= tol, ...(viaSub ? { viaSub } : {}) });
     // one hit per occurrence: overlapping starts are merged into this one
     skipUntil = Math.max(s, last.k - 1, s + Math.max(1, Math.floor(L.length * 0.6)) - 1);
   }
