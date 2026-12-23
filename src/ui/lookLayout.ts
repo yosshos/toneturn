@@ -196,7 +196,10 @@ export function takeLayout(o: TakeRoom): LookPlan {
     // (before the take, a page crowded with the rules: its first lines, legible, rather than all of them tiny)
     return fill(page.scale >= floor || o.next ? page : from(1));
   }
-  const part = best(all((k) => partLines(k)).filter((p) => p.scale >= TAKE_PART_GAP / GAP_U - 1e-6), by(partWorth));
+  // (owner 2026-12-23: a short part too — with more music to come, the layouts that leave no big empty space first)
+  const seenWhole = all((k) => partLines(k)).filter((p) => p.scale >= TAKE_PART_GAP / GAP_U - 1e-6);
+  const full = seenWhole.filter((p) => !p.paged || emptyShare(o, p) <= TAKE_EMPTY_MAX);
+  const part = best(full.length ? full : seenWhole, by(partWorth));
   if (part) return fill(part);
   // Owner 2026-12-23 (the whole etude: three bars on one line, half the screen empty): on every screen, before a take, in it
   // and in Pause alike, music that is still to come fills the room. One line alone only where two would be too small to read.
