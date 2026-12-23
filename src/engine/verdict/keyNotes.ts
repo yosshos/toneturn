@@ -10,6 +10,7 @@ import { FSI, PDI } from '../drills/isoLatin';
 import { MODE_NAMES, MODE_STEPS, type ModeId } from '../modes';
 import { pcsAbove } from '../chordPcs';
 import { vchord } from '../voicing/chord';
+import { countNoun } from '../plural';
 import { errorsAllowed } from './bar';
 import { asksOf, isModalTask, type Ask } from './keyTable';
 
@@ -516,7 +517,7 @@ export function modeFault(notes: readonly LineNote[], spans: readonly ModeSpan[]
       en: `${m.en[0].toUpperCase()}${m.en.slice(1)} asked: ${t.map((x) => `${x.deg} (${x.n})`).join(' or ')} not heard in ${b.en}`,
       he: `מודוס ${iso(m.he)}: ${t.map((x) => `${iso(x.deg)} (${iso(x.n)})`).join(' או ')} לא נשמע ב${b.he}`,
     },
-    todo: long ? { en: 'Play it at least once in every 8 bars', he: `נגנו אותו לפחות פעם אחת בכל ${iso('8')} תיבות` } : { en: 'Play it at least once over each of these chords', he: 'נגנו אותו לפחות פעם אחת מעל כל אחד מהאקורדים האלה' },
+    todo: long ? { en: `Play it at least once in every ${countNoun(ASK_BARS, 'bars', 'en')}`, he: `נגנו אותו לפחות פעם אחת בכל ${countNoun(ASK_BARS, 'תיבות', 'he')}` } : { en: 'Play it at least once over each of these chords', he: 'נגנו אותו לפחות פעם אחת מעל כל אחד מהאקורדים האלה' },
   };
 }
 /** The rounds of one trade together. */
