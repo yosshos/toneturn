@@ -65,3 +65,11 @@ Reports: beginner-he.md, intermediate-he.md, advanced-he.md (18 personas).
 - **68 of the 112 improvisation rules are never drawn** (`challenge` rows, checked in code): to open with the new path, after his approval.
 - **Variations on learned pieces (touch, feel) are never met** (owner asked, 2026-12-22): built, but no `pv:` record exists in any account. Offered only on a finished piece's page; the workout, By topic and By key never use them; with no Touch or Time level a learner sees only 'accent on beat 1' and the swing stays hidden. Fix after the current bugs: level fallback from the course level, and a place in the daily workout and in By topic Touch and Time.
 - **Session ends in Insights after one take**: merged (drillReturn.ts, stepSession.ts). Cause: the 'Left: C' link in the area's level bar. Open: the coach's start and end pages show a large 0% (against the no-zeros rule); after a reload in the middle the end returns to Drills; the list result page was never looked at.
+
+## Open question for the owner, found 2026-12-23 at night (daGolden, 220 plans changed)
+
+- Cause, bisected: 58daac0d6 (the daily matrix holds only the learner's tracks), not live in 0.261. The tempo and improvisation merges change none of the five sampled plans.
+- **Hole:** a new jazz-only piano learner loses the harmony block (27 plans; its minutes go to reading). `cadences-1` (I-IV-V-I, Level 0) is tagged classical by its family row, while SPEC-HARMONY-ORDER puts it first for everyone. The Level 0 steps that stay shared (`k-sharm-7`, `-8`) are not offered there.
+- **Question:** are the two Level 0 cadences (`cadences-1` major, `cadences-11` minor) shared by both tracks? Recommended: yes; the cadences from Level 2 stay classical. It amends "functional cadences are classical", so it waits for the owner.
+- Accepted as intended: `cadences-3` leaves the jazz and pop plans (more keys of `k-cadlib-27` instead); other changed plans were only sampled.
+- daGolden is NOT re-recorded until the answer: its CI shard stays red (it does not block a release).
