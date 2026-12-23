@@ -80,6 +80,11 @@ The strict grace note that rewrote a verdict (timed and free), the line of the b
 ## 7. Done means
 `tests/keyNotes.test.ts`: every family of every course has a row with a reason, and a new one without a row fails; every kind with key notes has them in all 12 keys; key notes never raise a verdict and alone never give "not"; a second mechanism fails.
 
+### Measured 2026-12-24 (v1.1)
+
+- The 810 recorded improvisation takes (every stage, two keys, five kinds of take): clean / almost / not was 129 / 72 / 609 before the rule, 90 / 111 / 609 in v1.0, and is 129 / 72 / 609 now, take by take the same as before the rule. v1.0 failed 39 takes only for a telling note not heard over a progression. In this set every take the rule faults was already not clean, so it does not show the rule at work; tests/keyNotes.test.ts does.
+- Takes to pass in a simulation (a learner who starts by missing half the key notes; how fast he learns is assumed, not measured), mean before / after the rule: scale switch 15.5 / 26.2, Lydian two octaves 34.2 / 39.3, 6th-diminished 11.0 / 11.0, altered V 24.6 / 27.0, borrowed voice 29.4 / 31.5.
+
 ## 8. The table (verdict/keyTable.ts)
 
 Kinds and items with key notes, of all (one key each, 2026-12-23). The table in the code is the source.
