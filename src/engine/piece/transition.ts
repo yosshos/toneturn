@@ -93,9 +93,9 @@ export function takeTransition(i: TransitionIn): TransitionOut {
   const instr = i.rest ? null : i.take ? (next ?? ((!i.flowOn || i.ahead) && i.brief ? i.brief : null)) : i.brief;
   // the coach's own line is dropped when the instruction already says what it announces
   const result = i.rest || next || i.twice || (instr && i.stepLine) ? null : i.coachLine;
-  const parts = i.take ? takeFeedbackParts({ wrong: i.wrong, clean: i.clean, issue: i.issue, recovery: i.recovery, result, same: i.same, ...(i.down === 'miss' ? { slower: true } : {}), ...(i.measure ? { measure: i.measure } : {}), ...(i.back ? { back: i.back } : {}) }, i.lang) : i.coachLine ? [i.coachLine] : [];
+  const parts = i.take ? takeFeedbackParts({ wrong: i.wrong, clean: i.clean, issue: i.issue, recovery: i.recovery, result, same: i.same, ...(i.down === 'miss' || (!instr && !i.same) ? { step: true } : {}), ...(i.measure ? { measure: i.measure } : {}), ...(i.back ? { back: i.back } : {}) }, i.lang) : i.coachLine ? [i.coachLine] : [];
   // a slower next take names its reason: beside the instruction, or beside the coach's own line when that is the instruction
-  const reason = i.take && !i.rest && i.down && i.down !== 'miss' && !(i.downNamed && result) ? DOWN_LINES[i.down][i.lang] : null;
+  const reason = i.take && !i.rest && i.down && i.down !== 'miss' && !(i.downNamed && result && parts.includes(result)) ? DOWN_LINES[i.down][i.lang] : null;
   const line = he(composeTake({ feedback: instr ? parts : [...parts, reason], next: instr ? [instr, reason] : [] }, { sentence: true }).line, i.lang) || null;
   const question = i.lang === 'he' ? 'הפסקה קצרה?' : 'Take a break?';
   const restLine = i.rest ? he(composeTake({ feedback: parts, question }).line, i.lang) : null;

@@ -6,7 +6,7 @@ import { initPlan, startDay, type CoachEvent, type PlanState, type RepResult, ty
 import { withPace } from '../src/engine/piece/balanced';
 import { flowTask, initFlow, meet, recordFlowRep, recordPre, recordPreBoth, recordSpotPre, seedRepeatTempo, type FlowState } from '../src/engine/piece/stages';
 
-export interface CzernyTake { at: string; from: number; to: number; tempo: number | null; clean: boolean; acc: number; pre?: string; stopped?: boolean; stops?: number; be?: Record<number, number>; timingOk?: boolean; chal?: boolean }
+export interface CzernyTake { at: string; from: number; to: number; tempo: number | null; clean: boolean; acc: number; pre?: string; stopped?: boolean; stops?: number; be?: Record<number, number>; /** The bars he stopped in (the stored line). */ sb?: number[]; timingOk?: boolean; chal?: boolean }
 export interface CzernyFixture { target: number; startPct: number; pace: number; free: Record<string, number>; takes: CzernyTake[] }
 export interface CzernyStep { x: CzernyTake; ask: Task; next: Task; events: CoachEvent[] }
 
@@ -14,7 +14,13 @@ export interface CzernyStep { x: CzernyTake; ask: Task; next: Task; events: Coac
  *  bars at the tempo played. `shiftMs` moves every take in time (the page: his session as if it were running now). */
 export function replayCzerny(p: Piece, F: CzernyFixture, o: { until?: string; shiftMs?: number } = {}): { plan: PlanState; flow: FlowState; steps: CzernyStep[] } {
   const notes = (b: number) => p.notes.filter((n) => n.bar === b).length;
-  const when = (x: CzernyTake) => new Date(Date.parse(x.at) + (o.shiftMs ?? 0));
+  // (the earlier days move by whole days: moved with the last one, an evening ran past midnight into the morning's day, and the two
+  // sessions were one — the page asked other bars whenever the test ran later than his practice)
+  const DAY = 86_400_000;
+  const last = F.takes.filter((x) => !o.until || x.at <= o.until).pop()!.at;
+  const shift = o.shiftMs ?? 0;
+  const days = Math.floor((Date.parse(last) + shift) / DAY) - Math.floor(Date.parse(last) / DAY);
+  const when = (x: CzernyTake) => new Date(Date.parse(x.at) + (x.at.slice(0, 10) === last.slice(0, 10) ? shift : days * DAY));
   const dayOf = (d: Date) => d.toISOString().slice(0, 10);
   let plan = initPlan(p, { target: F.target, startPct: F.startPct }, dayOf(when(F.takes[0])), 'piece:lib:czerny-599-89');
   let flow: FlowState = meet(initFlow(p, plan), true);
@@ -35,7 +41,7 @@ export function replayCzerny(p: Piece, F: CzernyFixture, o: { until?: string; sh
       continue;
     }
     const barNotes = Object.fromEntries(Array.from({ length: x.to - x.from + 1 }, (_, i) => [x.from + i, notes(x.from + i)]));
-    const res: RepResult = { acc: x.acc, timingOk: x.timingOk ?? true, barErrors: x.be ?? {}, barNotes, verdict: x.clean ? 'clean' : 'not', errorBar: null };
+    const res: RepResult = { acc: x.acc, timingOk: x.timingOk ?? true, barErrors: x.be ?? {}, barNotes, verdict: x.clean ? 'clean' : 'not', errorBar: null, ...(x.sb ? { stopBars: x.sb } : {}) };
     const same = t.from === x.from && t.to === x.to;
     const task: Task = same ? { ...t, tempo: x.tempo! } : { ...t, from: x.from, to: x.to, tempo: x.tempo! };
     const out = recordFlowRep(plan, flow, task, res, now, undefined, 2);

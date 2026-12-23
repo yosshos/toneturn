@@ -868,7 +868,9 @@ SUITES.push(() =>
       // (P3: with the I2 floor lift and the run ladder carried, a lagging bar now catches up inside a 15–25-minute
       // session; short sessions keep one lagging across sessions — 4–6 minutes since the I25 fast track: a clean take at T
       // lifts the bars to its climb point, so 6–9 minutes now catch a laggard up too)
-      const r = runLearner(item.id, p, target, 'mostly', 20269576, { sessions: 5, minutes: [4, 6] });
+      // (since the broken bars are worked on right after the run, 2026-12-23, that learner's laggards catch up too: a struggling
+      // one keeps one lagging across sessions)
+      const r = runLearner(item.id, p, target, 'struggling', 20269579, { sessions: 6, minutes: [4, 6] });
       all.push(...r.violations);
       needChecks += r.needChecks;
       ladderHolds += r.ladderHolds;

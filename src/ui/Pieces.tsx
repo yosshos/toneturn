@@ -467,7 +467,8 @@ export function briefOf(ft: FlowTask, p: Piece, lang: 'en' | 'he', inst: PieceIn
     case 'seam': return he ? `החיבור: ${bars}, ${at}.` : `The join: ${bars}, ${at}.`;
     case 'join': return he ? `מחברים: ${bars} ברצף, ${at}.` : `Put it together: ${bars} in one go, ${at}.`;
     case 'spot': return he ? `המקום הקשה: ${bars}, ${at}.` : `The hard spot: ${bars}, ${at}.`;
-    case 'trouble': return he ? `התיבה שחוזרת להכשיל: ${bars}, ${at}.` : `The bar that keeps tripping you: ${bars}, ${at}.`;
+    case 'trouble': if (t.bps?.fix) return he ? `איפה שזה נשבר: ${bars}, ${at}.` : `Where it broke: ${bars}, ${at}.`;
+      return he ? `התיבה שחוזרת להכשיל: ${bars}, ${at}.` : `The bar that keeps tripping you: ${bars}, ${at}.`;
     case 'review': return he ? `ניגון חזרה של כל היצירה, ${at}.` : `A review run of the whole piece, ${at}.`;
   }
   // (`terse`: the line after a take is one sentence — the standing reminder stays on the brief card)
@@ -556,9 +557,9 @@ export function nextTimeLine(pl: PlanState, fl: FlowState, p: Piece, lang: 'en' 
 // (F3 'allOpen' first: it is said once a piece, so no other line may take its place)
 // (owner 2026-12-13, In May: the whole piece clean over the target first — before a challenge's outcome or its next move)
 // (owner 2026-12-13: the learner's own tempo is answered — 'own' was missing here, so its line was never said)
-const COACH_PICK = ['allOpen', 'pieceFull', 'pieceDone', 'fullRun', 'fullMiss', 'ornStep', 'challenge', 'chalDone', 'own', 'reviewRun', 'park', 'zoomOut', 'spotFree', 'spotTimed', 'newChunk', 'rest', 'warmDone', 'slower', 'hold', 'rotate', 'stepUp'] as const;
+const COACH_PICK = ['allOpen', 'pieceFull', 'pieceDone', 'fullRun', 'fullMiss', 'ornStep', 'challenge', 'chalDone', 'own', 'reviewRun', 'fix', 'park', 'zoomOut', 'spotFree', 'spotTimed', 'newChunk', 'rest', 'warmDone', 'slower', 'hold', 'rotate', 'stepUp'] as const;
 /** Moves whose line names the next bars and tempo itself (no brief beside it: bars never twice). */
-const SPOT_OWN = new Set<CoachEvent['k']>(['spotFree', 'zoomOut', 'park']);
+const SPOT_OWN = new Set<CoachEvent['k']>(['spotFree', 'zoomOut', 'park', 'fix']);
 /** The coach's events, most important first (coachLine says the first). */
 export const coachPick = (evs: CoachEvent[]): CoachEvent[] => COACH_PICK.map((k) => evs.find((x) => x.k === k)).filter((e): e is CoachEvent => !!e);
 /** The coach's line says itself why the next take is slower: a run set by its weak bars, the whole piece now that every bar is
@@ -576,7 +577,7 @@ export function coachBars(evs: CoachEvent[], plan: PlanState): { from: number; t
   const e = coachPick(evs)[0];
   if (!e) return null;
   if (e.k === 'spotFree') return { from: e.from, to: e.to };
-  if (e.k === 'zoomOut') return { from: e.from, to: e.to };
+  if (e.k === 'zoomOut' || e.k === 'fix') return { from: e.from, to: e.to };
   if (e.k === 'park') return { from: Math.min(e.from, e.nextFrom), to: Math.max(e.to, e.nextTo) };
   if (e.k === 'newChunk' || e.k === 'rotate') {
     const c = plan.chunks.find((x) => x.id === e.chunk);
@@ -685,6 +686,8 @@ export function coachLine(evs: CoachEvent[], lang: 'en' | 'he', p: Piece, plan: 
           return `Now ${what} at ♩${e.tempo}. Its weakest bars (${w}) set the tempo; ${barLabel(p, e.prev.from, e.prev.to, 'en')} alone reached ♩${e.prev.tempo}.`;
         }
         return he ? `עכשיו ריצה: ${barLabel(p, e.from, e.to, lang)}, ${tempoMark(e.tempo, 'he', ' = ')}.` : `Now a run: ${barLabel(p, e.from, e.to, lang)}, ♩ = ${e.tempo}.`;
+      // owner 2026-12-08 / 2026-12-23: the bars that broke in the run come next, then the run again
+      case 'fix': return he ? `עכשיו ${barLabel(p, e.from, e.to, lang)}, איפה שזה נשבר, ${tempoMark(e.tempo, 'he', ' = ')}. אחר כך שוב הריצה.` : `Now ${barLabel(p, e.from, e.to, lang)}, where it broke, ♩ = ${e.tempo}. Then the run again.`;
       case 'park': return he ? `${barLabel(p, e.from, e.to, lang)} נחות לעכשיו — נחזור אליהן. עכשיו ${barLabel(p, e.nextFrom, e.nextTo, lang)}.` : `${cap(barLabel(p, e.from, e.to, lang))} rest for now — we'll come back. Now ${barLabel(p, e.nextFrom, e.nextTo, lang)}.`;
       // owner 2026-12-10: the announced challenge (../engine/challenge.ts) — before it, and its outcome (a miss costs nothing)
       // (the drills' words; the reason line below carries the chip "Challenge: ♩N" — never the number twice)
@@ -754,6 +757,8 @@ export function whyLine(task: Task, p: Piece, lang: 'en' | 'he'): string | null 
     }
     // the review state (§1.2): a learned piece's spaced review run (the header says "Review run", the range line "Whole
     // piece": the reason line says why — one message each, 2026-12-11 screenshot review)
+    // the bars that broke (after a missed run, or a challenge missed in one place)
+    case 'spot': return b.fix ? (he ? `${bars}: כאן הריצה נשברה.` : `${cap(bars)}: where the run broke.`) : he ? `${bars}: כאן זה נשבר.` : `${cap(bars)}: where it broke.`;
     case 'review': return he ? 'היצירה כבר נלמדה. ניגון אחד שומר אותה טרייה.' : 'Already learned: one run keeps it fresh.';
     case 'cold': return he ? `הכי חלש היום: ${bars}. הניגון הראשון כאן הוא הקר.` : `Weakest today: ${bars}. The first take here is the cold one.`;
     case 'weakest': return he ? `הכי חלש עכשיו: ${bars}.` : `Weakest now: ${bars}.`;
@@ -2244,7 +2249,7 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
     after(out.plan, out.flow, learnedLn ?? fl0 ?? ornNote ?? coachLine(coachEvs, lang, p, out.plan, w.wrong), { ...said, back: (() => { const pk = coachEvs.find((e) => e.k === 'park'); return pk && pk.k === 'park' ? { from: pk.from, to: pk.to } : coachEvs.some((e) => e.k === 'rotate') ? { from: task.from, to: task.to } : null; })(), issue: out.why, recovery: out.recovery?.[lang] ?? null, rest: coachEvs.some((e) => e.k === 'rest'), bars: fl0 ? null : coachBars(coachEvs, out.plan), own: !fl0 && coachEvs.some((e) => SPOT_OWN.has(e.k)), downNamed: !fl0 && namesDown(coachEvs), stepLine: announcesNext(flowEvs) });
   };
   // (SPEC-PRACTICE-LOOP P5: the learner's chosen bars are named as such, never "Next part" — 2026-12-11 review)
-  const kindLabel = (t: Task) => (t.bps?.orn ? (hasOrn(plan) ? tx.orn : he ? 'מוסיפים את המגע' : 'Adding the touch') : t.bps?.why === 'chosen' ? tx.chosen : t.kind === 'review' || t.bps?.why === 'review' ? tx.review : t.kind === 'trouble' ? tx.trouble : t.kind === 'seam' ? tx.seam : t.kind === 'join' ? tx.join : t.kind === 'spot' ? tx.spot : tx.chunk1);
+  const kindLabel = (t: Task) => (t.bps?.orn ? (hasOrn(plan) ? tx.orn : he ? 'מוסיפים את המגע' : 'Adding the touch') : t.bps?.why === 'chosen' ? tx.chosen : t.bps?.fix ? (he ? 'איפה שזה נשבר' : 'Where it broke') : t.kind === 'review' || t.bps?.why === 'review' ? tx.review : t.kind === 'trouble' ? tx.trouble : t.kind === 'seam' ? tx.seam : t.kind === 'join' ? tx.join : t.kind === 'spot' ? tx.spot : tx.chunk1);
   // the task line: this take's, or the announced next one's while its line is on screen
   const hft = up?.ft ?? ft;
   const htask = hft.task ?? task;

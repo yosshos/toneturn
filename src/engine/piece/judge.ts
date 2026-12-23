@@ -72,6 +72,11 @@ export const worstBar = (barErrors: Record<number, number>): number | null => {
 /** Errors this concentrated in one bar (share of the take's, with at least 3) are not a performance slip to credit. */
 const CREDIT_NO_CONC = 0.6;
 
+/** The bars (piece indexes) the player stopped in: a gap over 1.5 × the written one before a note (analyze's hesitations). */
+export function stopBarsOf(p: Piece, from: number, m: Pick<TakeMetrics, 'perNote'>): number[] {
+  const t0 = p.bars[from]?.start ?? 0;
+  return [...new Set(m.perNote.filter((r) => (r.ioiRatio ?? 0) > 1.5).map((r) => barAt(p, r.exp.beat + t0)))].filter((b) => b >= 0).sort((a, b) => a - b);
+}
 /** The bar (piece index) holding an absolute beat. */
 const barAt = (p: Piece, abs: number) => p.bars.findIndex((b) => abs >= b.start - 1e-6 && abs < b.start + b.beats - 1e-6);
 
@@ -109,7 +114,9 @@ export function judgeTake(p: Piece, from: number, m: TakeMetrics, tempo: number,
   const margin = clean ? Math.round(Math.min(1, Math.min(accRoom, Math.min(1, timeRoom * 1.6)) + credit) * 100) / 100 : 0;
   // SPEC-PRACTICE-LOOP §3.6.4: a challenge heard through the microphone subtracts the input's false wrong notes; on an
   // uncalibrated output route it is graded on its notes only
-  return { acc: m.accuracy, timingOk, stopped, errorBar, barErrors, barNotes, margin, timeSev: Math.round(timeSev * 100) / 100, issue, recovery, ...(o.mic || m.src === 'mic' ? { mic: true } : {}), ...(m.latUncal ? { notesOnly: true } : {}) };
+  // owner 2026-12-23: a stop is its own bar's, never every bar's of the run (the coach's evidence reads it, bps observe)
+  const stopBars = m.hesitations > 0 ? stopBarsOf(p, from, m) : [];
+  return { acc: m.accuracy, timingOk, stopped, errorBar, ...(stopBars.length ? { stopBars } : {}), barErrors, barNotes, margin, timeSev: Math.round(timeSev * 100) / 100, issue, recovery, ...(o.mic || m.src === 'mic' ? { mic: true } : {}), ...(m.latUncal ? { notesOnly: true } : {}) };
 }
 
 /** The onset farthest from the take's own mean (ms), from the per-note deviations (0 when too few). */

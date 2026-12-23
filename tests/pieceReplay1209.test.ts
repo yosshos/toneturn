@@ -29,7 +29,8 @@ const FIX = JSON.parse(readFileSync('tests/fixtures/minuetRun-2026-12-09.json', 
   end09: { opened: number; mu: number[] };
 };
 /** The 12-08 scheduler: the rules of 2026-12-09 off. */
-const OLD: Partial<BpsConfig> = { blockerBonus: 0, streakAnyClean: false, carryRuns: Infinity, runLadder: false, prevSessionLast: false };
+const NOW: BpsConfig = { ...BPS_TUNED };
+const OLD: Partial<BpsConfig> = { blockerBonus: 0, streakAnyClean: false, carryRuns: Infinity, runLadder: false, prevSessionLast: false, fixBroken: false, stopLocal: false };
 const notesOf = (b: number) => minuet.notes.filter((n) => n.bar === b).length;
 const bpmOf = (u: number) => Math.round(FIX.target * Math.exp(u));
 const debug = !!process.env.BPS_DEBUG;
@@ -68,7 +69,7 @@ describe('replay: the owner’s Minuet on 12-09', () => {
     const lastTake: Record<string, number> = {};
     let left = '';
     const mirror = (st: BpsState) => {
-      st.sess = { ...st.sess, visit: null, queue: [], visitsToday: { ...visits }, prevLast: { ...prevLast }, lastVisitTake: { ...lastTake }, prevSeg: left, firstVisitDone: true, parked: Object.keys(visits).filter((k) => visits[k] >= BPS_TUNED.rMax) };
+      st.sess = { ...st.sess, visit: null, queue: [], fix: undefined, visitsToday: { ...visits }, prevLast: { ...prevLast }, lastVisitTake: { ...lastTake }, prevSeg: left, firstVisitDone: true, parked: Object.keys(visits).filter((k) => visits[k] >= BPS_TUNED.rMax) };
       for (const k of Object.keys(visits)) st.segLastDay[k] = st.day;
     };
     for (const x of FIX.takes09) {
@@ -76,7 +77,7 @@ describe('replay: the owner’s Minuet on 12-09', () => {
       const seg = segOf(x.chunk);
       // a new visit started here in the real session: what would each scheduler pick now?
       if (x.chunk !== prev && seg) {
-        for (const [k, cfg] of [['now', BPS_TUNED], ['old', { ...BPS_TUNED, ...OLD }]] as const) {
+        for (const [k, cfg] of [['now', NOW], ['old', { ...NOW, ...OLD }]] as const) {
           const st = cloneBps(s.bps!) as BpsState;
           mirror(st);
           picks[k].push(Bps.of(st, cfg).next(600).seg);
@@ -94,7 +95,10 @@ describe('replay: the owner’s Minuet on 12-09', () => {
       for (let b = from; b <= to; b++) barNotes[b] = notesOf(b);
       const res: RepResult = { acc: x.acc, timingOk: true, barNotes, barErrors: { ...(x.be ?? {}) }, errorBar: x.bar };
       const task: Task = { chunk: x.chunk, kind: x.chunk.startsWith('j') ? 'join' : x.chunk.startsWith('s') ? 'seam' : 'chunk', from, to, tempo: x.tempo, bps: { seg: '', why: 'weakest', zoom: x.chunk.startsWith('j'), ctx: to - from + 1 > 4 } };
+      // (his takes are recorded by the rules they were played under: no work on the broken bars after a run)
+      Object.assign(BPS_TUNED, { fixBroken: false, stopLocal: false });
       s = recordRep(s, task, res, new Date(x.at)).state;
+      Object.assign(BPS_TUNED, NOW);
     }
     if (debug) console.log('picks real', picks.real.join(' '), '\npicks now ', picks.now.join(' '), '\npicks old ', picks.old.join(' '));
     // the evidence lands where the real one did: bar 38 ends near his stored ♩77
