@@ -12,12 +12,10 @@ const howOf = (c: { card: string; every?: number | 'chord' }, lang: 'en' | 'he')
   const h = RULE_CARDS[c.card]?.how[lang];
   return h && c.card === 'lick-every-4' && typeof c.every === 'number' ? h.replace(/\b4\b/, String(c.every)) : h;
 };
-/** SPEC-IMPROV-FOLD §2 (owner 2026-12-20, mockup frame 2): one heading for the extra rules on the brief and the result
- *  (CONSTRAINT_LEGEND); each rule a row with its one-line how. `none` names an empty set on the brief (the picker can
- *  still add rules); `lick` the one lick of the lick duty. */
-export function StageConstraintEntry({ g, lang, none, lick, how = true, end }: { g: StageGoal; lang: 'en' | 'he'; none?: string; lick?: string; /** Each rule's how line (the brief folds them on a phone). */ how?: boolean; /** A row's end slot by its card (the brief's Example button). */ end?: (card: string) => React.ReactNode }) {
+/** The extra rules (a trial, never graded) as the take screen's rules sheet lists them, each with its one-line how. */
+export function StageConstraintEntry({ g, lang, end }: { g: StageGoal; lang: 'en' | 'he'; /** A row's end slot by its card (its Example button). */ end?: (card: string) => import('react').ReactNode }) {
   const off = g.stepOff ?? [];
-  if (!g.constraints?.length && !off.length && !none) return null;
+  if (!g.constraints?.length && !off.length) return null;
   return (
     <div className="round-rules" data-round-rules={g.constraints?.length ?? 0}>
       <small className="round-rules-label">{CONSTRAINT_LEGEND[lang]}</small>
@@ -26,18 +24,8 @@ export function StageConstraintEntry({ g, lang, none, lick, how = true, end }: {
           <Row
             key={c.id}
             data-round-rule={c.id}
-            name={
-              <>
-                {constraintName(c)[lang]}
-                {c.id === 'duty-lick' && lick ? (
-                  <>
-                    {' · '}
-                    <bdi>{lick}</bdi>
-                  </>
-                ) : null}
-              </>
-            }
-            hint={how ? howOf(c, lang) : undefined}
+            name={constraintName(c)[lang]}
+            hint={howOf(c, lang)}
             end={end?.(c.card)}
           />
         ))}
@@ -46,11 +34,6 @@ export function StageConstraintEntry({ g, lang, none, lick, how = true, end }: {
           <Row key={`off-${c.id}`} data-round-off={c.id} name={<s>{constraintName(c)[lang]}</s>} />
         ))}
       </Rows>
-      {!g.constraints?.length && none ? (
-        <small className="round-rules-label" data-round-rule="none">
-          {none}
-        </small>
-      ) : null}
       {off.length ? (
         <small className="round-rules-legend" data-round-off-legend="1">
           <s aria-hidden="true">{lang === 'he' ? 'אבג' : 'abc'}</s> {STEP_OFF_LEGEND[lang]}

@@ -156,6 +156,8 @@ export interface StageMeasure {
   worstChord: string | null;
   /** Bars below minPerBar; the longest silence inside the windows (beats). */
   thinBars: number;
+  /** The thin bars by number (from 1). */
+  thinAt?: number[];
   longestGap: number;
   /** Tempo the line ran at ÷ the click (1 = with it); steadiness on the eighth grid (beat SD); null under 6 notes. */
   tempoRatio: number | null;
@@ -551,6 +553,7 @@ export function measureStage(g: StageGoal, bpm: number, played: readonly PlayedN
   const worstChord = [...outBy].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
   // continuity
   let thinBars = 0;
+  const thinAt: number[] = [];
   let thinShadow = 0;
   let longestGap = 0;
   let gapShadow = 0;
@@ -569,7 +572,7 @@ export function measureStage(g: StageGoal, bpm: number, played: readonly PlayedN
       const rest = cnt === 0 && cnt < g.minPerBar && prevCnt > 0 && restLeft > 0;
       if (cnt < g.minPerBar) {
         if (rest) restLeft--;
-        else thinBars++;
+        else (thinBars++, thinAt.push(Math.round(b / meter) + 1));
       }
       if (rest) restStarts.push(b);
       else if (cnt < shadowMin) thinShadow++;
@@ -746,6 +749,7 @@ export function measureStage(g: StageGoal, bpm: number, played: readonly PlayedN
     inScale: dur ? ok / dur : 0,
     worstChord,
     thinBars,
+    ...(thinAt.length ? { thinAt } : {}),
     longestGap,
     tempoRatio: fit ? Math.round(fit.k * 1000) / 1000 : null,
     steadiness: fit ? Math.round(fit.sd * 1000) / 1000 : null,
@@ -766,7 +770,10 @@ export function measureStage(g: StageGoal, bpm: number, played: readonly PlayedN
 }
 
 /** A take factor (analyze.ts Factor): severity ≥ 1 keeps the take from clean; `aim` = the target. */
+/** The stage's own measures that can keep a take from clean (stageFactors), by name. */
+export type StageFactorId = 'notes' | 'scale' | 'strong' | 'thin' | 'gap' | 'tempo' | 'steady' | 'feel' | 'variety' | 'cont' | 'answers' | 'motif' | 'ends' | 'novelty';
 export interface StageFactor {
+  id: StageFactorId;
   sev: number;
   en: string;
   he: string;
@@ -781,13 +788,13 @@ export function stageFactors(m: StageMeasure, g: StageGoal, bpm: number): StageF
   const F: StageFactor[] = [];
   const L = STAGE_LIMITS;
   if (m.notes === 0) {
-    F.push({ sev: 3, en: 'No improvised notes heard: play your own line in your bars', he: 'לא נשמעו צלילים מאולתרים: נגנו קו משלכם בתיבות שלכם', aim: { en: 'a line in every bar', he: 'קו בכל תיבה' } });
+    F.push({ id: 'notes', sev: 3, en: 'No improvised notes heard: play your own line in your bars', he: 'לא נשמעו צלילים מאולתרים: נגנו קו משלכם בתיבות שלכם', aim: { en: 'a line in every bar', he: 'קו בכל תיבה' } });
     return F;
   }
   if (m.notes >= 4 && m.inScale < L.inScale) {
     const over = m.worstChord ? { en: ` (most over ${m.worstChord})`, he: ` (רובם מעל ${he(m.worstChord)})` } : { en: '', he: '' };
     F.push({
-      sev: 1 + (L.inScale - m.inScale) / 0.15,
+      id: 'scale', sev: 1 + (L.inScale - m.inScale) / 0.15,
       en: `In the scales: ${pct(m.inScale)}% of your line${over.en}, aim ${pct(L.inScale)}%. Stay in the scale shown over each chord`,
       he: `בתוך הסולמות: ${pct(m.inScale)}% מהקו שלכם${over.he}, היעד ${pct(L.inScale)}%. הישארו בסולם שמעל כל אקורד`,
       aim: { en: `${pct(L.inScale)}% inside`, he: `${pct(L.inScale)}% בפנים` },
@@ -800,7 +807,7 @@ export function stageFactors(m: StageMeasure, g: StageGoal, bpm: number): StageF
     if (share < need) {
       const want = Math.ceil(need * m.strong.of);
       F.push({
-        sev: 1 + (need - share) * 4,
+        id: 'strong', sev: 1 + (need - share) * 4,
         en: `Strong beats: ${m.strong.ok} of ${m.strong.of} chord tones, aim ${want}. Land a chord tone on each strong beat`,
         he: `פעמות חזקות: ${m.strong.ok} מתוך ${m.strong.of} צלילי אקורד, היעד ${want}. נחתו על צליל אקורד בכל פעמה חזקה`,
         aim: { en: `${pct(need)}% chord tones`, he: `${pct(need)}% צלילי אקורד` },
@@ -809,43 +816,43 @@ export function stageFactors(m: StageMeasure, g: StageGoal, bpm: number): StageF
   }
   if (m.thinBars > 0 && !g.checks.includes('playRest'))
     F.push({
-      sev: 1 + m.thinBars * 0.5,
+      id: 'thin', sev: 1 + m.thinBars * 0.5,
       en: `Gaps: ${m.thinBars} bar${m.thinBars === 1 ? '' : 's'} under ${g.minPerBar} note${g.minPerBar === 1 ? '' : 's'}. Keep the line going in every bar`,
       he: `חורים: ${countNoun(m.thinBars, 'תיבות', 'he')} עם פחות מ־${g.minPerBar} צלילים. המשיכו את הקו בכל תיבה`,
       aim: { en: `${g.minPerBar}+ notes a bar`, he: `${g.minPerBar}+ צלילים בתיבה` },
     });
   else if (m.longestGap >= L.gapBars * 4 + (g.restGap ? 4 : 0) && !g.checks.includes('playRest'))
-    F.push({ sev: 1.1, en: `The line stopped for ${Math.round(m.longestGap)} beats. Keep it going`, he: `הקו נעצר ל־${Math.round(m.longestGap)} פעמות. המשיכו לנגן`, aim: { en: `under ${countNoun(L.gapBars, 'bars', 'en')} of silence`, he: `פחות ${countNoun(L.gapBars, 'תיבות', 'he', 'מ')} שקט` } });
+    F.push({ id: 'gap', sev: 1.1, en: `The line stopped for ${Math.round(m.longestGap)} beats. Keep it going`, he: `הקו נעצר ל־${Math.round(m.longestGap)} פעמות. המשיכו לנגן`, aim: { en: `under ${countNoun(L.gapBars, 'bars', 'en')} of silence`, he: `פחות ${countNoun(L.gapBars, 'תיבות', 'he', 'מ')} שקט` } });
   if (m.tempoRatio !== null && Math.abs(m.tempoRatio - 1) >= L.tempoRush) {
     const ran = Math.round(bpm * m.tempoRatio);
     const rush = m.tempoRatio > 1;
     F.push({
-      sev: 1 + (Math.abs(m.tempoRatio - 1) - L.tempoRush) * 20,
+      id: 'tempo', sev: 1 + (Math.abs(m.tempoRatio - 1) - L.tempoRush) * 20,
       en: `${rush ? 'Rushing' : 'Dragging'}: your line ran at ${tempoMark(ran, 'en')}, the click ${tempoMark(bpm, 'en')}. Lock to the click`,
       he: `${rush ? 'ממהרים' : 'נגררים'}: הקו שלכם רץ ב־${tempoMark(ran, 'he')}, המטרונום ב־${tempoMark(bpm, 'he')}. היצמדו למטרונום`,
       aim: { en: `${tempoMark(bpm, 'en')} ±${pct(L.tempoRush)}%`, he: `${tempoMark(bpm, 'he')} ±${pct(L.tempoRush)}%` },
     });
   } else if (m.steadiness !== null && m.steadiness > L.steadiness)
-    F.push({ sev: 1 + (m.steadiness - L.steadiness) * 8, en: `Uneven time: your eighths wander ${Math.round(m.steadiness * 60000 / bpm)} ms off the grid. Feel the click`, he: `זמן לא יציב: השמיניות סוטות ${Math.round(m.steadiness * 60000 / bpm)} מילישניות מהרשת. הרגישו את המטרונום`, aim: { en: `under ${Math.round(L.steadiness * 60000 / bpm)} ms`, he: `מתחת ל־${Math.round(L.steadiness * 60000 / bpm)} מילישניות` } });
+    F.push({ id: 'steady', sev: 1 + (m.steadiness - L.steadiness) * 8, en: `Uneven time: your eighths wander ${Math.round(m.steadiness * 60000 / bpm)} ms off the grid. Feel the click`, he: `זמן לא יציב: השמיניות סוטות ${Math.round(m.steadiness * 60000 / bpm)} מילישניות מהרשת. הרגישו את המטרונום`, aim: { en: `under ${Math.round(L.steadiness * 60000 / bpm)} ms`, he: `מתחת ל־${Math.round(L.steadiness * 60000 / bpm)} מילישניות` } });
   if (g.checks.includes('feel') && m.swing !== null) {
     const swingFeel = g.feel === 'swing';
     if (swingFeel && m.swing < L.swingLo)
-      F.push({ sev: 1.3, en: `Straight eighths (${m.swing.toFixed(1)} : 1) in a swing feel. Swing them long–short`, he: `שמיניות ישרות (${m.swing.toFixed(1)} : 1) בפיל של סווינג. נגנו ארוך–קצר`, aim: { en: `${L.swingLo} : 1 or more`, he: `${L.swingLo} : 1 ומעלה` } });
+      F.push({ id: 'feel', sev: 1.3, en: `Straight eighths (${m.swing.toFixed(1)} : 1) in a swing feel. Swing them long–short`, he: `שמיניות ישרות (${m.swing.toFixed(1)} : 1) בפיל של סווינג. נגנו ארוך–קצר`, aim: { en: `${L.swingLo} : 1 or more`, he: `${L.swingLo} : 1 ומעלה` } });
     if (!swingFeel && m.swing > L.straightHi)
-      F.push({ sev: 1.3, en: `Swung eighths (${m.swing.toFixed(1)} : 1) in a ${g.feel} feel. Play them even`, he: `שמיניות מסווינגות (${m.swing.toFixed(1)} : 1) בפיל ${g.feel === 'latin' ? 'לטיני' : g.feel === 'rock' ? 'רוק' : 'ישר'}. נגנו אותן שוות`, aim: { en: `under ${L.straightHi} : 1`, he: `מתחת ל־${L.straightHi} : 1` } });
+      F.push({ id: 'feel', sev: 1.3, en: `Swung eighths (${m.swing.toFixed(1)} : 1) in a ${g.feel} feel. Play them even`, he: `שמיניות מסווינגות (${m.swing.toFixed(1)} : 1) בפיל ${g.feel === 'latin' ? 'לטיני' : g.feel === 'rock' ? 'רוק' : 'ישר'}. נגנו אותן שוות`, aim: { en: `under ${L.straightHi} : 1`, he: `מתחת ל־${L.straightHi} : 1` } });
   }
   if (g.checks.includes('variety') && m.repeatShare !== null && m.repeatShare >= L.repeatShare)
-    F.push({ sev: 1.2 + (m.repeatShare - L.repeatShare) * 3, en: `Chorus 2 repeats chorus 1 (${pct(m.repeatShare)}% the same shapes). Develop new ideas`, he: `הסבב השני חוזר על הראשון (${pct(m.repeatShare)}% אותן צורות). פתחו רעיונות חדשים`, aim: { en: `under ${pct(L.repeatShare)}%`, he: `מתחת ל־${pct(L.repeatShare)}%` } });
+    F.push({ id: 'variety', sev: 1.2 + (m.repeatShare - L.repeatShare) * 3, en: `Chorus 2 repeats chorus 1 (${pct(m.repeatShare)}% the same shapes). Develop new ideas`, he: `הסבב השני חוזר על הראשון (${pct(m.repeatShare)}% אותן צורות). פתחו רעיונות חדשים`, aim: { en: `under ${pct(L.repeatShare)}%`, he: `מתחת ל־${pct(L.repeatShare)}%` } });
   if (m.contGap !== null && m.contGap > L.contGap + EPS)
-    F.push({ sev: 1.2, en: m.contGap >= 99 ? 'A continuation was missing. Go on without a pause' : `A pause of ${Math.round(m.contGap * 10) / 10} beats before your bars. Go on without a pause`, he: m.contGap >= 99 ? 'חסר המשך. המשיכו בלי הפסקה' : `הפסקה של ${Math.round(m.contGap * 10) / 10} פעמות לפני התיבות שלכם. המשיכו בלי הפסקה`, aim: { en: 'within 1 beat', he: 'תוך פעמה אחת' } });
+    F.push({ id: 'cont', sev: 1.2, en: m.contGap >= 99 ? 'A continuation was missing. Go on without a pause' : `A pause of ${Math.round(m.contGap * 10) / 10} beats before your bars. Go on without a pause`, he: m.contGap >= 99 ? 'חסר המשך. המשיכו בלי הפסקה' : `הפסקה של ${Math.round(m.contGap * 10) / 10} פעמות לפני התיבות שלכם. המשיכו בלי הפסקה`, aim: { en: 'within 1 beat', he: 'תוך פעמה אחת' } });
   if (m.answers && m.answers.ok / Math.max(1, m.answers.of) < L.answerShare)
-    F.push({ sev: 1.3, en: `Answered ${m.answers.ok} of ${m.answers.of} calls. Answer each in time: a bar or more, 3+ notes, your own notes`, he: `עניתם ל־${m.answers.ok} מתוך ${m.answers.of} קריאות. ענו לכל אחת בזמן: תיבה או יותר, 3 צלילים ומעלה, צלילים שלכם`, aim: { en: `${Math.ceil(L.answerShare * m.answers.of)} of ${m.answers.of}`, he: `${Math.ceil(L.answerShare * m.answers.of)} מתוך ${m.answers.of}` } });
+    F.push({ id: 'answers', sev: 1.3, en: `Answered ${m.answers.ok} of ${m.answers.of} calls. Answer each in time: a bar or more, 3+ notes, your own notes`, he: `עניתם ל־${m.answers.ok} מתוך ${m.answers.of} קריאות. ענו לכל אחת בזמן: תיבה או יותר, 3 צלילים ומעלה, צלילים שלכם`, aim: { en: `${Math.ceil(L.answerShare * m.answers.of)} of ${m.answers.of}`, he: `${Math.ceil(L.answerShare * m.answers.of)} מתוך ${m.answers.of}` } });
   if (g.checks.includes('motif') && m.motifBack !== null && m.motifBack < L.motifBack)
-    F.push({ sev: 1.2, en: `The motif came back ${m.motifBack} time${m.motifBack === 1 ? '' : 's'}, aim ${L.motifBack}. Bring its shape or rhythm back, varied`, he: `המוטיב חזר ${m.motifBack} פעמים, היעד ${L.motifBack}. החזירו את הצורה או הקצב שלו, בווריאציה`, aim: { en: `${L.motifBack}+ times`, he: `${L.motifBack}+ פעמים` } });
+    F.push({ id: 'motif', sev: 1.2, en: `The motif came back ${m.motifBack} time${m.motifBack === 1 ? '' : 's'}, aim ${L.motifBack}. Bring its shape or rhythm back, varied`, he: `המוטיב חזר ${m.motifBack} פעמים, היעד ${L.motifBack}. החזירו את הצורה או הקצב שלו, בווריאציה`, aim: { en: `${L.motifBack}+ times`, he: `${L.motifBack}+ פעמים` } });
   if (m.endsCt === false)
-    F.push({ sev: 1.1, en: 'The line ended off the chord. End on a chord tone', he: 'הקו נגמר מחוץ לאקורד. סיימו על צליל אקורד', aim: { en: 'a chord tone last', he: 'צליל אקורד בסוף' } });
+    F.push({ id: 'ends', sev: 1.1, en: 'The line ended off the chord. End on a chord tone', he: 'הקו נגמר מחוץ לאקורד. סיימו על צליל אקורד', aim: { en: 'a chord tone last', he: 'צליל אקורד בסוף' } });
   if (m.novelty !== null && m.novelty >= L.novelty)
-    F.push({ sev: 1.2, en: `${pct(m.novelty)}% the same as a line you played before. Improvise a new one`, he: `${pct(m.novelty)}% זהה לקו שניגנתם קודם. אלתרו קו חדש`, aim: { en: `under ${pct(L.novelty)}%`, he: `מתחת ל־${pct(L.novelty)}%` } });
+    F.push({ id: 'novelty', sev: 1.2, en: `${pct(m.novelty)}% the same as a line you played before. Improvise a new one`, he: `${pct(m.novelty)}% זהה לקו שניגנתם קודם. אלתרו קו חדש`, aim: { en: `under ${pct(L.novelty)}%`, he: `מתחת ל־${pct(L.novelty)}%` } });
   return F;
 }
 

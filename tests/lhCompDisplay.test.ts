@@ -11,8 +11,7 @@ import { lhCompTake } from '../src/engine/improv/stageGen';
 import { analyzeTake } from '../src/engine/drills/analyze';
 import { lhStanding, lhTakeResult } from '../src/engine/alsoEvidence';
 import { lhStepName, lhStepRhythm, PIANO_LH, rungOf, type LhLearner } from '../src/engine/improv/lhRung';
-import { LiveLeadSheet, txSourceOf } from '../src/ui/ImprovTranscript';
-import { StageRulesBrief } from '../src/ui/StageRules';
+import { ImproTake } from '../src/ui/ImproTake';
 import { LhCompSteps } from '../src/ui/LhCompSteps';
 import type { Drill, DrillSpec, ItemState, PlayedNote } from '../src/engine/drills/types';
 
@@ -46,26 +45,18 @@ describe('the short step names (one place)', () => {
   });
 });
 
-describe('the take: the lead sheet header names the left hand', () => {
-  const sheet = (lang: 'en' | 'he') => renderToStaticMarkup(h(LiveLeadSheet, { src: txSourceOf(d), heard: null, beat: 4, lang, colours: false, onColours: () => {} }));
-  it('step, "new" on the frontier, rhythm; "your line is written as you play" gives way', () => {
-    const en = sheet('en');
-    expect(en).toContain('data-lh-take="V5"');
-    expect(en).toContain('shells, 3rd on top');
+describe('the take: the left hand’s job stands beside the keyboard (owner 2026-12-22, mockup A)', () => {
+  const take = (lang: 'en' | 'he', x = d, beat = 4) => renderToStaticMarkup(h(ImproTake, { drill: x, heard: null, beat, lang, colours: false, onColours: () => {} }));
+  it('step, "new" on the frontier, rhythm; why it was chosen is in the rules sheet', () => {
+    const en = take('en');
+    expect(en).toMatch(/data-impro-left="1"[\s\S]*Left hand: shells, 3rd on top, half notes/);
     expect(en).toContain('data-lh-frontier="1"');
-    expect(en).toContain('half notes');
-    expect(en).not.toContain('your line is written');
-    expect(sheet('he')).toContain('<bdi>שלדים, טרצה למעלה</bdi>');
+    expect(en).not.toContain('data-lh-brief');
+    expect(take('he')).toMatch(/יד שמאל: שלדים, טרצה למעלה/);
   });
-  it('a take with no left hand keeps the written line', () => {
-    const s = renderToStaticMarkup(h(LiveLeadSheet, { src: txSourceOf(generate({ family: 'k-istage', kind: 'is-stage', hands: 'R', option: STAGES.findIndex((x) => x.code === '1b'), key: 0, tempo: 80 } as DrillSpec)), heard: null, beat: -1, lang: 'en', colours: false, onColours: () => {} }));
-    expect(s).toContain('your line is written');
-    expect(s).not.toContain('data-lh-take');
-  });
-  it('the brief’s left-hand row stands before the take only (no extra row while it runs)', () => {
-    const brief = (fixed: boolean) => renderToStaticMarkup(h(StageRulesBrief, { d, lang: 'en', pick: null, onPick: () => {}, licks: [], fixed, opts: { licks: false } }));
-    expect(brief(false)).toContain('data-lh-brief="V5"');
-    expect(brief(true)).not.toContain('data-lh-brief');
+  it('a take with no left hand names none', () => {
+    const s = take('en', generate({ family: 'k-istage', kind: 'is-stage', hands: 'R', option: STAGES.findIndex((x) => x.code === '1b'), key: 0, tempo: 80 } as DrillSpec));
+    expect(s).not.toContain('data-impro-left');
   });
 });
 

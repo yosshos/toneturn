@@ -419,6 +419,11 @@ export interface CoachBackground {
   /** Owner 2026-12-10 (jump between axes): By topic opened from a By key session — the run starts in that key (its
    *  achievement, the one memory, sets the tempo); the other keys rotate after it as usual. */
   startKey?: number;
+  /** Owner 2026-12-22: a named step (a gap of the level bar, a closed step's Harmony step, a plateau, the plan's exercise:
+   *  stepSession.ts) — the run starts on this step, whatever is still open below it, on this exercise of it in `startKey`:
+   *  no level check, no step before it. From there the family's coach goes on as usual. */
+  startStep?: string;
+  startSpec?: number;
   /** Past the basics: the course self-report ("some" / "a lot" of experience) or a level test placed past level 1. */
   skilled?: boolean;
   /** The level test's start level in this family (drillStart), when there is one. */
@@ -512,7 +517,8 @@ function coachStartCore(fam0: FamilyDef, items: Record<string, ItemState>, order
   // PM §15.2 class H (C23): today's start, except a level blocked by an unmet rows 1–3 edge gives way to the source level
   // the edge names (recursing; another family starts a run there); a level with some allowed specs is narrowed
   const gated = !!bg.gate && !bg.walk;
-  const pick0 = gated ? coachPick(fam0, items, order, bg.gate!, from, 'coach.start', now) : null;
+  const named = bg.startStep !== undefined && !bg.walk ? fam0.levels.findIndex((l) => l.id === bg.startStep) : -1;
+  const pick0 = gated && named < 0 ? coachPick(fam0, items, order, bg.gate!, from, 'coach.start', now) : null;
   // owner 2026-12-05: an owner-named edge into another family (the scale before the arpeggio) keeps the run in the
   // family chosen — today's level, its source played as a lead-in in each key that needs it (armLead below)
   const blocked = pick0?.chain && pick0.fam.id !== fam0.id ? fam0.levels.find((l) => l.id === pick0.chain![0]) : undefined;
@@ -520,8 +526,8 @@ function coachStartCore(fam0: FamilyDef, items: Record<string, ItemState>, order
   const moved = pick ? ladderOf(fam0, pick) : null;
   const fam = moved?.fam ?? fam0;
   const steps = fam.levels.map((l) => l.id);
-  const easy = moved || bg.walk || bg.exact ? new Set<string>() : easyLevels(fam, items, order, now);
-  let step = moved ? moved.step : bg.walk ? Math.max(0, Math.min(steps.length - 1, bg.resumeAt ?? 0)) : fam.levels.findIndex((l) => l.level >= from && !easy.has(l.id) && !solid(l, items, order));
+  const easy = named >= 0 || moved || bg.walk || bg.exact ? new Set<string>() : easyLevels(fam, items, order, now);
+  let step = named >= 0 ? named : moved ? moved.step : bg.walk ? Math.max(0, Math.min(steps.length - 1, bg.resumeAt ?? 0)) : fam.levels.findIndex((l) => l.level >= from && !easy.has(l.id) && !solid(l, items, order));
   if (step < 0) step = fam.levels.findIndex((l) => !solid(l, items, order));
   if (step < 0) step = steps.length - 1;
   const src = !!pick?.chain;
@@ -531,7 +537,7 @@ function coachStartCore(fam0: FamilyDef, items: Record<string, ItemState>, order
   const side: CoachState['side'] = null;
   // The probe only on a family never played, without a level test start, and not skipped.
   const fresh = !Object.values(items).some((x) => x.family === fam.id && x.takes > 0);
-  const probe = fresh && bg.from === undefined && !bg.noProbe ? { takes: 0 } : null;
+  const probe = fresh && named < 0 && bg.from === undefined && !bg.noProbe ? { takes: 0 } : null;
   const c: CoachState = { family: fam.id, steps, step, keys, keyIdx: 0, spec: 0, passed, passedNow: 0, misses: 0, slower: 0, weak: [], side: probe ? null : side, demo: true, takes: 0, clean: 0, promoted: 0, sinceReview: 0, startedAt: now, seed: now, skilled, up: 0, run: 0, almost: 0, easy: 0, carry: 0, probe, ...(bg.minutes && bg.minutes > 0 ? { minutes: bg.minutes } : {}), ...(bg.exact ? {} : { thin: { lv: 0, run: 0, ...(bg.jazz ? { jazz: true } : {}), ...(bg.subW?.pulse !== undefined ? { pulse: bg.subW.pulse } : {}) } }), ...(gated ? { gate: { inst: bg.gate!, from } } : {}), ...(moved?.via ? { via: moved.via } : {}), ...(moved && fam.id !== fam0.id ? { origin: { family: fam0.id } } : {}), ...(src ? { src: true } : {}), ...(bg.exact ? { exact: true } : {}), ...(bg.allForms ? { allForms: true } : {}), ...(!bg.exact && bg.pace && bg.pace > 1 ? { pace: bg.pace } : {}) };
   // owner 2026-12-05 (one engine, two axes): By topic rotates the keys in visits (spiral.ts) — a teacher's "exactly this"
   // and today's walk keep their order
@@ -540,11 +546,18 @@ function coachStartCore(fam0: FamilyDef, items: Record<string, ItemState>, order
     armSpiral(fam, c, items, order);
   }
   // owner 2026-12-10 (jump between axes): opened from a key session — that key first, the rotation after it
+  if (named >= 0 && bg.startKey !== undefined) {
+    // the named exercise is played even in a key passed before (a gap may miss one hand of it)
+    const k = ((bg.startKey % 12) + 12) % 12;
+    if (!c.keys.includes(k) && levelKeys(fam.levels[step], order).some((x) => ((x % 12) + 12) % 12 === k)) c.keys = [k, ...c.keys];
+    c.passed = c.passed.filter((x) => x !== k);
+  }
   if (bg.startKey !== undefined && !bg.walk && !bg.exact && !src) startInKey(fam, c, items, order, bg.startKey);
+  if (named >= 0) c.spec = Math.max(0, Math.min(fam.levels[step].specs.length - 1, bg.startSpec ?? 0));
   // a list run (a timed assignment with its forms, a workout block's cells): the key axis — the exercises rotate
   if (bg.spiral && bg.walk && !bg.exact) armKeySpiral(fam, c, items, order);
   // the lead-in replaces the warm-up (it is one, in the key the level starts in)
-  if (gated) {
+  if (gated && named < 0) {
     c.side = null;
     armLead(fam0, c, items, order);
     if (!c.lead) c.side = probe ? null : side;

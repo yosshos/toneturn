@@ -33,6 +33,7 @@ const RENDERERS: Record<string, { file: string; root: string | null }> = {
   DiagramLegend: { file: 'src/ui/KeysDiagram.tsx', root: 'kd-legend' },
   VoiceLeadScore: { file: 'src/ui/VoiceLeadScore.tsx', root: 'vl-score' },
   SymbolsScore: { file: 'src/ui/Drills.tsx', root: 'symbols-view' },
+  ImproTake: { file: 'src/ui/ImproTake.tsx', root: 'impro' },
   LiveLeadSheet: { file: 'src/ui/ImprovTranscript.tsx', root: 'tx-live' },
   MarkLegend: { file: 'src/ui/kit/exercise.tsx', root: 'k-legend-1' },
   // after the take only (the frame is not held then) / controls that step aside while a take plays

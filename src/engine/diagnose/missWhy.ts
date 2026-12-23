@@ -54,6 +54,8 @@ const SAYS_TARGET = /instead of|missing|an octave|octaves?\b|במקום|חסר|�
 export function missWhy(m: TakeMetrics): MissWhy {
   // owner 2026-12-18: a one-hand step played with both hands names the hand that missed and sends back to the asked hand
   if (m.both && !m.both.clean) return { ...m.both.line, got: m.both.got, aim: m.both.aim, src: 'hands' };
+  // owner 2026-12-22: an improvisation take says what happened and what to do, with its bars
+  if (m.say) return { ...m.say.line, got: m.say.line, aim: m.say.aim, src: 'factor' };
   const n = m.perNote?.length ?? 0;
   const aimOf = (): T2 | null => m.whyAim ?? null;
   const factor = (): MissWhy | null => {

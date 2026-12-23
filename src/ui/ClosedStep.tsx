@@ -16,7 +16,7 @@ type Lang = 'en' | 'he';
 
 /** Open a step at its brief page (its first drill; App's gap route). */
 export function openStep(stepId: string): void {
-  openGapTarget({ levelId: stepId, exerciseId: stepId, key: -1, minor: false });
+  openGapTarget({ levelId: stepId, key: -1, minor: false });
 }
 
 /** The plain outline lock (the chrome's line-icon set, not a Paper tile). */

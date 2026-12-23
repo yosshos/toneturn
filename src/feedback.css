@@ -219,8 +219,6 @@
 :root:root .round-rules .k-row { min-height: 0; padding: var(--space-2) var(--space-1); }
 .round-rules .k-row-tx b { font-size: var(--fs-md); }
 .round-rules .k-row-tx small { font-size: var(--fs-xs); line-height: 1.3; }
-.round-rules.rule-pick-line { flex-wrap: nowrap; gap: var(--space-4); margin-top: var(--space-2); }
-.rule-pick-line > .round-rules-label { font-size: var(--fs-xs); line-height: 1.3; }
 /* SPEC-VARIATION-STEPS §6: a rule the step-down took off for now (struck, muted) and its legend */
 .rule-chips.round li.off { color: var(--ink-soft); border-style: dashed; }
 .round-rules-legend { color: var(--ink-soft); font-size: 0.72rem; flex-basis: 100%; }
@@ -918,6 +916,47 @@ html[data-motion='reduced'] .hw-wrong { animation: none; opacity: 0.9; }
 :root:root:root .tx-kv dd { margin: 0; color: var(--ink); }
 :root:root:root .tx-live { display: flex; flex-direction: column; gap: var(--space-2); }
 :root:root:root .tx-sheet .score-clear-row { display: none; }
+/* the improvisation take (ui/ImproTake.tsx, mockup A): the task, the bars by what they are, the hands' keys, "To pass" */
+:root:root .impro { --kd-rh: var(--c2-acc); --kd-lh: #b45309; display: flex; flex-direction: column; gap: var(--space-4); min-width: 0; }
+:root:root .impro-task { margin: 0; font-size: clamp(20px, 2.3vw, 29px); font-weight: var(--fw-bold); line-height: 1.25; color: var(--ink); text-wrap: balance; }
+:root:root .impro-extra { margin: 0; font-size: var(--fs-sm); color: var(--ink-soft); }
+:root:root:root .impro .tx-card { border: 0; padding: 0; background: none; box-shadow: none; margin: 0; }
+:root:root:root .tx-role rect { fill: color-mix(in srgb, var(--c2-acc) 9%, transparent); }
+:root:root:root .tx-role.rest rect, :root:root:root .tx-role.listen rect, :root:root:root .tx-role.written rect { fill: color-mix(in srgb, var(--ink) 5%, transparent); }
+:root:root:root .tx-role text { font-family: var(--font, 'Segoe UI', sans-serif); font-weight: 800; fill: var(--ink-soft); }
+:root:root:root .tx-role.improvise text { fill: var(--c2-acc); }
+:root:root:root .tx-slash { fill: var(--ink); }
+:root:root:root .tx-say { fill: color-mix(in srgb, var(--fb-wrong) 8%, transparent); stroke: var(--fb-wrong); stroke-width: 1.4; }
+:root:root:root .tx-w { display: inline-block; width: 9px; height: 9px; border-radius: 2px; border: 1.6px solid var(--fb-wrong); }
+:root:root .impro-foot { display: grid; gap: var(--space-4) var(--space-8); }
+:root:root .impro-top { display: grid; gap: var(--space-3); min-width: 0; }
+:root:root .impro-keys { min-width: 0; }
+:root:root .impro-legend { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-8); margin: 0 0 var(--space-3); font-size: var(--fs-md); font-weight: 600; line-height: 1.35; color: var(--ink); }
+:root:root .impro-legend .kd-dot.lg { position: relative; left: auto; bottom: auto; transform: none; display: inline-block; width: 13px; vertical-align: -1px; margin-inline-end: var(--space-2); box-shadow: none; }
+:root:root .impro-keys .keys-pad.kd { margin-bottom: 0; }
+:root .impro-keys .keys-pad.kd .wk.zone { background: color-mix(in srgb, var(--c2-acc) 12%, #fff); }
+:root:root .impro-pass { align-self: end; padding: var(--space-4) var(--space-6); border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--card); color: var(--ink); }
+:root:root .impro-pass p { margin: 0; font-size: var(--fs-md); line-height: 1.4; }
+:root:root .impro-lick { max-width: 460px; }
+:root:root .impro-lick-h small { display: block; font-weight: 400; font-size: var(--fs-sm); color: var(--ink-soft); }
+:root:root .impro-lick-h { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); font-weight: 600; font-size: var(--fs-md); }
+:root:root .impro-pass-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 var(--space-4); margin-inline-start: calc(-1 * var(--space-4)); }
+/* a phone: the lick small, a black key's dot without its name */
+@media (max-width: 599px) {
+  :root:root .impro-lick .score-view { max-width: 290px; }
+  :root:root .impro-pass-foot { flex-wrap: nowrap; }
+  :root:root .impro-pass-foot .k-toggle, :root:root .impro-pass-foot label { font-size: var(--fs-sm); }
+  :root:root .drill-run:has(.impro-lick) .lt2-inote { display: none; }
+  :root .impro-keys .bk .kd-dot { font-size: 0; }
+}
+/* a wide screen: the lick beside the task */
+@media (min-width: 900px) {
+  :root:root .impro-top { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--space-8); }
+  :root:root .impro-top > .impro-lick { flex: 0 1 460px; }
+  :root:root .impro-foot { grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); }
+}
+/* while it plays: the task, the bars and the keys; what to pass and the switch come back after */
+:root:root .impro[data-impro-taking] :is(.impro-pass, .impro-extra) { display: none; }
 /* the desk (frame "wide"): the lead sheet on the left, the verdict's parts in a column on the right */
 @media (min-width: 900px) {
   :root:root:root .tx-wrap { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); gap: var(--space-4) var(--space-8); align-items: start; }
@@ -935,13 +974,8 @@ html[data-motion='reduced'] .hw-wrong { animation: none; opacity: 0.9; }
 :root:root:root .tx-wrap [data-tx-legend-card] .k-legend { display: grid; grid-template-columns: 6em 1fr; align-items: center; }
 :root:root:root .tx-wrap [data-tx-legend-card] .k-legend-t { grid-column: 1; grid-row: 1; margin: 0; }
 :root:root:root .tx-wrap [data-tx-legend-card] .k-legend-i { grid-column: 2; }
-/* SPEC-LH-COMP-AXIS B4: the take's left hand in the lead sheet header (a gap under Pause), the result's left-hand heading
+/* SPEC-LH-COMP-AXIS B4: the result's left-hand heading
    line and its one credit row with a mark per session */
-:root:root:root .tx-h-lh { align-items: center; flex-wrap: wrap; row-gap: var(--space-1); }
-:root:root:root .tx-h-lh > span:first-child { flex: none; }
-:root:root:root .tx-lhhint { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); min-width: 0; }
-:root:root:root .tx-lhhint .k-pill { padding: 0 var(--space-4); }
-:root:root:root .tx-live > .tx-card:has(> .tx-h-lh) { margin-top: var(--space-4); }
 :root:root:root .tx-hand-l { gap: var(--space-2); }
 :root:root:root .tx-hand-l .tx-step { font-weight: var(--fw-regular); }
 :root:root:root .tx-credit > span:first-child { flex: 1; min-width: 0; }

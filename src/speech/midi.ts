@@ -181,6 +181,7 @@ export class MidiInput {
       this.listeners.forEach((l) => l(note, false, at, 0, ch));
     } else if (cmd === 0xb0) {
       this.rpnMessage(ch, raw, vel0);
+      if (note === 64) this.sustainDown = vel >= 64;
       // Control change (spec AI: the sustain pedal CC64 is measured in the pedalling drills).
       this.ccListeners.forEach((l) => l(note, vel, at));
     } else if (cmd === 0xe0) {
@@ -288,6 +289,8 @@ export class MidiInput {
     };
   }
 
+  /** The sustain pedal is down now (CC64, with the invert setting; false until a pedal sends anything). */
+  sustainDown = false;
   /** Every key held now (My song: a MIDI keyboard's chords measured like a strum). */
   heldNotes(): number[] {
     return [...this.held.values()].map((h) => h.note);

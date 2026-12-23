@@ -18,6 +18,7 @@ import { rankAxes } from '../variation/rank';
 import { hashOf } from '../levelTest/probe';
 import type { Outcome } from '../levelTest/types';
 import { withLickPool } from './stageGen';
+import { withTodayLick, type TodayOpts } from './todayLick';
 import { LICKS } from '../licks';
 import { lickTierOf } from '../known';
 import { hasRubato } from '../drills/rubato';
@@ -92,9 +93,9 @@ export function probeLickIds(level: number, own: readonly string[] = []): string
  * and its tempo — free on the unit's first probe when the stage has a free stage, else the probe tempo of its target;
  * `up` (the borderline confirmation) one tempo step above that, never more.
  */
-export function stageProbeDrill(d0: Drill, o: { rule: ConId | null; first: boolean; up: boolean; licks: readonly string[]; inputs?: ConInputs }): Drill {
+export function stageProbeDrill(d0: Drill, o: { rule: ConId | null; first: boolean; up: boolean; licks: readonly string[]; inputs?: ConInputs; /** Today's lick (improv/todayLick.ts): the learner's book and the session's memory. */ today?: TodayOpts }): Drill {
   const ruled = o.rule ? pickedRulesDrill(d0, [o.rule], { licks: o.licks.length > 0, acquired: true, ...(o.inputs ?? {}) }) : plainStageDrill(d0);
-  const d = withLickPool(ruled, o.licks);
+  const d = withTodayLick(withLickPool(ruled, o.licks), { own: o.licks, ...o.today });
   if (o.first && !o.up && hasRubato(d)) return { ...d, rubatoOnly: true, spec: { ...d.spec, tempo: d.startBpm, target: d.startBpm } };
   const target = itemTargetBpm(d);
   const probe = testProbeBpm(target);
