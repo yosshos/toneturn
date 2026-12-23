@@ -78,7 +78,7 @@ import { scoreTake, takeSig } from '../engine/piece/scoreMarks';
 import { barAt, carriedBeat } from '../engine/piece/scoreCursor';
 import { countLine, NOT_CLEAN, PASSED, restHolds, restStep, type RestState } from '../engine/piece/feedback';
 import { speakTake } from '../speech/takeSpeech';
-import { takeTransition } from '../engine/piece/transition';
+import { DOWN_LINES, downWhy, takeTransition, type TransitionIn } from '../engine/piece/transition';
 import { traceSpeech } from '../speech/tts';
 import { useAnyNote, useGoOn } from './anyNote';
 import { lineOnScreen, usePainted } from './painted';
@@ -474,6 +474,54 @@ export function briefOf(ft: FlowTask, p: Piece, lang: 'en' | 'he', inst: PieceIn
   if (terse) return he ? `${bars} ${at}.` : `${cap(bars)} ${at}.`;
   return he ? `${bars} ${at}. כל ניגון נקי — מהר יותר.` : `${cap(bars)} ${at}. Every clean take goes a little faster.`;
 }
+/** What a take (or a plan change) hands to the line after it (afterWords). */
+export interface AfterTake {
+  /** What the take measured (the graded notes, its accuracy, the pass bar) — the line names it with the verdict. */
+  measure?: { total: number; acc: number; bar: number };
+  /** The passage the coach moved on from without a clean take (it comes back later). */
+  back?: { from: number; to: number } | null;
+  issue?: string | null;
+  recovery?: string | null;
+  take?: boolean;
+  rest?: boolean;
+  wrong?: number;
+  clean?: boolean;
+  bars?: { from: number; to: number } | null;
+  /** The coach line names the next task's bars and tempo itself (a trouble-spot move): no brief beside it. */
+  own?: boolean;
+  /** The coach line says itself why the next take is slower (namesDown). */
+  downNamed?: boolean;
+  /** The flow line announces the next step itself (NEXT_STEP_EVENTS): the brief of that step is said instead of it. */
+  stepLine?: boolean;
+}
+/** Same kind of task (the short "Next:" line names the new passage; a new kind says its brief). */
+const sameKind = (a: FlowTask, b: FlowTask) => !!a.task && !!b.task && a.stage === b.stage && a.pre === b.pre && a.memory === b.memory && a.task.kind === b.task.kind;
+const changed = (a: FlowTask, b: FlowTask) => !b.task || !a.task || !sameKind(a, b) || a.task.chunk !== b.task.chunk || a.task.from !== b.task.from || a.task.to !== b.task.to;
+/** The words of the line after a take of `ft` when `nft` is next (engine/piece/transition.ts composes them). Pure. */
+export function afterWords(ft: FlowTask, nft: FlowTask, ln0: string | null, o: AfterTake, x: { p: Piece; lang: 'en' | 'he'; inst?: PieceInstrument; level?: number | null }): { tin: TransitionIn; /** What Continue says after a rest question: the next passage, or the slower tempo, with its reason. */ onContinue: string | null; ahead: { from: number; to: number } | null; flowOn: boolean } {
+  const { p, lang, inst = PIANO, level: lvl } = x;
+  const task = ft.task;
+  const brief = changed(ft, nft) && !(o.own && ln0) ? briefOf(nft, p, lang, inst, lvl, true) : null;
+  const flowOn = sameKind(ft, nft);
+  const ahead = brief && nft.task && (nft.task.from !== task?.from || nft.task.to !== task?.to) ? { from: nft.task.from, to: nft.task.to } : null;
+  // review 2 S3: the same kind moving to a new passage says only the count and "Next: bars 5–8, ♩ = 60." — the
+  // coach's own line ("Adding the next part: bars 5–8") and the long brief would name the bars two more times
+  // (review 3 S1: not from memory: a memory start keeps its "(2 of 3)" line and its own brief)
+  const short = flowOn && ahead && !nft.memory ? nextLine(nft, p, lang) : null;
+  const next = o.take && !o.rest ? short : null;
+  // ...and a coach line naming bars the brief names next is dropped (bars never twice in one breath; review 3 S2: by
+  // the coach event's bars, not by matching text)
+  const t1 = nft.task;
+  const twice = !!(brief && t1 && o.bars && o.bars.from <= t1.to && o.bars.to >= t1.from);
+  // Owner 2026-12-17: the next step is said ONCE, in ONE sentence with what the take earned (engine/piece/transition.ts);
+  // owner 2026-12-05: never silent after a take — "X wrong notes — again." or "Passed." at the least. The line on
+  // screen is the line Toni says. Owner 2026-12-23: a slower next take says why (downWhy).
+  const down = o.take ? downWhy(ft, nft, !!o.clean) : null;
+  const go = short ?? brief ?? (down === 'miss' ? slowerLine(t1!.tempo, lang) : o.rest && changed(ft, nft) ? nextLine(nft, p, lang) : null);
+  const onContinue = go && down && down !== 'miss' ? `${go} ${DOWN_LINES[down][lang]}` : go;
+  const tin: TransitionIn = { lang, take: !!o.take, rest: !!o.rest, wrong: o.wrong ?? 0, clean: !!o.clean, issue: o.issue ?? null, recovery: o.recovery ?? null, coachLine: ln0, same: !o.rest && !changed(ft, nft), flowOn, brief, ahead: !!ahead, short: next, twice, stepLine: !!o.stepLine, ...(o.measure ? { measure: o.measure } : {}), back: o.back ? barLabel(p, o.back.from, o.back.to, lang) : null, down, downNamed: !!o.downNamed };
+  return { tin, onContinue, ahead, flowOn };
+}
 /**
  * The next passage in a few words (review 2 S3), said with the take's feedback when the same kind of take moves on:
  * "Passed — now bars 5–8, ♩ = 60." — the bars once, the tempo, nothing else.
@@ -514,7 +562,14 @@ const COACH_PICK = ['allOpen', 'pieceFull', 'pieceDone', 'fullRun', 'fullMiss', 
 /** Moves whose line names the next bars and tempo itself (no brief beside it: bars never twice). */
 const SPOT_OWN = new Set<CoachEvent['k']>(['spotFree', 'zoomOut', 'park']);
 /** The coach's events, most important first (coachLine says the first). */
-const coachPick = (evs: CoachEvent[]): CoachEvent[] => COACH_PICK.map((k) => evs.find((x) => x.k === k)).filter((e): e is CoachEvent => !!e);
+export const coachPick = (evs: CoachEvent[]): CoachEvent[] => COACH_PICK.map((k) => evs.find((x) => x.k === k)).filter((e): e is CoachEvent => !!e);
+/** The coach's line says itself why the next take is slower: a run set by its weak bars, the whole piece now that every bar is
+ *  in, a missed challenge or own faster take, new material (coachLine's words for each). */
+export const namesDown = (evs: CoachEvent[]): boolean => {
+  const e = coachPick(evs)[0];
+  if (!e) return false;
+  return e.k === 'allOpen' || e.k === 'newChunk' || (e.k === 'zoomOut' && !!e.prev && !!e.weak) || ((e.k === 'chalDone' || e.k === 'own') && !e.clean);
+};
 /**
  * The bars coachLine names (review 3 S2: by event, not by matching text, so the same in every language), or null.
  * Beside a brief that names overlapping bars the coach line is dropped (bars never twice in one breath).
@@ -576,6 +631,8 @@ export function pieceCele(evs: CoachEvent[], lang: 'en' | 'he'): { k: 'learned' 
   const target = d.target ?? f?.target ?? tempo;
   return { k: 'learned', title: he ? 'היצירה נלמדה' : 'Piece learned', line: fullRunLine({ tempo, target }, lang), tempo, target };
 }
+/** The same bars again, slower (one short line, S-102). */
+const slowerLine = (bpm: number, lang: 'en' | 'he'): string => (lang === 'he' ? `קצת יותר לאט: ${tempoMark(bpm, 'he', ' = ')}.` : `A little slower: ♩ = ${bpm}.`);
 /** The coach's words for what just happened (one line, the most important event). */
 export function coachLine(evs: CoachEvent[], lang: 'en' | 'he', p: Piece, plan: PlanState, wrong = 0): string | null {
   const he = lang === 'he';
@@ -597,7 +654,7 @@ export function coachLine(evs: CoachEvent[], lang: 'en' | 'he', p: Piece, plan: 
       // (SPEC-PIECE-TOUCH: the same step adds the touch — a piece without ornaments has no untimed pass in it)
       case 'ornStep': return !hasOrn(plan) ? (he ? ltrRuns(`מוסיפים את המגע: ${barLabel(p, e.from, e.to, 'he')}.`) : `Adding the touch: ${barLabel(p, e.from, e.to, 'en')}.`) : he ? ltrRuns(`מוסיפים את הקישוטים: ${barLabel(p, e.from, e.to, 'he')}. קודם בלי קליק.`) : `Adding the ornaments: ${barLabel(p, e.from, e.to, 'en')}. Without the click first.`;
       case 'newChunk': return he ? `מוסיפים קטע חדש: ${range(e.chunk)}.` : `Adding the next part: ${range(e.chunk)}.`;
-      case 'slower': return he ? `קצת יותר לאט: ${tempoMark(e.tempo, 'he', ' = ')}.` : `A little slower: ♩ = ${e.tempo}.`; // one short line (S-102)
+      case 'slower': return slowerLine(e.tempo, lang);
       case 'hold': return he ? `כמעט. שוב באותו טמפו: ${tempoMark(e.tempo, 'he', ' = ')}.` : `Nearly. Again at the same tempo: ♩ = ${e.tempo}.`;
       // review 4 S1: a take that counts with a pink note is "passed", never "clean"
       case 'stepUp': if (wrong > 0) return he ? `עבר — עולים ל־${tempoMark(e.tempo, 'he', ' = ')}.` : `Passed — up to ♩ = ${e.tempo}.`;
@@ -1235,6 +1292,9 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
   const [talking, setTalking] = useState(false);
   /** Owner 2026-12-03: while Toni briefs the next passage the score is already there (its range, scrolled to its start). */
   const [preview, setPreview] = useState<{ from: number; to: number } | null>(null);
+  /** Owner 2026-12-23 ("Clean, up to ♩34" over a task line that still said 33): the next take, from the moment its line is
+   *  shown until it starts. The task line and the tempo control show this take, so one number is said and shown. */
+  const [up, setUp] = useState<{ ft: FlowTask; pl: PlanState } | null>(null);
   /** Counts the takes' ends: the score scrolls to the start of the next passage (preview, or the same one again) at each, while Toni speaks. */
   const [peek, setPeek] = useState(0);
   /** The take frame's Listen button: pauses the take, then the paused screen's Listen plays the task's bars. */
@@ -1292,20 +1352,24 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
   const ft0 = flowTask(plan, flow, pFull);
   // SPEC-PRACTICE-LOOP §3.7: the learner's own tempo (the one control, the one resolver) on the scheduler's timed takes;
   // never on an untimed pass or a memory take
-  const ownBase = ft0.task && !ft0.pre && !ft0.memory && isBalanced(plan) ? ft0.task : null;
+  const timedOf = (f: FlowTask, pl: PlanState): Task | null => (f.task && !f.pre && !f.memory && isBalanced(pl) ? f.task : null);
+  const ownNow = timedOf(ft0, plan);
+  // (between two takes the control is the announced take's: a tap then is a choice for it)
+  const shown = up ?? { ft: ft0, pl: plan };
+  const ownBase = up ? timedOf(up.ft, up.pl) : ownNow;
   // owner 2026-12-13 (the Minuet: ♩126 by hand on a run, then the coach's ♩140 on bars 8–9 ran at ♩168): the choice is
   // anchored to the coach's ask it was made on (its bars and ♩) — it holds for that take and its repeats at the same step,
   // and drops when the coach names a new step, so every take the coach announces starts at exactly the announced tempo
   const [ownSteps, setOwnSteps] = useOwnSteps(`piece:${sp.id}`, ownAnchor(ownBase), running);
   // owner 2026-12-11: a tap while a take runs applies to the NEXT take — the running take keeps the marks it started with
   const stepsAtTake = useRef(ownSteps);
-  if (!running) stepsAtTake.current = ownSteps;
-  const own = ownBase ? pieceOwnTask(plan, ownBase, stepsAtTake.current) : null;
+  if (!running && !up) stepsAtTake.current = ownSteps;
+  const own = ownNow ? pieceOwnTask(plan, ownNow, stepsAtTake.current) : null;
   // the control's view: the learner's current choice (shown at once, "next ♩88" while a take runs); a held stage (the
   // an untimed pass, a memory take) still shows the control with its reason — never hidden or locked
-  const ownCtl = ownBase ? pieceOwnTask(plan, ownBase, ownSteps).plan : ft0.task && isBalanced(plan) ? ownResolve({ coach: ft0.task.tempo, steps: ownSteps, target: plan.target, plain: false, hold: ft0.pre ? 'untimed' : 'review' }) : null;
-  const ownCoach = ownBase?.tempo ?? ft0.task?.tempo ?? 0;
-  const ftO: FlowTask = own && own.task !== ownBase ? { ...ft0, task: own.task } : ft0;
+  const ownCtl = ownBase ? pieceOwnTask(shown.pl, ownBase, ownSteps).plan : shown.ft.task && isBalanced(shown.pl) ? ownResolve({ coach: shown.ft.task.tempo, steps: ownSteps, target: plan.target, plain: false, hold: shown.ft.pre ? 'untimed' : 'review' }) : null;
+  const ownCoach = ownBase?.tempo ?? shown.ft.task?.tempo ?? 0;
+  const ftO: FlowTask = own && own.task !== ownNow ? { ...ft0, task: own.task } : ft0;
   // SPEC-REPERTOIRE-READING §2.8 (P7): a full run with or without the repeats both count — the learner's choice, on a run
   // of the whole piece only (not a probe, a hands-separate pass or a memory step); the click, the cursor and the judge
   // follow the piece without them, and the take is recorded as the full run it is (take.ts noRep)
@@ -1820,6 +1884,7 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
     timer.current = null;
     setWaiting(false);
     setPreview(null);
+    setUp(null);
     setPlan(pl);
     setFlow(fl);
     setAuto(flowOn);
@@ -1844,31 +1909,13 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
     waitBeat.current = null;
     tint(null);
   };
-  /** Same kind of task (the short "Next:" line names the new passage; a new kind says its brief). */
-  const sameKind = (a: FlowTask, b: FlowTask) => !!a.task && !!b.task && a.stage === b.stage && a.pre === b.pre && a.memory === b.memory && a.task.kind === b.task.kind;
-  const changed = (a: FlowTask, b: FlowTask) => !b.task || !a.task || !sameKind(a, b) || a.task.chunk !== b.task.chunk || a.task.from !== b.task.from || a.task.to !== b.task.to;
-  const after = (pl0: PlanState, fl: FlowState, ln0: string | null, o: { /** What the take measured (the graded notes, its accuracy, the pass bar) — the line names it with the verdict. */ measure?: { total: number; acc: number; bar: number }; /** The passage the coach moved on from without a clean take (it comes back later). */ back?: { from: number; to: number } | null; issue?: string | null; recovery?: string | null; take?: boolean; rest?: boolean; wrong?: number; clean?: boolean; bars?: { from: number; to: number } | null; /** The coach line names the next task's bars and tempo itself (a trouble-spot move): no brief beside it. */ own?: boolean; /** The flow line announces the next step itself (NEXT_STEP_EVENTS): the brief of that step is said instead of it. */ stepLine?: boolean } = {}) => {
+  const after = (pl0: PlanState, fl: FlowState, ln0: string | null, o: AfterTake = {}) => {
     // owner 2026-12-04 (round-1 N5): a repeat going to the ladder starts at the tempo its learned copy reached
     const pl = seedRepeatTempo(pl0, p);
     // Owner 2026-12-04: after a take ONE short line — the count of wrong notes (the staff marks which), or the one
     // issue, or the coach's result — then straight on; no second phrase after a pause, no review after every take.
     const nft = flowTask(pl, fl, p);
-    const brief = changed(ft, nft) && !(o.own && ln0) ? briefOf(nft, p, lang, inst, lvl, true) : null;
-    const flowOn = sameKind(ft, nft);
-    const ahead = brief && nft.task && (nft.task.from !== task?.from || nft.task.to !== task?.to) ? { from: nft.task.from, to: nft.task.to } : null;
-    // review 2 S3: the same kind moving to a new passage says only the count and "Next: bars 5–8, ♩ = 60." — the
-    // coach's own line ("Adding the next part: bars 5–8") and the long brief would name the bars two more times
-    // (review 3 S1: not from memory: a memory start keeps its "(2 of 3)" line and its own brief)
-    const short = flowOn && ahead && !nft.memory ? nextLine(nft, p, lang) : null;
-    const next = o.take && !o.rest ? short : null;
-    // ...and a coach line naming bars the brief names next is dropped (bars never twice in one breath; review 3 S2: by
-    // the coach event's bars, not by matching text)
-    const t1 = nft.task;
-    const twice = !!(brief && t1 && o.bars && o.bars.from <= t1.to && o.bars.to >= t1.from);
-    // Owner 2026-12-17: the next step is said ONCE, in ONE sentence with what the take earned (engine/piece/transition.ts);
-    // owner 2026-12-05: never silent after a take — "X wrong notes — again." or "Passed." at the least. The line on
-    // screen is the line Toni says.
-    const tin = { lang, take: !!o.take, rest: !!o.rest, wrong: o.wrong ?? 0, clean: !!o.clean, issue: o.issue ?? null, recovery: o.recovery ?? null, coachLine: ln0, same: !o.rest && !changed(ft, nft), flowOn, brief, ahead: !!ahead, short: next, twice, stepLine: !!o.stepLine, ...(o.measure ? { measure: o.measure } : {}), back: o.back ? barLabel(p, o.back.from, o.back.to, lang) : null };
+    const { tin, onContinue, ahead, flowOn } = afterWords(ft, nft, ln0, o, { p, lang, inst, level: lvl });
     // (a line only read — Hebrew, the talk switch off, no voice yet — has its whole earned part in the toast: nothing is lost)
     const tr0 = takeTransition(tin);
     const tr = tr0.line && !tts.speaksLine(tr0.line, lang) ? takeTransition({ ...tin, voiced: false }) : tr0;
@@ -1886,11 +1933,11 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
     if (!o.take) {
       between.current?.stop();
       apply(pl, fl, false);
-      void say([takeTransition({ lang, take: false, rest: false, wrong: 0, clean: false, issue: null, recovery: null, coachLine: ln, same: false, flowOn, brief, ahead: false, short: null, twice: false, stepLine: false }).line], undefined, { read: onScreen });
+      void say([takeTransition({ lang, take: false, rest: false, wrong: 0, clean: false, issue: null, recovery: null, coachLine: ln, same: false, flowOn, brief: tin.brief, ahead: false, short: null, twice: false, stepLine: false }).line], undefined, { read: onScreen });
       return;
     }
     // the result stays on the score while Toni says its one line, then the next take (hands-free)
-    pending.current = { pl, fl, auto: true, brief: short ?? brief, ahead };
+    pending.current = { pl, fl, auto: true, brief: onContinue, ahead };
     traceSpeech('take-end');
     setWaiting(true);
     // owner 2026-12-18: at the take's end the score already shows where the next take starts (its passage, scrolled to its first
@@ -1899,6 +1946,7 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
     // the score turns to the next bars a breath before their count-in)
     const turn = () => {
       if (nft.task) setPreview({ from: nft.task.from, to: nft.task.to });
+      if (nft.task) setUp({ ft: nft, pl });
       setPeek((n) => n + 1);
     };
     const marksFirst = !o.clean && !!ahead && !o.rest;
@@ -2201,12 +2249,16 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
     // first one that was not clean (or moved the beat) is named, unless a bigger moment has the line
     const topK = coachPick(coachEvs)[0]?.k;
     const ornNote = out.clean && out.ornWhy && !(topK && ['allOpen', 'pieceFull', 'pieceDone', 'fullRun', 'ornStep', 'challenge', 'chalDone'].includes(topK)) ? out.ornWhy : null;
-    after(out.plan, out.flow, learnedLn ?? fl0 ?? ornNote ?? coachLine(coachEvs, lang, p, out.plan, w.wrong), { ...said, back: (() => { const pk = coachEvs.find((e) => e.k === 'park'); return pk && pk.k === 'park' ? { from: pk.from, to: pk.to } : coachEvs.some((e) => e.k === 'rotate') ? { from: task.from, to: task.to } : null; })(), issue: out.why, recovery: out.recovery?.[lang] ?? null, rest: coachEvs.some((e) => e.k === 'rest'), bars: fl0 ? null : coachBars(coachEvs, out.plan), own: !fl0 && coachEvs.some((e) => SPOT_OWN.has(e.k)), stepLine: announcesNext(flowEvs) });
+    after(out.plan, out.flow, learnedLn ?? fl0 ?? ornNote ?? coachLine(coachEvs, lang, p, out.plan, w.wrong), { ...said, back: (() => { const pk = coachEvs.find((e) => e.k === 'park'); return pk && pk.k === 'park' ? { from: pk.from, to: pk.to } : coachEvs.some((e) => e.k === 'rotate') ? { from: task.from, to: task.to } : null; })(), issue: out.why, recovery: out.recovery?.[lang] ?? null, rest: coachEvs.some((e) => e.k === 'rest'), bars: fl0 ? null : coachBars(coachEvs, out.plan), own: !fl0 && coachEvs.some((e) => SPOT_OWN.has(e.k)), downNamed: !fl0 && namesDown(coachEvs), stepLine: announcesNext(flowEvs) });
   };
   // (SPEC-PRACTICE-LOOP P5: the learner's chosen bars are named as such, never "Next part" — 2026-12-11 review)
   const kindLabel = (t: Task) => (t.bps?.orn ? (hasOrn(plan) ? tx.orn : he ? 'מוסיפים את המגע' : 'Adding the touch') : t.bps?.why === 'chosen' ? tx.chosen : t.kind === 'review' || t.bps?.why === 'review' ? tx.review : t.kind === 'trouble' ? tx.trouble : t.kind === 'seam' ? tx.seam : t.kind === 'join' ? tx.join : t.kind === 'spot' ? tx.spot : tx.chunk1);
-  const preLabel = ft.pre === 'probe' ? (he ? 'קריאה ראשונה, בלי טמפו' : 'Read it through, no tempo') : ft.pre === 'hands-R' || ft.pre === 'hands-L' ? `${partAlone(inst, ft.pre === 'hands-R' ? 'R' : 'L', lang)}, ${he ? 'בלי טמפו' : 'no tempo'}` : ft.pre === 'rubato' ? `${together(inst, lang)}, ${he ? 'לאט, בלי טמפו' : 'slowly, no tempo'}` : null;
-  const memLabel = ft.memory === 'start' ? (he ? 'מהזיכרון, מנקודה אקראית' : 'From memory, a random start') : ft.memory === 'run' ? (he ? 'מהזיכרון, כל היצירה' : 'From memory, the whole piece') : null;
+  // the task line: this take's, or the announced next one's while its line is on screen
+  const hft = up?.ft ?? ft;
+  const htask = hft.task ?? task;
+  const hbpm = up && htask && !hft.pre ? (ownBase ? (ownCtl?.bpm ?? htask.tempo) : htask.tempo) : bpm;
+  const preLabel = hft.pre === 'probe' ? (he ? 'קריאה ראשונה, בלי טמפו' : 'Read it through, no tempo') : hft.pre === 'hands-R' || hft.pre === 'hands-L' ? `${partAlone(inst, hft.pre === 'hands-R' ? 'R' : 'L', lang)}, ${he ? 'בלי טמפו' : 'no tempo'}` : hft.pre === 'rubato' ? `${together(inst, lang)}, ${he ? 'לאט, בלי טמפו' : 'slowly, no tempo'}` : null;
+  const memLabel = hft.memory === 'start' ? (he ? 'מהזיכרון, מנקודה אקראית' : 'From memory, a random start') : hft.memory === 'run' ? (he ? 'מהזיכרון, כל היצירה' : 'From memory, the whole piece') : null;
   const focus = task ? flow.chunks[plan.chunks.find((c) => plan.order.includes(c.id) && task.from >= c.from && task.from <= c.to)?.id ?? '']?.music?.focus : undefined;
   // (a learned piece stays at its last stage while it adds its ornaments: the step's untimed take is no step back)
   const strip = <StageStrip now={plan.done || (ft.stage === 'review' && !task) ? 'review' : ft.stage} lang={lang} inst={inst} named={!(task && (memLabel ?? preLabel))} />;
@@ -2578,7 +2630,7 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
               (Space / Esc too); paused: Resume (count-in again) or End session (the summary, never the main menu) */}
           {rest === 'closed' && pauseBar}
           {!paused && <div ref={setGateHost} className={`pc-gate-slot ${TF_KEEP}`} data-gate-slot="1" />}
-          <TakeLine className={`pc-task ${TF_KEEP}`} what={memLabel ?? preLabel ?? kindLabel(task)}>
+          <TakeLine className={`pc-task ${TF_KEEP}`} what={memLabel ?? preLabel ?? kindLabel(htask!)}>
             {/* 2026-12-10: the line takes the language's direction (an LTR span read "96 / 115 = ♩ • ⁨17–16⁩ תיבות" in
                 Hebrew: the numbers after a Hebrew word ran right to left); the range and the tempo are isolated runs */}
             <span dir={he ? 'rtl' : 'ltr'}>
@@ -2586,17 +2638,17 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
                   "bars 1–4, 2nd time"), never a silent jump back to the start */}
               {/* 2026-12-09 one line (the round and review runs named every repeat in three lines): the whole piece is
                   "Whole piece"; a passage keeps its playing-order label, clipped to one line, full text as the title */}
-              <span data-piece-range="1" data-piece-repeat={repeatOf(plan, p, task.chunk) || hasJump(p, task.from, task.to) || passOf(p, task.from) > 1 ? '1' : undefined} title={barLabel(p, task.from, task.to, lang)}>
-                {task.from === 0 && task.to >= p.bars.length - 1 ? (he ? 'כל היצירה' : 'Whole piece') : he ? ltrRuns(barLabel(p, task.from, task.to, lang)) : barLabel(p, task.from, task.to, lang)}
+              <span data-piece-range="1" data-piece-repeat={repeatOf(plan, p, htask!.chunk) || hasJump(p, htask!.from, htask!.to) || passOf(p, htask!.from) > 1 ? '1' : undefined} title={barLabel(p, htask!.from, htask!.to, lang)}>
+                {htask!.from === 0 && htask!.to >= p.bars.length - 1 ? (he ? 'כל היצירה' : 'Whole piece') : he ? ltrRuns(barLabel(p, htask!.from, htask!.to, lang)) : barLabel(p, htask!.from, htask!.to, lang)}
               </span>
               {/* 2026-12-09: a wait-mode pass has no tempo (its label says "no tempo"): no "♩ = 56" beside it */}
-              {!(untimed && wait) && (
+              {!((up ? !!hft.pre : untimed) && wait) && (
                 <>
                   {' '}
                   <span className="pc-sep">·</span>{' '}
                   <bdi dir="ltr" className={topStep ? 'pc-top-tempo' : undefined}>
                     {/* owner 2026-12-21: paused, the tempo stepper takes the readout's place on this line (it floated over bar 1) */}
-                    {topStep ? <OwnTempo lang={lang} plan={ownCtl!} coach={ownCoach} steps={ownSteps} onSteps={setOwnSteps} running={running} className="pc-own pc-own-top" /> : `${tx.tempo} ${bpm}`}
+                    {topStep ? <OwnTempo lang={lang} plan={ownCtl!} coach={ownCoach} steps={ownSteps} onSteps={setOwnSteps} running={running} className="pc-own pc-own-top" /> : `${tx.tempo} ${hbpm}`}
                     {/* coordinator 2026-12-08: inside the trouble spot the number climbed to is the spot's own target (the
                         piece's working tempo), not the piece's final goal */}
                     <small data-piece-goal="piece"> / {plan.target}</small>
@@ -2604,14 +2656,14 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
                 </>
               )}
             </span>
-            {fullRun && nr && !paused && (
+            {fullRun && nr && !paused && !up && (
               <Chip on={noRep} onClick={() => !running && setNoRep((x) => !x)} data-piece-norep={noRep ? '1' : '0'}>
                 {he ? 'בלי חזרות' : 'No repeats'}
               </Chip>
             )}
             {/* 2026-12-08: the trouble spot's untimed pass is an offer — one tap goes straight to the loop in time; playing
                 starts the untimed pass (hands-free) */}
-            {task.spot === 'free' && !paused && (
+            {task.spot === 'free' && !paused && !up && (
               <Button size="sm" variant="ghost" className="pc-spot-skip" onClick={skipFree} data-spot-skip="1">
                 {he ? 'לנגן בקצב' : 'Play in time'}
               </Button>

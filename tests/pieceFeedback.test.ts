@@ -140,6 +140,6 @@ describe('wiring', () => {
     expect(p).toMatch(/promoteLearned\(touched\)/);
     expect(p).toMatch(/seedRepeatTempo\(withPace\(startDay\(pr\.state/);
     // owner 2026-12-04: a played-out repeat is named on the task line (never a silent jump back to bar 1)
-    expect(p).toMatch(/repeatOf\(plan, p, task\.chunk\)/);
+    expect(p).toMatch(/repeatOf\(plan, p, htask!\.chunk\)/);
   });
 });

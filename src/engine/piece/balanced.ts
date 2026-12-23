@@ -723,7 +723,7 @@ export function balancedDay(s: PlanState, day: string, o: { pace?: number; sessi
   s.bps = st;
   const eng = engineOf(st);
   const d = dayNumber(day);
-  if (o.pace !== undefined) st.pace = o.pace;
+  if (o.pace !== undefined && !o.roll) st.pace = o.pace;
   if (o.roll) {
     eng.rollDay(Number.isFinite(d) ? d : st.day + 1);
     return;
@@ -851,8 +851,10 @@ export const chosenSpans = (bars: readonly number[]): [number, number][] => bars
 /** "Practise these bars" from the summary's weak bars (each with its entry bar). */
 export const balancedFirst = (s0: PlanState, bars: number[], untimed: readonly number[] = []): PlanState => balancedChoose(s0, chosenSpans(bars), untimed);
 
-/** The learner's pace on a balanced plan (pure; other plans as they are). */
+/** The learner's pace on a balanced plan (pure; other plans as they are). A session keeps the pace it began with: the pace moves
+ *  every ask, so a piece reopened mid-session would come at another tempo than the one just announced ("Clean, up to ♩34", then
+ *  ♩33; owner 2026-12-23). A new session (startDay) takes the new pace. */
 export function withPace(s: PlanState, pace: number): PlanState {
-  if (!isBalanced(s) || s.bps!.pace === pace) return s;
+  if (!isBalanced(s) || s.bps!.pace === pace || Object.keys(s.bps!.sess.visitsToday).length > 0) return s;
   return { ...s, bps: { ...s.bps!, pace } };
 }

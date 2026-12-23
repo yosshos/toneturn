@@ -270,8 +270,9 @@ export interface BpsTake {
   /** Owner 2026-12-13 (ornaments: two marks): the add-ornaments step — the take is clean only with every ornament of its
    *  bars played clean; practice for the ornaments, never evidence for the bars' tempo (BpsState.orn). */
   orn?: true;
-  /** Owner 2026-12-20: this run's ask was lifted by a clean run over a longer span (nestedFloor). Clean, it updates the
-   *  estimate with NEST_FLOOR_WEIGHT only (the containing run's evidence again); a bar that missed counts in full. */
+  /** Owner 2026-12-20: this run's ask was lifted by a clean run over a longer span (nestedFloor); owner 2026-12-23: or this
+   *  take's by its part's own last clean tempo this session (cleanAt). Clean, it updates the estimate with NEST_FLOOR_WEIGHT
+   *  only (that clean take's evidence again); a bar that missed counts in full. */
   nestFloor?: true;
 }
 /** What came back: per-bar wrong and written notes (judge.ts barCounts), whole-take accuracy and the verdict. */
@@ -421,11 +422,10 @@ interface BpsSession {
    *  from it (one tempo step up, never over the target) and never fall under it without a stated reason (a miss there
    *  clears it — the miss line says why). */
   ownAt?: Record<string, number>;
-  /** Owner 2026-12-13 ("a lower ask after a challenge"): per passage (`from-to` → ♩) the tempo of its last clean timed take
-   *  this session that a clean CHALLENGE played (a missed challenge clears nothing; a missed ordinary take over any of its
-   *  bars clears it). The F2 check cap never asks a passage under it (cleanOver). Only challenges note it: an ordinary clean
-   *  take is asked inside the cap already, and holding every clean take's tempo as a floor lifted the cold estimates — and
-   *  so the learner rate — of a slow learner (pieceBalanceSim "no false fast") */
+  /** Owner 2026-12-23 (Czerny Op. 599 No. 89: clean at ♩34 then asked ♩33, a clean challenge at ♩42 then ♩41; before it
+   *  2026-12-13, the challenge alone): per span (`from-to` → ♩) the tempo of its last clean timed take this session, a
+   *  challenge included. The same part never comes back under it (visitAsk, runPlain) until a take breaks on its bars: a miss
+   *  with wrong notes there, or a miss with none named (the time, a stop) over them. A missed challenge clears nothing. */
   cleanAt?: Record<string, number>;
   /** Owner 2026-12-13: the ornament spans whose add-ornaments visit started this session (once a session each). */
   ornToday?: string[];
@@ -1541,7 +1541,10 @@ export class Bps {
     }
     // (a tempo this span itself missed at this session is no floor: the miss is the news — a clean run just under it asks it
     // there again, never at or over the missed tempo, I7)
-    return f >= missLow ? 0 : f;
+    if (f >= missLow) f = 0;
+    // owner 2026-12-23: the same run never comes back under its own last clean tempo this session (its median bar may sit
+    // under it after a slip in a clean run)
+    return Math.max(f, Math.min(this.st.target, this.s.cleanAt?.[`${lo}-${hi}`] ?? 0));
   }
   /** F6: the tempo the whole run of bars lo..hi goes back to after this session's warm-up (♩), or null (parts still to
    *  open, not the whole piece, or no clean whole run of it last session). */
@@ -1871,9 +1874,13 @@ export class Bps {
     // (`cleanAt`: never under that challenge's base either; a miss over the passage clears it). F2's purpose holds: the ask is still
     // `min(climb ask, cap)`, so it never goes above a tempo the passage has itself just played clean (nor above the check
     // where nothing clean stands over it), and a clean take at or over the check still ends the visit (no climb on top)
-    const proved = chk !== null ? this.cleanOver(v.from, v.to) : 0;
+    const proved = this.cleanOver(v.from, v.to);
     if (chk !== null) bpm = Math.max(this.floorOf(v.from, v.to), Math.min(bpm, Math.max(chk, held, proved)));
-    return { from: v.from, to: v.to, bpm, ctx, zoom: false, seg: v.seg, why: v.why };
+    // owner 2026-12-23: after a clean take the same part never comes back slower this session, whatever set the lower ask
+    // (the check's ceiling, a bar that slipped in a clean take, the section's level); a miss on the visit decides instead
+    const kept = v.missBpm === undefined && proved > bpm;
+    if (kept) bpm = proved;
+    return { from: v.from, to: v.to, bpm, ctx, zoom: false, seg: v.seg, why: v.why, ...(kept ? { nestFloor: true as const } : {}) };
   }
 
   /** "After one run" (owner default: one small choice): a run around the coming visit first, then the visit. */
@@ -1957,42 +1964,46 @@ export class Bps {
     if (t.own?.kind === 'fast') {
       // §3.7 the learner's own faster tempo: a self-announced challenge — a missed one costs nothing
       if (!this.recordOwnFast(t, o)) return;
+      this.noteClean(t, o);
     } else if (t.chal) {
       // the challenge take: a missed one costs nothing (nothing below runs)
       if (!this.recordChallenge(t, o)) return;
-      this.noteClean(t, true);
+      this.noteClean(t, o);
     } else {
       this.recordTake(t, o);
-      if (!o.clean && !t.orn) this.noteClean(t, false);
+      if (!t.orn && t.own?.kind !== 'slow') this.noteClean(t, o);
     }
     this.afterTake();
     if (!t.chal && !t.own && !t.orn) this.maybeChallenge(t, o);
   }
-  /** BpsSession.cleanAt: a clean challenge's tempo is its passage's last clean tempo (`clean` true); a missed ordinary take
-   *  over any of its bars clears the passages it touches (`clean` false). */
-  private noteClean(t: BpsTake, clean: boolean): void {
-    if (t.bpm === null || t.zoom || t.own) return;
+  /** BpsSession.cleanAt after a timed take: a clean one is its span's last clean tempo; a miss clears the spans it broke on
+   *  (its bars with wrong notes; with none named, every span it touches). */
+  private noteClean(t: BpsTake, o: BpsOutcome): void {
+    if (t.bpm === null) return;
     const s = this.s;
-    if (clean) {
-      s.cleanAt = { ...(s.cleanAt ?? {}), [`${t.from}-${t.to}`]: t.bpm };
+    const key = `${t.from}-${t.to}`;
+    if (o.clean) {
+      s.cleanAt = { ...(s.cleanAt ?? {}), [key]: t.bpm };
       return;
     }
     if (!s.cleanAt) return;
+    const broke = Object.keys(o.barErrors).map(Number).filter((b) => o.barErrors[b] > 0);
+    const hit = (a: number, b: number) => (broke.length ? broke.some((x) => x >= a && x <= b) : !(b < t.from || a > t.to));
     const rest = Object.fromEntries(Object.entries(s.cleanAt).filter(([k]) => {
       const [a, b] = k.split('-').map(Number);
-      return b < t.from || a > t.to;
+      return k !== key && !hit(a, b);
     }));
     if (Object.keys(rest).length) s.cleanAt = rest;
     else delete s.cleanAt;
   }
-  /** The last clean tempo this session of a passage covering bars from..to (0 when none). */
+  /** The last clean tempo this session of a passage covering bars from..to (0 when none), never over the target. */
   private cleanOver(from: number, to: number): number {
     let m = 0;
     for (const [k, v] of Object.entries(this.s.cleanAt ?? {})) {
       const [a, b] = k.split('-').map(Number);
       if (a <= from && b >= to) m = Math.max(m, v);
     }
-    return m;
+    return Math.min(this.st.target, m);
   }
   /** Each lagging bar's lowest need so far (the next session's line never shows it higher; owner 2026-12-10, approved).
    *  Kept as the line showed it (before a take's evidence moves the reference too: a bar the line named right after an
