@@ -27,7 +27,7 @@ export function downWhy(prev: Pick<FlowTask, 'task' | 'pre' | 'memory'>, next: P
   const b = next.task;
   if (!a || !b || prev.pre || next.pre || prev.memory || next.memory || b.tempo >= a.tempo || b.bps?.warmTo || b.bps?.chal) return null;
   if (a.from === b.from && a.to === b.to) return clean ? null : 'miss';
-  if (b.to - b.from > a.to - a.from) return 'run';
+  if (b.bps?.zoom || (b.from <= a.from && b.to >= a.to)) return 'run';
   return !clean && b.from >= a.from && b.to <= a.to ? 'spot' : 'part';
 }
 

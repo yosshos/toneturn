@@ -81,7 +81,9 @@ describe('gradeOrnaments: skipped, clean, rough — from the first take', () => 
 
 // ---- the coach: a small simulation through the app's entry points (initPlan → adoptBalanced → startDay → nextTask →
 // recordRep / recordSpotFree), every take clean on the notes; ornaments played per the learner
-const target = 72;
+// (target 96, was 72: since a clean take never comes back slower (owner 2026-12-23) the always-clean learner has the 16 bars
+// learned at 72 within 15 takes, before any bar is steady long enough for the step; what is asserted is unchanged)
+const target = 96;
 const day = (i: number) => `2026-12-${String(10 + i).padStart(2, '0')}`;
 /** Every take clean on its notes; `orn`: how the learner plays the signs in the take's bars — never, always, or only
  *  when the add-ornaments step asks for them ('step'). */
