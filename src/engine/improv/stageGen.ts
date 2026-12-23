@@ -66,7 +66,9 @@ export const turnOf = (salt: string | undefined): number => (salt ? Math.floor(s
 
 const FLATS = ['C', 'D♭', 'D', 'E♭', 'E', 'F', 'G♭', 'G', 'A♭', 'A', 'B♭', 'B'];
 const SHARPS = ['C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'A♯', 'B'];
-const SHARP_HOMES = [7, 2, 9, 4, 11, 6];
+const SHARP_HOMES = [7, 2, 9, 4, 11];
+/** The names a key spells its roots with: the staff and the keyboard write pitch class 6 as G♭ (keyNames MAJOR_KEY_NAMES), so its chords are flat too, C♭ included. */
+const homeNames = (home: number): readonly string[] => (SHARP_HOMES.includes(mod12(home)) ? SHARPS : mod12(home) === 6 ? FLATS.map((n) => (n === 'B' ? 'C♭' : n)) : FLATS);
 const SIG = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'];
 const QSYM: Record<string, string> = {
   '0,4,7': '', '0,3,7': 'm', '0,4,7,11': 'maj7', '0,4,7,9': '6', '0,3,7,10': 'm7', '0,3,7,9': 'm6', '0,4,7,10': '7',
@@ -76,7 +78,7 @@ const QSYM: Record<string, string> = {
 };
 /** A chord's symbol, its root spelled for the key (`home` = the major tonic; a minor key passes its relative major). */
 export function chordSym(root: number, iv: number[], home: number, rootName?: string): string {
-  const names = SHARP_HOMES.includes(mod12(home)) ? SHARPS : FLATS;
+  const names = homeNames(home);
   const q = QSYM[[...iv].sort((a, b) => a - b).join(',')];
   const t = tonesOf(iv);
   const fallback = t.third === 3 ? (t.seventh === 10 ? 'm7' : 'm') : t.seventh === 10 ? '7' : t.seventh === 11 ? 'maj7' : '';
@@ -423,7 +425,7 @@ function bandOf(feel: StageFeel, drone: boolean): Pick<Drill, 'band' | 'drums'> 
 
 // ───────────────────────────── the drill ─────────────────────────────
 
-const KEY_NAME = (key: number, minor: boolean) => (minor ? `${SHARPS[mod12(key)].replace('D♯', 'E♭').replace('A♯', 'B♭')}m` : (SHARP_HOMES.includes(mod12(key)) ? SHARPS : FLATS)[mod12(key)]);
+const KEY_NAME = (key: number, minor: boolean) => (minor ? `${SHARPS[mod12(key)].replace('D♯', 'E♭').replace('A♯', 'B♭')}m` : homeNames(key)[mod12(key)]);
 
 /** The rotation tier of a level: the default scale per chord through Level 3, then the menus open (Level 5: altered over V). */
 export const rotTierOf = (level: number): number => Math.max(0, Math.min(5, level - 3));

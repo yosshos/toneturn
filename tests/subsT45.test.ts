@@ -204,7 +204,7 @@ describe('spelling (memory enharmonic-same-note): a sub is named from the chord 
   it('stage charts spell every sub from its target: E♭7 (not D♯7) into D, the passing C♯°7 (not D♭°7) into Dm', () => {
     let n = 0;
     for (const { code, d, subs: ss, home } of stageTakes(['5b', '6b', '7b', '7c', '7e', 'v7', '8c', '8e'], [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11], ['a', 'b'])) {
-      const names = [7, 2, 9, 4, 11, 6].includes(home) ? SHARP : FLAT;
+      const names = [7, 2, 9, 4, 11].includes(home) ? SHARP : FLAT;
       for (const x of ss) {
         const sym = d.goal.stage!.scales.find((y) => Math.abs(y.at - x.at) < 1e-6)!.sym;
         const root = sym.match(/^[A-G][♭♯]?/)![0];

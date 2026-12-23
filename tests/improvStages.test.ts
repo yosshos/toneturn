@@ -4,7 +4,7 @@
 import { declaredModes } from '../src/engine/drills/channel';
 import { describe, expect, it } from 'vitest';
 import { STAGES, ladderOf, stageOfStep, stageRunsIn, cardsFor } from '../src/engine/improv/stageLadder';
-import { genImprovStage, improvStageFamily, stageForm, unseenChart, stream, degreeWalk } from '../src/engine/improv/stageGen';
+import { chordSym, genImprovStage, improvStageFamily, stageForm, unseenChart, stream, degreeWalk } from '../src/engine/improv/stageGen';
 import { measureStage, stageFactors, stageChips, sharedShare, STAGE_LIMITS } from '../src/engine/improv/stageMeasure';
 import { analyzeTake, expTimeMs } from '../src/engine/drills/analyze';
 import { RULE_CARDS } from '../src/engine/ruleCards';
@@ -847,5 +847,18 @@ describe('stage pin: every stage step carries its declared level and sub-area', 
       return contentTier(id) === st.level && STEP_SUB[id] === st.sub ? [] : [`${st.code} ${id}: tier ${contentTier(id)} sub ${STEP_SUB[id]} (declared ${st.level} ${st.sub})`];
     });
     expect(off).toEqual([]);
+  });
+});
+
+describe('chord names agree with the key signature', () => {
+  it('in G♭ every root is flat, C♭ included, as on the staff and the keyboard (it said F♯ over six flats)', () => {
+    expect([0, 2, 4, 5, 7, 9, 11].map((d) => chordSym((6 + d) % 12, [0, 4, 7], 6))).toEqual(['G♭', 'A♭', 'B♭', 'C♭', 'D♭', 'E♭', 'F']);
+  });
+  it('no key mixes: a flat key names no sharp root of its scale, a sharp key no flat one', () => {
+    for (let k = 0; k < 12; k++) {
+      const names = [0, 2, 4, 5, 7, 9, 11].map((d) => chordSym((k + d) % 12, [0, 4, 7], k)).join(' ');
+      expect(/♯/.test(names) && /♭/.test(names), `${k}: ${names}`).toBe(false);
+      expect(new Set(names.split(' ').map((x) => x[0])).size, `${k}: ${names}`).toBe(7);
+    }
   });
 });

@@ -105,7 +105,7 @@ describe('the Drills run reads it', () => {
   it('both hands-free exits of a list (clean, and the move-on) go through the one goNext, never straight to go(i + 1)', () => {
     expect(src).toMatch(/listTail\(nextD\?\.title, isFreshCall\(drill\.spec\), !!nextD \|\| drawsAnew\(drill, generate\)\)/);
     expect(src).toMatch(/hfSchedule\(RUN_LINES\.clean\(nextTx\), true, goNext, passage \? \{ bpm \} : \{\}\)/);
-    expect(src).toMatch(/hfSchedule\(same \? RUN_LINES\.sameTempo\(ml\) : RUN_LINES\.comeBack\(nextTx\), false, goNext, passage \? \{ bpm \} : \{\}\)/);
+    expect(src).toMatch(/hfSchedule\(same \? retryLine\(ml, \{ from: bpm, to: bpm, grade: rg\?\.grade, almost, gl \}\) : RUN_LINES\.comeBack\(nextTx\), false, goNext, passage \? \{ bpm \} : \{\}\)/);
     expect(src).not.toMatch(/RUN_LINES\.clean\(nextTx\), true, \(\) => go\(i \+ 1, true\)/);
   });
 });

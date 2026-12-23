@@ -183,7 +183,13 @@ describe('Q7: one ladder; no learner\'s shown level drops (sim on the stored imp
     expect(after.heldOut).toEqual(before.heldOut);
     expect(after.rounds).toEqual(before.rounds);
     expect(after.studioLevel).toEqual(before.studioLevel);
-    expect(after.exercises).toEqual(before.exercises);
+    // 2026-12-23: Improvisation also reads the drill steps its sub-areas ask for (areaMap.ts stepArea); none may leave but comp and solo,
+    // which the owner moved to Solo piano that day
+    const gone = before.exercises.filter((x) => !after.exercises.includes(x));
+    const added = after.exercises.filter((x) => !before.exercises.includes(x));
+    expect(gone).toEqual(['k-solo-11@8', 'k-solo-12@8']);
+    expect(added.filter((x) => !/^k-(keylick|tune)-/.test(x))).toEqual([]);
+    expect(added).toHaveLength(25);
   });
   it('400 seeded learners and the one stored log: the same blk: passes and the same area rank, none lower', () => {
     expect(after.learners).toHaveLength(before.learners.length);
