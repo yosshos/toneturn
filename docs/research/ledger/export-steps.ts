@@ -7,6 +7,10 @@ import { contentTierOf } from '../../../src/engine/contentTier';
 import { families, itemTargetBpm, levelDrills, levelKeys, specDrills } from '../../../src/engine/drills/plan';
 import { levelTempoOf } from '../../../src/engine/drills/levelTempo';
 import { npsOf, notesPerBeat } from '../../../src/engine/drills/analyze';
+import { requiredKeys, stepInfo } from '../../../src/engine/practice/keyState';
+import { keySet } from '../../../src/engine/practice/keySets';
+import { STEP_SUB, SUB_AREAS } from '../../../src/engine/subAreas';
+import { itemInTrack } from '../../../src/engine/tracks';
 
 const ORDER = 'fifths-up' as const;
 const r2 = (x: number) => Math.round(x * 100) / 100;
@@ -24,6 +28,17 @@ for (const fam of families('piano')) {
       row.levelTempo = levelTempoOf(lv) ?? null;
       row.nItems = levelDrills(lv, ORDER).length;
       row.need = Math.min(Math.ceil((row.nItems as number) / 2), 3);
+      // the sub-area of the step, the keys the step itself offers, the keys its sub-area REQUIRES at the step's level, the tracks it counts in
+      const si = stepInfo(lv.id);
+      row.sub = STEP_SUB[lv.id] ?? null;
+      row.stepKeys = si ? si.keys.length : null;
+      row.forms = si?.forms ?? null;
+      row.tracks = (['classical', 'jazz'] as const).filter((t) => itemInTrack(lv.id, t));
+      if (si) {
+        const t = si.tier;
+        row.required = Object.fromEntries((['classical', 'jazz'] as const).map((tr) => [tr, requiredKeys(si.sub, t, tr).length]));
+        row.keySet = { major: keySet(si.sub, t, 'major').length, minor: keySet(si.sub, t, 'minor').length };
+      }
     } catch (e) {
       row.err = String(e).slice(0, 120);
     }
@@ -51,6 +66,12 @@ for (const fam of families('piano')) {
         o.durR = durs(by('R'));
         o.durL = durs(by('L'));
         o.chordsL = new Set(by('L').filter((n) => n.chordId !== undefined).map((n) => n.chordId)).size;
+        // how often the sound changes (all hands): the median gap between distinct onsets, in beats, and the changes a second at the target
+        const on = [...new Set(ns.map((n) => r2(n.beat)))].sort((x, y) => x - y);
+        const gaps = on.slice(1).map((b, k) => b - on[k]).sort((x, y) => x - y);
+        const gap = gaps.length ? gaps[gaps.length >> 1] : 0;
+        o.gap = r2(gap);
+        o.changesPerSecTarget = gap > 0 ? r2(target / 60 / gap) : null;
         o.untimed = !!d.untimed;
         o.rubatoOnly = !!d.rubatoOnly;
         o.pedal = d.pedalMarks?.length ?? 0;
@@ -64,4 +85,8 @@ for (const fam of families('piano')) {
   }
 }
 writeFileSync(process.argv[2], JSON.stringify(out));
+// the key table itself: for every sub-area and level, the keys of its key set (major / minor) and how many it requires in each track
+const kt: Record<string, unknown> = {};
+for (const sa of SUB_AREAS) for (let L = 0; L <= 8; L++) kt[`${sa.id}@${L}`] = { major: keySet(sa.id, L, 'major').length, minor: keySet(sa.id, L, 'minor').length, requiredClassical: requiredKeys(sa.id, L, 'classical').length, requiredJazz: requiredKeys(sa.id, L, 'jazz').length };
+writeFileSync(process.argv[2].replace(/\.json$/, '-keys.json'), JSON.stringify(kt));
 console.log('steps', out.length);
