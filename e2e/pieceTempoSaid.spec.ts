@@ -17,7 +17,12 @@ async function hisSession(page: Page, until: string): Promise<void> {
     const last = F.takes.filter((x: { at: string }) => x.at <= until).pop();
     const ps = await store.loadPieces();
     const sp = ps.find((x: { libId?: string }) => x.libId === 'czerny-599-89');
+    // (his takes recorded by the rules of that morning, as in the unit replay; the take played here by today's)
+    const { BPS_TUNED } = await imp('/src/engine/piece/bps.ts');
+    const today = { ...BPS_TUNED };
+    Object.assign(BPS_TUNED, { fixBroken: false, stopLocal: false });
     const r = replayCzerny(sp.piece, F, { until, shiftMs: Date.now() - 20_000 - Date.parse(last.at) });
+    Object.assign(BPS_TUNED, today);
     sp.plan = r.plan;
     sp.flow = { ...r.flow, met: true };
     delete sp.session;
@@ -70,15 +75,15 @@ const CASES = [
 ] as const;
 
 for (const lang of ['en', 'he'] as const)
-  for (const width of [390, 1280] as const)
-    for (const c of CASES)
+  for (const [width, height] of [[390, 844], [1280, 800], [1371, 738]] as const)
+    for (const c of CASES.filter((x) => ('fix' in x ? width !== 1280 : width !== 1371)))
       test(`the tempo said is the tempo shown and played: ${c.id} (${lang} ${width})`, async ({ page }) => {
         test.setTimeout(240_000);
         await stubMidi(page);
         await seedLearner(page, lang);
         const [id] = await preparePieces(page, lang, ['czerny-599-89']);
         await hisSession(page, c.until);
-        await page.setViewportSize({ width, height: width === 390 ? 844 : 800 });
+        await page.setViewportSize({ width, height });
         await page.goto(`/?lang=${lang}#/repertoire/score/${encodeURIComponent(id)}`);
         await page.reload();
         await expect(page.locator('[data-piece-practice]')).toBeVisible({ timeout: 60_000 });

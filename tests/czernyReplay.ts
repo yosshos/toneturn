@@ -14,7 +14,13 @@ export interface CzernyStep { x: CzernyTake; ask: Task; next: Task; events: Coac
  *  bars at the tempo played. `shiftMs` moves every take in time (the page: his session as if it were running now). */
 export function replayCzerny(p: Piece, F: CzernyFixture, o: { until?: string; shiftMs?: number } = {}): { plan: PlanState; flow: FlowState; steps: CzernyStep[] } {
   const notes = (b: number) => p.notes.filter((n) => n.bar === b).length;
-  const when = (x: CzernyTake) => new Date(Date.parse(x.at) + (o.shiftMs ?? 0));
+  // (the earlier days move by whole days: moved with the last one, an evening ran past midnight into the morning's day, and the two
+  // sessions were one — the page asked other bars whenever the test ran later than his practice)
+  const DAY = 86_400_000;
+  const last = F.takes.filter((x) => !o.until || x.at <= o.until).pop()!.at;
+  const shift = o.shiftMs ?? 0;
+  const days = Math.floor((Date.parse(last) + shift) / DAY) - Math.floor(Date.parse(last) / DAY);
+  const when = (x: CzernyTake) => new Date(Date.parse(x.at) + (x.at.slice(0, 10) === last.slice(0, 10) ? shift : days * DAY));
   const dayOf = (d: Date) => d.toISOString().slice(0, 10);
   let plan = initPlan(p, { target: F.target, startPct: F.startPct }, dayOf(when(F.takes[0])), 'piece:lib:czerny-599-89');
   let flow: FlowState = meet(initFlow(p, plan), true);
