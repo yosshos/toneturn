@@ -27,7 +27,7 @@ describe('sight-reading on the shared staff (staff part 3)', () => {
   it('every keyboard take — reading steps and technique drills alike — is drawn by TakeStaff on ScoreView', () => {
     expect(readItems.length).toBeGreaterThanOrEqual(12);
     const drills = readFileSync('src/ui/Drills.tsx', 'utf8');
-    expect(drills).toMatch(/if \(!isGuitarDrill\(drill\)\) return <TakeStaff drill=\{drill\}/);
+    expect(drills).toMatch(/if \(!isGuitarDrill\(drill\)\) \{[\s\S]{0,1200}?<TakeStaff drill=\{drill\}/);
     expect(drills).not.toMatch(/readsOnScore|<ReadingStaff|<DrillStaff/);
   });
 

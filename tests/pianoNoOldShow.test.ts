@@ -22,7 +22,7 @@ describe('piano: no old Show setting', () => {
   });
   it('DrillScore: a piano drill returns TakeStaff before any guitar / drum view setting is read', () => {
     const s = src('src/ui/Drills.tsx');
-    const staff = s.indexOf('if (!isGuitarDrill(drill)) return <TakeStaff');
+    const staff = s.search(/if \(!isGuitarDrill\(drill\)\) \{[\s\S]{0,1200}?<TakeStaff drill=\{drill\}/);
     expect(staff).toBeGreaterThan(0);
     const body = s.slice(s.indexOf('function DrillScore'), staff);
     expect(body).not.toMatch(/guitarView|showPicking|pianoView/);
