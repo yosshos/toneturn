@@ -102,7 +102,8 @@ for (const lang of ['en', 'he'] as const)
         const n = line.match(/♩\s*=?\s*(\d+)/)?.[1];
         if (n) expect(Number(n)).toBe(during.bpm);
         // and the take starts at that tempo, on those bars
-        await page.locator('[data-piece-next]').click();
+        // (a line only read, Hebrew, passes by itself: the button may be gone already)
+        await page.locator('[data-piece-next]').click({ timeout: 3000 }).catch(() => {});
         await expect(page.locator('[data-piece-next]')).toHaveCount(0, { timeout: 20_000 });
         await page.waitForTimeout(300);
         expect(await taskLine(page)).toEqual(during);
