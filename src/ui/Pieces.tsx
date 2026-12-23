@@ -80,12 +80,13 @@ import { countLine, NOT_CLEAN, PASSED, restHolds, restStep, type RestState } fro
 import { speakTake } from '../speech/takeSpeech';
 import { takeTransition } from '../engine/piece/transition';
 import { traceSpeech } from '../speech/tts';
-import { useAnyNote } from './anyNote';
+import { useAnyNote, useGoOn } from './anyNote';
+import { lineOnScreen, usePainted } from './painted';
 import { activeMinutes, addTake, preLeftTake, dayMinutes, cleanTake, creditDay, pieceStreak, pieceSummary, playableOf, practiseBars, slowFirstBars, pushStat, resumable, sessionStartOf, statOf, streakLine, type PieceSession, type PieceSummaryData, type SummaryTake } from '../engine/piece/summary';
 import { SessionFrame } from './session/SessionFrame';
 import { pieceFrame, pieceGoalSpecs, pieceNewSession } from '../engine/sessionFrame/piece';
 import { frameHeadline, type Frame } from '../engine/sessionFrame/model';
-import { BetweenTakes, speechCeilingMs, speechWithCap } from '../engine/piece/between';
+import { BetweenTakes, speechCeilingMs, speechWithCap, untilRead, type LineOnScreen } from '../engine/piece/between';
 import { SpeechProgress } from '../speech/speechProgress';
 import type { NoteMark } from '../engine/noteMarks';
 import { DEFAULT_CAL } from './drillSettings';
@@ -1208,7 +1209,15 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
   const [doneCredit, setDoneCredit] = useState<CreditCard | null>(null);
   const creditNext = useRef<CreditCard | null>(null);
   /** The floating toast over the score (owner 2026-12-20): what the last take earned, one short line (transition.ts toast). */
-  const [toast, setToast] = useState<string | null>(null);
+  const [toast, setToastText] = useState<string | null>(null);
+  /** The toast's reading time (owner 2026-12-23): from its painting until it can be read, no other line and no count-in takes its place. */
+  const [read, setRead] = useState<LineOnScreen | null>(null);
+  const setToast = (text: string | null): LineOnScreen => {
+    const r = lineOnScreen(text);
+    setToastText(text);
+    setRead(r);
+    return r;
+  };
   /** What the last take did against the score (one line; null on a clean take). */
   const [issue, setIssue] = useState<string | null>(null);
   const [last, setLast] = useState<TakeMetrics | null>(null);
@@ -1515,7 +1524,7 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
   /** Between two takes (engine/piece/between.ts): the one line, said once, then the next take by itself. */
   const between = useRef<BetweenTakes | null>(null);
   const goRef = useRef<() => void>(() => {});
-  const sayRef = useRef<(lines: (string | null)[], signal?: AbortSignal, o?: { quick?: boolean }) => Promise<void>>(() => Promise.resolve());
+  const sayRef = useRef<(lines: (string | null)[], signal?: AbortSignal, o?: { quick?: boolean; read?: LineOnScreen }) => Promise<void>>(() => Promise.resolve());
   if (!between.current)
     between.current = new BetweenTakes({
       // the line after a take: a line that is not recorded is read at once, never waited for (tts quick)
@@ -1716,29 +1725,34 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
    */
   const sayBrief = (f: FlowTask) => {
     const b = briefOf(f, p, lang, inst, lvl);
-    if (b) setToast(((x) => (lang === 'he' ? ltrRuns(x) : x))(briefOf(f, p, lang, inst, lvl, true) ?? b));
-    void say([b]);
+    const r = b ? setToast(((x) => (lang === 'he' ? ltrRuns(x) : x))(briefOf(f, p, lang, inst, lvl, true) ?? b)) : undefined;
+    void say([b], undefined, { read: r });
   };
   /** Toni says these lines one after another (the talk switch decides whether they are heard); `signal` stops them too. */
-  const say = (lines: (string | null)[], signal?: AbortSignal, o: { quick?: boolean } = {}): Promise<void> => {
+  const say = (lines: (string | null)[], signal?: AbortSignal, o: { quick?: boolean; /** The toast of these lines: Toni is not done before it was read. */ read?: LineOnScreen } = {}): Promise<void> => {
     speech.current?.abort();
-    const ac = new AbortController();
-    speech.current = ac;
-    if (signal?.aborted) ac.abort();
-    else signal?.addEventListener('abort', () => ac.abort(), { once: true });
+    const stop = new AbortController();
+    speech.current = stop;
+    if (signal?.aborted) stop.abort();
+    else signal?.addEventListener('abort', () => stop.abort(), { once: true });
     setTalking(true);
     // Owner 2026-12-17: ONE utterance, the one shared take speaker (speech/takeSpeech.ts) — never "line, pause, line"
     // owner-blocking bug 2026-12-17: an abort settles the line at once, even when the speech under it never does (a stalled
     // audio output) — `talking` (a hold on the next take) never outlives the abort
     // (owner 2026-12-17: a line is cut when its speech NEVER STARTS, not when it starts late or runs long: the engine reports its start and length)
     const progress = new SpeechProgress();
+    // (the voice's own stop: a line cut at the cap still gets its reading time)
+    const ac = new AbortController();
+    if (stop.signal.aborted) ac.abort();
+    else stop.signal.addEventListener('abort', () => ac.abort(), { once: true });
     const said = speakTake(tts, lang, ac.signal, { feedback: lines }, { quick: !!o.quick, spokenForm: (s) => spoken(s, lang), progress }).done;
     // ONE speech engine (between.ts): every line — a brief, the first line of a session, a result — has the same cap, so a
     // speech that never settles frees `talking` (the hold on the take) after 8 s at the most, not only between takes
     return speechWithCap(said, ac, lines.filter((x): x is string => !!x), () => traceSpeech('speech-cut'), progress)
       .catch(() => {})
+      .then(() => (o.read ? untilRead(o.read, stop.signal) : undefined))
       .finally(() => {
-        if (speech.current === ac) setTalking(false);
+        if (speech.current === stop) setTalking(false);
       });
   };
   sayRef.current = say;
@@ -1758,7 +1772,9 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
   const [goNote, setGoNote] = useState(0);
   // owner 2026-12-18: the take's one-time timing check stands at the TOP of the exercise (a slot above the task line), never below the score
   const [gateHost, setGateHost] = useState<HTMLElement | null>(null);
-  useAnyNote(talking && !paused && !summary && !entry && rest === 'closed', () => (next(), setGoNote((n) => n + 1)), 1000, { keys: false });
+  useAnyNote(talking && !waiting && !paused && !summary && !entry && rest === 'closed', () => (next(), setGoNote((n) => n + 1)), 1000, { keys: false });
+  // owner 2026-12-23: after a take a key or the pedal skips the result line too — never the take's own tail (the quiet time first)
+  useGoOn(waiting && !paused && !summary && !entry && rest === 'closed', () => (next(), setGoNote((n) => n + 1)), hasMidi);
   // Evidence of a stalled take (cloud/evidence.ts; owner 2026-12-17): the local state of this piece, on demand, for Report a problem
   // (its technical details) — and the same kept as a trace when the take stays held for 20 s (the upload path of the calibration traces)
   const evidenceNow = () => ({
@@ -1781,6 +1797,7 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
   useEffect(() => {
     recordHold('piece', { talking, waiting, paused, running, listening, rest, entry, summary: !!summary, auto, untimed, wait });
   }, [talking, waiting, paused, running, listening, rest, entry, summary, auto, untimed, wait]);
+  usePainted(read, !paused && !summary && !entry && !!toast && (waiting || talking) && !running);
   // a take in progress, and Toni's feedback after it, are one take for the workout: when the block's time runs out the
   // hand-over waits for both (SPEC-WORKOUT §5 — never cut a take; owner 2026-12-20: the piece coach had no hold at all)
   useEffect(() => (running || talking ? holdTake() : undefined), [running, talking]);
@@ -1859,7 +1876,7 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
     setLine(ln);
     setCredit(creditNext.current);
     creditNext.current = null;
-    setToast(tr.toast);
+    const onScreen = setToast(tr.toast);
     setIssue(o.take ? null : (o.issue ?? null));
     save(pl, fl);
     setSaved(pl);
@@ -1869,7 +1886,7 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
     if (!o.take) {
       between.current?.stop();
       apply(pl, fl, false);
-      void say([takeTransition({ lang, take: false, rest: false, wrong: 0, clean: false, issue: null, recovery: null, coachLine: ln, same: false, flowOn, brief, ahead: false, short: null, twice: false, stepLine: false }).line]);
+      void say([takeTransition({ lang, take: false, rest: false, wrong: 0, clean: false, issue: null, recovery: null, coachLine: ln, same: false, flowOn, brief, ahead: false, short: null, twice: false, stepLine: false }).line], undefined, { read: onScreen });
       return;
     }
     // the result stays on the score while Toni says its one line, then the next take (hands-free)
@@ -1878,8 +1895,14 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
     setWaiting(true);
     // owner 2026-12-18: at the take's end the score already shows where the next take starts (its passage, scrolled to its first
     // bar) — during Toni's line and a rest question, not only when the count-in begins; the same passage again scrolls back too
-    if (nft.task) setPreview({ from: nft.task.from, to: nft.task.to });
-    setPeek((n) => n + 1);
+    // (owner 2026-12-23: a take with mistakes that is left for other bars keeps its marked notes in view until its line was read;
+    // the score turns to the next bars a breath before their count-in)
+    const turn = () => {
+      if (nft.task) setPreview({ from: nft.task.from, to: nft.task.to });
+      setPeek((n) => n + 1);
+    };
+    const marksFirst = !o.clean && !!ahead && !o.rest;
+    if (!marksFirst) turn();
     // a rest recommendation is a question: nothing plays or moves on until it is answered (Continue / Stop here);
     // review 2 N4: the count in the same line ("2 wrong notes. Take a break?")
     if (o.rest) {
@@ -1888,7 +1911,7 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
       return;
     }
     // a new kind: its brief in the same breath; the same kind on a new passage: the short "Next:" is already in the line
-    between.current?.after([ln ?? ''].filter((x) => !!x));
+    between.current?.after([ln ?? ''].filter((x) => !!x), { read: onScreen, ...(marksFirst ? { turn } : {}) });
   };
   // the run read against the version without repeats (onTake above): handled once the screen is that version's
   const redoNr = useRef<{ m: TakeMetrics; played: PlayedNote[]; frames?: readonly unknown[] } | null>(null);
@@ -2117,12 +2140,12 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
       // player (a note or Play starts it; no count-in by itself)
       const voidLn = he ? 'לא נוגן — מתחילים כשתנגנו.' : 'Not played — it starts when you play.';
       setLine(voidLn);
-      setToast(voidLn);
+      const onScreen = setToast(voidLn);
       setIssue(null);
       setAuto(false);
       setGen((g) => g + 1);
       // owner 2026-12-18: every take gets Toni's line, a void one too (never text alone)
-      void say([voidLn], undefined, { quick: true });
+      void say([voidLn], undefined, { quick: true, read: onScreen });
       return;
     }
     const m = out.m;
@@ -2444,6 +2467,7 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
    *  Button) — it never moves to another spot of the screen on Pause. It is the first line of the screen (the compact pill in
    *  the take frame's top corner). */
   // (the kit's TakeToggle: the one Pause / Resume of every take frame, design harvest 2026-12-21)
+  const toastOn = !!toast && (waiting || talking) && !running;
   const toggleBtn = paused ? (
     <TakeToggle paused lang={he ? 'he' : 'en'} onToggle={resume} className="pc-toggle pc-resume" data-piece-toggle="paused" data-piece-resume="1" autoFocus />
   ) : (
@@ -2694,7 +2718,7 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
           {/* owner 2026-12-20: the result is a floating toast over the score's top edge (the kit's Toast; no height of its own):
               one short line — what the take earned; the instruction for the next take is the task line's and Toni's — with the
               bar-compare and "Next" beside it, while the result waits (or Toni speaks); never a block above the score */}
-          {!paused && ((toast && (waiting || talking) && !running) || (waiting && rest === 'closed') || (barCmp && waiting)) && (
+          {!paused && (toastOn || (waiting && rest === 'closed') || (barCmp && waiting)) && (
             <Toast
               key={toast ?? ''}
               className={`pc-toast ${TF_KEEP}`}
@@ -2710,7 +2734,7 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
                 </>
               }
             >
-              {toast && (waiting || talking) && !running ? toast : null}
+              {toastOn ? toast : null}
             </Toast>
           )}
           {ft.stage === 'music' && ft.musicNew && (

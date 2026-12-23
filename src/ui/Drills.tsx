@@ -105,11 +105,13 @@ import { RUBATO_OFF } from './rubatoOff';
 import { hearable, playDrill } from './HearDrill';
 import { devBpm, devFade, devMode } from './fakeTake';
 import { GoOnBar, useAnyNote } from './anyNote';
+import { lineOnScreen, usePainted } from './painted';
+import { RESULT_READ_MIN_MS } from '../speech/talk';
 import { piano, store, tts } from './services';
 import { speakTake } from '../speech/takeSpeech';
 import { HF_OFF, HF_REVIEW_MS, listTail, useHandsFree } from './handsFree';
 import { pauseActivity, resumeActivity } from './activity';
-import { afterLineGapMs, speechWithCap } from '../engine/piece/between';
+import { afterLineGapMs, speechWithCap, untilRead, type LineOnScreen } from '../engine/piece/between';
 import { SpeechProgress } from '../speech/speechProgress';
 import { testFacts, writeLevelTest, placedRecsOf, retestAreasOf, type LevelTestResult } from './levelTestWrite';
 import { SELF_REPORT_WELL_TIER } from '../engine/testPlacement';
@@ -2895,7 +2897,8 @@ function DrillRun({ onMode, subW, lang, ds, cal, queue, start, items, onTake, on
   /** The coach's ask for the take now on the screen, before the learner's tempo (the control's base while it runs). */
   const cRaw = useRef<CoachTake | null>(null);
   // SPEC-CLIMB-SYNC §9.2a: `showMe` — a reset take: the bar OFFERS Show me (never played by itself; the next count-in skips it)
-  const [cLine, setCLine] = useState<{ line: { en: string; he: string }; end: boolean; clean: boolean | null; showMe?: boolean; /** §9.2a the spot fix's bar (0-based): the loop on it follows the line by itself. */ spot?: number } | null>(null);
+  const [cLine, setCLine] = useState<{ line: { en: string; he: string }; end: boolean; clean: boolean | null; showMe?: boolean; /** §9.2a the spot fix's bar (0-based): the loop on it follows the line by itself. */ spot?: number; /** The line's reading time, from its painting. */ read?: LineOnScreen } | null>(null);
+  usePainted(cLine?.read ?? null);
   // SPEC-KEY-SESSION-2 §6: the stage strip as it was when the take began (it never runs ahead of the score on the result)
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const svAtTake = useMemo(() => (coach && coachRef.current && cTake ? stageView(coach, coachRef.current, { ...items, ...local.current }, cTake) : null), [cTake]);
@@ -3570,7 +3573,7 @@ function DrillRun({ onMode, subW, lang, ds, cal, queue, start, items, onTake, on
   useEffect(() => {
     if (!coach || !loop || !loopRes) return;
     const over = loop.passes >= LOOP_PASSES || (loop.takes ?? 0) >= LOOP_MAX;
-    loopTimer.current = window.setTimeout(() => (over ? exitLoopRef.current() : (setLoopRes(null), setAgain(true), setTake((t) => t + 1))), HF_REVIEW_MS);
+    loopTimer.current = window.setTimeout(() => (over ? exitLoopRef.current() : (setLoopRes(null), setAgain(true), setTake((t) => t + 1))), Math.max(HF_REVIEW_MS, RESULT_READ_MIN_MS));
     return () => {
       if (loopTimer.current) window.clearTimeout(loopTimer.current);
       loopTimer.current = null;
@@ -4184,7 +4187,8 @@ function DrillRun({ onMode, subW, lang, ds, cal, queue, start, items, onTake, on
       local.current[ns.itemId] = ns;
       onItem?.(ns);
     }
-    setCLine({ line: nx.line, end: nx.end, clean: dl?.voidLine ? null : m.verdict === 'clean', ...(nx.showMe ? { showMe: true } : {}), ...(nx.spot !== undefined ? { spot: nx.spot } : {}) });
+    const read = lineOnScreen(nx.line[lang]);
+    setCLine({ line: nx.line, end: nx.end, read, clean: dl?.voidLine ? null : m.verdict === 'clean', ...(nx.showMe ? { showMe: true } : {}), ...(nx.spot !== undefined ? { spot: nx.spot } : {}) });
     if (nx.end) setLastCoachLine(nx.line);
     // the run's place for the day: kept after every take; a run that reached its end has nothing left to continue
     if (nx.end) {
@@ -4195,8 +4199,10 @@ function DrillRun({ onMode, subW, lang, ds, cal, queue, start, items, onTake, on
     cLastTake.current = Date.now();
     persistCoach();
     cSpeech.current?.abort();
+    const stop = new AbortController();
+    cSpeech.current = stop;
     const sp = new AbortController();
-    cSpeech.current = sp;
+    stop.signal.addEventListener('abort', () => sp.abort(), { once: true });
     const t0 = performance.now();
     // Owner 2026-12-06 (Q47): ONE spoken line after a take, in English (whatever the screen's language), never silent —
     // its fixed phrases played back to back inside that one utterance (speakTake), then the count-in
@@ -4204,8 +4210,10 @@ function DrillRun({ onMode, subW, lang, ds, cal, queue, start, items, onTake, on
     // (ONE-ENGINE item 2: capped, as the shared hands-free loop — a speech that never settles cannot hold the count-in)
     const progress = new SpeechProgress();
     void speechWithCap(speakTake(tts, 'en', sp.signal, { feedback: says }, { recorded: true, progress }).done.catch(() => {}), sp, says, undefined, progress)
+      // owner 2026-12-23: the line stays until it can be read, from the moment it is painted (the voice's own cut aside)
+      .then(() => untilRead(read, stop.signal))
       .then(() => {
-        if (sp.signal.aborted) return;
+        if (stop.signal.aborted) return;
         // §9.2a fatigue: a short-break suggestion — the coach pauses here; Resume (the bar's play button) counts in
         if (nx.rest) {
           setCPaused(true);

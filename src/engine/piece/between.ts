@@ -28,6 +28,37 @@ export const LINE_BREATH_MS = 1200;
  *  after the line did (a cut line included); no line, no breath. Pure (tested): BetweenTakes and the drills' key-session loop use it. */
 export const afterLineGapMs = (o: { gapMs: number; takeEndedAt: number; now: number; hadLine: boolean }): number =>
   Math.max(o.hadLine ? LINE_BREATH_MS : 0, o.gapMs - (o.now - o.takeEndedAt));
+/** A result line on screen: asked for at `at`, painted at `shownAt` (the screen reports it; null until then), read in `ms`. */
+export interface LineOnScreen {
+  at: number;
+  ms: number;
+  shownAt: number | null;
+}
+/** A line the screen never reports as painted (a hidden tab) holds the next take this much longer than its reading time, no more. */
+export const PAINT_WAIT_MS = 4000;
+/** What is left of a result line's reading time (ms; 0 = read). Owner 2026-12-23 ("Passed." was seen for 0.2 s on a busy machine):
+ *  it counts from the moment the line is PAINTED, not from the moment it was asked for. Pure (tested). */
+export function readLeftMs(l: LineOnScreen | null | undefined, now: number): number {
+  if (!l || l.ms <= 0) return 0;
+  if (l.shownAt !== null) return Math.max(0, l.shownAt + l.ms - now);
+  const gone = now - l.at;
+  return gone < l.ms ? l.ms - gone : gone < l.ms + PAINT_WAIT_MS ? 50 : 0;
+}
+/** Resolves when a result line has had its reading time (or `signal` aborts: skipped, paused, left). */
+export function untilRead(l: LineOnScreen, signal: AbortSignal, now: () => number = () => performance.now()): Promise<void> {
+  return new Promise((resolve) => {
+    let t: ReturnType<typeof setTimeout> | null = null;
+    const end = () => (t !== null && clearTimeout(t), signal.removeEventListener('abort', end), resolve());
+    const step = () => {
+      const left = readLeftMs(l, now());
+      if (left <= 0) return end();
+      t = setTimeout(step, left);
+    };
+    if (signal.aborted) return resolve();
+    signal.addEventListener('abort', end, { once: true });
+    step();
+  });
+}
 /** Once started: the line may take this many times its estimate (and never less than SPEECH_CAP_MIN_MS) from its start. */
 export const SPEECH_CAP_FACTOR = 2;
 /** An engine that reports progress (a boundary, a part that ended): silence this long after the last sign means stuck. */
@@ -158,7 +189,7 @@ export class BetweenTakes {
    * A take ended: say its line(s) once, then (after the gap) start the next take. `rest`: the line asks for a break —
    * nothing starts until continueRest() (or stop()).
    */
-  after(lines: string[], o: { rest?: boolean } = {}): void {
+  after(lines: string[], o: { rest?: boolean; /** The result line on screen: the next take never starts before it was read. */ read?: LineOnScreen; /** The line is read: turn the screen to the next take, a breath before its count-in (the marks of a take with mistakes stay until then). */ turn?: () => void } = {}): void {
     this.cancel();
     const id = this.run;
     const t0 = this.now();
@@ -178,11 +209,23 @@ export class BetweenTakes {
       if (this.ac === ac) this.ac = null;
       if (this.phase !== 'speaking') return;
       this.set('gap');
-      const left = afterLineGapMs({ gapMs: this.d.gapMs, takeEndedAt: t0, now: this.now(), hadLine: said.length > 0 });
-      this.timer = setT(() => {
-        this.timer = null;
-        if (id === this.run && this.phase === 'gap') this.fire();
-      }, left);
+      let turn = o.turn;
+      const wait = (left: number) => {
+        this.timer = setT(() => {
+          this.timer = null;
+          if (id !== this.run || this.phase !== 'gap') return;
+          // (painted later than asked for: the rest of its reading time)
+          const more = readLeftMs(o.read, this.now());
+          if (more > 0) return wait(more);
+          if (turn) {
+            turn();
+            turn = undefined;
+            return wait(LINE_BREATH_MS);
+          }
+          this.fire();
+        }, left);
+      };
+      wait(Math.max(readLeftMs(o.read, this.now()), afterLineGapMs({ gapMs: this.d.gapMs, takeEndedAt: t0, now: this.now(), hadLine: said.length > 0 })));
     };
     if (said.length) {
       // a speech that never settles must not hold the take: cut it off and go on

@@ -175,7 +175,7 @@ export async function playPassage(page: Page, o: { id?: string; wrong?: boolean;
       return !!c && c.style.display !== 'none' && !!c.style.left;
     };
     const w0 = performance.now();
-    while (!shown() && performance.now() - w0 < 20_000) await new Promise((res) => setTimeout(res, 5));
+    while (!shown() && performance.now() - w0 < 60_000) await new Promise((res) => setTimeout(res, 5));
     const t0 = performance.now();
     const range = [...document.querySelectorAll('[data-score-bar].range')].map((e) => Number(e.getAttribute('data-score-bar')));
     const from = Math.min(...range);
