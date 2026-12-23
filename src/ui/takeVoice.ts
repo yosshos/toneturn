@@ -23,7 +23,8 @@ export function toniSays(lang: 'he' | 'en', w: TakeWords, signal: AbortSignal, o
 
 /** About how long `toniSays` takes with these lines (ms): spoken, or the pause to read them. For the countdown only. */
 export function spokenMs(lang: 'he' | 'en', lines: readonly string[], o: TakeVerdict = {}): number {
-  return tts.speaksTake(lines, lang, o) ? estimateSpeechMs(lines) : readingMs(lines.join(' '));
+  const said = tts.saidOfTake(lines, lang, o);
+  return said.length ? estimateSpeechMs(said) : readingMs(lines.join(' '));
 }
 
 /** A practice screen is open: Toni's phrases for the end of a take are ready before it ends (the tempi around `bpm` follow the

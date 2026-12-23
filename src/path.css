@@ -2289,6 +2289,7 @@ html[data-taking] .pc-practice.pc-fit > .pc-task:has(.own-reset) .pc-top-tempo s
    under it: on a wide screen over that block's own height, so the music never moves; on a phone the block gives it the room */
 .pc-res { min-width: 0; }
 @media (max-width: 1023px) {
+  .pc-practice.pc-fit > .pc-res { margin-block-start: auto; }
   .pc-practice.pc-fit:has(> .pc-res) > :is(.pc-take, .wait-mode, .score-clear-row, .k-legend-1) { display: none; }
 }
 @media (min-width: 900px) {

@@ -608,9 +608,9 @@
 /* owner 2026-12-22 (a take that leaves the bottom of a wide screen empty): while a take plays the frame is as tall as the screen
    and the music stands in the middle of the room between its line and its controls (ScoreView, pageRoom.ts data-mid) */
 @media (min-width: 1024px) {
-  :root:root[data-taking] .app:has(> .drills-screen:is([data-drills='run'], [data-drills='test']) > .drill-run > .take-staff) { display: flex; flex-direction: column; box-sizing: border-box; min-height: 100dvh; }
-  :root:root[data-taking] .drills-screen:is([data-drills='run'], [data-drills='test']):has(> .drill-run > .take-staff),
-  :root:root[data-taking] .drills-screen:is([data-drills='run'], [data-drills='test']) > .drill-run:has(> .take-staff) { flex: 1 1 auto; width: 100%; box-sizing: border-box; }
+  :root:root[data-taking] .app:has(> .drills-screen:is([data-drills='run'], [data-drills='test']) > .drill-run > :is(.take-staff, .ear-card, .mode-ear, .name-mode)) { display: flex; flex-direction: column; box-sizing: border-box; min-height: 100dvh; }
+  :root:root[data-taking] .drills-screen:is([data-drills='run'], [data-drills='test']):has(> .drill-run > :is(.take-staff, .ear-card, .mode-ear, .name-mode)),
+  :root:root[data-taking] .drills-screen:is([data-drills='run'], [data-drills='test']) > .drill-run:has(> :is(.take-staff, .ear-card, .mode-ear, .name-mode)) { flex: 1 1 auto; width: 100%; box-sizing: border-box; }
   :root:root[data-taking] .drills-screen:is([data-drills='run'], [data-drills='test']) > .drill-run > .take-staff[data-mid] { margin-block-end: auto; }
 }
 /* a phone: the header keeps its row, the signature is a row of its own under it */
@@ -862,11 +862,11 @@
   }
   /* the take frame (kit.css .k-tf, design harvest 2026-12-21): while a take plays the header and the chrome step aside and the
      staff takes the height they leave — the page is the viewport, the score box grows into it */
-  :root:root[data-taking] .app:has(> .drills-screen:is([data-drills='run'], [data-drills='test']) > .drill-run > .take-staff) {
+  :root:root[data-taking] .app:has(> .drills-screen:is([data-drills='run'], [data-drills='test']) > .drill-run > :is(.take-staff, .ear-card, .mode-ear, .name-mode)) {
     height: 100dvh;
   }
-  :root:root[data-taking] .drills-screen:is([data-drills='run'], [data-drills='test']):has(> .drill-run > .take-staff),
-  :root:root[data-taking] .drills-screen:is([data-drills='run'], [data-drills='test']) > .drill-run:has(> .take-staff) {
+  :root:root[data-taking] .drills-screen:is([data-drills='run'], [data-drills='test']):has(> .drill-run > :is(.take-staff, .ear-card, .mode-ear, .name-mode)),
+  :root:root[data-taking] .drills-screen:is([data-drills='run'], [data-drills='test']) > .drill-run:has(> :is(.take-staff, .ear-card, .mode-ear, .name-mode)) {
     flex: 1 1 auto;
   }
   :root:root[data-taking] .drills-screen:is([data-drills='run'], [data-drills='test']) > .drill-run > .take-staff:not([data-review]) > .score-view {
@@ -1237,13 +1237,18 @@ html[data-motion='reduced'] .stage-strip .ss-fill { transition: none; }
 }
 @media (min-width: 1024px) and (max-height: 680px) {
   :root:root[data-taking] .drill-run:not(.coach-run, .lt2) { --take-h: 80px; }
-  :root:root[data-taking] .drill-run:not(.coach-run, .lt2) > .drill-take > .pocket { height: 30px; }
+  :root:root[data-taking] .drill-run:not(.coach-run, .lt2) > .drill-take > .pocket, :root:root[data-taking] .drill-run:not(.coach-run, .lt2) > .drill-take.rubato > :is(.field-hint, .echo-round) { height: 30px; }
   :root:root[data-taking] .drill-run:not(.coach-run, .lt2) > .drill-take > .take-start { height: 50px; }
 }
 /* a coach run: the block its takes have (path.css .coach-res) */
 @media (min-width: 1024px) {
   :root:root[data-taking] .coach-run > .coach-res { max-width: none; padding-block: var(--space-2) 0; }
   :root:root[data-taking] .coach-run > .coach-res > .k-res { height: 100%; }
+}
+/* a card that is no staff (by ear, by name): its block stands at the foot too, where the strip will be */
+@media (min-width: 1024px) {
+  :root:root[data-taking] .drill-run:not(.coach-run, .lt2):has(> :is(.ear-card, .mode-ear, .name-mode)) > .drill-take > .pocket { margin-block-start: auto; }
+  :root:root[data-taking] .drill-run:not(.coach-run, .lt2):has(> :is(.ear-card, .mode-ear, .name-mode)) > .k-res { margin-block-start: auto; }
 }
 /* the level test: the same block, with its own row under it (Too hard, Stop here) */
 @media (min-width: 1024px) {

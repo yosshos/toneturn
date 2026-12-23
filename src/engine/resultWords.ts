@@ -73,7 +73,8 @@ export function takeWords(m: TakeMetrics, o: { notes?: boolean; free?: boolean; 
   const total = per.length;
   const right = per.filter((n) => n.ok).length;
   // (another key in a note's place is one wrong note, not a missing and an extra one)
-  const missing = Math.max(0, total - right - (m.wrong ?? 0));
+  // (in free time the staff marks what was not played, and nothing in its place)
+  const missing = o.free ? Math.min(m.missing ?? 0, total - right) : Math.max(0, total - right - (m.wrong ?? 0));
   const extra = o.notes === false ? 0 : right === total && total > 0 ? Math.max(m.extras?.length ?? 0, m.wrong ?? 0) : 0;
   const count = errorsLine({ wrong: total - right - missing, missing, extra, total });
   if (m.verdict === 'clean') {

@@ -8,7 +8,7 @@
 // dots) and, after the take, the legend of the marks on it. The take itself (count-in, click, grading, hands-free between
 // takes) is the drill run's, unchanged.
 
-import { useContext, useMemo, useRef, useState } from 'react';
+import { useContext, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { Drill, ExpNote, NoteResult, TakeMetrics, TouchMark } from '../engine/drills/types';
 import type { LiveTake } from '../engine/drills/liveGrade';
 import type { NoteRole } from '../engine/drills/chartCells';
@@ -64,7 +64,7 @@ export function takeMarks(drill: Drill, dp: DrillPiece, rs: readonly NoteResult[
 /** The height left for the music over what stands under it on a phone's result: the pager, the legend, the strip (at the screen's foot). */
 const roomOver = (view: HTMLElement): number => {
   const run = view.closest('.drill-run');
-  const under = [...(run?.querySelectorAll<HTMLElement>('.tab-pager, .staff-legend, .k-res') ?? [])].reduce((h, e) => h + e.offsetHeight, 0);
+  const under = [...(run?.querySelectorAll<HTMLElement>('.tab-pager, .staff-legend, .score-marks, .k-res, .drill-actions') ?? [])].reduce((h, e) => h + e.offsetHeight, 0);
   return innerHeight - view.getBoundingClientRect().top - window.scrollY - under - 2 * FIT_SLACK;
 };
 /** A system's own margin inside the box (px). */
@@ -148,14 +148,19 @@ export function TakeStaff({ drill: drill0, result, live, beat = -1, upTo, cue = 
   const base = plan ? plan.shown : twoStaves ? 1 : 2;
   const [fit, setFit] = useState<{ of: TakeMetrics; n: number; h: number } | null>(null);
   const fitNow = result && !plan && fit?.of === result ? fit : null;
-  const readFit = () => {
-    if (!result || plan || fitNow || nSys <= base) return;
+  /** A system's height as the take drew it, the whole passage on it. */
+  const oneRef = useRef(0);
+  const measure = (one: number) => {
     const view = boxRef.current?.querySelector<HTMLElement>('.score-view');
-    const svg = view?.querySelector('svg');
-    if (!view || !svg) return;
-    const one = svg.getBoundingClientRect().height / Math.min(nSys, base);
-    const n = one > 0 ? Math.min(nSys, Math.floor((roomOver(view) - FIT_SLACK) / one)) : 0;
-    setFit({ of: result, n: Math.max(base, n), h: Math.ceil(Math.max(base, n) * one) + FIT_SLACK });
+    if (!result || plan || fitNow || nSys <= base || !view || !(one > 0)) return;
+    const n = Math.max(base, Math.min(nSys, Math.floor((roomOver(view) - FIT_SLACK) / one)));
+    setFit({ of: result, n, h: Math.ceil(n * one) + FIT_SLACK });
+  };
+  useLayoutEffect(() => measure(oneRef.current)); // (once a result: fitNow)
+  const drawn = () => {
+    const h = boxRef.current?.querySelector('.score-view svg')?.getBoundingClientRect().height ?? 0;
+    if (!result) oneRef.current = h / nSys;
+    else if (!oneRef.current) measure(h / Math.min(nSys, base));
   };
   const size = fitNow?.n ?? base;
   const focusSys = Number.isFinite(firstBad) ? Math.floor(firstBad / sys.perLine) : 0;
@@ -191,7 +196,7 @@ export function TakeStaff({ drill: drill0, result, live, beat = -1, upTo, cue = 
           units={narrow.units}
           pageOf={layout.length}
           onPlan={setPlan}
-          onStatus={(s) => s === 'drawn' && readFit()}
+          onStatus={(s) => s === 'drawn' && drawn()}
           cursorBeat={null}
           cursorSource={source}
           marks={res?.marks}

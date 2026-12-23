@@ -169,6 +169,10 @@ export class BrowserPromptPlayer implements PromptPlayer {
   speaksTake(pieces: readonly string[], lang: 'he' | 'en', o: TakeVerdict = {}): boolean {
     return this.wanted(lang) && spokenTake(pieces, this.recorded, o).length > 0;
   }
+  /** What the voice will really say of a take's line (its short form), empty when the line is only read. */
+  saidOfTake(pieces: readonly string[], lang: 'he' | 'en', o: TakeVerdict = {}): string[] {
+    return this.wanted(lang) ? spokenTake(pieces, this.recorded, o) : [];
+  }
   /** Does the voice say everything this piece of a take line tells, so the screen need not carry it too? */
   saysWhole(piece: string): boolean {
     return saidWhole(piece, this.recorded);
