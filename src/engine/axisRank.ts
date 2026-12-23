@@ -228,7 +228,12 @@ function tierTest(ex: AxisExercise[], passes: AxisPass[], t: number, ceiling: nu
   if (!rr) return null;
   const { lo, avail, downward } = rr;
   const n = tc.need ?? 3;
-  const need = partsAxis ? tc.parts!.requiredAt(t).length : o.minTwoExercises ? (downward ? 2 : Math.max(2, Math.min(n, avail.length))) : Math.min(n, avail.length);
+  const need0 = partsAxis ? tc.parts!.requiredAt(t).length : o.minTwoExercises ? (downward ? 2 : Math.max(2, Math.min(n, avail.length))) : Math.min(n, avail.length);
+  // 2026-12-23: passing the last exercise of a level opens the next level's to count beside it (entryCeiling); it never asks
+  // for more. A level with two exercises asked two while one was missing and three once both were passed: Time and Touch
+  // Level 0 did not open with everything in them passed
+  const own = partsAxis ? [] : avail.filter((e) => e.tier === t);
+  const need = own.length >= 2 && own.every((e) => passes.some((p) => p.exerciseId === e.id && p.tier >= t)) ? Math.min(need0, own.length) : need0;
   const needKeys = partsAxis ? 0 : Math.min(2, keyUnion(avail).size);
   const above = passes.filter((p) => p.tier >= lo);
   // §2.9 (b) the transfer caps: a transfer cell counts XFER_WEIGHT of a drill pass (shown floored, never "1.5 of 3"); at

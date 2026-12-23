@@ -135,7 +135,11 @@ describe('am2-every-family', () => {
     expect(rankAreaOf('keys', 'k-switch')).toBe('technique');
     expect(rankAreaOf('drums', 'd-trade')).toBe('form');
     expect(rankAreaOf('keys', 'k-classic')).toBe('repertoire');
-    expect(rankAreaOf('keys', 'k-keylick')).toBe('repertoire');
+    // 2026-12-23: the approach licks are Improvisation (Vocabulary asks for them; Repertoire reads learned pieces only)
+    expect(rankAreaOf('keys', 'k-keylick')).toBe('improv');
+    expect(rankAreaOf('keys', 'k-gig', 'k-gig-4')).toBe('comping');
+    expect(rankAreaOf('keys', 'k-tune', 'k-tune-11')).toBe('improv');
+    expect(rankAreaOf('keys', 'k-classic', 'k-classic-1')).toBe('repertoire');
     for (const c of ['keys', 'guitar', 'bass'] as CourseId[]) expect([rankAreaOf(c, 'licks'), areaOf(c, 'licks')]).toEqual([undefined, 'improv']);
   });
   it('axes.ts is a thin re-export of the one table (m17: no second level table)', () => {

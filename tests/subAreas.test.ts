@@ -110,14 +110,12 @@ describe('no two layers: STEP_SUB against the live area map', () => {
     'k-vocab': [1, 10],
     'k-indep': [7, 12],
     'k-sharm': [27, 28, 29, 30, 45, 46],
-    'k-tune': [1, 2, 3, 4, 5, 6, 11, 12, 13, 14, 15],
     'k-ctx': [3, 7, 11, 12, 13],
     'k-harrisline': [8, 9, 37],
     'k-tpair': [10, 12, 17, 18],
-    'k-keylick': [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20],
-    'k-pop': [1, 2, 3, 4, 5, 6, 7],
+    // (2026-12-23: a piece area never holds a drill step's rank, so k-tune, k-gig, k-keylick and k-pop 1–5 left this list)
+    'k-pop': [6, 7],
     'k-gospel': [12],
-    'k-gig': [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
     'k-cadlib': [7, 11, 13, 19],
   });
   it('the area of every other step equals axisOfFamily', () => {

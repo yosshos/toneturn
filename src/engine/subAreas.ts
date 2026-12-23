@@ -16,6 +16,8 @@
 // promotion chunk switches it to sub-areas: switching here would move 125 steps between areas and change every golden.
 // tests/subAreas.test.ts pins the difference step by step (the PIANO-SUBAREAS moves), so the two cannot drift apart:
 // a new step must agree with axisOfFamily or be added to that list on purpose; the promotion chunk deletes the list.
+// (2026-12-23: a drill step of a piece area's family already ranks where its sub-area is, areaMap.ts rankAreaOf: no area reads
+// its pass otherwise.)
 // The family is a Drills-menu container only: it never decides a sub-area (a step not in STEP_SUB has none).
 
 import { FIRST_DEFAULT_TRACK, hasTracks, type TrackId } from './styles';

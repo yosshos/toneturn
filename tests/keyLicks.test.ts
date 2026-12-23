@@ -129,7 +129,7 @@ describe('k-keylick: the family, all 12 keys', () => {
     expect(TWELVE_KEY_FAMILIES).toContain('k-keylick');
     // SKILLS-FIX §2.2 rule 2: the key licks are Repertoire (as AXES), the key exercises Technique
     expect(areaOf('keys', 'k-keyx')).toBe('technique');
-    expect(areaOf('keys', 'k-keylick')).toBe('repertoire');
+    expect(areaOf('keys', 'k-keylick')).toBe('improv'); // 2026-12-23: Vocabulary asks for them
   });
   it('every item in every key: every scale note in the scale, every lick note where the rules put it', () => {
     for (let key = 0; key < 12; key++)
