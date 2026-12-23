@@ -28,6 +28,7 @@ import '../newgames.css';
 import '../rotation.css';
 import { countNoun } from '../engine/plural';
 import { STANDARDS, chartText } from '../engine/standardsLib';
+import { isModalTask } from '../engine/verdict/keyTable';
 
 type Lang = 'en' | 'he';
 /** The charts the rotation runs on (the improvisation levels in one key, moved to the key of the day). */
@@ -195,7 +196,7 @@ export function ScaleRotation({ settings, lang, tier, dayKey, piece, onTier, onT
   useEffect(() => setBpm(readRotTempo(tempoKey) ?? Math.min(chart.bpm, tier === 1 ? 92 : tier === 2 ? 104 : 116)), [tempoKey, chart.bpm, tier]);
   const stats: ModeStats = settings.rotationStats ?? {};
   // a waltz is laid out in 3/4 (the backing plays it in 3)
-  const build = (seed: number) => buildRotationSheet(chart.text, { tier, stats, seed, meter: rotationMeter(chart.style) });
+  const build = (seed: number) => buildRotationSheet(chart.text, { tier, stats, seed, meter: rotationMeter(chart.style), modal: isModalTask(chart.id.replace(/^lv:/, 'c').replace(/^std:/, '')) });
   // the sheet stays as played until the next take (its colour marks belong to it); the next take picks again by need
   // (a new seed, and the stats the last take moved)
   const [sheet, setSheet] = useState<RotationSheet | null>(() => build(1));

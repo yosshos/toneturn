@@ -36,6 +36,7 @@ import { chartDrillData, COMP_HITS } from '../drills/chartDrills';
 import { refHome } from '../stdKey';
 import type { StageGoal } from './stageMeasure';
 import { modeSpans } from '../verdict/keyNotes';
+import { isModalTask, namesMode } from '../verdict/keyTable';
 import { FSI, isoLatin, isoLatinRest, PDI } from '../drills/isoLatin';
 import type { BandStyle } from '../band';
 import { standardById, chartText } from '../standardsLib';
@@ -668,9 +669,10 @@ export function genImprovStage(s: DrillSpec): Drill {
       targets.push({ at: x.at, pcs: want ? targetPcs(x, want) : [...new Set(x.iv.slice(0, 4).map((v) => mod12(x.root + v)))] });
     });
   }
-  // SPEC-FOCUS-NOTES: the mode over each chord, where the task names it or the sheet shows it (never on a Harris stage: no modes);
-  // a chord held over several bars is one span
-  const modes = harris || !(st.modal || level >= MODES_NAMED_FROM) ? [] : modeSpans(scales.map((x) => ({ at: r6(x.at), beats: r6(x.beats), root: x.root, mode: x.mode as ModeId, cts: x.cts, sym: x.sym })), chorusBeats);
+  // SPEC-FOCUS-NOTES: the mode over each chord, where the task names it or the sheet shows it (never on a Harris stage: no modes),
+  // and whether it is played or only not contradicted (keyTable.ts MODAL_TASKS: the tune's own class, else the stage's)
+  const named = level >= MODES_NAMED_FROM || (!tuneRec && namesMode(st.code));
+  const modes = harris || !named ? [] : modeSpans(scales.map((x) => ({ at: r6(x.at), beats: r6(x.beats), root: x.root, mode: x.mode as ModeId, cts: x.cts, sym: x.sym })), { meter, modal: isModalTask(form.std ?? st.code) });
   // B6 (the trial rule "play the color notes"): what the scale over each dominant and each I span of 2+ beats adds to its function's plain one
   const colour: NonNullable<StageGoal['colour']> = harris
     ? []

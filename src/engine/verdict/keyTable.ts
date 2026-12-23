@@ -9,7 +9,8 @@
  *  switch: the tell notes of a scale switch · scale: a named mode or non-plain scale · newKey: the new key's notes after a key
  *  change · borrowed: a borrowed voice and its return · colour: the colours the chord symbol names, inside chords ·
  *  colourLine: the same in a line that spells the chord · pair: the named triad on top · grace: a grace note that is the
- *  subject · improv: the mode asked or shown over each chord of an improvisation. */
+ *  subject · improv: the mode asked or shown over each chord of an improvisation: played in a modal task (MODAL_TASKS), not
+ *  contradicted in a progression. */
 export type Ask = 'switch' | 'scale' | 'newKey' | 'borrowed' | 'colour' | 'colourLine' | 'pair' | 'grace' | 'improv';
 
 export interface KeyRow {
@@ -239,6 +240,29 @@ export const KEY_MODULES: Readonly<Record<string, KeyRow>> = {
   licks: b('written licks (owner: out)'),
   pieces: b('pieces and their passages (owner: out)'),
 };
+
+/**
+ * The modal improvisations (owner 2026-12-23): one mode over a held chord, a vamp or a modal tune, so its telling note is played.
+ * Every other improvisation is functional: its modes colour the chords of a progression, and only the note that contradicts one
+ * is a miss. By stage code (stageLadder.ts; `c1`: ladder chart 1), exercise kind, or standard id; a tune's own class goes before
+ * the stage's that plays it. `names`: the task itself names its mode, below the level the sheet does.
+ */
+export const MODAL_TASKS: Readonly<Record<string, { why: string; names?: true }>> = {
+  '1a': { why: 'a vamp on one chord', names: true },
+  '3c': { why: 'a vamp, Dorian or Lydian', names: true },
+  '4e': { why: 'a modal tune', names: true },
+  c1: { why: 'one chord: the Dorian vamp', names: true },
+  'im-drone-dor': { why: 'Dorian over a drone', names: true },
+  'so-what': { why: 'a modal tune: Dorian, 8 bars and more a chord' },
+  impressions: { why: 'a modal tune: Dorian, 8 bars and more a chord' },
+  maiden: { why: 'a modal tune: 4 bars a chord, no cadence' },
+  cantaloupe: { why: 'a modal tune: 4 bars a chord, no cadence' },
+  'modal-a': { why: 'a two-mode form: Dorian, Lydian' },
+  chameleon: { why: 'a two-chord Dorian vamp' },
+  'dorian-vamp': { why: 'a two-chord Dorian vamp' },
+};
+export const isModalTask = (id: string): boolean => !!MODAL_TASKS[id];
+export const namesMode = (id: string): boolean => !!MODAL_TASKS[id]?.names;
 
 /** What an exercise asks for (its family's row, its kind's own line first). */
 export function asksOf(family: string, kind: string): readonly Ask[] {

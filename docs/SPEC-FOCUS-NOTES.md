@@ -1,14 +1,14 @@
-# SPEC-FOCUS-NOTES v1.0: a take is clean only when the notes the exercise exists for are clean too
+# SPEC-FOCUS-NOTES v1.1: a take is clean only when the notes the exercise exists for are clean too
 
 Doc status: canonical — the key notes of every exercise type: which notes they are, how they are judged and how a miss is said (2026-12-23)
 
-Owner decisions of 2026-12-23. Survey: docs/research/FOCUS-NOTES-SURVEY-2026-12-23.md. It adds one condition to SPEC-TAKE-VERDICT §2 and no number.
+Owner decisions of 2026-12-23; v1.1 the same day: the late key note (§1), the long chord and the mode inside a progression (§4). Survey: docs/research/FOCUS-NOTES-SURVEY-2026-12-23.md. It adds one condition to SPEC-TAKE-VERDICT §2 and no number.
 
 ## 1. The rule
 - **Clean** = the whole take at 95 % and its key notes at the same 95 %. Up to 19 key notes: all of them right. From 20: one may be missed; from 40: two.
 - **A missed key note alone gives "almost", never "not".** It reaches the verdict only as a fault of `verdictOf`. It never raises a verdict. Stored passes, item ids and the 95 % bar do not change.
 - **A key note is what separates what was asked from its plain version.** An exercise type declares what it asks, as data (`verdict/keyTable.ts`). Shared detectors find the notes, in every key and on every instrument. One reader counts them, one builder names them (`verdict/keyNotes.ts`). No exercise has code of its own.
-- A key note counts as missed when it was left out, when another key was played, or when it came only after a wrong key. The right note at the wrong moment is an error of the take, counted in its 95 % and its time, not a missed note. Another octave is right wherever the exercise accepts it. Enharmonics are the same sound.
+- A key note counts as missed when it was left out, when another key was played, or when it came only after a wrong key. **A right key note played late is an ordinary timing error, not a missed key note** (owner decision 2026-12-23): it counts in the take's 95 % and its time. Another octave is right wherever the exercise accepts it. Enharmonics are the same sound.
 
 ## 2. What can be asked
 
@@ -42,18 +42,34 @@ Written exercises of piano, guitar and bass, in time and in free time, by the ta
 | Drums, rhythm, touch, sight reading | out | they are not about which notes |
 
 ## 4. Improvisation
-- Wherever a mode is named by the task (the modal vamps and tunes) or shown on the sheet (Level 5 and up, and the studio's rotation), its telling note is heard in at least 75 % of the spans of that mode. This is the measure that was shown and not judged before.
-- A chord held under one mode is one span, however many bars it lasts. A span with no notes is not counted.
+**Where.** Wherever a mode is named by the task (the modal vamps and tunes) or shown on the sheet (Level 5 and up, and the studio's rotation). Harris stages have no modes, and a chord-tones-only rule shows none: out. The other silent measures stay silent until their review.
+
+**Modal or functional** (owner 2026-12-23), declared in the one table (`MODAL_TASKS` in verdict/keyTable.ts), by stage, exercise kind or tune:
+- **Modal:** one mode over a held chord, a vamp or a modal tune. Its telling note is played. Today: stages 1a, 3c, 4e, 8b (by its tunes), ladder chart 1, the Dorian drone, and the library's seven modal tunes and vamps.
+- **Functional:** everything else. A mode there only colours a chord of a progression (Dorian on ii, Phrygian on iii), so its telling note need not be played. A miss is only the note that contradicts it, played in its place: B♭ in D Dorian.
+- Written exercises are not touched by this: their notes contain the telling note, so it is played.
+
+**What contradicts a mode** (both kinds): the plain note the mode replaces (§2: the parallel plain scale's), unless
+- it is a note of the chord sounding, or of the next chord, an eighth early; or
+- it leads by a half step, within a beat, into a note of the chord or the mode's own telling note (B♭ A over Dm7); or
+- it opens an enclosure of one: the next note lies on the other side, both within a whole step of it, each a beat or less from the next (B♭ G♯ A).
+
+A plain note that is held longer than a beat, that moves on as a scale step (B♭ G F) or that ends the line contradicts the mode.
+
+**The spans**
+- A chord held under one mode is one span, over as many bars as it lasts. In a modal task, so is a vamp whose chords share one scale (Dm7 G7 is D Dorian).
+- **A long chord is asked once in every 8 bars** (owner). What is left over is asked for on its own from 4 bars; under 4 bars it joins the 8 before it. 8 bars or less: once. 11 bars: once; 12: twice (8 + 4); 16: twice; 19: twice (8 + 11).
+- 75 % of the spans keep the mode. This is the measure that was shown and not judged before. A span with no notes is not counted.
 - One of several telling notes is enough (altered).
-- The plain note it replaces is not used in its place. A note that moves a half step into the next one is an approach and is fine. A note of the chord is never at fault.
-- A mode whose telling notes are all the chord's own asks for nothing (Mixolydian over its dominant).
-- Harris stages have no modes, and a chord-tones-only rule shows none: out.
-- The other silent measures stay silent until their review.
+- A mode whose telling notes are all the chord's own asks for nothing (Mixolydian over its dominant or its sus chord). In a progression, neither does an added-note scale (bebop dominant): it replaces no note.
+
+Colours written in a chord symbol are not improvisation modes and stay as in §2: ♯9 asked and ♮9 played is a miss.
 
 ## 5. The words
 One line, on the result strip: the first key note missed, whose it is and where. With more than one, "2 of 7".
 - "B♭ of F major missed, bar 3" · "♯9 of C7♯9 missing, bar 3" · "Lydian asked: ♯4 (F♯) not heard in bars 3–4".
-- A mode heard with its plain note beside it: "Lydian asked: 4 (F) instead of ♯4 (F♯) in bar 3". In a stage take a second sentence says what to do.
+- A mode contradicted: "D Dorian: ♭6 (B♭) instead of 6 (B) in bar 3", with the bars it was played in. This leads when both happened.
+- In a stage take a second sentence says what to do: "Play it at least once in every 8 bars" (a long chord), "Play it at least once over each of these chords", or "Play B there, or lead B♭ by a half step into a note of the chord".
 - Hebrew: the note, the chord and the mode's name are each in an isolate of their own.
 - A scale switch keeps its fuller line, which also says how it was missed ("Bar 3: you stayed in C (B). F major has B♭").
 - The key note leads the line when the take is "almost" and no other measure is over its limit. Nothing new is shown before a take.

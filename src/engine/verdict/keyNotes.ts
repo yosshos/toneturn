@@ -11,7 +11,7 @@ import { MODE_NAMES, MODE_STEPS, type ModeId } from '../modes';
 import { pcsAbove } from '../chordPcs';
 import { vchord } from '../voicing/chord';
 import { errorsAllowed } from './bar';
-import { asksOf, type Ask } from './keyTable';
+import { asksOf, isModalTask, type Ask } from './keyTable';
 
 type T2 = { en: string; he: string };
 const mod12 = (n: number): number => ((Math.round(n) % 12) + 12) % 12;
@@ -295,6 +295,8 @@ export interface KeyFault {
   line?: T2;
   /** The missed notes (indexes), or the bars of an improvisation (from 1). */
   at?: number[];
+  /** An improvisation: what to do about it (one sentence). */
+  todo?: T2;
   /** Free comping: the chord of the first one, as its chart writes it. */
   sym?: string;
 }
@@ -368,99 +370,154 @@ export function colourFault(chords: readonly { sym: string; bar: number; pcs: Re
 
 // ───────────────────────────── improvisation: the mode over a span ─────────────────────────────
 
-/** A mode asked or shown over a stretch of an improvisation. */
-export interface ModeSpan {
+/** A chord of the sheet: where it sounds and its own tones (pitch classes). */
+interface ChordPart {
   at: number;
   beats: number;
+  cts: readonly number[];
+}
+/** A mode asked or shown over a stretch of an improvisation. */
+export interface ModeSpan extends ChordPart {
   root: number;
   mode: ModeId;
-  /** The chord's own tones (pitch classes): they are never "the plain note in its place". */
-  cts: readonly number[];
   /** The chord as the sheet names it (its root's spelling). */
   sym?: string;
+  /** A modal task (keyTable.ts MODAL_TASKS: one mode over a held chord, a vamp or a modal tune): the telling note is played. Else
+   *  the mode only colours a chord of a progression: the note that contradicts it is not. */
+  modal?: boolean;
+  /** The chords under it, where it lasts over more than one. */
+  parts?: readonly ChordPart[];
 }
 /** The modes an improvisation asks for: its stage's, else the one its task names, over the whole of it. */
 export function modesNamed(d: Drill): ModeSpan[] {
   if (d.goal.stage) return d.goal.stage.modes ?? [];
   if (!d.goal.improv || !asksOf(d.spec.family, d.spec.kind).includes('improv')) return [];
   const m = scaleNamed(d.title.en, d.spec.key);
-  return m && m.mode in MODE_STEPS ? [{ at: 0, beats: d.beats, root: m.root, mode: m.mode as ModeId, cts: [] }] : [];
+  if (!m || !(m.mode in MODE_STEPS)) return [];
+  const cts = d.goal.improv.spans[0] ? pcsAbove(d.goal.improv.spans[0].root, d.goal.improv.spans[0].iv) : [];
+  return modeSpans([{ at: 0, beats: d.beats, root: m.root, mode: m.mode as ModeId, cts }], { meter: d.meter || 4, modal: isModalTask(d.spec.kind) });
 }
 /** The telling pitch classes of a mode on a root. */
 export const tellingPcs = (mode: ModeId, root: number): number[] => pcsAbove(root, tellingInts(mode));
-type LineNote = { beat: number; dur: number; midi: number };
+
+/** Owner 2026-12-23: over one long chord the telling note is asked once in every 8 bars; what is left over is asked for on its own
+ *  from 4 bars, and joins the 8 before it under that. */
+const ASK_BARS = 8;
+const REST_BARS = 4;
 /**
- * Was the mode heard in a span: one of its telling notes sounds, and the plain note it replaces is not used in its place (one
- * that moves a half step into the next note is an approach and is fine). Null: the mode asks nothing beyond its chord, or no
- * note of the line falls in the span.
+ * The sheet's chords as the stretches that are judged: a chord held under one mode is one stretch (in a modal task, so is a vamp
+ * whose chords share one scale: Dm7 G7 is D Dorian), then cut into 8 bars.
  */
-export function modeHeard(notes: readonly LineNote[], s: ModeSpan): { ok: boolean; /** The plain note used in its place, as an interval over the root. */ plain?: number } | null {
+export function modeSpans(xs: readonly ModeSpan[], o: { meter: number; modal: boolean }): ModeSpan[] {
+  const scale = (x: ModeSpan) => pcsAbove(x.root, STEPS[x.mode]).sort((a, b) => a - b).join();
+  const held: (ModeSpan & { parts: ChordPart[] })[] = [];
+  for (const x of xs) {
+    const last = held[held.length - 1];
+    const joins = last && Math.abs(last.at + last.beats - x.at) < 1e-4 && (o.modal ? scale(last) === scale(x) : last.mode === x.mode && last.root === x.root && last.sym === x.sym);
+    const part = { at: x.at, beats: x.beats, cts: x.cts };
+    if (joins) ((last.beats += x.beats), last.parts.push(part));
+    else held.push({ ...x, ...(o.modal ? { modal: true } : {}), parts: [part] });
+  }
+  const ask = ASK_BARS * o.meter;
+  return held.flatMap((h) => {
+    const full = Math.floor(h.beats / ask + 1e-4);
+    const rest = h.beats - full * ask;
+    const n = Math.max(1, full + (rest >= REST_BARS * o.meter - 1e-4 ? 1 : 0));
+    return Array.from({ length: n }, (_, k) => ({ ...h, at: h.at + k * ask, beats: k < n - 1 ? ask : h.beats - k * ask }));
+  });
+}
+
+type LineNote = { beat: number; dur: number; midi: number };
+/** A note leads on when the next one comes within a beat (the "half step into the next note" of the in-scale measure). */
+const LEADS = 1.05;
+/**
+ * Does a note only lead into a note of the chord (or into the mode's own telling note)? A half step into it within a beat (B♭ A
+ * over Dm7), or the first half of an enclosure: the next note lies on its other side, both within a whole step of it, and it
+ * follows (B♭ G♯ A).
+ */
+function leadsIn(notes: readonly LineNote[], i: number, home: (n: LineNote) => boolean): boolean {
+  const next = (k: number): number => notes.findIndex((x, j) => j > k && x.beat > notes[k].beat + 1e-3);
+  const n = notes[i];
+  const j = next(i);
+  const a = notes[j];
+  if (!a || a.beat - n.beat > LEADS) return false;
+  if (Math.abs(a.midi - n.midi) === 1 && home(a)) return true;
+  const b = notes[next(j)];
+  if (!b || b.beat - a.beat > LEADS || !home(b)) return false;
+  const [x, y] = [n.midi - b.midi, a.midi - b.midi];
+  return x * y < 0 && Math.abs(x) <= 2 && Math.abs(y) <= 2;
+}
+/**
+ * A mode over a stretch of the line (owner 2026-12-23). In a modal task one of its telling notes sounds. In both, the plain note it
+ * replaces is not played in its place (B♭ in D Dorian): `plain`, the ones that were, unless the note is the chord's own, the next
+ * chord's come early (an eighth), or only leads into a note of the chord. Null: the mode asks nothing beyond its chord (all its
+ * telling notes are the chord's own; an added-note scale over a progression replaces nothing), or the line is silent there.
+ */
+export function modeHeard(notes: readonly LineNote[], s: ModeSpan, chords: readonly ChordPart[] = s.parts ?? [s]): { ok: boolean; plain: { int: number; beat: number }[] } | null {
   const tell = tellingPcs(s.mode, s.root);
-  // (all of them the chord's own notes: a Mixolydian over its dominant asks nothing beyond the chord)
-  if (tell.every((p) => s.cts.includes(p))) return null;
-  const plain = pcsAbove(s.root, replacedInts(s.mode)).filter((p) => !s.cts.includes(p));
+  const plain = pcsAbove(s.root, replacedInts(s.mode));
+  if (tell.every((p) => s.cts.includes(p)) || (!s.modal && !plain.length)) return null;
+  const chordAt = (b: number) => chords.find((c) => b >= c.at - EPS && b < c.at + c.beats - EPS);
+  const own = (b: number, midi: number): boolean => !!chordAt(b)?.cts.includes(mod12(midi));
+  const home = (n: LineNote): boolean => own(n.beat, n.midi) || own(n.beat + 0.5, n.midi) || tell.includes(mod12(n.midi));
   let any = false;
   let told = false;
-  let instead: number | undefined;
+  const against: { int: number; beat: number }[] = [];
   notes.forEach((n, i) => {
     if (n.beat < s.at - EPS || n.beat >= s.at + s.beats - EPS) return;
     any = true;
     if (tell.includes(mod12(n.midi))) told = true;
-    const nx = notes[i + 1];
-    if (plain.includes(mod12(n.midi)) && !(nx && nx.beat - n.beat <= 1.05 && Math.abs(nx.midi - n.midi) === 1)) instead ??= mod12(n.midi - s.root);
+    if (plain.includes(mod12(n.midi)) && !home(n) && !leadsIn(notes, i, home)) against.push({ int: mod12(n.midi - s.root), beat: n.beat });
   });
-  return any ? { ok: told && instead === undefined, ...(told && instead !== undefined ? { plain: instead } : {}) } : null;
+  return any ? { ok: !against.length && (told || !s.modal), plain: against } : null;
 }
-/** The share of the spans that must tell their mode (the measure that was shown and not judged until 2026-12-23). */
+/** The share of the stretches that must keep their mode (the measure that was shown and not judged until 2026-12-23). */
 export const MODE_SHARE = 0.75;
 /** The modes of an improvised take. */
 export function modeFault(notes: readonly LineNote[], spans: readonly ModeSpan[], meter: number): KeyFault {
+  const chords = spans.flatMap((s) => s.parts ?? [s]);
   const seen = spans.flatMap((s) => {
-    const h = modeHeard(notes, s);
+    const h = modeHeard(notes, s, chords);
     return h ? [{ s, h }] : [];
   });
   if (!seen.length) return NO_KEY;
   const lost = seen.filter((x) => !x.h.ok);
-  const kept = (seen.length - lost.length) / seen.length;
   const base = { of: seen.length, missed: lost.length };
-  if (kept >= MODE_SHARE - EPS) return { ...base, faults: 0 };
-  // one mode is named: the first one missed, with the bars of every span of it
+  if ((seen.length - lost.length) / seen.length >= MODE_SHARE - EPS) return { ...base, faults: 0 };
+  // one mode is named, the first one missed, with every bar it was missed in
   const { s: f, h } = lost[0];
-  const mine = lost.filter((x) => x.s.mode === f.mode && x.s.root === f.root && (x.h.plain === undefined) === (h.plain === undefined)).map((x) => x.s);
-  const bars = (x: ModeSpan) => Array.from({ length: Math.max(1, Math.ceil((x.at + x.beats - EPS) / meter) - Math.floor(x.at / meter + EPS)) }, (_, k) => Math.floor(x.at / meter + EPS) + k + 1);
-  const at = [...new Set(mine.flatMap(bars))].sort((a, b) => a - b);
-  const m = scaleNameOf(f.mode);
-  const said = (x: number, deg: string) => ({ deg, n: degreeName(/^[A-G][♭♯]?/u.exec(f.sym ?? '')?.[0] ?? noteOf(f.root), x, deg) });
-  const t = tellingInts(f.mode).slice(0, 2).map((x) => said(x, modeDeg(f.mode, x)));
-  // (heard, and the plain note used as well: that is what to say)
-  const p = h.plain === undefined ? null : said(h.plain, PLAIN_DEG[h.plain] ?? '');
-  const or = (xs: string[], w: string) => xs.join(` ${w} `);
-  const b = barList(at);
-  const cap = m.en[0].toUpperCase() + m.en.slice(1);
-  const near = p && tellingInts(f.mode).reduce((x, y) => (Math.abs(y - h.plain!) < Math.abs(x - h.plain!) ? y : x));
-  const its = near === null ? null : said(near, modeDeg(f.mode, near));
-  if (p && its)
+  const rootName = /^[A-G][♭♯]?/u.exec(f.sym ?? '')?.[0] ?? noteOf(f.root);
+  const said = (x: number, deg: string) => ({ deg, n: degreeName(rootName, x, deg) });
+  const same = lost.filter((x) => x.s.mode === f.mode && x.s.root === f.root);
+  const barOf = (b: number) => Math.floor(b / meter + EPS) + 1;
+  const sorted = (xs: number[]) => [...new Set(xs)].sort((a, b) => a - b);
+  // the plain note played in its place: which, and the bars it was played in
+  if (h.plain.length) {
+    const int = h.plain[0].int;
+    const near = tellingInts(f.mode).reduce((x, y) => (Math.abs(y - int) < Math.abs(x - int) ? y : x));
+    const [p, its] = [said(int, PLAIN_DEG[int] ?? ''), said(near, modeDeg(f.mode, near))];
+    const at = sorted(same.flatMap((x) => x.h.plain.filter((y) => y.int === int).map((y) => barOf(y.beat))));
+    const [b, of] = [barList(at), scaleOf(rootName, f.mode)];
     return {
       ...base, faults: 1, at,
-      line: { en: `${cap} asked: ${p.deg} (${p.n}) instead of ${its.deg} (${its.n}) in ${b.en}`, he: `מודוס ${iso(m.he)}: ${iso(p.deg)} (${iso(p.n)}) במקום ${iso(its.deg)} (${iso(its.n)}) ב${b.he}` },
+      line: { en: `${of.en}: ${p.deg} (${p.n}) instead of ${its.deg} (${its.n}) in ${b.en}`, he: `${of.he}: ${iso(p.deg)} (${iso(p.n)}) במקום ${iso(its.deg)} (${iso(its.n)}) ב${b.he}` },
+      todo: { en: `Play ${its.n} there, or lead ${p.n} by a half step into a note of the chord`, he: `נגנו שם ${iso(its.n)}, או הובילו את ${iso(p.n)} בחצי טון לצליל של האקורד` },
     };
+  }
+  // the telling note never sounded: the bars it was asked in
+  const mine = same.filter((x) => !x.h.plain.length).map((x) => x.s);
+  const at = sorted(mine.flatMap((x) => Array.from({ length: Math.max(1, barOf(x.at + x.beats - 1e-3) - barOf(x.at) + 1) }, (_, k) => barOf(x.at) + k)));
+  const t = tellingInts(f.mode).slice(0, 2).map((x) => said(x, modeDeg(f.mode, x)));
+  const [m, b] = [scaleNameOf(f.mode), barList(at)];
+  const long = f.beats > REST_BARS * meter + EPS;
   return {
     ...base, faults: 1, at,
     line: {
-      en: `${cap} asked: ${or(t.map((x) => `${x.deg} (${x.n})`), 'or')} not heard in ${b.en}`,
-      he: `מודוס ${iso(m.he)}: ${or(t.map((x) => `${iso(x.deg)} (${iso(x.n)})`), 'או')} לא נשמע ב${b.he}`,
+      en: `${m.en[0].toUpperCase()}${m.en.slice(1)} asked: ${t.map((x) => `${x.deg} (${x.n})`).join(' or ')} not heard in ${b.en}`,
+      he: `מודוס ${iso(m.he)}: ${t.map((x) => `${iso(x.deg)} (${iso(x.n)})`).join(' או ')} לא נשמע ב${b.he}`,
     },
+    todo: long ? { en: 'Play it at least once in every 8 bars', he: `נגנו אותו לפחות פעם אחת בכל ${iso('8')} תיבות` } : { en: 'Play it at least once over each of these chords', he: 'נגנו אותו לפחות פעם אחת מעל כל אחד מהאקורדים האלה' },
   };
-}
-/** A chord held under one mode is one span, over as many bars as it lasts (never joined over the start of a chorus). */
-export function modeSpans(xs: readonly ModeSpan[], chorus: number): ModeSpan[] {
-  const out: ModeSpan[] = [];
-  for (const x of xs) {
-    const last = out[out.length - 1];
-    if (last && last.mode === x.mode && last.root === x.root && last.sym === x.sym && Math.abs(last.at + last.beats - x.at) < 1e-4 && Math.abs(x.at % chorus) > 1e-4) last.beats += x.beats;
-    else out.push({ ...x });
-  }
-  return out;
 }
 /** The rounds of one trade together. */
 export function pooledModes(xs: readonly KeyFault[]): KeyFault {

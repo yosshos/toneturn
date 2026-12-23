@@ -9,14 +9,16 @@ import { guitarCatalog } from '../src/engine/drills/guitar';
 import { analyzeTake, pairVoicingMisses } from '../src/engine/drills/analyze';
 import { analyzeFree } from '../src/engine/drills/rubato';
 import type { Drill, DrillSpec, PlayedNote } from '../src/engine/drills/types';
-import { asksOf, KEY_MODULES, KEY_TABLE } from '../src/engine/verdict/keyTable';
-import { colourFault, coloursOfSym, keyFault, modeFault, modeHeard, scaleNamed, sungKeyFault, tellingInts, tellingPcs, type ModeSpan } from '../src/engine/verdict/keyNotes';
+import { asksOf, KEY_MODULES, KEY_TABLE, MODAL_TASKS, namesMode } from '../src/engine/verdict/keyTable';
+import { colourFault, coloursOfSym, keyFault, modeFault, modeHeard, modeSpans, scaleNamed, sungKeyFault, tellingInts, tellingPcs, type ModeSpan } from '../src/engine/verdict/keyNotes';
 import { takeWords } from '../src/engine/resultWords';
 import { errorsAllowed, verdictAgainstPass, verdictOf } from '../src/engine/verdict/bar';
 import { MODE_STEPS } from '../src/engine/modes';
 import { MODE_LEVELS, sungScales, underPass } from '../src/engine/vocal';
 import { genImprovStage } from '../src/engine/improv/stageGen';
 import { STAGES } from '../src/engine/improv/stageLadder';
+import { STANDARDS } from '../src/engine/standardsLib';
+import { IMPROV_LEVELS } from '../src/engine/charts';
 import { gradeChartComp, chartCompHits } from '../src/engine/piece/chartTake';
 import { pieceFromChart } from '../src/engine/piece/fromChart';
 
@@ -239,59 +241,117 @@ describe('the one reader: the same 95 %, "almost" at the most', () => {
 });
 
 describe('improvisation: the mode asked or shown over a span', () => {
-  const lyd = (at: number): ModeSpan => ({ at, beats: 4, root: 0, mode: 'lydian', cts: [0, 4, 7, 11] });
+  const CM = [0, 4, 7, 11];
+  const DM = [2, 5, 9, 0];
+  const lyd = (at: number, beats = 4): ModeSpan => ({ at, beats, root: 0, mode: 'lydian', cts: CM, modal: true });
   const line = (xs: [number, number][]) => xs.map(([beat, midi]) => ({ beat, dur: 1, midi }));
   const grade = (xs: [number, number][], spans = [lyd(0), lyd(4), lyd(8), lyd(12)]) => modeFault(line(xs), spans, 4);
-  it('its telling note in 75 % of the spans; the line names the mode, the note and the bars', () => {
+  it('modal: the telling note in 75 % of the spans; the line names the mode, the note and the bars', () => {
     expect(grade([[0, 66], [4, 66], [8, 66], [12, 67]]).faults).toBe(0);
     const f = grade([[0, 66], [4, 66], [8, 67], [12, 67]]);
     expect([f.faults, f.missed, f.of, f.at]).toEqual([1, 2, 4, [3, 4]]);
     expect(f.line!.en).toBe('Lydian asked: ♯4 (F♯) not heard in bars 3–4');
     expect(f.line!.he).toBe(`מודוס ${FSI}לידי${PDI}: ${FSI}♯4${PDI} (${FSI}F♯${PDI}) לא נשמע בתיבות ${FSI}3–4${PDI}`);
+    expect(f.todo!.en).toBe('Play it at least once over each of these chords');
   });
-  it('the plain note in its place does not count as the mode, unless it is an approach that resolves', () => {
-    const one = [lyd(0)];
-    expect(grade([[0, 66], [2, 65], [3, 60]], one)).toMatchObject({ faults: 1, line: { en: 'Lydian asked: 4 (F) instead of ♯4 (F♯) in bar 1' } });
-    expect(grade([[0, 66], [2, 65], [2.5, 64]], one).faults).toBe(0);
+  it('one long chord: once in every 8 bars; 4 bars and more left over are asked for on their own, fewer join the 8 before', () => {
+    const cut = (bars: number, meter = 4) => modeSpans(Array.from({ length: bars }, (_, k) => lyd(k * meter, meter)), { meter, modal: true }).map((s) => [s.at / meter, s.beats / meter]);
+    expect(cut(1)).toEqual([[0, 1]]);
+    expect(cut(8)).toEqual([[0, 8]]);
+    expect(cut(11)).toEqual([[0, 11]]);
+    expect(cut(12)).toEqual([[0, 8], [8, 4]]);
+    expect(cut(16)).toEqual([[0, 8], [8, 8]]);
+    expect(cut(19)).toEqual([[0, 8], [8, 11]]);
+    expect(cut(16, 3)).toEqual([[0, 8], [8, 8]]);
+    // 16 bars with the ♯4 in the first 8 only: one of two stretches, and the line names the other one
+    const two = modeSpans([lyd(0, 64)], { meter: 4, modal: true });
+    const f = grade([[0, 66], [8, 67], [40, 67]], two);
+    expect([f.faults, f.line!.en, f.todo!.en]).toEqual([1, 'Lydian asked: ♯4 (F♯) not heard in bars 9–16', 'Play it at least once in every 8 bars']);
+    expect(grade([[0, 66], [40, 66]], two).faults).toBe(0);
   });
-  it('one of several telling notes is enough (altered); a span with no notes and a plain mode are not counted', () => {
-    const alt: ModeSpan = { at: 0, beats: 4, root: 7, mode: 'altered', cts: [7, 11, 2, 5] };
+  it('a two-chord vamp of one scale is one stretch in a modal task (Dm7 G7: D Dorian), and separate chords in a progression', () => {
+    const v = [0, 1, 2, 3].map((k): ModeSpan => (k % 2 ? { at: k * 4, beats: 4, root: 7, mode: 'mixolydian', cts: [7, 11, 2, 5], sym: 'G7' } : { at: k * 4, beats: 4, root: 2, mode: 'dorian', cts: DM, sym: 'Dm7' }));
+    expect(modeSpans(v, { meter: 4, modal: true }).map((s) => [s.mode, s.beats])).toEqual([['dorian', 16]]);
+    expect(modeSpans(v, { meter: 4, modal: false })).toHaveLength(4);
+  });
+  const dor: ModeSpan = { at: 0, beats: 4, root: 2, mode: 'dorian', cts: DM, sym: 'Dm7' };
+  const dorOf = (xs: [number, number][], s = dor) => modeFault(line(xs), [s], 4);
+  it('a mode inside a progression: its telling note may stay out, the note that contradicts it may not', () => {
+    expect(dorOf([[0, 62], [1, 65], [2, 69], [3, 72]]).faults).toBe(0);
+    expect(dorOf([[0, 62], [1, 71], [2, 69]]).faults).toBe(0);
+    const f = dorOf([[0, 62], [1, 70], [2, 74], [3, 69]]);
+    expect([f.faults, f.at]).toEqual([1, [1]]);
+    expect(f.line).toEqual({ en: 'D Dorian: ♭6 (B♭) instead of 6 (B) in bar 1', he: `${FSI}D${PDI} ${FSI}דורי${PDI}: ${FSI}♭6${PDI} (${FSI}B♭${PDI}) במקום ${FSI}6${PDI} (${FSI}B${PDI}) בתיבה ${FSI}1${PDI}` });
+    expect(f.todo).toEqual({ en: 'Play B there, or lead B♭ by a half step into a note of the chord', he: `נגנו שם ${FSI}B${PDI}, או הובילו את ${FSI}B♭${PDI} בחצי טון לצליל של האקורד` });
+    // the same line in a modal task needs the B
+    expect(dorOf([[0, 62], [1, 65], [2, 69], [3, 72]], { ...dor, modal: true }).faults).toBe(1);
+  });
+  it('what does not contradict: a half step within a beat into a note of the chord or the telling note, an enclosure of one, the next chord’s note an eighth early', () => {
+    const ok = (xs: [number, number][], more: ModeSpan[] = []) => modeFault(line(xs), [dor, ...more], 4).missed;
+    expect(ok([[0, 70], [0.5, 69]])).toBe(0); // B♭ A
+    expect(ok([[0, 70], [0.5, 71]])).toBe(0); // B♭ B
+    expect(ok([[0, 70], [0.5, 68], [1, 69]])).toBe(0); // B♭ G♯ A
+    expect(ok([[0, 70], [2, 69]])).toBe(1); // held for two beats first
+    expect(ok([[0, 70], [0.5, 67], [1, 65]])).toBe(1); // B♭ G F: a line in D minor
+    expect(ok([[0, 70], [0.5, 68], [1, 67]])).toBe(1); // around G♯, no note of the chord between them
+    expect(ok([[0, 70]])).toBe(1); // the last note of the line
+    const gm: ModeSpan = { at: 4, beats: 4, root: 7, mode: 'dorian', cts: [7, 10, 2, 5], sym: 'Gm7' };
+    expect(ok([[0, 62], [3.5, 70], [4.5, 74]], [gm])).toBe(0);
+    expect(ok([[0, 62], [3, 70], [4.5, 74]], [gm])).toBe(1);
+  });
+  it('75 % of the chords of a progression keep their mode', () => {
+    const four = [0, 4, 8, 12].map((at): ModeSpan => ({ ...dor, at }));
+    const bad = (n: number) => modeFault(line(four.flatMap((s, k): [number, number][] => [[s.at, k < n ? 70 : 69], [s.at + 2, 62]])), four, 4);
+    expect([bad(1).faults, bad(2).faults, bad(2).at]).toEqual([0, 1, [1, 2]]);
+  });
+  it('one of several telling notes is enough (altered); a silent span and a plain mode are not counted; an added-note scale contradicts nothing in a progression', () => {
+    const alt: ModeSpan = { at: 0, beats: 4, root: 7, mode: 'altered', cts: [7, 11, 2, 5], modal: true };
     expect(grade([[0, 68], [1, 71]], [alt]).faults).toBe(0);
     expect(grade([[0, 67], [1, 71]], [alt]).faults).toBe(1);
     expect(grade([[0, 60]], [{ ...lyd(0), mode: 'ionian' }]).of).toBe(0);
     expect(grade([[8, 66]], [lyd(0), lyd(8)]).of).toBe(1);
+    expect(modeHeard(line([[0, 67]]), { at: 0, beats: 4, root: 7, mode: 'bebop-dominant', cts: [7, 11, 2, 5] })?.ok ?? null).toBeNull();
   });
   it('a mode that is its chord’s usual one has its telling note too (Dorian on ii, Lydian on IV); a Mixolydian over its dominant names no colour', () => {
     expect(tellingPcs('dorian', 2)).toEqual([11]);
     expect(tellingPcs('lydian', 5)).toEqual([11]);
-    expect(modeHeard(line([[0, 67]]), { at: 0, beats: 4, root: 7, mode: 'mixolydian', cts: [7, 11, 2, 5] })).toBeNull();
+    expect(modeHeard(line([[0, 67]]), { at: 0, beats: 4, root: 7, mode: 'mixolydian', cts: [7, 11, 2, 5], modal: true })).toBeNull();
   });
   const stage = (code: string, o: Partial<DrillSpec> = {}) => genImprovStage(spec('k-istage', 'is-stage', { hands: 'RL', option: STAGES.findIndex((s) => s.code === code), salt: 'c1', ...o }));
-  it('a stage asks for modes where its task names them or its sheet shows them (Level 5 up); never on a Harris stage', () => {
+  it('modal or functional is data of the key table: every id is real, every modal tune of the library is there', () => {
+    const real = new Set<string>([...STAGES.map((s) => s.code), ...IMPROV_LEVELS.map((l) => `c${l.n}`), ...STANDARDS.map((s) => s.id), 'im-drone-dor']);
+    expect(Object.keys(MODAL_TASKS).filter((id) => !real.has(id))).toEqual([]);
+    for (const [id, r] of Object.entries(MODAL_TASKS)) expect(r.why.length, id).toBeGreaterThan(8);
+    expect(STANDARDS.filter((s) => s.group === 'modal' && !MODAL_TASKS[s.id]).map((s) => s.id)).toEqual([]);
+  });
+  it('a stage asks for modes where its task names them or its sheet shows them (Level 5 up), never on a Harris stage; the telling note only in the modal ones', () => {
     for (const st of STAGES) {
       const g = stage(st.code, st.mode === 'minor' ? { minor: true } : {}).goal.stage!;
-      const named = !st.cards.includes('harris') && (!!st.modal || st.level >= 5);
+      const named = !st.cards.includes('harris') && (namesMode(st.code) || st.level >= 5);
       expect([st.code, !!g.modes?.length]).toEqual([st.code, named && g.scales.some((s) => s.mode)]);
+      expect([st.code, new Set(g.modes?.map((m) => !!m.modal))]).toEqual([st.code, new Set(g.modes?.length ? [['1a', '3c', '4e', '8b'].includes(st.code)] : [])]);
     }
-    // the vamp "Dorian or Lydian": its mode is the chord’s usual one and still has a key note
+    // the vamp "Dorian or Lydian", 16 bars on one chord: asked twice
     const v = stage('3c').goal.stage!.modes!;
-    expect(v.map((m) => [m.at, m.beats, tellingPcs(m.mode, m.root).length > 0])).toEqual([[0, 64, true]]);
+    expect(v.map((m) => [m.at, m.beats, tellingPcs(m.mode, m.root).length > 0])).toEqual([[0, 32, true], [32, 32, true]]);
   });
-  it('a take of a stage: right in everything and without the mode’s note is "almost", with the bars marked; with it, clean', () => {
+  it('a take of a vamp: right in everything and without the mode’s note is not clean, with the bars marked and what to do; with it, no fault', () => {
     const d = stage('3c');
     const m = d.goal.stage!.modes![0];
     const ms = 60000 / d.startBpm;
     const sc = d.goal.stage!.scales[0];
-    // phrases of six 8ths and a rest over the chord tones and the plain scale notes, home on a chord tone; `tell`: one F♯ / A in each
     const lh = d.notes.filter((n) => n.hand === 'L').map((n) => ({ pitch: n.pitch, on: n.beat * ms, off: (n.beat + n.dur * 0.95) * ms, vel: 60 }));
     const [a, b, c] = [0, 1, 2].map((k) => 72 + mod12(sc.cts[k] - 72));
     const tell = 72 + mod12(tellingPcs(m.mode, m.root)[0] - 72);
-    const mk = (withTell: boolean) => [...lh, ...Array.from({ length: d.beats / 4 }, (_, bar) => (bar % 2 === 0 ? [a, b, c, b, withTell ? tell : a, c] : [c, b, a, c, b]).map((pitch, k) => ({ pitch, on: (bar * 4 + (bar % 2 ? 0 : 0) + k * 0.5) * ms, off: (bar * 4 + k * 0.5 + 0.45) * ms, vel: 70 }))).flat()].sort((x, y) => x.on - y.on);
+    const mk = (withTell: boolean) => [...lh, ...Array.from({ length: d.beats / 4 }, (_, bar) => (bar % 2 === 0 ? [a, b, c, b, withTell ? tell : a, c] : [c, b, a, c, b]).map((pitch, k) => ({ pitch, on: (bar * 4 + k * 0.5) * ms, off: (bar * 4 + k * 0.5 + 0.45) * ms, vel: 70 }))).flat()].sort((x, y) => x.on - y.on);
     const plain = analyzeTake(d, d.startBpm, mk(false));
     const told = analyzeTake(d, d.startBpm, mk(true));
-    expect([plain.key?.faults, told.key?.faults]).toEqual([1, 0]);
-    if (told.verdict === 'clean') expect(plain.verdict).toBe('almost');
+    expect([plain.key?.faults, plain.key?.at?.length, told.key?.faults]).toEqual([1, 16, 0]);
     expect(plain.verdict).not.toBe('clean');
+    if (told.verdict === 'clean') {
+      expect(plain.verdict).toBe('almost');
+      expect(plain.say!.line.en).toMatch(/not heard in bars 1–16\. Play it at least once in every 8 bars$/);
+    }
   });
 });
 
@@ -352,6 +412,10 @@ describe('one mechanism', () => {
   it('what a grader hands verdictOf as a fault is a stop, a slow find, a rule of a row, or the key notes', () => {
     const bad = lines.filter((x) => /verdictOf\(\{[^)]*faults:/.test(x.l) && !/faults: (?:[^,}]*\bkey\.faults|slow\b|gr\.seq|hesitations\b)/.test(x.l)).map((x) => `${x.f}:${x.i}`);
     expect(bad).toEqual([]);
+  });
+  it('a modal task is told from a functional one in the key table only', () => {
+    expect(hits(/MODAL_TASKS\b/, ['engine/verdict/keyTable.ts', 'engine/verdict/keyNotes.ts'])).toEqual([]);
+    expect(hits(/\bmodal: (?:true|false)\b/, ['engine/verdict/keyNotes.ts', 'engine/rotationSheet.ts'])).toEqual([]);
   });
   it('asksOf reads the table (a fast form asks what its source asks)', () => {
     expect(asksOf('k-switch', 'sw-pair')).toEqual(['switch']);

@@ -7,6 +7,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { chartBacking, parseChart } from '../engine/charts';
 import { takeClickEvents } from '../engine/drills/timeline';
+import { isModalTask } from '../engine/verdict/keyTable';
 import { blockTierOf, chartInKey, levelOf, type BlockItem, type BlockTakeIn, type ImprovLogEntry } from '../engine/improvEvidence';
 import { buildRotationSheet, gradeRotation, improvTake, type ImprovTake, type RbiTier } from '../engine/rotationSheet';
 import type { ModeStats, PlayedNote } from '../engine/rotation';
@@ -67,7 +68,7 @@ export function ImprovCheck({ lang, course, t, items, rid, tier, stats, onTake, 
 
   const start = async () => {
     const p = parseChart(text, meter);
-    const sheet = buildRotationSheet(p, { tier, stats, meter, choruses: 1 });
+    const sheet = buildRotationSheet(p, { tier, stats, meter, choruses: 1, modal: isModalTask(`c${item.level}`) });
     ctl.current?.abort();
     const c = new AbortController();
     ctl.current = c;

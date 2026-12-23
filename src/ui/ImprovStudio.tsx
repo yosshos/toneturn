@@ -47,6 +47,7 @@ import { harrisTierOf, type HarrisTier } from '../engine/harrisTrack';
 import { buildRotationSheet, gradeRotation, improvTake, type ImprovTake, type RbiTier, type RotationGrade } from '../engine/rotationSheet';
 import type { ModeStats } from '../engine/rotation';
 import { pooledModes } from '../engine/verdict/keyNotes';
+import { isModalTask } from '../engine/verdict/keyTable';
 import { ReportButton } from './ReportProblem';
 import { NO_COUNT_IN, clickRun, countInBeats } from '../engine/drills/timeline';
 import { useExitMoment } from './session/ExitLevelUp';
@@ -320,7 +321,7 @@ export function ImprovStudioScreen({ settings, onBack, onOpenChart, onLickUsed, 
     keepChartTake({ kind: 'improv', title: { en: `Phrasing · ${L.text.split('|')[0].trim()}`, he: `משפטים · ${L.text.split('|')[0].trim()}` }, notes: played.map((n) => ({ start: n.beat * beatS, end: (n.beat + Math.max(0.1, n.dur)) * beatS, midi: n.midi })), bpm, meter: 4, chart: L.text, style: L.style, loops: 2, source: midi.devices.length ? 'midi' : 'screen' });
     const chk = checkPhraseRule(played, total, RULES[rule]);
     const mot = motifReturns(played);
-    const sh = buildRotationSheet(p, { tier, stats, meter: chartOf().L.style === 'waltz' ? 3 : 4, choruses: 2 });
+    const sh = buildRotationSheet(p, { tier, stats, meter: chartOf().L.style === 'waltz' ? 3 : 4, choruses: 2, modal: isModalTask(`c${L.n}`) });
     const g = sh ? gradeRotation(sh, played, stats, new Date().toISOString()) : null;
     const phraseScore = (chk.ok ? 0.5 : 0.2) + 0.25 * developmentScore(mot.returns) + 0.25 * (g?.score ?? 0);
     // SPEC-SKILLS-FIX §3.1: over a level's chart (as written) the take is a block take candidate
@@ -396,7 +397,7 @@ export function ImprovStudioScreen({ settings, onBack, onOpenChart, onLickUsed, 
     const scores: number[] = [];
     let tStats = stats;
     const grades: RotationGrade[] = [];
-    const sh = buildRotationSheet(four, { tier, stats, meter: chartOf().L.style === 'waltz' ? 3 : 4, choruses: 1 });
+    const sh = buildRotationSheet(four, { tier, stats, meter: chartOf().L.style === 'waltz' ? 3 : 4, choruses: 1, modal: isModalTask(`c${L.n}`) });
     let played = 0;
     const fourOnly = { ...four, chords: four.chords.filter((c) => c.bar < four.bars) };
     const turnBeats = tradeTurnBeats(four.bars);
