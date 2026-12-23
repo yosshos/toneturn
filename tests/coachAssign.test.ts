@@ -70,6 +70,12 @@ describe('a timed one-key assignment on the old coach (owner 2026-11-27)', () =>
         if (rows[i].stage === null && rows[i].verdict === 'clean' && rows[i + 1].stage === null && rows[i + 1].click === rows[i].click) expect(rows[i + 1].bpm, `take ${i + 2}`).not.toBe(rows[i].bpm);
   });
 
+  it('a clean take at a tempo is never followed by a slower one, but for the coach naming the best reached (owner 2026-12-23)', () => {
+    for (const rows of [first, second])
+      for (let i = 0; i + 1 < rows.length; i++)
+        if (rows[i].stage === null && rows[i].verdict === 'clean' && rows[i + 1].stage === null) expect(rows[i + 1].bpm, `take ${i + 2} after ${rows[i].bpm}: ${rows[i].line}`).toBeGreaterThanOrEqual(rows[i].bpm);
+  });
+
   it('goes on past the target, and says so', () => {
     const target = first[0].target;
     expect(Math.max(...first.map((r) => r.bpm))).toBeGreaterThan(target);

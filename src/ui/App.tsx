@@ -264,7 +264,7 @@ import { hubTodayDrills, improvOffered, inKeyDrills, lickOffered, tasteBeyond } 
 import { blockLabel, blockSubName, FreshWorkoutContext, mapBlocksOf, nothingMeasured, setLabelCourse, WorkoutCard, WorkoutRunScreen, type DaCardInfo } from './Workout';
 import { WorkoutMap } from './WorkoutMap';
 import type { WorkoutDebriefProps } from './session/WorkoutDebrief';
-import { addSession, creditLive, markTried, noteRound, repeatsRound, roundSig, servedSteps, withConceptSkip, plusFive, areaMinutes, betweenNow, blockLeftMs, liveLeftMs, minutesOf, repertoireOpens, canRescale, clearBetween, contextSwap, extendLast, feedbackNudge, focusAreas, focusBlocks, focusIdOf, improvMode, markServed, parseFocus, reasonLine, rescale, sessionReason, targetFocusBlocks, total as blocksTotal, nextBlock, nextForBlock, nudgedRatings, runLeftMs, startRun, suggestWorkout, improvLevelToday, pieceWhyToday, teacherItems, teacherToday, openTeacherWork, teacherPick, workedToday, servedLesson, unitRemaining, unserved, waitingArea, withTeacher, type Block, type BlockTarget, type FocusMode, type FocusTarget, type RepPick, type SuggestInput, type WorkoutRun } from '../engine/workout2';
+import { addSession, improvBlockTarget, isTodayTech, creditLive, markTried, noteRound, repeatsRound, roundSig, servedSteps, withConceptSkip, plusFive, areaMinutes, betweenNow, blockLeftMs, liveLeftMs, minutesOf, repertoireOpens, canRescale, clearBetween, contextSwap, extendLast, feedbackNudge, focusAreas, focusBlocks, focusIdOf, improvMode, markServed, parseFocus, reasonLine, rescale, sessionReason, targetFocusBlocks, total as blocksTotal, nextBlock, nextForBlock, nudgedRatings, runLeftMs, startRun, suggestWorkout, improvLevelToday, pieceWhyToday, teacherItems, teacherToday, openTeacherWork, teacherPick, workedToday, servedLesson, unitRemaining, unserved, waitingArea, withTeacher, type Block, type BlockTarget, type FocusMode, type FocusTarget, type RepPick, type SuggestInput, type WorkoutRun } from '../engine/workout2';
 import { closeness, improvCloseOf, slippingItems, weekAreaMinutes } from '../engine/sessionNeed';
 import { focusSheet, itemCells, rungCells, type CellState } from '../engine/drills/focusSheet';
 import { cellDue, cellItemIds, cellKey, keyMatrix, type MatrixCell } from '../engine/drills/keyMatrix';
@@ -355,7 +355,7 @@ import { effectivePrivacy } from '../engine/privacy';
 import { loadSlot, parsePathStepKey, pathStepKey, saveSlot } from '../storage/resume';
 import { drillStartOf, legacyStarts, voiceDone, voiceKeptOpen, voiceStickyRefs } from '../storage/drillStarts';
 import { voiceAxisPractiseRef } from '../engine/voiceTier';
-import { assignRunKey, hasCoachRun, loadOpenRun, loadQueueIds } from '../storage/coachRun';
+import { assignRunKey, hasCoachRun, loadOpenRun, loadQueueIds, todayRunKey } from '../storage/coachRun';
 import { addSessionRecord, clampDaily, dailyMinutesOf, legacyRunSlotKey, pickRun, practiceDaysOf, runSlotKey, sessionRecordOf, todayEditsFor, todayFocusFor, todayMinutesFor, weeklyGoalMin, withTodayEdits, withTodayMinutes, type SessionFocus } from '../engine/practiceSession';
 import { AllLessons, newlyTicked, nodeTitle, stepTitle, useMasteryView, usePathView, useTickWriter } from './Path';
 import { dayNumber, daysOf, daysRows, tickKey } from '../storage/testRows';
@@ -3092,7 +3092,7 @@ export function App() {
   const drillToday = useRef(false);
   /** SPEC-PRACTICE-SESSION §12: a workout block's coach run (a key ladder, an exercise through the keys, an item and its
    *  keys, a family, the warm-up), as long as the block. */
-  const coachInit = useRef<{ fam: FamilyDef; minutes: number; walk?: boolean; resumeKey?: string } | null>(null);
+  const coachInit = useRef<{ fam: FamilyDef; minutes: number; walk?: boolean; gate?: true; resumeKey?: string } | null>(null);
   /** A new run inside the technique screen (it is already open: "Practise this" from a key page) remounts it. */
   const [drillsNonce, setDrillsNonce] = useState(0);
   // back from a session: the screen it was opened on, at the place it stood (its lists fill in over a few frames). A touch
@@ -4123,8 +4123,14 @@ export function App() {
       return go(workoutPending.current ? 'workoutrun' : 'path');
     }
     if (from === 'workout') {
+      const wasToday = drillToday.current;
       drillToday.current = false;
       coachInit.current = null;
+      // owner 2026-12-23: today's technique block (the matrix plan, `keys`) whose coach run reached its own end — nothing left to
+      // go on to, or its time — is over; it is never reopened for the minutes still on its clock (the same exercises again)
+      const w0 = wrunRef.current;
+      const cur = w0 && !w0.finished && w0.day === today ? w0.blocks[w0.at] : undefined;
+      if (wasToday && w0 && cur && isTodayTech(cur) && !hasCoachRun(todayRunKey(matrixInst(drillSettingsOf(s).instrument)), undefined, undefined, { as: 'day' })) saveRun({ ...nextBlock(w0), between: cur.id });
       // fix list 2026-12-02 item 7 (one decision owner): a block's coach run that reached its own end (its saved run
       // cleared) ends the block — credited with the active time played, and never reopened for the minutes the active
       // clock still shows (the coach's clock and the workout's had decided apart: "we'll come back", then the same
@@ -5643,7 +5649,9 @@ export function App() {
       const cs = tg.cells.map((k) => byKey.get(k)).filter((c): c is MatrixCell => !!c);
       if (cs.length) {
         // SPEC-LEVEL-TEST-ADAPTIVE §6.6: the block's "Not yet checked" steps are quick confirmation takes (once, at the target)
-        fam = planFamily(cs.map((cell) => ({ cell, why: tg.back ? ('check' as const) : tg.confirm?.includes(cellKey(cell)) ? ('confirm' as const) : ('strengthen' as const) })), tg.back ? { en: blockLabel(t, tg, 'en'), he: blockLabel(t, tg, 'he') } : { en: axisName(wCourse, tg.axis ?? 'technique', 'en'), he: axisName(wCourse, tg.axis ?? 'technique', 'he') });
+        // owner 2026-12-23: the reserve (the planner's other exercises) is what the block goes on to when its cells are played
+        const reserve = (tg.reserve ?? []).map((k) => byKey.get(k)).filter((c): c is MatrixCell => !!c);
+        fam = planFamily(cs.map((cell) => ({ cell, why: tg.back ? ('check' as const) : tg.confirm?.includes(cellKey(cell)) ? ('confirm' as const) : ('strengthen' as const) })), tg.back ? { en: blockLabel(t, tg, 'en'), he: blockLabel(t, tg, 'he') } : { en: axisName(wCourse, tg.axis ?? 'technique', 'en'), he: axisName(wCourse, tg.axis ?? 'technique', 'he') }, reserve.map((cell) => ({ cell, why: 'strengthen' as const })));
         walk = true;
       }
     } else if (tg.kind === 'rung' || tg.kind === 'item') {
@@ -5692,7 +5700,8 @@ export function App() {
       }
     } else if (tg.kind === 'family') {
       const f = familyById(tg.family as FamilyDef['id']);
-      if (f && coachable(f, ds.keyOrder)) fam = f;
+      // (a staged family — the improvisation stages — has no first drill to test: the gate asks for its coach run all the same)
+      if (f && (coachable(f, ds.keyOrder) || tg.gate)) fam = f;
       else if (f) {
         queue = f.levels.flatMap((l) => {
           try {
@@ -5715,7 +5724,7 @@ export function App() {
     const wr = wrunRef.current;
     const bi = wr ? wr.blocks.findIndex((x) => x.id === b.id) : -1;
     const leftMin = wr && bi >= 0 ? Math.max(1, Math.round(blockLeftMs(wr, bi) / 60000)) : b.minutes;
-    coachInit.current = fam ? { fam, minutes: leftMin, walk, resumeKey: wr ? blockRunKey(wr, b) : `block:${today}:${b.id}` } : null;
+    coachInit.current = fam ? { fam, minutes: leftMin, walk, ...(tg.kind === 'family' && tg.gate ? { gate: true as const } : {}), resumeKey: wr ? blockRunKey(wr, b) : `block:${today}:${b.id}` } : null;
     setDrillsNonce((n) => n + 1);
     go('drills');
     return true;
@@ -5803,7 +5812,8 @@ export function App() {
       improvStyleNext.current = b.target.style ?? null;
       tasteBand.current = false;
       // SPEC-IMPROV-FOLD D6 (the piano): no studio part; a block planned before the fold opens the one take's family
-      if (mode === 'improv' && improvInDrills(s.activeCourse)) return openImprovDrills();
+      // (owner 2026-12-23: the block's coach run, ready to take; the family page only when the run cannot open)
+      if (mode === 'improv' && improvInDrills(s.activeCourse)) return runTargetBlock({ ...b, target: improvBlockTarget(b.target)! }) ? undefined : openImprovDrills();
       if (mode === 'improv') {
         improvInit.current = null;
         improvWorkout.current = true;

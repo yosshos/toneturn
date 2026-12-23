@@ -49,14 +49,14 @@ export type BlockTarget =
   /** §12: the whole technique share in one key — every open exercise of the key (keyLadder). */
   | { kind: 'key'; root: number; group: KeyGroup }
   /** §12: one exercise (a matrix rung) through the 12 keys, weakest keys first. */
-  | { kind: 'rung'; rung: string; group: KeyGroup; /** The new daily workout: the area this segment serves and its picked cells (cellKey, play order). */ axis?: string; cells?: string[]; /** SPEC-REPERTOIRE-READING §2.9 (c): a picked cell trains a figure of a piece in progress. */ piece?: true; /** SPEC-LEVEL-TEST-ADAPTIVE §6.6: the picked cells that are quick confirmation takes ("Not yet checked" steps; first in the block). */ confirm?: string[]; /** The return session's cold checks (comeback.ts): every cell once at its target. */ back?: true; /** The return session's easy part: exercises the learner was on. */ again?: true }
+  | { kind: 'rung'; rung: string; group: KeyGroup; /** The new daily workout: the area this segment serves and its picked cells (cellKey, play order). */ axis?: string; cells?: string[]; /** Owner 2026-12-23: the cells served after the picked ones when the block still has time (the same area at the learner's level by need, then another area due today); the run ends when they are played. */ reserve?: string[]; /** SPEC-REPERTOIRE-READING §2.9 (c): a picked cell trains a figure of a piece in progress. */ piece?: true; /** SPEC-LEVEL-TEST-ADAPTIVE §6.6: the picked cells that are quick confirmation takes ("Not yet checked" steps; first in the block). */ confirm?: string[]; /** The return session's cold checks (comeback.ts): every cell once at its target. */ back?: true; /** The return session's easy part: exercises the learner was on. */ again?: true }
   /** §12: one item up its tempo ladder, then its other keys. */
   | { kind: 'item'; id: string }
   /** SKILLS-FIX §1.4 (K7): the promotion round block (`da-round`, after the warm-up): its area and tier when planned; the
    *  round itself is composed when the block opens (roundPlan.ts, the same gate). */
   | { kind: 'round'; area: string; t: number }
   /** §12: one family (drums: grooves, rudiments, fills …; elsewhere the family's coach). */
-  | { kind: 'family'; family: string; /** The new daily workout: the levels the offer gate allowed; `sight`: today's sight dose; `axis`: the area served. */ levels?: string[]; sight?: true; axis?: string };
+  | { kind: 'family'; family: string; /** The new daily workout: the levels the offer gate allowed; `sight`: today's sight dose; `axis`: the area served. */ levels?: string[]; sight?: true; axis?: string; /** The run asks the offer gate for its level (a family run from the hub does): the improvisation stages' block. */ gate?: true };
 
 /** The key rows a key focus can name (the matrix's groups: the modes live inside them as rungs). */
 export type KeyGroup = 'major' | 'minor';
@@ -1138,6 +1138,14 @@ export function creditLive(r: WorkoutRun, blockId: string, activeTotal: number, 
   const ms = activeTotal - credited;
   return { run: ms > 0 ? creditBlock(r, blockId, ms) : r, credited: Math.max(credited, activeTotal) };
 }
+/**
+ * Owner 2026-12-23: a workout's improvisation block on a course whose improvisation lives in Drills (the piano: the stage
+ * family) is a coach run like every other block — the family's coach, at the level the offer gate allows, as long as the block
+ * — never the family's page (a stage list, no take started). Null: the block runs on the Improvise screen.
+ */
+export const improvBlockTarget = (t: BlockTarget): BlockTarget | null => (t.kind === 'improv' && (t.mode ?? 'improv') === 'improv' ? { kind: 'family', family: 'k-istage', axis: 'improv', gate: true } : null);
+/** The technique block that runs today's matrix plan on the technique screen (its time is booked take by take). */
+export const isTodayTech = (b: Block): boolean => b.target.kind === 'keys';
 export const nextBlock = (r: WorkoutRun): WorkoutRun => (r.at + 1 >= r.blocks.length ? { ...r, at: r.blocks.length, finished: true } : absorbShort({ ...r, at: r.at + 1 }));
 export const extendBlock = (r: WorkoutRun, min = 2): WorkoutRun => ({ ...r, blocks: r.blocks.map((b, i) => (i === r.at ? { ...b, minutes: b.minutes + min } : b)) });
 

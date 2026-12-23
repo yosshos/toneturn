@@ -261,6 +261,9 @@ export interface TodayTech {
   /** The coach's step to resume at. */
   at: number;
   minutes: number;
+  /** Owner 2026-12-23: the exercises the block goes on to when the plan is played with time left (other exercises than the
+   *  plan's, in the plan's own order of need): planFamily's reserve. */
+  reserve?: PlanCell[];
 }
 
 /** The instruments whose technique block runs the key × exercise matrix (phase 7: guitar and bass too; drums have no keys). */
@@ -295,15 +298,23 @@ export function todayTech(a: { settings: Pick<Settings, 'courseStart'> & Partial
   const kept = keptPlan(a.day);
   const sameInst = !!kept && (kept.inst ?? 'piano') === inst;
   const keptCells = kept && sameInst ? thawPlan(kept, cells) : [];
-  if (kept && sameInst && kept.minutes === a.minutes && kept.view === view && keptCells.length) return { plan: keptCells, weekRoot, weekGroup: group, at: Math.min(kept.at, keptCells.length - 1), minutes: a.minutes };
+  // owner 2026-12-23: what the block goes on to after the plan — the same planner asked for twice the minutes, less the exercises
+  // the plan holds (an exercise in another key is the same exercise)
+  const focusNow = weightedFocus(a.settings, inst === 'piano' ? 'keys' : inst, a.day);
+  const reserveOf = (plan: PlanCell[]): PlanCell[] => {
+    const own = new Set(plan.map((p) => p.cell.rung));
+    const seen = new Set<string>();
+    return todayTechPlan(cells, { minutes: a.minutes * 2, weekRoot, weekGroup: group, view, keyOrder: order, focus: focusNow, day: a.day }).filter((p) => !own.has(p.cell.rung) && !seen.has(p.cell.rung) && !!seen.add(p.cell.rung));
+  };
+  if (kept && sameInst && kept.minutes === a.minutes && kept.view === view && keptCells.length) return { plan: keptCells, weekRoot, weekGroup: group, at: Math.min(kept.at, keptCells.length - 1), minutes: a.minutes, reserve: reserveOf(keptCells) };
   // …drawn by THE weights (styleWeight via weightedFocus: the rest by taste, liked ×2 / declined ×0.4)
-  const fresh = todayTechPlan(cells, { minutes: a.minutes, weekRoot, weekGroup: group, view, keyOrder: order, focus: weightedFocus(a.settings, inst === 'piano' ? 'keys' : inst, a.day), day: a.day });
+  const fresh = todayTechPlan(cells, { minutes: a.minutes, weekRoot, weekGroup: group, view, keyOrder: order, focus: focusNow, day: a.day });
   // Never lose progress: "+2 min" (or a new view) keeps today's plan and the cell the run reached — the kept cells stay
   // (a new view re-orders only the cells not reached yet) and the fresh plan fills the rest.
   const at = kept && keptCells.length ? Math.min(kept.at, keptCells.length - 1) : 0;
   const plan = kept && keptCells.length ? resizePlan(keptCells, fresh, a.minutes, at, kept.view === view) : fresh;
   lsSet(PLAN_KEY, JSON.stringify({ ...freezePlan(plan, a.day, a.minutes), at, view, inst } satisfies Kept));
-  return { plan, weekRoot, weekGroup: group, at, minutes: a.minutes };
+  return { plan, weekRoot, weekGroup: group, at, minutes: a.minutes, reserve: reserveOf(plan) };
 }
 
 /**

@@ -224,6 +224,17 @@ export interface CoachState {
   rotate?: boolean;
   /** A teacher's "exactly this": the keys keep the level's own order (review N1). */
   exact?: boolean;
+  /**
+   * Owner 2026-12-23 (a list run: a workout block's cells, an exercise in its keys): when an exercise is finished for the
+   * block — passed at its target in its key, each hand played, and its stretch past the target done — the run goes on to
+   * ANOTHER exercise it has not been on, and ends when none is left. It never repeats the last one (`over`, slightly slower
+   * and faster again, was the old way a block with time left filled itself).
+   */
+  walk?: boolean;
+  /** …the steps this run has been on (an exercise entered is not entered again in the run). */
+  entered?: number[];
+  /** …how many of the run's steps the plan chose (FamilyDef.planned): the steps after them are the reserve, in the order served. */
+  plannedN?: number;
   /** The learner's pace in this skill area (learnerRate / rateEvents, 2026-12-08), only when above 1: the structural knobs
    *  (drillKnobs) — acquisition, visit length, new elements, the gate, the climb. Never a standard. */
   pace?: number;
@@ -297,10 +308,11 @@ const SLOW_END = 0.8;
  *  a stretch (STRETCH_UP) over the best the learner brought into this session when that is past it already. Read from the tempo
  *  the session OPENED at (a notch or two under that best), every session ended where the last one did: the target was a
  *  ceiling, which the owner ruled out 2026-12-12 (tests/gradeSpeeds.test.ts). Never under what the item was played clean at
- *  already (its other forms can carry it past the roof before the climb comes back to it). At the roof: a little back,
- *  and up again. An
+ *  already (its other forms can carry it past the roof before the climb comes back to it). At the roof a clean take still
+ *  goes up, by the smallest step (owner, twice: the tempo never falls after a clean take). An
  *  improvisation stage has no ceiling (owner 2026-12-13, ladder.ts noCeiling). */
-const overRoof = (c: CoachState, d: Drill, target: number, items: Record<string, ItemState>): number => noCeiling(d.itemId) ? Math.round(OVER_MAX * Math.max(target, c.peak ?? 0)) : Math.round(Math.max(items[d.itemId]?.cleanBpm ?? 0, CHAL_CAP * target, (STRETCH_UP * Math.max(c.dayStart?.[d.itemId] ?? 0, c.dayBest?.[d.itemId] ?? 0) * 60) / Math.max(0.25, notesPerBeat(d))));
+const ROOF_CREEP = 2; // ♩
+const overRoof = (c: CoachState, d: Drill, target: number, items: Record<string, ItemState>): number => noCeiling(d.itemId) ? Math.round(OVER_MAX * Math.max(target, c.peak ?? 0)) : Math.round(Math.max((items[d.itemId]?.cleanBpm ?? -ROOF_CREEP) + ROOF_CREEP, CHAL_CAP * target, (STRETCH_UP * Math.max(c.dayStart?.[d.itemId] ?? 0, c.dayBest?.[d.itemId] ?? 0) * 60) / Math.max(0.25, notesPerBeat(d))));
 /** After the limit with nowhere else to go: back by tempoStep's two-step drop (§9.2b, tempoRule missBpm "two"), and up
  *  again (a wave, never the same take). */
 const waveBack = (bpm: number, d: Drill): number => missBpm(bpm, notesPerBeat(d), { grade: 'two' });
@@ -449,6 +461,9 @@ export interface CoachBackground {
    */
   walk?: boolean;
   resumeAt?: number;
+  /** Owner 2026-12-23: a daily-workout block (a family's levels as well as a list of cells): when its exercises are done it goes on
+   *  to another one it has not been on, and ends when none is left (CoachState.walk) — never the last one again. */
+  block?: boolean;
   /** A teacher's "exactly this exercise": the click stays on every beat (no thinning). */
   exact?: boolean;
   /** A teacher's homework: every form of the step is played, however easy (CoachState.allForms). */
@@ -565,6 +580,15 @@ function coachStartCore(fam0: FamilyDef, items: Record<string, ItemState>, order
   if (named >= 0) c.spec = Math.max(0, Math.min(fam.levels[step].specs.length - 1, bg.startSpec ?? 0));
   // a list run (a timed assignment with its forms, a workout block's cells): the key axis — the exercises rotate
   if (bg.spiral && bg.walk && !bg.exact) armKeySpiral(fam, c, items, order);
+  // owner 2026-12-23: a list run goes on to another exercise when its own is done, and ends when none is left (never a repeat)
+  if ((bg.walk || bg.block) && !bg.exact && !bg.allForms && !bg.gate) {
+    c.walk = true;
+    // (a list run resumed at a cell has played the cells before it; a family's block skips the levels below its start — solid:
+    // never gone back to)
+    const before = bg.walk ? Math.min(bg.resumeAt ?? 0, c.steps.length) : c.step;
+    c.entered = [...Array.from({ length: before }, (_, i) => i), c.step];
+    if (fam.planned !== undefined) c.plannedN = fam.planned;
+  }
   // the lead-in replaces the warm-up (it is one, in the key the level starts in)
   if (gated && named < 0) {
     c.side = null;
@@ -645,7 +669,8 @@ export function slotCand(id: string, i: number, drills: readonly Drill[], items:
  * exercise played on an earlier day is acquired from the start. A list of one exercise walks as before.
  */
 function armKeySpiral(fam: FamilyDef, c: CoachState, items: Record<string, ItemState>, order: Order): void {
-  const ids = c.steps.map((_, i) => i).filter((i) => i >= c.step);
+  // (the steps after the plan's own — the reserve, FamilyDef.planned — rotate when the plan has run out, never before)
+  const ids = c.steps.map((_, i) => i).filter((i) => i >= c.step && i < (fam.planned ?? c.steps.length));
   if (ids.length < 2) return;
   // (the return session's checks are asked in their order, one after the other: no rotation)
   if (ids.every((i) => (levelOf(fam, c.steps[i]) as CheckLevel).each)) return;
@@ -1180,6 +1205,7 @@ function harderSpec(level: LevelDef, spec: number, key: number, order: Order): n
 /** Move the session to another step (promotion or the probe): its keys, starting in a key just played. */
 function toStep(fam: FamilyDef, c: CoachState, step: number, items: Record<string, ItemState>, order: Order): LevelDef {
   c.step = step;
+  if (c.walk && !c.entered?.includes(step)) c.entered = [...(c.entered ?? []), step];
   c.at = undefined;
   const nl = levelOf(fam, c.steps[c.step]);
   const kp = c.src ? srcKeysOf(nl, items, order, Date.now()) : keysOf(nl, items, order, !!c.exact);
@@ -1196,6 +1222,29 @@ function toStep(fam: FamilyDef, c: CoachState, step: number, items: Record<strin
   c.misses = 0;
   c.almost = 0;
   return nl;
+}
+
+/** The run goes to a step (a reserve step is outside the rotation: the run walks the rest in a line). */
+function walkTo(fam: FamilyDef, c: CoachState, to: number, items: Record<string, ItemState>, order: Order): LevelDef {
+  if (c.spiral && c.plannedN !== undefined && to >= c.plannedN) c.spiral = undefined;
+  return toStep(fam, c, to, items, order);
+}
+
+/**
+ * Owner 2026-12-23: the exercise a list run goes on to when its own is done — the first step it has not been on (the plan's
+ * own, in its order, then the reserve in the order the planner gave: the same area at the learner's level by need, then
+ * another area due today). Null: nothing is left, the block ends.
+ */
+export function walkNext(c: Pick<CoachState, 'step' | 'steps' | 'entered'>): number | null {
+  const seen = new Set(c.entered ?? []);
+  for (let i = 0; i < c.steps.length; i++) if (i !== c.step && !seen.has(i)) return i;
+  return null;
+}
+
+/** The plan's own step count and the place in it ("2 of 4"): null on a reserve step or a one-step run (the plan ran out: no count). */
+export function planPlace(c: Pick<CoachState, 'step' | 'steps' | 'plannedN'>): { at: number; of: number } | null {
+  const of = c.plannedN ?? c.steps.length;
+  return of < 2 || c.step >= of ? null : { at: c.step + 1, of };
 }
 
 /**
@@ -1608,6 +1657,19 @@ function coachAfterCore(fam0: FamilyDef, c0: CoachState, take: CoachTake, m: Tak
     return { state: c, line: { he: `${line.he} ${announce(t, 'he', take)}`.trim(), en: `${line.en} ${announce(t, 'en', take)}`.trim() }, end: false };
   };
 
+  /** Owner 2026-12-23: this exercise is finished for the block — on to another one this run has not been on, or the block ends. */
+  const walkOn = (): CoachNext | null => {
+    if (!c.walk) return null;
+    const to = walkNext(c);
+    if (to === null) {
+      c.at = undefined;
+      return { state: c, line: summary(fam0, c, praise), end: true };
+    }
+    const nl = walkTo(fam, c, to, items, order);
+    c.demo = true;
+    return next({ he: `${praise.he} שלב חדש: ${nl.title.he}. קודם נקשיב.`, en: `${praise.en} New step: ${nl.title.en}. Listen first.` }, true);
+  };
+
   // SPEC-LEVEL-TEST-ADAPTIVE §6.6: a quick confirmation take answers once — clean confirms the step (and what it builds on,
   // practice/unconfirmed.ts), a miss makes it an ordinary learning step; either way the walk moves on (no level drops)
   if (take.confirm) {
@@ -1996,9 +2058,14 @@ function coachAfterCore(fam0: FamilyDef, c0: CoachState, take: CoachTake, m: Tak
       }
     }
     // one item, one key, nothing after it (owner 2026-11-27: it repeated ♩83 for minutes): past the target, on up
-    if (c.step + 1 >= c.steps.length && c.keys.length === 1 && c.spec + 1 >= level.specs.length && (c.passed.includes(c.keys[c.keyIdx]) || level.specs.length === 1)) {
+    // (a list run, owner 2026-12-23: the block has no other exercise left — it ends, never the same one again)
+    if ((c.walk ? walkNext(c) === null : c.step + 1 >= c.steps.length) && c.keys.length === 1 && c.spec + 1 >= level.specs.length && (c.passed.includes(c.keys[c.keyIdx]) || level.specs.length === 1)) {
       if (!c.passed.includes(c.keys[c.keyIdx])) c.passed = [...c.passed, c.keys[c.keyIdx]];
       c.passedNow++;
+      if (c.walk) {
+        c.promoted++;
+        return walkOn()!;
+      }
       c.over = true;
       c.peak = take.bpm;
       // (the roof as above the target: OVER_MAX × the target, or 10 % over the best reached when that is higher — a measuring
@@ -2030,7 +2097,7 @@ function coachAfterCore(fam0: FamilyDef, c0: CoachState, take: CoachTake, m: Tak
       return next(praise);
     }
     // The key is done (a key with several items: the next lap of them goes on above the target).
-    if (c.step + 1 >= c.steps.length && c.keys.length === 1) c.over = true;
+    if (!c.walk && c.step + 1 >= c.steps.length && c.keys.length === 1) c.over = true;
     const key = c.keys[c.keyIdx];
     if (!c.passed.includes(key)) c.passed = [...c.passed, key];
     c.passedNow++;
@@ -2068,6 +2135,10 @@ function coachAfterCore(fam0: FamilyDef, c0: CoachState, take: CoachTake, m: Tak
           c.demo = true;
           return next({ he: `${praise.he} שלב חדש: ${nl.title.he}. קודם נקשיב.`, en: `${praise.en} New step: ${nl.title.en}. Listen first.` }, true);
         }
+      } else if (c.walk) {
+        // owner 2026-12-23: another exercise this run has not been on; none left → the block ends
+        c.promoted++;
+        return walkOn()!;
       } else if (c.step + 1 < c.steps.length) {
         c.promoted++;
         // (a family run passes over the steps its own takes show to be too easy; a list run plays every step it was given)
@@ -2134,7 +2205,8 @@ function coachAfterCore(fam0: FamilyDef, c0: CoachState, take: CoachTake, m: Tak
   // goes to the next step; with nothing else to go to it stays, slower and from the start, without that promise
   // (it used to say "we'll come back" and serve the same exercise at once)
   const nk = nextKeyIdx(c);
-  if (nk === c.keyIdx && c.step + 1 >= c.steps.length) {
+  const wn = c.walk ? walkNext(c) : c.step + 1 < c.steps.length ? c.step + 1 : null;
+  if (nk === c.keyIdx && wn === null) {
     c.misses = 0;
     c.almost = 0;
     c.slower = 0;
@@ -2156,7 +2228,7 @@ function coachAfterCore(fam0: FamilyDef, c0: CoachState, take: CoachTake, m: Tak
   c.spec = 0;
   c.at = undefined;
   if (nk === c.keyIdx) {
-    const nl = toStep(fam, c, c.step + 1, items, order);
+    const nl = walkTo(fam, c, wn!, items, order);
     c.demo = true;
     return next(RUN_LINES.comeBack(nextTail(nl.title)));
   }

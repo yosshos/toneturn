@@ -21,6 +21,9 @@ const QKEY = 'toneturn.queueRun.v1';
 const MAX_RUNS = 6;
 const MAX_QUEUES = 12;
 
+/** The run key of today's technique run (Drills.tsx `rk`) for an instrument (the matrix instruments only). */
+export const todayRunKey = (inst: string | null): string => `today:${String(inst)}`;
+
 export interface CoachSave {
   /** Which run: `fam:<inst>:<family>`, `key:<inst>:<group>:<root>`, `today:<inst>`, `block:<session>:<block>`,
    *  `assign:<assignment>` (a teacher's drill homework). */
