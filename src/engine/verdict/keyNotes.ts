@@ -8,6 +8,7 @@
 import type { Drill, ExpNote, NoteResult } from '../drills/types';
 import { FSI, PDI } from '../drills/isoLatin';
 import { MODE_NAMES, MODE_STEPS, type ModeId } from '../modes';
+import { pcsAbove } from '../chordPcs';
 import { vchord } from '../voicing/chord';
 import { errorsAllowed } from './bar';
 import { asksOf, type Ask } from './keyTable';
@@ -187,8 +188,7 @@ const nameHe = (s: string): string => s.replace(/^([A-G][♭♯]?m?)(?=\s|$)\s*(
 
 // ───────────────────────────── the detectors ─────────────────────────────
 
-const MAJOR = [0, 2, 4, 5, 7, 9, 11];
-const keyPcs = (k: { key: number; minor?: boolean }): Set<number> => new Set(k.minor ? [...STEPS['harmonic-minor'], 10].map((x) => mod12(k.key + x)) : MAJOR.map((x) => mod12(k.key + x)));
+const keyPcs = (k: { key: number; minor?: boolean }): Set<number> => new Set(pcsAbove(k.key, k.minor ? [...STEPS['harmonic-minor'], 10] : STEPS.ionian));
 
 type Detector = (d: Drill, tag: (i: number, t: KeyTag) => void) => void;
 const DETECT: Record<Exclude<Ask, 'improv'>, Detector> = {
@@ -202,7 +202,7 @@ const DETECT: Record<Exclude<Ask, 'improv'>, Detector> = {
   scale: (d, tag) => {
     const one = d.asks?.length ? null : scaleNamed(d.title.en, d.spec.key);
     for (const a of d.asks ?? (one ? [{ from: -Infinity, to: Infinity, ...one }] : [])) {
-      const pcs = new Set(tellingInts(a.mode).map((x) => mod12(a.root + x)));
+      const pcs = new Set(pcsAbove(a.root, tellingInts(a.mode)));
       if (!pcs.size) continue;
       const root = d.notes.find((n) => n.beat >= a.from - EPS && n.beat < a.to - EPS && mod12(n.pitch) === mod12(a.root) && n.spell)?.spell ?? titleRoot(d.title.en, a.root);
       const of = scaleOf(root, a.mode);
@@ -387,7 +387,7 @@ export function modesNamed(d: Drill): ModeSpan[] {
   return m && m.mode in MODE_STEPS ? [{ at: 0, beats: d.beats, root: m.root, mode: m.mode as ModeId, cts: [] }] : [];
 }
 /** The telling pitch classes of a mode on a root. */
-export const tellingPcs = (mode: ModeId, root: number): number[] => tellingInts(mode).map((x) => mod12(root + x));
+export const tellingPcs = (mode: ModeId, root: number): number[] => pcsAbove(root, tellingInts(mode));
 type LineNote = { beat: number; dur: number; midi: number };
 /**
  * Was the mode heard in a span: one of its telling notes sounds, and the plain note it replaces is not used in its place (one
@@ -398,7 +398,7 @@ export function modeHeard(notes: readonly LineNote[], s: ModeSpan): { ok: boolea
   const tell = tellingPcs(s.mode, s.root);
   // (all of them the chord's own notes: a Mixolydian over its dominant asks nothing beyond the chord)
   if (tell.every((p) => s.cts.includes(p))) return null;
-  const plain = replacedInts(s.mode).map((x) => mod12(s.root + x)).filter((p) => !s.cts.includes(p));
+  const plain = pcsAbove(s.root, replacedInts(s.mode)).filter((p) => !s.cts.includes(p));
   let any = false;
   let told = false;
   let instead: number | undefined;

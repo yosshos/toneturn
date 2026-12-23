@@ -53,6 +53,7 @@ Written exercises of piano, guitar and bass, in time and in free time, by the ta
 ## 5. The words
 One line, on the result strip: the first key note missed, whose it is and where. With more than one, "2 of 7".
 - "B♭ of F major missed, bar 3" · "♯9 of C7♯9 missing, bar 3" · "Lydian asked: ♯4 (F♯) not heard in bars 3–4".
+- A mode heard with its plain note beside it: "Lydian asked: 4 (F) instead of ♯4 (F♯) in bar 3". In a stage take a second sentence says what to do.
 - Hebrew: the note, the chord and the mode's name are each in an isolate of their own.
 - A scale switch keeps its fuller line, which also says how it was missed ("Bar 3: you stayed in C (B). F major has B♭").
 - The key note leads the line when the take is "almost" and no other measure is over its limit. Nothing new is shown before a take.
