@@ -4,7 +4,7 @@
 // (toneturn_take_details, jsonb: no schema change). The repeat counter and the rate-ceiling clock live here too. Once
 // the switch (xp.ts XP_V2_FROM) is on, the callers book `bookTake(...).xp` as the take's XP instead of the old number.
 
-import type { TakeDetail } from '../engine/takeDetail';
+import { STOPPED, type TakeDetail } from '../engine/takeDetail';
 import { takeBand, type Band } from '../engine/stretch';
 import { bumpRepeat, mergeRepeat, RATE_WINDOW_S, repeatOf, takeXp, type RepeatCounts, type XpResult, type XpTake } from '../engine/xp';
 
@@ -182,6 +182,8 @@ function stampDetail(id: string, r: Xp2Take, at: number): void {
  */
 export function xp2DetailSink(next: (t: TakeDetail) => void): (t: TakeDetail) => void {
   return (t) => {
+    // (a stopped take is no take of its item: never stamped with the next one's XP, never waiting for it)
+    if (t.verdict === STOPPED) return next(t);
     const st = stamps.get(t.id);
     if (st && Date.now() - st.at <= XP2_HOLD_MS) {
       stamps.delete(t.id);

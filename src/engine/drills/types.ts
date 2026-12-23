@@ -1231,6 +1231,9 @@ export interface TakeMetrics {
   /** SPEC-TAKE-VERDICT §1 (owner 2026-12-23): 1 - errors / written notes (`errors.share`). A take whose unit is a decision, or
    *  a rule kept, has no `errors`: then the share of those. */
   accuracy: number;
+  /** SPEC-STOPPED-TAKES: not a take played to its end but stopped ones (`n` of them), judged up to the last note played (`beat`): never
+   *  clean, and `perNote` holds the notes of the part only. */
+  stopped?: { n: number; beat: number };
   /** THE errors of the take, each by kind and place (verdict/count.ts). */
   errors?: import('../verdict/count').TakeErrors;
   /** A comping hand that never decides the take's verdict (SPEC-LH-COMP-AXIS §4): its own errors, for its part's credit. */

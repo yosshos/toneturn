@@ -20,7 +20,12 @@ import { midi } from '../speech/midi';
 import { addCaptureTap, type CaptureSegment } from '../speech/captureTap';
 import type { PitchCapture } from '../game/adapters';
 import { packNotes, recordingPrefs, saveTake, type NewTake, type RecKind, type RecTake } from '../storage/recordings';
-import { drillDetailOf, emitDetail } from '../engine/takeDetail';
+import { drillDetailOf, emitDetail, stoppedDetailOf } from '../engine/takeDetail';
+import { stopMark, stopRecord, type StopKind, type StopOut, type StoppedPart, type StopWhy } from '../engine/takes/stopped';
+import { takeTrace } from '../engine/drills/tendency';
+import { pianoTouch } from '../engine/drills/touch';
+import { recordStop, recordTrace } from '../storage/takeTraces';
+import { syncCalibTraces } from '../cloud/calibUpload';
 
 type T2 = { en: string; he: string };
 /** Takes kept by a screen's own keeper (drill, vocal, chart): a game on screen then keeps no second take of them. */
@@ -166,6 +171,23 @@ export function keepDrillTake(drill: Drill, m: TakeMetrics, played: PlayedNote[]
 export function noteDrillDetail(drill: Drill, m: TakeMetrics, played: PlayedNote[], bpm: number): void {
   try {
     emitDetail(drillDetailOf(drill, m, played, { bpm, course: courseNow, ctx: (screenKind ?? kindHint) ?? KIND_OF_ROUTE[routeNow] ?? 'drill' }));
+  } catch {
+    /* never in the way of the take */
+  }
+}
+
+/** A stopped take (docs/SPEC-STOPPED-TAKES.md rule 1), kept with its mark in the three places patterns are read from: the device's
+ *  own list with its notes, the per-take detail, and (a pitched take of a drill, as its full takes are) a trace of kind `stopped`.
+ *  Not in My recordings: that is the learner's shelf of takes. Fire and forget. */
+export function keepStop(p: StoppedPart, o: { drill: Drill; why: StopWhy; kind: StopKind; effect: StopOut['effect']; bpm: number; src: 'midi' | 'mic'; nc?: boolean }): void {
+  try {
+    const at = new Date().toISOString();
+    const rec = stopRecord(p, { ...o, at });
+    void recordStop(rec);
+    emitDetail(stoppedDetailOf(rec, p.m, { course: courseNow, ctx: recKindNow() }));
+    if (!p.m || !(o.bpm > 0) || isDrumDrill(o.drill) || o.drill.sung || o.drill.itemId.startsWith('piece:')) return;
+    const t = takeTrace(p.drill, p.m, { at, src: o.src, ...(o.nc ? { nc: true } : {}), kind: 'stopped', piano: pianoTouch(o.drill), st: stopMark(p, o.why) });
+    if (t) void recordTrace(t).then(() => syncCalibTraces());
   } catch {
     /* never in the way of the take */
   }

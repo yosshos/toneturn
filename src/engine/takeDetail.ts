@@ -22,6 +22,7 @@ import { itemTargetBpm } from './drills/plan';
 import { notesPerBeat } from './drills/analyze';
 import { CHAL_NPS_REF } from './challenge';
 import { soloReadingOf, soloShadowRecord } from './soloEvidence';
+import type { StopRecord } from './takes/stopped';
 
 export type DetailKind = 'piece' | 'sung' | 'drill';
 
@@ -279,6 +280,30 @@ export function drillDetailOf(drill: Drill, m: TakeMetrics, played: readonly Pla
     ...(rel ? { rel } : {}),
   };
   return capDetail({ k: 'drill', id: drill.itemId, at: c.at ?? new Date().toISOString(), verdict: m.verdict, tempo: c.bpm > 0 ? r1(c.bpm) : null, acc: lineOnly(drill) ? null : r3(m.accuracy), d });
+}
+
+// ───────────────────────────── a stopped take (docs/SPEC-STOPPED-TAKES.md rule 1) ─────────────────────────────
+
+/** The `verdict` of a stopped take's row: neither clean nor missed, so no count of takes can hold it. Its accuracy stays inside
+ *  `d.st` for the same reason (`acc` is null). */
+export const STOPPED = 'stopped';
+/** A stopped take as a detail row: a drill's, or a piece passage's (`piece:<id>:<from>-<to>` ids, toDrill.ts). `d.st` where it
+ *  stopped, `d.pl` the notes played ([ms, pitch, velocity, ms held]). Pure. */
+export function stoppedDetailOf(rec: StopRecord, m: TakeMetrics | null, c: Pick<DrillCtx, 'course' | 'ctx'> = {}): TakeDetail {
+  const p = /^piece:(.*):(\d+)-(\d+)(?::([RL]))?$/.exec(rec.id);
+  const d: Record<string, unknown> = {
+    st: { why: rec.why, beat: rec.beat, of: rec.of, total: rec.total, err: rec.err, eff: rec.effect, k: rec.kind, ...(m ? { acc: r3(m.accuracy) } : {}) },
+    fam: rec.fam,
+    ...(c.course ? { course: c.course } : {}),
+    ...(c.ctx ? { ctx: c.ctx } : {}),
+    ...(p ? { bars: [Number(p[2]), Number(p[3])], ...(p[4] ? { hands: p[4] } : {}) } : {}),
+    src: rec.src,
+    dur: rec.notes.length ? Math.max(0, Math.max(...rec.notes.map((n) => n[0] + (n[3] ?? 0))) - rec.notes[0][0]) : 0,
+    ...(m ? { ...timing(m), ...pitchDetail(m) } : {}),
+    e: rec.e,
+    pl: rec.notes,
+  };
+  return capDetail({ k: p ? 'piece' : 'drill', id: p ? p[1] : rec.id, at: rec.at, verdict: STOPPED, tempo: rec.bpm > 0 ? r1(rec.bpm) : null, acc: null, d });
 }
 
 // ───────────────────────────── piece ─────────────────────────────

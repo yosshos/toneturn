@@ -495,6 +495,16 @@ const worstCv = (m: TakeMetrics): number | null => {
 };
 
 /**
+ * SPEC-STOPPED-TAKES rule 3: a take of the item was stopped after errors. Its run of clean takes starts again and the item is
+ * warm now (`bpm`: it was just played, so the next try is no cold check: two clean cold checks in a row pass an item).
+ * The tempo, the goal, the misses and everything stored of its passes stay as they are.
+ */
+export function stopBreak(st: ItemState, bpm: number, at: string): ItemState {
+  const again = !!st.warmAt && !isCold(st.warmAt, at) && (!st.lastQual || st.warmAt > st.lastQual);
+  return { ...st, streak: 0, warmAt: at, warmN: again ? (st.warmN ?? 1) + 1 : 1, warmBpm: Math.max(again ? (st.warmBpm ?? Infinity) : 0, Math.round(bpm)) };
+}
+
+/**
  * Apply one take: EWMAs, history, the ladder (3 clean → tempoStep's climb, misses counted by their grade → tempoStep's drop, §9.2b). Practice flows on its own everywhere (owner 2026-11-25):
  * a stored "continuous" setting from before is ignored. With a
  * target tempo (opts / the item) the goal stops at the target ("level tempo reached"). A clean take at or above the

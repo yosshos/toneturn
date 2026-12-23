@@ -65,6 +65,8 @@ export interface RepResult {
   timingOk: boolean;
   /** The player stopped / broke off. */
   stopped?: boolean;
+  /** SPEC-STOPPED-TAKES: judged up to a stop only: a bar without `barNotes` was not reached (no evidence, good or bad). */
+  part?: true;
   /** Bar (piece index) with the most errors, when known. */
   errorBar?: number | null;
   /** The bars (piece indexes) the player stopped in (judge.ts stopBarsOf), when known: the stop counts against them and the
@@ -215,6 +217,9 @@ export interface PlanState {
   rep?: import('./repState').RepCache;
   /** SPEC-REPERTOIRE-READING §3.1 source 3 (P5): the piece's first reads. */
   reads?: PieceRead[];
+  /** SPEC-STOPPED-TAKES: the last passages stopped after errors (piece bar indexes): a broken bar's clean takes in a row start again
+   *  there (troubleOf). Never a take: nothing else reads it. */
+  stops?: { at: string; from: number; to: number }[];
   /** AUDIT-UNIFY step 7: the profile's start prior, set when the piece was added (takes/piecePrior.ts). */
   prior?: import('../takes/piecePrior').PiecePrior;
   /** The share of the target the piece starts at without evidence (tempo/pieceTempo.ts pieceEntry); the scheduler's prior for every bar. */
@@ -554,7 +559,16 @@ export function troubleOf(s: PlanState): Record<number, Trouble> {
     const c = s.chunks.find((k) => k.id === x.chunk);
     return c ? [c.from, c.to] : null;
   };
+  // (a stopped take over a broken bar starts its count of clean takes again; no miss, no new break)
+  const stops = [...(s.stops ?? [])].sort((a, b) => (a.at < b.at ? -1 : 1));
+  const stopsTo = (at: string | null) => {
+    while (stops.length && (at === null || stops[0].at < at)) {
+      const q = stops.shift()!;
+      for (let b = q.from; b <= q.to; b++) if (out[wb(b)] && stillOpen(out[wb(b)])) out[wb(b)].clean = 0;
+    }
+  };
   for (const x of s.log) {
+    stopsTo(x.at);
     if ((x.chal && !x.clean) || x.own === 'slow' || (x.own && !x.clean)) continue;
     const day = x.at.slice(0, 10);
     const fail = new Set<number>();
@@ -575,6 +589,7 @@ export function troubleOf(s: PlanState): Record<number, Trouble> {
       for (const b of passed) if (out[b]) out[b].clean++;
     }
   }
+  stopsTo(null);
   return out;
 }
 /** The bars a missed take broke on (piece indexes): its worst bar, those with 2+ wrong notes, those the player stopped in. */

@@ -434,6 +434,7 @@ import { ConsentBody, RecordingsEntryCard, RecordingsScreen } from './lazyScreen
 import { applySyncedMeta, putSyncedTake, runCleanup, setRecordingContext, setRecordingPrefs, setVocalMigrationSource, subscribeRecordings, syncCandidates } from '../storage/recordings';
 import { listTakes as listOldVocalTakes } from '../storage/takes';
 import { armGameTap, keepGameTake, setRecKindHint, setRecRoute } from './recKeep';
+import { stopRunningTake } from './useStops';
 import { kindOfRoute, measuredMsOn } from '../engine/practiceTime';
 import { instrumentAreaOfKind, instrumentAreaStretch, takeInWeakerArea } from '../engine/areaStretch';
 import { DAY_SHARES } from '../engine/workout2';
@@ -4012,6 +4013,8 @@ export function App() {
   };
   /** The learner leaves mid-round (§1.6, m19): after a non-clean counted take → failed; before any take → Later. */
   const roundLeave = () => {
+    // SPEC-STOPPED-TAKES rule 5: the take running now is judged first — after errors it is the item's try (then this round is failed)
+    stopRunningTake('leave');
     const h = roundHostRef.current;
     if (!h) return;
     const out = runLeave(h.run);

@@ -7,8 +7,10 @@
 
 import { tempoMark } from '../drills/isoLatin';
 import type { Drill, DrillCalibration, PlayedNote, TakeMetrics, TouchReport } from '../drills/types';
-import { CLEAN_ACC, repClean, type CoachEvent, type PlanState, type RepResult } from './coach';
-import { barCounts, judgeTake, notesLine, takeLine, worstBar } from './judge';
+import { missWhy } from '../diagnose/missWhy';
+import type { TakeErrors } from '../verdict/count';
+import { CLEAN_ACC, repClean, type CoachEvent, type PlanState, type RepResult, type Task } from './coach';
+import { barCounts, judgeTake, notesLine, saidErrors, takeLine, worstBar } from './judge';
 import { recoveryLine } from './recovery';
 import { acceptFlex, acceptWritten, type BarVariant } from './accept';
 import { continuityOf } from './continuity';
@@ -156,6 +158,59 @@ export interface PieceTakeOut {
   shadow?: ReturnType<typeof touchShadow>;
 }
 
+/** The flexible judge of a take's notes (rubato.ts) with what a teacher accepts (accept.ts). */
+function flexOf(x: Pick<PieceTakeIn, 'p' | 'plan' | 'drill' | 'handSpan' | 'variants'>, task: Task, played: PlayedNote[]): FlexResult {
+  const { p, plan, drill } = x;
+  const t0b = p.bars[task.from]?.start ?? 0;
+  const bounds = p.bars.map((b, i) => (b.boundary && i > task.from && i <= task.to ? b.start - t0b : -1)).filter((v) => v >= 0);
+  const fx0 = flexJudge(drill.notes.map((n) => ({ beat: n.beat, pitch: n.pitch, hand: n.hand })), played, task.tempo, { boundaries: bounds, end: drill.beats, phraseEnds: phraseEndWindows(p, plan, task.from, task.to) });
+  // §2.8 the same acceptance as the strict judge: ornaments, edition variants, wide chords (accept.ts)
+  const fa = acceptFlex(p, task.from, drill.notes, fx0, { handSpan: x.handSpan, variants: x.variants });
+  return { ...fx0, acc: fa.acc, errors: fa.errors };
+}
+
+/** SPEC-STOPPED-TAKES: the errors of a part of a piece take (`x.drill`: cut at the stop), on the piece's own limits and with what a
+ *  teacher accepts, as pieceTake counts them. */
+export function piecePartErrors(x: PieceTakeIn): TakeErrors | undefined {
+  const task = x.ft.task!;
+  const g = x.inst.grade(x.drill, x.bpm, x.m, x.played, x.frames, x.cal);
+  const m = acceptWritten(x.p, task.from, g.m, { handSpan: x.handSpan, variants: x.variants }).m;
+  const e = x.ft.pre ? m.errors : x.flexible ? flexOf(x, task, g.played).errors : judgeTake(x.p, task.from, m, task.tempo, x.plan.target, { mic: (x.m.src ?? x.src) === 'mic' }).errors;
+  const say = e ? saidErrors(x.p, task.from, e) : null;
+  return e && say ? { ...e, say } : e;
+}
+
+/** A take made of stops, recorded through the coach's own steps: the untimed pass, the spot's, from memory, or the ladder's. */
+function stoppedRep(x: PieceTakeIn, o: { base: Pick<PieceTakeOut, 'm' | 'played' | 'src' | 'orn' | 'ornWhy'>; src: TakeSrc; played: PlayedNote[] }): PieceTakeOut {
+  const { p, plan, flow, ft, lang } = x;
+  const task = ft.task!;
+  const m = { ...o.base.m, accuracy: x.m.accuracy, verdict: x.m.verdict, stopped: x.m.stopped, ...(x.m.errors ? { errors: x.m.errors } : {}) };
+  const base = { ...o.base, m };
+  const acc = x.m.accuracy;
+  const said = missWhy(m);
+  const why = said[lang];
+  if (ft.pre) {
+    const r = task.spot === 'free' ? recordSpotPre(plan, flow, { acc, stopped: true }) : recordPre(plan, flow, task.chunk, ft.pre, { acc, stopped: true });
+    return { ...base, kind: 'pre', plan: r.plan, flow: r.flow, events: task.spot === 'free' ? r.events : withNextUp(r.plan, r.flow, p, r.events as FlowEvent[], task), res: { acc, timingOk: true, stopped: true, errorBar: null }, clean: false, why, whyEn: said.en };
+  }
+  const { barNotes, barErrors } = barCounts(p, task.from, m.perNote.map((r) => ({ beat: r.exp.beat })), m.errors?.list ?? []);
+  const t0 = p.bars[task.from]?.start ?? 0;
+  const at = p.bars.findIndex((b) => x.m.stopped!.beat + t0 >= b.start - 1e-6 && x.m.stopped!.beat + t0 < b.start + b.beats - 1e-6);
+  const nr = x.noRep;
+  const bar = (b: number): number => nr?.map[b] ?? b;
+  const back = (r: Record<number, number>): Record<number, number> => Object.fromEntries(Object.entries(r).map(([k, v]) => [bar(Number(k)), v]));
+  const worst = worstBar(barErrors) ?? (at >= 0 ? at : null);
+  const res: RepResult = { acc, ...(m.errors ? { errors: m.errors } : {}), timingOk: true, stopped: true, part: true, ...(o.src === 'mic' ? { mic: true } : {}), errorBar: worst === null ? null : bar(worst), ...(at >= 0 ? { stopBars: [bar(at)] } : {}), barErrors: back(barErrors), barNotes: back(barNotes) };
+  const out = { ...base, res, clean: false, why, whyEn: said.en, issue: 'stopped' as const, recovery: null };
+  if (ft.memory) {
+    const r = recordMemory(flow, ft.memory, false, x.day);
+    return { ...out, kind: 'memory', plan, flow: r.flow, events: r.events };
+  }
+  const runTask = nr ? { ...task, from: 0, to: nr.to } : task;
+  const r = recordFlowRep(plan, flow, runTask, res, x.now, { ok: true }, x.level);
+  return { ...out, kind: 'rep', plan: x.repCtx ? withRep(r.plan, { ...x.repCtx, now: x.now.toISOString() }) : r.plan, flow: r.flow, events: withNextUp(r.plan, r.flow, p, r.events, runTask) };
+}
+
 /** One take: graded by the instrument, judged and recorded by the one coach. */
 export function pieceTake(x: PieceTakeIn): PieceTakeOut {
   const { p, plan, flow, ft, drill, inst, lang } = x;
@@ -173,6 +228,10 @@ export function pieceTake(x: PieceTakeIn): PieceTakeOut {
   const ornAll = allOrnamentsClean(orn);
   const ornWhy = ornLine(ornRaw, (b) => cap(barLabel(p, b, b, lang)), lang) ?? (ornTask && orn.length && !ornAll ? (lang === 'he' ? 'הפעם עם הקישוטים.' : 'This time with the ornaments.') : null);
   const base = { m, played, src, ...(orn.length ? { orn, ornWhy } : {}) };
+  // SPEC-STOPPED-TAKES: a take made of stops is never clean (its notes were read up to the last one played; `stopped` is the judge's
+  // own word for it), its errors those of every stop it stands for, and it broke in the bar it stopped in
+  const cutAt = x.m.stopped;
+  if (cutAt) return stoppedRep(x, { base, src, played });
   if (!ft.pre && notPlayed(m)) return { ...base, kind: 'void', plan, flow, events: [], res: { acc: m.accuracy, timingOk: false, errorBar: null }, clean: false, why: null, whyEn: null };
   if (ft.pre && task.spot === 'free') {
     // the trouble spot's untimed pass (coach.ts): practice, never toward the tempo
@@ -202,11 +261,7 @@ export function pieceTake(x: PieceTakeIn): PieceTakeOut {
   // a flexible piece: accuracy and timing on the player's own smooth tempo, not the click's grid (rubato.ts)
   if (x.flexible && played.length) {
     const t0b = p.bars[task.from]?.start ?? 0;
-    const bounds = p.bars.map((b, i) => (b.boundary && i > task.from && i <= task.to ? b.start - t0b : -1)).filter((v) => v >= 0);
-    const fx0 = flexJudge(drill.notes.map((n) => ({ beat: n.beat, pitch: n.pitch, hand: n.hand })), played, task.tempo, { boundaries: bounds, end: drill.beats, phraseEnds: phraseEndWindows(p, plan, task.from, task.to) });
-    // §2.8 the same acceptance as the strict judge: ornaments, edition variants, wide chords (accept.ts)
-    const fa = acceptFlex(p, task.from, drill.notes, fx0, { handSpan: x.handSpan, variants: x.variants });
-    const fx = { ...fx0, acc: fa.acc, errors: fa.errors };
+    const fx = flexOf(x, task, played);
     const barOf = (at: number) => p.bars.findIndex((b) => at >= b.start - 1e-6 && at < b.start + b.beats - 1e-6);
     // per bar, the written notes and the errors (the coach's concentration rule, coach.ts)
     const { barNotes, barErrors } = barCounts(p, task.from, drill.notes, fx.errors.list);

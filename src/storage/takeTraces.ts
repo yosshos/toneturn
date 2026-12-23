@@ -6,6 +6,7 @@
 import type { TakeTrace } from '../engine/drills/tendency';
 import type { DiagResult, DiagSite, Wv, WvN } from '../engine/diagnose';
 import type { TakeDetail } from '../engine/takeDetail';
+import type { StopRecord } from '../engine/takes/stopped';
 import { indexedKV, memoryKV, type KV } from './kv';
 
 /** The newest MAX traces, and none older than KEEP_DAYS (§2.4: 60–90 days on the device). */
@@ -80,7 +81,7 @@ export function patchTrace(at: string, id: string, fn: (t: TakeTrace) => TakeTra
 
 /** All kept traces as a JSON text (calibration sessions; the owner's export), with the diagnosis traces. */
 export async function exportTraces(): Promise<string> {
-  return JSON.stringify({ v: 1, exported: new Date().toISOString(), traces: await loadTraces(), diag: await loadDiagTraces() });
+  return JSON.stringify({ v: 1, exported: new Date().toISOString(), traces: await loadTraces(), diag: await loadDiagTraces(), stops: await loadStops() });
 }
 
 // ───────────────────────────── SPEC-DIAGNOSTIC-FEEDBACK §8 ─────────────────────────────
@@ -146,6 +147,27 @@ export function withLabel<T extends { wv?: Wv; wvN?: WvN }>(t: T, label: 'right'
   return { ...t, ...(t.wv ? { wv: { ...t.wv, label } } : {}), ...(t.wvN ? { wvN: { ...t.wvN, label } } : {}) };
 }
 
+// ───────────────────────────── stopped takes (docs/SPEC-STOPPED-TAKES.md rule 1) ─────────────────────────────
+// A list of their own: nothing that reads takes reads it, so a stopped take can never pass for a full one. A calibration
+// account's also go up (the trace of kind `stopped`, the detail row with `d.st`).
+
+/** The newest stopped takes kept (with their notes: up to ~8 KB each). */
+export const STOPS_MAX = 500;
+let stopCache: StopRecord[] | null = null;
+export async function loadStops(): Promise<StopRecord[]> {
+  if (stopCache) return stopCache;
+  stopCache = (await kv.get<StopRecord[]>('stops')) ?? [];
+  return stopCache;
+}
+/** Keep one stopped take (serialised with the take traces; the oldest drop beyond STOPS_MAX and KEEP_DAYS). */
+export function recordStop(t: StopRecord): Promise<unknown> {
+  return step(async () => {
+    const cutoff = new Date(Date.parse(t.at) - KEEP_DAYS * 86_400_000).toISOString();
+    stopCache = [...(await loadStops()).filter((x) => x.at >= cutoff), t].slice(-STOPS_MAX);
+    await kv.set('stops', stopCache);
+  });
+}
+
 // ───────────────────────────── per-take detail: the upload queue (engine/takeDetail.ts) ─────────────────────────────
 // Unlike the traces (kept here for the timing model), a detail row is only waiting for the server: it leaves the queue
 // once the server took it (cloud/calibUpload.ts syncTakeDetails). Offline / signed out it waits, bounded.
@@ -194,6 +216,8 @@ export async function clearTraces(): Promise<void> {
   cache = [];
   diagCache = [];
   detailCache = [];
+  stopCache = [];
+  await kv.set('stops', []);
   await kv.set('list', []);
   await kv.set('diag', []);
   await kv.set('detail', []);

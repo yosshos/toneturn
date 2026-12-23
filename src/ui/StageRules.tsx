@@ -372,6 +372,7 @@ function LickLearnSheet({ d, name, lang, cal, ruleName, onTake, onKnown, onClose
       {!clean && !over && (
         <>
           <RubatoTake
+            stops={{ kind: 'practice' }}
             key={takes.length}
             drill={d}
             lang={lang}

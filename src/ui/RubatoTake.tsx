@@ -11,6 +11,7 @@ import { ExerciseSignature, TakeButton, TakeLine, TF, TF_KEEP } from './kit';
 import { useTakeFrame } from './takeFrame';
 import type { ExerciseSig } from '../engine/drills/exerciseSig';
 import { recKindNow, useKeptTakes } from './recKeep';
+import { useStops, type StopHost } from './useStops';
 import { armCapture, beginCaptureTake } from '../speech/practiceCapture';
 import { analyzeFree, freeProgress, playedGroups } from '../engine/drills/rubato';
 import { ECHO_ROUND_PAUSE_MS, echoCallOf, echoRoundOk, echoRounds, isEchoCall } from '../engine/drills/echoFree';
@@ -45,8 +46,9 @@ const TX = {
 /** Silence after the last note that ends a take once at least half the notes are in. */
 const QUIET_MS = 5000;
 
-export function RubatoTake({ drill, lang, cal, onDone, onBeat, autoStart = false, hear = true, hearCost = null, onHear, brief, help, briefAutoMs, hold = false, ctlSlot, compact = false, look: lookCtx, line }: { /** The take's own line on top while it plays (what is played), where the host has none. */ line?: { sig?: ExerciseSig; what: ReactNode }; /** SPEC-READ-PREVIEW: where the host places the passage's look (ui/LookPage.tsx); a stage-a passage gets double time. */ look?: LookCtx; /** A level-test probe: the free-time hint is not repeated before the take (the brief's one line says it). */ compact?: boolean; /** The coach strip's own row: the take's control is drawn there (TakeButton). */ ctlSlot?: HTMLElement | null; /** Owner 2026-12-06 (Q41): an open brief in a flowing run opens the free take by itself after this long (a note sooner). */ briefAutoMs?: number; /** Toni is speaking the brief: the countdown waits. */ hold?: boolean; /** AUDIT-THEORY-HELP: the concept behind the take (undefined = the drill's level; null = none). */ help?: TheoryTarget | null; /** Owner 2026-11-24 (taskBrief.ts): open = a new task kind — the card, and the take waits for Ready; else the compact line. */ brief?: BriefProp; drill: Drill; lang: Lang; cal: DrillCalibration; onDone: (m: TakeMetrics, played: PlayedNote[]) => void; onBeat?: (beat: number) => void; autoStart?: boolean; /** The Listen button beside Play. */ hear?: boolean; /** Owner 2026-12-22 (drills/takeAids.ts): what Listen costs this take — its one line, said before the press. */ hearCost?: Measured; /** Called when Listen starts. */ onHear?: () => void }) {
-  onDone = useKeptTakes(drill, 0, onDone); // My recordings: free-time takes are kept too (no tempo)
+export function RubatoTake({ stops, drill, lang, cal, onDone, onBeat, autoStart = false, hear = true, hearCost = null, onHear, brief, help, briefAutoMs, hold = false, ctlSlot, compact = false, look: lookCtx, line }: { /** SPEC-STOPPED-TAKES: what a stop of this take may count for, and what the screen does then. */ stops: StopHost; /** The take's own line on top while it plays (what is played), where the host has none. */ line?: { sig?: ExerciseSig; what: ReactNode }; /** SPEC-READ-PREVIEW: where the host places the passage's look (ui/LookPage.tsx); a stage-a passage gets double time. */ look?: LookCtx; /** A level-test probe: the free-time hint is not repeated before the take (the brief's one line says it). */ compact?: boolean; /** The coach strip's own row: the take's control is drawn there (TakeButton). */ ctlSlot?: HTMLElement | null; /** Owner 2026-12-06 (Q41): an open brief in a flowing run opens the free take by itself after this long (a note sooner). */ briefAutoMs?: number; /** Toni is speaking the brief: the countdown waits. */ hold?: boolean; /** AUDIT-THEORY-HELP: the concept behind the take (undefined = the drill's level; null = none). */ help?: TheoryTarget | null; /** Owner 2026-11-24 (taskBrief.ts): open = a new task kind — the card, and the take waits for Ready; else the compact line. */ brief?: BriefProp; drill: Drill; lang: Lang; cal: DrillCalibration; onDone: (m: TakeMetrics, played: PlayedNote[]) => void; onBeat?: (beat: number) => void; autoStart?: boolean; /** The Listen button beside Play. */ hear?: boolean; /** Owner 2026-12-22 (drills/takeAids.ts): what Listen costs this take — its one line, said before the press. */ hearCost?: Measured; /** Called when Listen starts. */ onHear?: () => void }) {
+  const stop = useStops(drill, 0, stops, onDone);
+  onDone = stop.whole(useKeptTakes(drill, 0, onDone)); // My recordings: free-time takes are kept too (no tempo)
   const tx = TX[lang];
   const [on, setOn] = useState(false);
   // (one frame for every take: a free take keeps the music where a take in time does, and where its result finds it)
@@ -75,8 +77,9 @@ export function RubatoTake({ drill, lang, cal, onDone, onBeat, autoStart = false
   useEffect(() => (byMidi ? armCapture() : undefined), [byMidi]);
   const midiMissing = input.blocked || (lostMidi && !byMidi && !inputState().sessionMic);
   const checkMode = byMidi ? 'midi' : 'mic';
-  const stop = useRef<(() => void) | null>(null);
-  useEffect(() => () => stop.current?.(), []);
+  /** Ends the capture (nothing of it goes on). */
+  const halt = useRef<(() => void) | null>(null);
+  useEffect(() => () => halt.current?.(), []);
   // SPEC-READ-PREVIEW (owner 2026-12-22): a fresh reading passage read in free time (stage a) gets its timed look first;
   // every start request waits for it, and its end (the time, Start, the pedal) opens the free take
   const lookRef = useRef<{ on: boolean; pending: boolean; met: () => void } | null>(null);
@@ -111,9 +114,14 @@ export function RubatoTake({ drill, lang, cal, onDone, onBeat, autoStart = false
     const bends: BendEvent[] = [];
     const tuningOpen = () => tuningById(drill.spec.tuning ?? (isBassDrill(drill) ? 'bass' : 'standard')).open;
     const current = (): PlayedNote[] => (guitar && !byMidi && frames.length ? detectOnsets(frames, onsetOptsFor(drill)) : guitar && byMidi ? placeMidiGuitar(chNotes, midi.opts.guitarChannels, tuningOpen()).played : notes);
+    // B5: a guitar take in free time keeps the guitar checks (strums, unclear onsets, bends) — guitarFree.ts.
+    const guitarFree = (d: Drill, played: PlayedNote[]) => analyzeGuitarFree(d, played, byMidi ? [] : frames, byMidi && bends.length ? { pitchTrace: bendTrace(chNotes, bends) } : {});
+    /** The written beat the now-cue waits on. */
+    const waitsAt = (played: PlayedNote[]) => (guitar && !drill.goal.vl && !drill.goal.ct ? guitarFreeProgress(drill, played) : freeProgress(drill, played));
     const finish = () => {
       if (finished) return;
       finished = true;
+      stop.over();
       e2eTakeEnd();
       abort.abort();
       offMidi();
@@ -132,27 +140,17 @@ export function RubatoTake({ drill, lang, cal, onDone, onBeat, autoStart = false
         cap?.outcome({ acc: fm.accuracy, verdict: fm.verdict });
         return onDone(fm, played);
       }
-      // B5: a guitar take in free time keeps the guitar checks (strums, unclear onsets, bends) — guitarFree.ts.
-      const gm = analyzeGuitarFree(drill, played, byMidi ? [] : frames, byMidi && bends.length ? { pitchTrace: bendTrace(chNotes, bends) } : {});
+      const gm = guitarFree(drill, played);
       logGuitarTake(drill, 0, gm, { input: byMidi ? 'midi' : 'mic', free: true });
       cap?.outcome({ acc: gm.accuracy, verdict: gm.verdict });
       onDone(withSource(gm, input.src, false), played);
     };
-    stop.current = () => {
-      finished = true;
-      abort.abort();
-      offMidi();
-      offBend?.();
-      window.clearInterval(tick);
-    };
-    // R4: the keyboard in use disconnects — the take ends uncounted (not graded, stored or uploaded)
+    // R4: the keyboard in use disconnects — the take ends uncounted (not graded; what was played is kept)
     const offLost = byMidi && input.device
       ? watchMidiLoss(midi, input.device, () => {
           if (finished) return;
           cap?.end('lost-midi');
-          stop.current?.();
-          setOn(false);
-          onBeat?.(-1);
+          stop.stop('lost');
           setLostMidi(true);
         })
       : null;
@@ -269,12 +267,12 @@ export function RubatoTake({ drill, lang, cal, onDone, onBeat, autoStart = false
         if (played.length >= drill.notes.length / 2 && performance.now() - lastAt > QUIET_MS) finish();
         return;
       }
-      const at = guitar && !drill.goal.vl && !drill.goal.ct ? guitarFreeProgress(drill, played) : freeProgress(drill, played);
+      const at = waitsAt(played);
       onBeat?.(Math.min(at, drill.beats - 0.001));
       if (at >= drill.beats) return void window.setTimeout(finish, 600);
       if (played.length >= drill.notes.length / 2 && performance.now() - lastAt > QUIET_MS) finish();
     }, 120);
-    stop.current = () => {
+    halt.current = () => {
       finished = true;
       abort.abort();
       offMidi();
@@ -283,17 +281,22 @@ export function RubatoTake({ drill, lang, cal, onDone, onBeat, autoStart = false
       window.clearInterval(tick);
       cap?.end('aborted');
     };
+    // SPEC-STOPPED-TAKES: ended before its end (Stop, the theory sheet, a lost keyboard, the screen going away)
+    stop.run((why) => {
+      halt.current?.();
+      setOn(false);
+      onBeat?.(-1);
+      const played = current();
+      stop.end(why, { played, reach: waitsAt(played), src: byMidi ? 'midi' : 'mic', nc: input.notComparable, grade: (d) => (!guitar || d.goal.vl || d.goal.ct ? analyzeFree(d, played) : guitarFree(d, played)) });
+    });
     doneRef.current = finish;
   };
   const doneRef = useRef<(() => void) | null>(null);
   const briefOpen = !!brief?.open;
   // AUDIT-THEORY-HELP-2026-12-01: the concept's "About" link and icon. Opening it during a take ends the take uncounted
-  // (as a lost keyboard does: not graded, stored or uploaded); while it is open, no note starts the next one.
+  // (as a lost keyboard does: kept, never counted — SPEC-STOPPED-TAKES); while it is open, no note starts the next one.
   const theory = useLessonLink(useMemo(() => (help === undefined ? theoryForDrill(drill) : help), [drill, help]), lang, () => {
-    if (!on) return;
-    stop.current?.();
-    setOn(false);
-    onBeat?.(-1);
+    if (on) stop.stop('about');
   });
   const goRef = useRef(go);
   goRef.current = go;
@@ -363,7 +366,7 @@ export function RubatoTake({ drill, lang, cal, onDone, onBeat, autoStart = false
         // the take's one start/stop control (TakeButton; owner 2026-12-11) — in the coach strip's row when it has one
         const L = lang === 'he' ? 'he' : 'en';
         const btn = on && !begun ? (
-          <TakeButton state={{ k: 'stop' }} lang={L} size={ctlSlot ? 'sm' : 'lg'} onClick={() => (stop.current?.(), setOn(false), onBeat?.(-1))} data-rubato-stop="1" />
+          <TakeButton state={{ k: 'stop' }} lang={L} size={ctlSlot ? 'sm' : 'lg'} onClick={() => stop.stop('stop')} data-rubato-stop="1" />
         ) : on ? (
           <TakeButton state={{ k: 'done' }} lang={L} size={ctlSlot ? 'sm' : 'lg'} onClick={() => doneRef.current?.()} data-rubato-done="1" />
         ) : (

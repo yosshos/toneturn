@@ -19,7 +19,7 @@ import type { Piece } from './score';
 import { ornamentBars } from './ornTake';
 import { canonOf } from '../practice/material';
 import { windowParts, windowsOf } from './pieceDifficulty';
-import { Bps, BPS_TUNED, CANON_V, canonFor, WHOLE, cloneBps, newBpsState, reviveBps, writtenBar, type BpsGate, type BpsOutcome, type BpsState, type BpsTake, type BpsWhy } from './bps';
+import { Bps, bpsStopBreak, BPS_TUNED, CANON_V, canonFor, WHOLE, cloneBps, newBpsState, reviveBps, writtenBar, type BpsGate, type BpsOutcome, type BpsState, type BpsTake, type BpsWhy } from './bps';
 import { dayNumber, decayEst, EST_DEFAULT, gradeOf, observeEst } from '../mastery/tempoEstimate';
 import { qualifies, sessionsOf } from '../measure/sessionsAdapter';
 import { brokenIn, floorOf, LEGACY_CHUNK_KEYS, LEGACY_PLAN_KEYS, openBreaks, repClean, repVerdict, reviewDue, withFloors, type Chunk, type CoachEvent, type LegacyPlanFields, type PlanState, type RepResult, type Task } from './coach';
@@ -549,7 +549,7 @@ function outcomeOf(st: Stored, task: Task, res: RepResult, clean: boolean, dur: 
     }
   }
   // (in the scheduler's bars)
-  return { barErrors: mrec(st, barErrors), barNotes: mrec(st, barNotes), acc: res.acc, clean, dur, timingOk: res.timingOk, ...(task.bps?.orn ? { ornTried: !!res.orn?.some((g) => g.mark !== 'skip') } : {}), ...(res.q !== undefined ? { q: res.q } : {}), ...(res.stopped ? { stopped: true } : {}), ...(res.stopBars?.length ? { stopBars: res.stopBars.map((b) => mir(st, b)) } : {}), ...(res.mic ? { mic: true } : {}), ...(res.notesOnly ? { notesOnly: true } : {}), ...(!clean && (res.verdict ?? repVerdict(res)) === 'almost' ? { almost: true } : {}) };
+  return { barErrors: mrec(st, barErrors), barNotes: mrec(st, barNotes), acc: res.acc, clean, dur, timingOk: res.timingOk, ...(res.part ? { part: true as const } : {}), ...(task.bps?.orn ? { ornTried: !!res.orn?.some((g) => g.mark !== 'skip') } : {}), ...(res.q !== undefined ? { q: res.q } : {}), ...(res.stopped ? { stopped: true } : {}), ...(res.stopBars?.length ? { stopBars: res.stopBars.map((b) => mir(st, b)) } : {}), ...(res.mic ? { mic: true } : {}), ...(res.notesOnly ? { notesOnly: true } : {}), ...(!clean && (res.verdict ?? repVerdict(res)) === 'almost' ? { almost: true } : {}) };
 }
 
 /** The chunks follow the scheduler: opened units are open; a unit's working tempo shows its estimate (the screens read it). */
@@ -867,6 +867,16 @@ export function balancedChoose(s0: PlanState, spans: readonly [number, number][]
 export const chosenSpans = (bars: readonly number[]): [number, number][] => bars.map((b) => [Math.max(0, b - 1), b] as [number, number]);
 /** "Practise these bars" from the summary's weak bars (each with its entry bar). */
 export const balancedFirst = (s0: PlanState, bars: number[], untimed: readonly number[] = []): PlanState => balancedChoose(s0, chosenSpans(bars), untimed);
+
+/** SPEC-STOPPED-TAKES rule 3 on a piece: a take of bars `from`–`to` was stopped after errors: the runs of clean takes over them start
+ *  again (bpsStopBreak; a broken bar's own count, coach.troubleOf). The next take is the one that was stopped, at its tempo. Pure. */
+export function planStopBreak(s: PlanState, from: number, to: number, at: string): PlanState {
+  if (!s.bps) return s;
+  const [a, b] = mspan(s.bps, from, to);
+  return { ...s, bps: bpsStopBreak(s.bps, a, b), stops: [...(s.stops ?? []), { at, from, to }].slice(-STOPS_KEPT) };
+}
+/** Stopped passages a plan remembers. */
+const STOPS_KEPT = 20;
 
 /** The learner's pace on a balanced plan (pure; other plans as they are). A session keeps the pace it began with: the pace moves
  *  every ask, so a piece reopened mid-session would come at another tempo than the one just announced ("Clean, up to ♩34", then

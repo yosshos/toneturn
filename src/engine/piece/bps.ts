@@ -47,7 +47,7 @@ import { dayString, decayEst, EST_V0, gradeOf, logit, newEst, observeEst, type E
 import { coldGainEvent, paceKnobs, type RateEvent } from '../mastery/learnerRate';
 import { isCopySpan, pairCanonOf } from '../practice/material';
 import type { LoopBranch } from '../practice/loop';
-import { CHAL_STEP, chalAreaOfInst, chalBeta, chalInstOfId, chalClose, chalCountStart, chalDue, chalEnd, chalGrade, chalLambda, chalOpen, chalOwnEnd, chalOwnLog, chalOwnOpen, chalSize, runClean, runNext, stepDue, stepEasy, stepOpen, type ChalCount, type ChalEpisode, type ChalInst, type PracticeRun } from '../challenge';
+import { CHAL_STEP, chalAreaOfInst, chalBeta, chalInstOfId, chalClose, chalCountStart, chalDue, chalEnd, chalGrade, chalLambda, chalOpen, chalOwnEnd, chalOwnLog, chalOwnOpen, chalSize, runClean, runCut, runNext, stepDue, stepEasy, stepOpen, type ChalCount, type ChalEpisode, type ChalInst, type PracticeRun } from '../challenge';
 import { ornStartBpm, PIECE_START_SHARE } from '../tempo/start';
 
 /** I25: a bar played today whose estimate's spread is down to this is settled — learned enough for a challenge. */
@@ -324,6 +324,8 @@ export interface BpsOutcome {
   /** A take that was not clean: the bars it broke on → how often each broke since it was last closed (coach.ts brokenIn,
    *  openBreaks: the one trouble memory). */
   broke?: Record<number, number>;
+  /** SPEC-STOPPED-TAKES: a take made of stops: the bars with no written note counted were not reached, and are no evidence. */
+  part?: true;
   /** Not clean, "almost" (the one verdict): a hold — the same tempo again until FRUSTRATION.list.holdsBack in a row. */
   almost?: boolean;
   /** How clean a clean take was (tempo/step.ts takeQuality): it scales the next step (pieceGradedLn). Absent: an ordinary clean take. */
@@ -483,6 +485,9 @@ interface BpsSession {
 export interface RunLadder {
   bpm: number;
   streak: number;
+  /** SPEC-STOPPED-TAKES: a run of the block was stopped after errors: its clean runs in a row start again at the next one (`streak`
+   *  stays 1, so the block's tempo holds: the last clean run is still what it was). */
+  cut?: true;
   miss?: number;
   /** The whole run's (`W`): clean whole runs in a row since the last opening (the earned part's proof). */
   earn?: number;
@@ -523,6 +528,29 @@ const stepDownOf = (lad: RunLadder | undefined): Pick<RunLadder, 'stepDown' | 'e
   ...(lad?.stepDown ? { stepDown: lad.stepDown, ...(lad.easeMiss ? { easeMiss: lad.easeMiss } : {}) } : {}),
   ...(lad?.missLow !== undefined ? { missLow: lad.missLow } : {}),
 });
+/** A block's clean runs in a row so far (none after a stopped run). */
+const inRowOf = (lad: RunLadder | undefined): number => (lad?.cut ? 0 : (lad?.streak ?? 0));
+/**
+ * SPEC-STOPPED-TAKES rule 3: the take of bars `from`–`to` (the scheduler's) was stopped after errors: every run of clean takes over
+ * them starts again (the visit's, the run ladder's and the earned part's, the carry rule's, the challenge's). No tempo, no
+ * estimate and no miss is touched. Pure.
+ */
+export function bpsStopBreak(st0: BpsState, from: number, to: number): BpsState {
+  const st = cloneBps(st0);
+  const s = st.sess;
+  if (s.visit && s.visit.from <= to && s.visit.to >= from) s.visit.streak = 0;
+  if (s.ladder)
+    s.ladder = Object.fromEntries(
+      Object.entries(s.ladder).map(([k, l]) => {
+        const [a, b] = k === WHOLE ? [0, l.to ?? Infinity] : k.split('-').map(Number);
+        if (a > to || b < from || (!l.streak && !l.earn)) return [k, l];
+        return [k, { ...l, streak: Math.min(1, l.streak), ...(l.streak ? { cut: true as const } : {}), ...(l.earn !== undefined ? { earn: 0 } : {}) }];
+      }),
+    );
+  if (s.chal?.run) s.chal.run = runCut(s.chal.run, PIECE_RUN);
+  if (st.lagRuns) st.lagRuns = 0;
+  return st;
+}
 export interface BpsStats {
   zooms: number;
   visits: number;
@@ -1195,7 +1223,7 @@ export class Bps {
     if (q0?.chal && q0.zoom && q0.from === 0 && q0.to === this.openEnd && q0.bpm !== null) return { k: 'chalRun', bpm: q0.bpm, ...(q0.chal.follow ? { follow: true } : {}), all: st.opened >= st.units.length, to: q0.to };
     if (st.opened >= st.units.length) {
       const lad = this.wholeLadder();
-      const streak = lad?.streak ?? 0;
+      const streak = inRowOf(lad);
       // the next whole run's own tempo (zoomTake's), not a step computed apart from it (owner 2026-12-10 sweep: the line
       // said ♩78, the run came at ♩80)
       // F4 (owner 2026-12-12): the whole run's tempo now — its last clean run this session, else the tempo it goes back to
@@ -2350,7 +2378,7 @@ export class Bps {
       const lk = this.ladKey(t.from, t.to);
       const lad = s.ladder?.[lk];
       const whole = lk === WHOLE ? { earn: (lad?.earn ?? 0) + 1, to: t.to } : {};
-      s.ladder = { ...(s.ladder ?? {}), [lk]: { bpm: Math.max(t.bpm, lad?.bpm ?? 0), streak: (lad?.streak ?? 0) + 1, miss: 0, ...whole, ...stepDownOf(lad) } };
+      s.ladder = { ...(s.ladder ?? {}), [lk]: { bpm: Math.max(t.bpm, lad?.bpm ?? 0), streak: inRowOf(lad) + 1, miss: 0, ...whole, ...stepDownOf(lad) } };
       if (st.runMiss?.[key]) {
         const rm = { ...st.runMiss };
         delete rm[key];
@@ -2443,7 +2471,7 @@ export class Bps {
     // (an add-ornaments take is practice for the ornaments: no evidence for the bars' tempo)
     // (a passage's warm-up take, SPEC-WARMUP §2.7, is evidence like any take: the one estimate moves with it)
     const warmPass = t.warmTo !== undefined && !t.zoom && !t.chal;
-    if (!ownSlow && !t.orn) this.observe(t, o);
+    if (!ownSlow && !t.orn) this.observe(t, o, !!o.part);
     if (t.bpm !== null && !ownSlow && !t.orn) {
       s.recent = [...s.recent, o.clean].slice(-10);
       const rate = s.recent.filter(Boolean).length / s.recent.length;
@@ -2464,7 +2492,7 @@ export class Bps {
         const lad = s.ladder?.[lk];
         const miss = o.clean ? 0 : (lad?.miss ?? 0) + 1;
         const whole = lk === WHOLE ? { earn: o.clean ? (lad?.earn ?? 0) + 1 : 0, to: t.to } : {};
-        s.ladder = { ...(s.ladder ?? {}), [lk]: { bpm: t.bpm, streak: o.clean ? (lad?.streak ?? 0) + 1 : 0, miss, ...(o.clean && o.q !== undefined ? { q: o.q } : {}), ...whole, ...stepDownOf(lad), ...(o.clean ? {} : { missLow: Math.min(lad?.missLow ?? Infinity, t.bpm) }) } };
+        s.ladder = { ...(s.ladder ?? {}), [lk]: { bpm: t.bpm, streak: o.clean ? inRowOf(lad) + 1 : 0, miss, ...(o.clean && o.q !== undefined ? { q: o.q } : {}), ...whole, ...stepDownOf(lad), ...(o.clean ? {} : { missLow: Math.min(lad?.missLow ?? Infinity, t.bpm) }) } };
         // the floor rule (owner 2026-12-11; the one ladder, tempoRule frustration): 2 misses in a row at the block's
         // musical floor → an untimed run of it next (once a session); after it, the next floor double-miss leaves the block
         if (!o.clean) {

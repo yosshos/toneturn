@@ -25,8 +25,9 @@ export const CLASSES: readonly Cls[] = ['xu', 'xo', 'top', 'bot', 'oct', 'leap']
 /** §5.3: the kind of a take — what it may change (the rest of the app reads these rules; P1 uses `tendencies`). */
 /** SPEC-FINGERING §1.4: `fingering` = a take played as a fingering structure (blocks, position rhythm, a pause rung, a
  *  crossing cell, drums orchestration): the same zeros as `form`; kept off the item's record by its own path. */
+/** SPEC-STOPPED-TAKES: `stopped` = a take the player stopped (its notes and errors up to there, `st`): kept, never pooled as a take. */
 /** SPEC-VARIATION-STEPS §10.2: `baseline` = the session's on-the-beat reference take for time feel: it changes nothing. */
-export type TakeKind = 'normal' | 'retention' | 'challenge' | 'slow' | 'form' | 'remedy' | 'review' | 'probe' | 'free' | 'fingering' | 'baseline';
+export type TakeKind = 'normal' | 'retention' | 'challenge' | 'slow' | 'form' | 'remedy' | 'review' | 'probe' | 'free' | 'fingering' | 'baseline' | 'stopped';
 export const TAKE_KIND: Record<TakeKind, { history: boolean; staircase: boolean; passes: boolean; tendencies: boolean }> = {
   normal: { history: true, staircase: true, passes: true, tendencies: true },
   retention: { history: true, staircase: true, passes: false, tendencies: false },
@@ -39,6 +40,7 @@ export const TAKE_KIND: Record<TakeKind, { history: boolean; staircase: boolean;
   free: { history: false, staircase: false, passes: false, tendencies: false },
   fingering: { history: false, staircase: false, passes: false, tendencies: false },
   baseline: { history: false, staircase: false, passes: false, tendencies: false },
+  stopped: { history: false, staircase: false, passes: false, tendencies: false },
 };
 
 export interface HandTrace {
@@ -147,6 +149,8 @@ export interface TakeTrace {
   /** SPEC-INPUT-SOURCE R5: a microphone take on a keys item that expects MIDI — kept on the device, never pooled, never
    *  uploaded for calibration. */
   nc?: boolean;
+  /** SPEC-STOPPED-TAKES (kind `stopped`): where it stopped and what was wrong before; the trace holds that part only. */
+  st?: import('../takes/stopped').StopMark;
   /** Not a piano take (guitar / bass over MIDI or mic): recorded for calibration, never pooled (§2.5). */
   other?: boolean;
   kind: TakeKind;
@@ -239,7 +243,7 @@ const classedKind = (kind: string | undefined) => kind === 'scale' || /^arp-/.te
 export const isSwing = (drill: Drill): boolean => !!drill.spec.swing || drill.swingRatio !== undefined || !!drill.goal?.bass?.swing || drill.notes.some((n) => n.swing);
 
 /** One take's trace, or null when there is too little to say (fewer than 8 matched notes, free time, no timing). */
-export function takeTrace(drill: Drill, m: TakeMetrics, o: { at: string; src: 'midi' | 'mic'; /** R5: not comparable (kept, never pooled or uploaded) */ nc?: boolean; kind: TakeKind; /** a piano take (guitar / bass are recorded, never pooled in P1) */ piano?: boolean; /** the player uses their own fingering on this item: the suggested crossings say nothing (owner 2026-11-17) */ ownFingering?: boolean; /** the player's own finger numbers per note index (0 = not entered), for the per-note log's expected fingering */ ownFingers?: number[]; /** v4: the cell's cold take (SPEC-FINGERING §2.2 `cd`) */ cold?: boolean; /** v4: the fingering signature */ fs?: string; /** v4: the cell key */ cell?: string; /** v4: a fingering structure ('A' | 'B' | 'C' | 'G' | 'O'), or the SP feel id */ vr?: string; /** v4: the fingering content */ fg?: TraceFg }): TakeTrace | null {
+export function takeTrace(drill: Drill, m: TakeMetrics, o: { at: string; src: 'midi' | 'mic'; /** R5: not comparable (kept, never pooled or uploaded) */ nc?: boolean; kind: TakeKind; /** a piano take (guitar / bass are recorded, never pooled in P1) */ piano?: boolean; /** the player uses their own fingering on this item: the suggested crossings say nothing (owner 2026-11-17) */ ownFingering?: boolean; /** the player's own finger numbers per note index (0 = not entered), for the per-note log's expected fingering */ ownFingers?: number[]; /** v4: the cell's cold take (SPEC-FINGERING §2.2 `cd`) */ cold?: boolean; /** v4: the fingering signature */ fs?: string; /** v4: the cell key */ cell?: string; /** v4: a fingering structure ('A' | 'B' | 'C' | 'G' | 'O'), or the SP feel id */ vr?: string; /** v4: the fingering content */ fg?: TraceFg; /** a stopped take's mark (kind `stopped`) */ st?: TakeTrace['st'] }): TakeTrace | null {
   if (drill.untimed || o.kind === 'free') return null;
   const per = m.perNote ?? [];
   // the written single notes of each hand (no other written note of the same hand at the same beat), in score order:
@@ -539,7 +543,8 @@ export function takeTrace(drill: Drill, m: TakeMetrics, o: { at: string; src: 'm
     ...(o.nc ? { nc: true } : {}),
     ...(o.piano === false ? { other: true } : {}),
     kind: o.kind,
-    verdict: m.verdict,
+    // (a part played well is no clean take)
+    verdict: o.st && m.verdict === 'clean' ? 'almost' : m.verdict,
     lead,
     drift,
     ...(swing ? { swing: true } : {}),
@@ -555,6 +560,7 @@ export function takeTrace(drill: Drill, m: TakeMetrics, o: { at: string; src: 'm
     ...(o.cold ? { cd: true } : {}),
     ...(to ? { to: true } : {}),
     ...(o.fg ? { fg: o.fg } : {}),
+    ...(o.st ? { st: o.st } : {}),
     ...(vy !== undefined ? { vy } : {}),
   };
 }
