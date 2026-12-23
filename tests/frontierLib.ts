@@ -81,7 +81,7 @@ const P = families('piano');
 
 export interface Learner { name: string; items: Record<string, ItemState>; rows: Record<string, AxisRow>; starts: Record<string, number>; testClean: string[]; /** The learner's level in a sub-area (the true one: what "L" means in "L + 1"). */ ref: (sub: string) => number }
 
-export interface Served { sub: string; tier: number; L: number; kind: 'new' | 'review' | 'known' | 'inprogress' }
+export interface Served { id?: string; sub: string; tier: number; L: number; kind: 'new' | 'review' | 'known' | 'inprogress' }
 
 const levelOfRung = (rung: string): string => { const k = rung.indexOf(':'); return k > 0 ? rung.slice(k + 1) : rung; };
 
@@ -115,7 +115,7 @@ export function serve(l0: Learner, days: string[], T = 45): { cells: Served[]; g
         const sub = STEP_SUB[id];
         const t = contentTier(id);
         if (!sub || t === null || t === undefined) continue;
-        out.push({ sub, tier: t, L: l.ref(sub), kind: kindOf(k, id) });
+        out.push({ sub, tier: t, L: l.ref(sub), kind: kindOf(k, id), id });
         const cell = byKey.get(k);
         if (cell) played(l.items, cell.level, cell.root, day);
       }

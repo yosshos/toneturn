@@ -230,7 +230,8 @@ describe('one achievement memory: the daily workout reads and writes the same st
   // By topic and By key the next day, then the workout again
   const tp = sessionOf(topicFam('scales'), { ...TOPIC_BG, minutes: 16 }, items, T0 + DAY, { minutes: 16 });
   const afterT: Record<string, ItemState> = JSON.parse(JSON.stringify(items));
-  const w2 = workout(items, T0 + 2 * DAY);
+  // (four workouts: an item owed a check is back 2 to 3 sessions later, returns.ts, and a clean learner is served new steps first)
+  const w2 = [2, 3, 4, 5].flatMap((d) => workout(items, T0 + d * DAY));
   if (PRINT) console.log(`workout 1: ${w1.length} takes (${new Set(w1.map((x) => x.t.drill.itemId)).size} items); topic ${tp.takes.length}; workout 2: ${w2.length}`);
 
   it('the workout writes the store the axes read: By topic opens a workout item from the workout\'s tempo', () => {
