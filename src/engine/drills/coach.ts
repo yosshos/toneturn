@@ -308,10 +308,11 @@ const SLOW_END = 0.8;
  *  a stretch (STRETCH_UP) over the best the learner brought into this session when that is past it already. Read from the tempo
  *  the session OPENED at (a notch or two under that best), every session ended where the last one did: the target was a
  *  ceiling, which the owner ruled out 2026-12-12 (tests/gradeSpeeds.test.ts). Never under what the item was played clean at
- *  already (its other forms can carry it past the roof before the climb comes back to it). At the roof: a little back,
- *  and up again. An
+ *  already (its other forms can carry it past the roof before the climb comes back to it). At the roof a clean take still
+ *  goes up, by the smallest step (owner, twice: the tempo never falls after a clean take). An
  *  improvisation stage has no ceiling (owner 2026-12-13, ladder.ts noCeiling). */
-const overRoof = (c: CoachState, d: Drill, target: number, items: Record<string, ItemState>): number => noCeiling(d.itemId) ? Math.round(OVER_MAX * Math.max(target, c.peak ?? 0)) : Math.round(Math.max(items[d.itemId]?.cleanBpm ?? 0, CHAL_CAP * target, (STRETCH_UP * Math.max(c.dayStart?.[d.itemId] ?? 0, c.dayBest?.[d.itemId] ?? 0) * 60) / Math.max(0.25, notesPerBeat(d))));
+const ROOF_CREEP = 2; // ♩
+const overRoof = (c: CoachState, d: Drill, target: number, items: Record<string, ItemState>): number => noCeiling(d.itemId) ? Math.round(OVER_MAX * Math.max(target, c.peak ?? 0)) : Math.round(Math.max((items[d.itemId]?.cleanBpm ?? -ROOF_CREEP) + ROOF_CREEP, CHAL_CAP * target, (STRETCH_UP * Math.max(c.dayStart?.[d.itemId] ?? 0, c.dayBest?.[d.itemId] ?? 0) * 60) / Math.max(0.25, notesPerBeat(d))));
 /** After the limit with nowhere else to go: back by tempoStep's two-step drop (§9.2b, tempoRule missBpm "two"), and up
  *  again (a wave, never the same take). */
 const waveBack = (bpm: number, d: Drill): number => missBpm(bpm, notesPerBeat(d), { grade: 'two' });
