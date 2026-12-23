@@ -3422,7 +3422,7 @@ function DrillRun({ onMode, subW, lang, ds, cal, queue, start, items, onTake, on
   resNow.current = res;
   useEffect(() => {
     if (!hfToastOn) return;
-    const off = holdTaking(false);
+    const off = holdTaking();
     return () => void (resNow.current ? off() : window.setTimeout(off, FRAME_LINGER_MS));
   }, [hfToastOn]);
   // owner 2026-12-22: a session that goes on by itself keeps the side menu away between its takes (until Pause or its end);

@@ -46,18 +46,28 @@ export function useMenuAway(active: boolean): void {
     };
   }, [active]);
 }
-/** A take is playing: hold the flag; the returned function releases it (once). `played` false: the frame alone is held (a Pause,
- *  the gap between two takes): the music is not being read in time. */
-export function holdTaking(played = true): () => void {
+/** The take screen is up: hold the flag; the returned function releases it (once). */
+export function holdTaking(): () => void {
   taking++;
-  if (played) live++;
   sync();
   let done = false;
   return () => {
     if (done) return;
     done = true;
     taking = Math.max(0, taking - 1);
-    if (played) live = Math.max(0, live - 1);
+    sync();
+  };
+}
+/** A take is being played, from its count-in (html[data-take-live]): the music is read in time and stays where it is. A Pause and
+ *  the gap between two takes hold the frame alone. */
+export function holdPlayed(): () => void {
+  live++;
+  sync();
+  let done = false;
+  return () => {
+    if (done) return;
+    done = true;
+    live = Math.max(0, live - 1);
     sync();
   };
 }
@@ -67,5 +77,5 @@ export function holdTaking(played = true): () => void {
  * Resume; the layout moved at every take). Pause, the gap with Toni's line and the count-in all keep it.
  */
 export function useTakeFrame(active: boolean): void {
-  useEffect(() => (active ? holdTaking(false) : undefined), [active]);
+  useEffect(() => (active ? holdTaking() : undefined), [active]);
 }

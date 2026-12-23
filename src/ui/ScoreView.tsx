@@ -568,6 +568,9 @@ function StaffScore({
   const wrap = useRef<HTMLDivElement>(null);
   const barGuess = useMemo(() => takeBarUnits(Math.max(1, ...layout.map(barOnsets))), [layout]);
   const cardRoom = usePageRoom(wrap, useWide() && fill && look === 'card');
+  // (a tablet or a phone: the same measured room, for the lines its box would hide)
+  const follows = !wideOn && fitNext === true && !sung && look !== 'card';
+  const pageLeft = usePageRoom(wrap, follows, 0, pieceSig);
   /** The pitch of the systems the box last snapped to (px). */
   const pitchRef = useRef(0);
   // (what was played never changes the drawing: played heads and rings are a layer over it. A sheet written as it is played is
@@ -741,7 +744,15 @@ function StaffScore({
     const fit = () => {
       // (the whole-systems snap below is this box's own inline cap: measured without it, so it never ratchets down)
       box.style.maxHeight = '';
-      const mh = parseFloat(getComputedStyle(box).maxHeight);
+      let mh = parseFloat(getComputedStyle(box).maxHeight);
+      // owner 2026-12-23: lines are hidden only for want of room. The style sheet's cap is a share of the screen; where it hides
+      // lines and the page leaves more, the box takes what is there
+      const all = (box.clientWidth * geo.height) / geo.width;
+      const left = (pageLeft?.h ?? 0) - PAGE_ROW;
+      if (s1 && Number.isFinite(mh) && all > mh && left > mh) {
+        box.style.maxHeight = `${Math.floor(left)}px`;
+        mh = parseFloat(getComputedStyle(box).maxHeight);
+      }
       // (a box sized by its column — the piece take on a phone, flex with no max-height — is as high as it is drawn)
       const availH = Number.isFinite(mh) ? mh : box.clientHeight > 0 ? box.clientHeight : window.innerHeight * 0.46;
       // a phone keeps heads of 9 px or more (one bar a system); a wide box may go down to a 7 px staff gap
@@ -839,7 +850,7 @@ function StaffScore({
       box.removeEventListener('scroll', onScroll);
       box.style.maxHeight = '';
     };
-  }, [geo, fitNext, !!sung, look, planKey, plan?.w, mid, cardRoom]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [geo, fitNext, !!sung, look, planKey, plan?.w, mid, cardRoom, pageLeft?.h]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Owner 2026-12-23 ("I do not want a user ever to meet this problem"): the last look, at what is really on the screen. Lines
   // hidden with the height of a whole one standing free: the room is read afresh and the music set again — once for a passage
@@ -847,7 +858,7 @@ function StaffScore({
   const looked = useRef('');
   useEffect(() => {
     const box = wrap.current;
-    if (!box || !geo || !plan) return;
+    if (!box || !geo || !(plan || follows)) return;
     let timer = 0;
     const look = () => {
       if (document.documentElement.hasAttribute('data-take-live')) return;
@@ -857,7 +868,7 @@ function StaffScore({
       const at = `${music}|${part ? `${part.from}-${part.to}` : ''}|${innerWidth}x${innerHeight}`;
       if (!hidesMusic({ total, line, box: box.clientHeight, room }) || looked.current === at) return;
       looked.current = at;
-      reportError(new Error(`score: room for one more line. lines ${plan.shown}/${total}, line ${Math.round(line)}px, box ${Math.round(box.clientWidth)}x${box.clientHeight}, room ${Math.round(room)}, window ${innerWidth}x${innerHeight}@${Math.round(devicePixelRatio * 100)}%`));
+      reportError(new Error(`score: room for one more line. lines ${Math.floor((box.clientHeight + 8) / line)}/${total}, line ${Math.round(line)}px, box ${Math.round(box.clientWidth)}x${box.clientHeight}, room ${Math.round(room)}, window ${innerWidth}x${innerHeight}@${Math.round(devicePixelRatio * 100)}%`));
       box.dispatchEvent(new Event(ROOM_AGAIN));
     };
     const soon = () => {
@@ -870,7 +881,7 @@ function StaffScore({
       window.clearTimeout(timer);
       box.removeEventListener(ROOM_READ, soon);
     };
-  }, [geo, planKey, plan?.w, mid]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [geo, planKey, plan?.w, mid, follows]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // cursor position (percent of the drawn width / height)
   const cur = geo && cursorBeat !== null && cursorBeat !== undefined ? cursorPos(geo, bars, cursorBeat) : null;

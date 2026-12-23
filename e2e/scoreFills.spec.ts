@@ -32,7 +32,7 @@ interface Seen {
   cut: number;
   line: number;
   gap: number;
-  /** The height that stands free round the lines in view: from the row over them to the row under them. */
+  /** The height that stands free round the lines in view (from the row over them to the row under them) and under the page's last row. */
   free: number;
   grand: boolean;
   /** Bars of the part being played (0: a drill). */
@@ -62,6 +62,7 @@ const seen = (page: Page): Promise<Seen> =>
     // the rows over and under the box, as painted: anything with ink of its own that is not the score's
     let over = 0;
     let under = innerHeight;
+    let last = 0;
     for (const e of document.querySelectorAll<HTMLElement>('body *')) {
       if (box.contains(e) || e.contains(box) || e.closest('.k-toast, .sr-only')) continue;
       const ink = e.matches('button, input, svg, canvas, hr') || [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent!.trim());
@@ -70,10 +71,11 @@ const seen = (page: Page): Promise<Seen> =>
       const cs = getComputedStyle(e);
       if (!(q.width > 1 && q.height > 1) || cs.visibility === 'hidden' || cs.opacity === '0' || q.bottom <= 0 || q.top >= innerHeight) continue;
       if (q.right <= b.left || q.left >= b.right) continue;
+      if (q.bottom <= innerHeight) last = Math.max(last, q.bottom);
       if (q.bottom <= b.top + 12) over = Math.max(over, q.bottom);
       else if (q.top >= b.bottom - 12) under = Math.min(under, q.top);
     }
-    return { lines, inView, cut, line: Math.round(line), gap: Math.round(scale * 100) / 10, free: Math.round(under - over - inView * line), grand, part: box.dataset.part ? Number(box.dataset.part.split('-')[1]) - Number(box.dataset.part.split('-')[0]) + 1 : 0 };
+    return { lines, inView, cut, line: Math.round(line), gap: Math.round(scale * 100) / 10, free: Math.round(under - over - inView * line + Math.max(0, innerHeight - last - 24)), grand, part: box.dataset.part ? Number(box.dataset.part.split('-')[1]) - Number(box.dataset.part.split('-')[0]) + 1 : 0 };
   });
 
 async function look(page: Page, what: string, wide: boolean) {
@@ -193,10 +195,11 @@ for (const [w, h] of SIZES)
     });
 
 for (const [w, h] of SIZES)
-  test(`a drill on one staff ${w}x${h}: the room is full of music after every step`, async ({ page }) => {
-    const at = (n: string) => `drill|${w}x${h}|${n}`;
+  for (const level of [{ family: 'k-first', level: 'k-first-7' }, { family: 'k-bebop', level: 'k-bebop-9' }])
+  test(`a drill on one staff ${level.level} ${w}x${h}: the room is full of music after every step`, async ({ page }) => {
+    const at = (n: string) => `${level.level}|${w}x${h}|${n}`;
     await page.setViewportSize({ width: w, height: h });
-    await openTake(page, { family: 'k-tune', level: 'k-tune-15', mode: 'staff' }, LANG);
+    await openTake(page, { ...level, mode: 'staff' }, LANG);
     await look(page, at('1-ready'), false);
     await page.setViewportSize({ width: w, height: Math.round(h * 0.72) });
     await page.waitForTimeout(900);
