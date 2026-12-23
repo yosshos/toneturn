@@ -338,7 +338,7 @@ q = the worst factor × 0.6 + the mean of the factors × 0.4. The worst factor l
 
 **The step (owner 2026-12-23; `gradedShare`).** The quality scales the step *around* the ordinary one, the same way in every module:
 - an ordinary clean take (q 0.3 to 0.5) keeps the ordinary step: half of stepCap in drills, the 4 % run step (and the scheduler's own next ask) in a piece;
-- a cleaner one gets more, evenly up to stepCap at q = 1 (20 % at slow speeds, falling to 3.5 % at fast);
+- a cleaner one gets more, evenly up to stepCap at q = 1 (20 % at slow speeds, falling to 3.5 % at fast); in a piece at most three ordinary steps (`PIECE_TOP_TIMES`: a slow learner playing well under his limit would read as a faster one);
 - one that was only just clean (q 0.15) gets half the ordinary step.
 
 | q | 0.15 | 0.25 | 0.3–0.5 | 0.7 | 0.85 | 1 |
@@ -346,7 +346,7 @@ q = the worst factor × 0.6 + the mean of the factors × 0.4. The worst factor l
 | drills, 2 notes a second | +5 % | +8.3 % | +10 % | +14 % | +17 % | +20 % |
 | drills, 4 notes a second | +2.2 % | +3.7 % | +4.5 % | +6.3 % | +7.6 % | +9 % |
 | drills, 8 notes a second | +1 % | +1.7 % | +2 % | +2.8 % | +3.4 % | +4 % |
-| a piece in 16ths at ♩34 | 35 | 35 | 35 | 37 | 38 | 40 |
+| a piece in 16ths at ♩34 | 35 | 35 | 35 | 36 | 36 | 37 |
 | a piece in 16ths at ♩50 | 51 | 52 | 52 | 53 | 54 | 56 |
 
 (A first version, stepCap × q for pieces too, cut every take under perfect: near a learner's edge an ordinary clean take shrank, and the piece took 1 to 5 % longer to learn.) Then the context factors:

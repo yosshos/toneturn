@@ -59,7 +59,9 @@ describe('the one scale of a step', () => {
   it('a piece: at least one mark, never past its limit', () => {
     expect(pieceNextBpm(58, 60, 4, 1, 60)).toEqual({ bpm: 60, big: false });
     expect(pieceNextBpm(34, 35, 4, 0.15, 60).bpm).toBe(35);
-    expect(pieceNextBpm(34, 35, 4, 1, 60)).toEqual({ bpm: 40, big: true });
+    expect(pieceNextBpm(34, 35, 4, 1, 60)).toEqual({ bpm: 37, big: true });
+    // (never over three ordinary steps)
+    for (let b = 30; b <= 200; b += 5) expect(pieceNextBpm(b, pieceRunUpBpm(b), 4, 1, 999).bpm).toBeLessThanOrEqual(Math.ceil(b + 3 * (pieceRunUpBpm(b) - b)));
     expect(pieceNextBpm(34, 35, 4, undefined, 60)).toEqual({ bpm: 35, big: false });
   });
 });

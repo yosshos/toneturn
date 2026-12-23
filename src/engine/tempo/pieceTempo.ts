@@ -72,10 +72,14 @@ export const pieceRunUpBpm = (bpm: number): number => Math.max(bpm + 1, Math.rou
  *  held (streak ≥ `need`), doubling for each further clean run in a row (4, 8, 16 % at the old rate; owner 2026-12-10,
  *  never hold back an advanced player), at most two doublings. */
 export const pieceRunUpLn = (lastLn: number, streak: number, need: number): number => lastLn + PIECE_RUN_STEP * 2 ** Math.min(2, streak - need);
+/** A piece's biggest step, after a very clean take: this many of its ordinary ones (never over stepCap at that speed). A slow learner
+ *  who plays well under his limit climbs in bigger steps and reads as a faster learner (sim, 24 seeds, mean rate: 1.04 without the
+ *  quality, 1.07 with two to three ordinary steps, 1.09 with all of stepCap). */
+export const PIECE_TOP_TIMES = 3;
 /** A piece's step up (ln) after a clean take of quality `q` at `nps` notes a second: `plainLn`, the step the scheduler takes after an
  *  ordinary clean take, on the one scale (step.ts gradedShare): bigger after a very clean one, up to the largest step at that speed,
  *  smaller after one that was only just clean. No quality known: the ordinary step. */
-export const pieceGradedLn = (plainLn: number, nps: number, q: number | undefined): number => (q === undefined || plainLn <= 0 ? plainLn : Math.log(1 + gradedShare(Math.exp(plainLn) - 1, stepCap(nps), q)));
+export const pieceGradedLn = (plainLn: number, nps: number, q: number | undefined): number => (q === undefined || plainLn <= 0 ? plainLn : Math.log(1 + gradedShare(Math.exp(plainLn) - 1, Math.min(stepCap(nps), PIECE_TOP_TIMES * (Math.exp(plainLn) - 1)), q)));
 /** The next ask (♩) after a clean take at `last` when an ordinary clean take there brings `plain`: that step scaled (pieceGradedLn), at
  *  least one mark up, never over `top` (the climb's own limit; `plain` when that is higher). `big`: clearly more than the ordinary step. */
 export function pieceNextBpm(last: number, plain: number, npb: number, q: number | undefined, top: number): { bpm: number; big: boolean } {
