@@ -98,12 +98,13 @@ test('a key session 1280x800: the music keeps its place from take to take, one s
   const k = await page.evaluate(() => (window as unknown as { __k: K[] }).__k);
   const items = [...new Set(k.map((x) => x.item))];
   expect(items.length, 'several items played').toBeGreaterThan(2);
-  expect([...new Set(k.map((x) => x.top))], 'one place').toHaveLength(1);
   expect(k.some((x) => x.menu)).toBe(false);
   for (const it of items) {
     const mine = k.filter((x) => x.item === it);
     // (a new item is drawn, then fitted: from then on it never changes)
     const set = mine.filter((x) => x.t > mine[0].t + 1200);
     expect([...new Set(set.map((x) => x.w))].length, `${it}: one size`).toBeLessThanOrEqual(1);
+    // (each item's lines stand in the middle of the room: items differ in height, so the place is one per item, not one for all)
+    expect([...new Set(set.map((x) => x.top))].length, `${it}: one place`).toBeLessThanOrEqual(1);
   }
 });

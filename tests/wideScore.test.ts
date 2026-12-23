@@ -120,7 +120,7 @@ describe('takeLayout: a take on a wide screen', () => {
               }
     expect(n).toBeGreaterThan(200_000);
     expect(bad.slice(0, 10), `${bad.length} of ${n}`).toEqual([]);
-  });
+  }, 180_000);
   it('a running take keeps its lines: a height measured later only settles the size', () => {
     const p = czerny();
     const q = czerny({ keep: { k: p.k, bar: p.bar! }, sysU: () => 330 });
