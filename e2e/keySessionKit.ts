@@ -19,7 +19,7 @@ export async function midiSession(page: Page, fake: string): Promise<void> {
       configurable: true,
       get: () => {
         const q = (s: string) => document.querySelector(s)?.textContent?.trim().replace(/\s+/g, ' ') ?? '';
-        return pick({ stage: q('[data-stage-state="now"]'), line: q('.coach-line') + ' ' + q('[data-task-brief]') + ' ' + q('[data-task-brief-line]'), drill: document.querySelector('.coach-run')?.getAttribute('data-drill') ?? '' });
+        return pick({ stage: q('[data-stage-state="now"]'), line: q(':is(.coach-line, [data-coach-line="1"])') + ' ' + q('[data-task-brief]') + ' ' + q('[data-task-brief-line]'), drill: document.querySelector('.coach-run')?.getAttribute('data-drill') ?? '' });
       },
     });
   }, fake);
@@ -45,7 +45,7 @@ export async function snap(page: Page): Promise<Snap> {
     return {
       mode: run?.getAttribute('data-coach') ?? '',
       drill: run?.getAttribute('data-drill') ?? '',
-      line: q('.coach-line'),
+      line: q(':is(.coach-line, [data-coach-line="1"])'),
       meta: q('.coach-meta'),
       brief: q('[data-task-brief]'),
       briefOpen: !!document.querySelector('[data-task-brief]'),
@@ -117,5 +117,5 @@ export async function playInto(page: Page, t: TakeNow, evs: PlayEv[]): Promise<v
 /** Wait for the coach to show the take's result (its line). */
 export async function resultLine(page: Page, timeout = 20_000): Promise<string> {
   await page.locator('.coach-run[data-coach="result"]').waitFor({ timeout });
-  return (await page.locator('.coach-line').textContent())?.trim() ?? '';
+  return (await page.locator(':is(.coach-line, [data-coach-line="1"])').first().textContent())?.trim() ?? '';
 }

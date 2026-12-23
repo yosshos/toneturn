@@ -64,7 +64,7 @@ const seen = (page: Page): Promise<Seen> =>
     let under = innerHeight;
     let last = 0;
     for (const e of document.querySelectorAll<HTMLElement>('body *')) {
-      if (box.contains(e) || e.contains(box) || e.closest('.k-toast, .sr-only')) continue;
+      if (box.contains(e) || e.contains(box) || e.closest('.sr-only')) continue;
       const ink = e.matches('button, input, svg, canvas, hr') || [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent!.trim());
       if (!ink) continue;
       const q = e.getBoundingClientRect();
@@ -182,7 +182,7 @@ for (const [w, h] of SIZES)
       await playPassage(page, { id, missEvery: 9 });
       await look(page, at('5-after-the-take'), wide);
       await page.evaluate((to) => void Object.assign(window, { __bars: [0, to] }), whole);
-      const go = page.locator('[data-piece-next], [data-drill-play]').first();
+      const go = page.locator('[data-piece-result="take"] [data-result-next], [data-drill-play]').first();
       if (await go.isVisible().catch(() => false)) await go.click({ timeout: 4000 }).catch(() => {});
       await page.waitForFunction(() => document.querySelector('[data-score-bar="0"].range') || document.querySelector('.score-view')?.getAttribute('data-part')?.startsWith('0-'), null, { timeout: 60_000 });
       await page.waitForTimeout(2500);

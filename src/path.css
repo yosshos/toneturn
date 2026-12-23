@@ -1775,7 +1775,7 @@ button.chip.on {
 .score-view [data-live='late'] > .vf-notehead > path:first-of-type, .score-view .vf-notehead[data-live='late'] > path:first-of-type { fill: var(--fb-late); stroke: var(--fb-late); }
 .score-view [data-live='wrong'] > .vf-notehead > path:first-of-type, .score-view .vf-notehead[data-live='wrong'] > path:first-of-type, .score-view [data-live='missed'] > .vf-notehead > path:first-of-type, .score-view .vf-notehead[data-live='missed'] > path:first-of-type { fill: var(--fb-wrong); stroke: var(--fb-wrong); }
 /* a drill take's review (TakeStaff): the staff gives the take review its room, so the result fits one phone screen */
-.take-staff[data-review='1'] .score-view { max-height: 30vh; }
+.take-staff[data-review='1'] .score-view { max-height: var(--res-h, 30vh); }
 /* the count-in cue (a drill take read from the shared staff): the first heads pulse once (feedback.css cue-pulse) */
 .score-view [data-cue='1'] > .vf-notehead, .score-view .vf-notehead[data-cue='1'] { transform-box: fill-box; transform-origin: center; animation: cue-pulse 520ms ease-out 1; }
 html[data-motion='reduced'] .score-view [data-cue='1'] > .vf-notehead, html[data-motion='reduced'] .score-view .vf-notehead[data-cue='1'] { animation: none; }

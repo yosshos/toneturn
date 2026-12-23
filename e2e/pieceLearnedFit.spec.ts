@@ -18,9 +18,9 @@ const measure = (page: Page) =>
     const rows = [...document.querySelectorAll('[data-next-pick]')];
     return {
       sh: document.documentElement.scrollHeight, ih: innerHeight, sw: document.documentElement.scrollWidth, iw: innerWidth,
-      card: r(document.querySelector('.pc-credit')), cont: r(document.querySelector('[data-piece-continue]')), next: r(document.querySelector('[data-piece-next]')),
+      card: r(document.querySelector('.pc-credit')), cont: r(document.querySelector('[data-piece-continue]')), next: r(document.querySelector('[data-piece-result="take"] [data-result-next]')),
       picks: rows.length, whys: rows.map((x) => lines(x.querySelector('.k-next-why'))), rowH: rows.map((x) => Math.round(x.getBoundingClientRect().height)),
-      nextH: Math.round(document.querySelector('[data-piece-next]')?.getBoundingClientRect().height ?? 0),
+      nextH: Math.round(document.querySelector('[data-piece-result="take"] [data-result-next]')?.getBoundingClientRect().height ?? 0),
       text: (document.querySelector('[data-piece-done]') as HTMLElement | null)?.innerText ?? '',
     };
   });

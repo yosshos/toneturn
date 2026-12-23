@@ -45,10 +45,10 @@ const open = async (page: Page, lang: 'en' | 'he', level: string) => {
 };
 const take = async (page: Page) => {
   // Ready may already have started the synthesized take; else Play starts it
-  if (!(await page.locator('.drill-result').isVisible())) await page.locator('[data-drill-play]').click({ timeout: 20_000 }).catch(() => {});
-  await expect(page.locator('.drill-result')).toBeVisible({ timeout: 300_000 });
+  if (!(await page.locator('.k-res').isVisible())) await page.locator('[data-drill-play]').click({ timeout: 20_000 }).catch(() => {});
+  await expect(page.locator('.k-res')).toBeVisible({ timeout: 300_000 });
   await page.waitForTimeout(700);
-  return (await page.locator('.drill-result').textContent())?.replace(/\s+/g, ' ').trim() ?? '';
+  return (await page.locator('.k-res').textContent())?.replace(/\s+/g, ' ').trim() ?? '';
 };
 const noSideScroll = async (page: Page) => {
   const { sw, iw } = await page.evaluate(() => ({ sw: document.documentElement.scrollWidth, iw: window.innerWidth }));
@@ -69,7 +69,7 @@ for (const lang of ['en', 'he'] as const)
     // the synthesized take holds every note: the written staccato is named, the take is not clean (R5)
     expect(r4).toMatch(lang === 'en' ? /Staccato too long/ : /סטקטו ארוך מדי/);
     // Why?: the graded mark lines of the take (slurs, staccato) beside notes and time
-    await page.locator('.take-review [data-why]').first().click();
+    await page.locator('.k-res [data-why]').first().click();
     await expect(page.locator('[data-why-sheet]')).toBeVisible();
     await page.waitForTimeout(400);
     await shot(page, `lbc-r5-read-L4-why-${lang}-390`);

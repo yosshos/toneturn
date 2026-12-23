@@ -4871,6 +4871,7 @@ function DrillRun({ onMode, subW, lang, ds, cal, queue, start, items, onTake, on
     const strip = cLine && !cLine.end && cM ? (
       <TakeReview
         drill={drill}
+        data-coach-line="1"
         cal={cal}
         m={res?.shown?.mistake ? { ...cM, mistake: res.shown.mistake } : stageRes?.shown?.mistake ? { ...cM, mistake: stageRes.shown.mistake } : cM}
         free={stageRes?.stage === 'free'}

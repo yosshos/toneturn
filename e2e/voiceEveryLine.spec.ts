@@ -16,7 +16,7 @@ async function learner(page: Page, talk: boolean): Promise<void> {
     w.__shown = [];
     let last = '';
     new MutationObserver(() => {
-      const t = (document.querySelector('[data-piece-toast]')?.textContent ?? '').trim();
+      const t = (document.querySelector('[data-piece-result]')?.textContent ?? '').trim();
       if (t && t !== last) w.__shown.push({ text: t, at: performance.now() });
       last = t;
     }).observe(document, { subtree: true, childList: true, characterData: true });
@@ -64,7 +64,7 @@ async function playTakes(page: Page, id: string, n: number): Promise<void> {
       const all = await new Promise<P[]>((r) => { const q = db.transaction('pieces').objectStore('pieces').get('all'); q.onsuccess = () => r(q.result); });
       const { piece } = all.find((x) => x.id === id)!;
       const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
-      const line = () => !!document.querySelector('[data-piece-next]');
+      const line = () => !!document.querySelector('[data-piece-result="take"] [data-result-next]');
       const inTake = () => {
         const c = document.querySelector('.score-cursor') as HTMLElement | null;
         return !!document.querySelector('[data-drill-stop]') && !!c?.style.left && c.style.display !== 'none' && !/Count-in \d+ bars? · \d/.test(document.body.innerText.replace(/\s+/g, ' '));

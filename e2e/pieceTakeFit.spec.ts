@@ -38,7 +38,7 @@ for (const lang of ['en', 'he'] as const)
       await page.locator('[data-drill-play]').click();
       // the passage on the keys (a take far off goes to the untimed pass: no count-in)
       await playPassage(page, { id });
-      await expect(page.locator('[data-piece-next]')).toBeVisible({ timeout: 5000 });
+      await expect(page.locator('[data-piece-result="take"] [data-result-next]')).toBeVisible({ timeout: 5000 });
       // the next take counts in by itself
       await expect(page.locator('[data-pocket="count"]')).toBeVisible({ timeout: 20_000 });
       await page.waitForTimeout(700);

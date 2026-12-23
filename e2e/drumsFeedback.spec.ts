@@ -59,7 +59,7 @@ const fakeTake = async (page: Page) => {
   const speaker = page.locator('[data-drums-choice="speaker"]');
   if (await speaker.isVisible().catch(() => false)) await speaker.click();
   await page.locator('[data-drill-play]').click();
-  await expect(page.locator('.drill-result')).toBeVisible({ timeout: 25_000 });
+  await expect(page.locator('.k-res')).toBeVisible({ timeout: 25_000 });
   await page.waitForTimeout(600);
 };
 
@@ -123,7 +123,7 @@ for (const lang of ['en', 'he'] as const) {
     expect(box!.x).toBeGreaterThanOrEqual(0);
     expect(box!.x + box!.width).toBeLessThanOrEqual(320);
     await fits(page, 'review with drum chips');
-    const next = await page.locator('.take-review [data-next]').boundingBox();
+    const next = await page.locator('.k-res [data-result-next]').boundingBox();
     expect(next!.y + next!.height).toBeLessThanOrEqual(720);
     await shot(page, `review-chips-${lang}`);
   });

@@ -99,7 +99,7 @@ for (const lang of ['en', 'he'] as const) {
     const speaker = page.locator('[data-drums-choice="speaker"]');
     if (await speaker.isVisible().catch(() => false)) await speaker.click();
     await page.locator('[data-drill-play], [data-rubato-play]').first().click();
-    await expect(page.locator('.drill-result')).toBeVisible({ timeout: 20_000 });
+    await expect(page.locator('.k-res')).toBeVisible({ timeout: 20_000 });
     expect((await overflow(page)).tall, 'review taller than the screen').toBeLessThanOrEqual(2);
     await page.locator('[data-why]').first().click();
     const lines = page.locator('[data-touch-lines]');

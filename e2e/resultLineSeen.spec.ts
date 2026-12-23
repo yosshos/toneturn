@@ -19,7 +19,7 @@ const watchLines = (page: Page) =>
     w.__lines = [];
     let cur: Line | null = null;
     const f = () => {
-      const e = document.querySelector<HTMLElement>('[data-piece-toast] .k-toast-l, [data-hf-toast-line="1"] .k-toast-l');
+      const e = document.querySelector<HTMLElement>('[data-piece-result] [data-result-line], [data-res-on] [data-result-line]');
       const r = e?.getBoundingClientRect();
       const shown = !!e && !!r && r.height > 0 && r.top >= 0 && r.bottom <= innerHeight && Number(getComputedStyle(e).opacity) > 0.5;
       const text = shown ? e!.innerText.trim() : '';
@@ -60,12 +60,12 @@ test(`czerny-599-89 bars 1-4: every line stays until it can be read (${LANG}, sl
   const n: number[] = [];
   for (const [k, o] of ([['clean', {}], ['mistakes', { missEvery: 4 }], ['next', {}]] as const)) {
     await playPassage(page, { id, ...o });
-    await page.locator('[data-piece-next]').waitFor({ timeout: 40_000 });
+    await page.locator('[data-piece-result="take"] [data-result-next]').waitFor({ timeout: 40_000 });
     await page.waitForTimeout(600);
     await shot(k);
     n.push((await lines(page)).length);
     // hands-free: the next take comes by itself
-    await expect(page.locator('[data-piece-next]')).toHaveCount(0, { timeout: 60_000 });
+    await expect(page.locator('[data-piece-result="take"] [data-result-next]')).toHaveCount(0, { timeout: 60_000 });
   }
   const all = await lines(page);
   for (const l of all) console.log(`LINE|${LANG}|slow ${SLOW}|${((l.to - l.from) / 1000).toFixed(2)} s|at ${(l.from / 1000).toFixed(1)}|${l.marks} marked notes for ${(l.marksMs / 1000).toFixed(2)} s|${l.text}`);

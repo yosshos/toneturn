@@ -91,7 +91,7 @@ test('the tempo ladder: the cursor walks the passage, the score follows, a note 
     const s = { xs: [] as string[], scrolls: [] as number[], live: 0, started: false };
     (window as unknown as { __cs: typeof s }).__cs = s;
     const id = setInterval(() => {
-      if (document.querySelector('[data-piece-next]')) return clearInterval(id);
+      if (document.querySelector('[data-piece-result="take"] [data-result-next]')) return clearInterval(id);
       if (!s.started && !shown()) return;
       s.started = true;
       // owner 2026-12-03: the notes light up while the take runs (no redraw: a data-live mark on the drawn note)
@@ -112,7 +112,7 @@ test('the tempo ladder: the cursor walks the passage, the score follows, a note 
   expect(Math.max(...r.scrolls), JSON.stringify(r.scrolls)).toBeGreaterThan(r.scrolls[0] + 100);
   expect(r.live, 'live marks during the take').toBeGreaterThan(0);
   // the take's result: a note on the keys while it is on screen does not start a count-in
-  await expect(page.locator('[data-piece-next]')).toBeVisible({ timeout: 10_000 });
+  await expect(page.locator('[data-piece-result="take"] [data-result-next]')).toBeVisible({ timeout: 10_000 });
   await page.evaluate(() => {
     const w = window as unknown as { __midiIn: MidiIn };
     w.__midiIn.onmidimessage?.({ data: new Uint8Array([0x90, 60, 80]), timeStamp: performance.now() });
@@ -154,7 +154,7 @@ test('slowly, no tempo (wait mode): a wrong key is named and marked', async ({ p
     }
   });
   // owner 2026-12-04: one short line, the count only — the staff shows which note (the full line goes to the server row)
-  await expect(page.locator(':is(.k-toast-l, .pc-coach)').first()).toContainText('צליל שגוי אחד — שוב.');
+  await expect(page.locator(':is([data-result-line], .pc-coach)').first()).toContainText('צליל שגוי אחד — שוב.');
   await expect(page.locator('[data-piece-issue]')).toHaveCount(0);
   const pink = await page.evaluate(() => [...document.querySelectorAll('[data-score] svg *')].some((e) => (e.getAttribute('fill') ?? '').toLowerCase() === '#d6337a' || (e.getAttribute('style') ?? '').toLowerCase().includes('#d6337a')));
   expect(pink).toBe(true);
@@ -308,9 +308,9 @@ test('hands-free: Pause holds the next count-in, Resume (Space) counts in, Esc p
   await page.locator('[data-drill-play]').click();
   // a take with notes in it (a take with hardly a written note is not counted): the passage on the keys
   await playPassage(page);
-  await expect(page.locator('[data-piece-next]')).toBeVisible({ timeout: 5000 });
+  await expect(page.locator('[data-piece-result="take"] [data-result-next]')).toBeVisible({ timeout: 5000 });
   // the one line after the take is on screen (never empty)
-  await expect(page.locator(':is(.k-toast-l, .pc-coach)')).not.toHaveText('');
+  await expect(page.locator(':is([data-result-line], .pc-coach)')).not.toHaveText('');
   await page.locator('[data-piece-pause]').click();
   await expect(page.locator('[data-piece-paused]')).toBeVisible();
   await expect(page.locator('[data-drill-play]')).toHaveCount(0);

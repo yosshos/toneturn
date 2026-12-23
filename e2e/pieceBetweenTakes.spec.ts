@@ -43,7 +43,7 @@ for (const lang of ['he', 'en'] as const)
     const rangeOfTake = await page.evaluate(() => [...document.querySelectorAll('[data-score-bar].range')].map((e) => Number(e.getAttribute('data-score-bar'))));
     await playPassage(page, { id, wrong: true });
     // between takes: Toni's line is on (data-piece-next = the Next button), the count-in has not begun
-    await expect(page.locator('[data-piece-next]')).toBeVisible({ timeout: 30_000 });
+    await expect(page.locator('[data-piece-result="take"] [data-result-next]')).toBeVisible({ timeout: 30_000 });
     await page.waitForTimeout(250);
     const during = await rangeInView(page);
     expect(during.ok, `the next passage's first bar is on the score during Toni's line: ${JSON.stringify(during)}`).toBe(true);
@@ -73,7 +73,7 @@ for (const lang of ['he', 'en'] as const)
     await page.screenshot({ path: `docs/bt-shots/between-${lang}-390.png` });
     void rangeOfTake;
     // and when the next take starts (a count-in, or a wait pass waiting for the first key) it is on that same passage
-    await expect(page.locator('[data-piece-next]')).toHaveCount(0, { timeout: 40_000 });
+    await expect(page.locator('[data-piece-result="take"] [data-result-next]')).toHaveCount(0, { timeout: 40_000 });
     await page.waitForTimeout(400);
     const after = await rangeInView(page);
     expect(after.ok, `the passage stays in view at the count-in: ${JSON.stringify(after)}`).toBe(true);

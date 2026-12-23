@@ -46,7 +46,7 @@ const playOneTake = async (page: Page, lang: 'en' | 'he') => {
   await expect(page.locator('[data-drills="run"]')).toBeVisible();
   await page.waitForTimeout(100);
   await page.locator('[data-drill-play]').click();
-  await expect(page.locator('.drill-result')).toBeVisible({ timeout: 20_000 });
+  await expect(page.locator('.k-res')).toBeVisible({ timeout: 20_000 });
   await page.waitForTimeout(600);
 };
 

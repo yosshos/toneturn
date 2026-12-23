@@ -124,7 +124,7 @@ for (const [w, h] of SIZES)
         await page.waitForTimeout(700);
         await geometry('after');
         // the next take (the session flows by itself, or its button)
-        const go = page.locator('[data-piece-next], [data-drill-play]').first();
+        const go = page.locator('[data-piece-result="take"] [data-result-next], [data-drill-play]').first();
         if (await go.isVisible().catch(() => false)) await go.click({ timeout: 4000 }).catch(() => {});
         await page.waitForTimeout(3500);
         await headsAt('next');

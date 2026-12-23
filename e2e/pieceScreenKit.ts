@@ -194,7 +194,7 @@ export async function playPassage(page: Page, o: { id?: string; wrong?: boolean;
       setTimeout(() => keys.forEach((m) => send([0x80, m, 0], due + hold)), hold);
     }
     const w1 = performance.now();
-    while (!document.querySelector('[data-piece-next]') && performance.now() - w1 < 20_000) await new Promise((res) => setTimeout(res, 50));
+    while (!document.querySelector('[data-piece-result="take"] [data-result-next]') && performance.now() - w1 < 20_000) await new Promise((res) => setTimeout(res, 50));
     return onsets.length;
   }, { id: o.id ?? null, wrong: !!o.wrong, missEvery: o.missEvery ?? 0 });
 }

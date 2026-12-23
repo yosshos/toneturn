@@ -44,7 +44,8 @@ export function errorsLine(c: { wrong: number; missing?: number; extra?: number;
 
 /** What was good in a clean take: every note, and the time where it was judged ("All 7 notes, steady in time"). */
 export function goodLine(c: { right: number; total: number; timed: boolean }): T2 {
-  if (c.total <= 0) return c.timed ? { en: 'Steady in time', he: 'יציב בזמן' } : { en: 'As asked', he: 'כמו שביקשנו' };
+  // (an improvisation: no written notes to count)
+  if (c.total <= 0) return c.timed ? { en: 'Everything the task asks, in time', he: 'כל מה שהמשימה ביקשה, ובזמן' } : { en: 'Everything the task asks', he: 'כל מה שהמשימה ביקשה' };
   const notes: T2 = c.right >= c.total ? (c.total === 1 ? { en: 'The note is right', he: 'הצליל נכון' } : { en: `All ${c.total} notes`, he: `כל ${c.total} הצלילים` }) : { en: `${c.right} of ${c.total} notes right`, he: `${c.right} מתוך ${c.total} צלילים נכונים` };
   if (c.timed) return { en: `${notes.en}, steady in time`, he: `${notes.he}, יציב בזמן` };
   return c.right >= c.total && c.total > 1 ? { en: `${notes.en} right`, he: `${notes.he} נכונים` } : notes;
@@ -71,7 +72,8 @@ export function takeWords(m: TakeMetrics, o: { notes?: boolean; free?: boolean; 
   const per = o.notes === false ? [] : (m.perNote ?? []);
   const total = per.length;
   const right = per.filter((n) => n.ok).length;
-  const missing = Math.min(m.missing ?? 0, total - right);
+  // (another key in a note's place is one wrong note, not a missing and an extra one)
+  const missing = Math.max(0, total - right - (m.wrong ?? 0));
   const extra = o.notes === false ? 0 : right === total && total > 0 ? Math.max(m.extras?.length ?? 0, m.wrong ?? 0) : 0;
   const count = errorsLine({ wrong: total - right - missing, missing, extra, total });
   if (m.verdict === 'clean') {
@@ -82,7 +84,11 @@ export function takeWords(m: TakeMetrics, o: { notes?: boolean; free?: boolean; 
   const verdict = m.verdict;
   // (nothing more exact than the count of the notes: said once, as the line)
   if (!o.line && 'src' in miss && miss.src === 'notes' && count) return { verdict, line: count, count: null };
-  return { verdict, line: firstOf(miss, total - right > 1), count };
+  const line = firstOf(miss, total - right > 1);
+  // (what happened is the line; what to do about it, the sentence after it, the small one under it)
+  const [en, he] = [line.en.split(/(?<=[.!?])\s+/), line.he.split(/(?<=[.!?])\s+/)];
+  if (!count && en.length > 1 && he.length > 1) return { verdict, line: { en: bare(en[0]), he: bare(he[0]) }, count: { en: en.slice(1).join(' '), he: he.slice(1).join(' ') } };
+  return { verdict, line, count };
 }
 
 /** One take as the strip names it. */
@@ -115,6 +121,14 @@ export const NO_CLICK: T2 = { en: 'no click', he: 'בלי קליק' };
 /** A title without its hand ("C major · 2 oct · RH" → "C major · 2 oct"): two takes that differ by the hand alone. */
 const noHand = (x: string) => x.replace(/[⁦-⁩]/g, '').split(' · ').filter((p) => !/^(RH|LH|HT|right hand|left hand|hands together|both hands|יד ימין|יד שמאל|ימין|שמאל|ידיים יחד|שתי ידיים|יחד)$/i.test(p.trim())).join(' · ');
 
+/** What changes in the name: "C major · parallel · 1 oct" → "2 oct" after the same scale over one (the whole name when its start is another). */
+const otherParts = (now: string, next: string): string => {
+  const [a, b] = [now.split(' · '), bare(next).split(' · ')];
+  let k = 0;
+  while (k < b.length - 1 && a[k] === b[k]) k++;
+  return cap(b.slice(k).join(' · '));
+};
+
 /** What is asked after the take of `now`: the tempo's step, the other hand, or the next thing's name. `passage`: a new passage of the
  *  same item (reading at sight, by ear). */
 export function nextAsk(now: Ask, next: Ask, o: { passage?: boolean } = {}): NextAsk {
@@ -136,7 +150,7 @@ export function nextAsk(now: Ask, next: Ask, o: { passage?: boolean } = {}): Nex
     return { ...base, what };
   }
   if (next.hand && now.hand !== next.hand && noHand(now.title.en) === noHand(next.title.en)) return { ...base, what: HANDS[next.hand] };
-  return { ...base, what: { en: bare(next.title.en), he: bare(next.title.he) } };
+  return { ...base, what: { en: otherParts(now.title.en, next.title.en), he: otherParts(now.title.he, next.title.he) } };
 }
 
 /** The same in one plain line (a label for a screen reader, a test). */
@@ -144,8 +158,8 @@ export const askText = (a: NextAsk, lang: 'en' | 'he'): string => [a.what[lang],
 
 /** Parts of a coach's line the strip already says in its own places: the verdict, the fault, the next take's hand, size and tempo. */
 const SAID: Record<'en' | 'he', RegExp> = {
-  en: /^(clean|nice|great|almost|not yet|passed|not clean yet)( — again)?$|^(now|next): |^♩|^(once more|again|faster|slower|a little (slower|faster)|same tempo|another passage)\b|^(right|left) hand$|^both hands$|^(clean|passed) — .*♩|once more, no click$|^(one|two|three|four) octaves?$|— again$|^that is the list$/i,
-  he: /^(נקי|יפה|מצוין|כמעט|עוד לא|עבר|עוד לא נקי)( — שוב)?$|^(עכשיו|הבא): |^♩|^(עוד פעם|שוב|מהר יותר|לאט יותר|קצת (לאט|מהר) יותר|אותו טמפו|קטע אחר)|^יד (ימין|שמאל)$|^שתי ידיים$|^(נקי|עבר) — .*♩|עוד פעם, בלי קליק$|^(אוקטבה אחת|(שתי|שלוש|ארבע) אוקטבות)$|— שוב$|^זה הכול לרשימה$/,
+  en: /^(clean|nice|great|almost|not yet|passed|not clean yet)( — again)?$|^(now|next): |^♩|^(once more|again|faster|slower|a little (slower|faster)|same tempo|another passage)\b|^(right|left) hand$|^both hands$|^(clean|passed) — .*♩|once more, no click$|^(one|two|three|four) octaves?$|^(parallel|contrary) motion$|— again$|^that is the list$/i,
+  he: /^(נקי|יפה|מצוין|כמעט|עוד לא|עבר|עוד לא נקי)( — שוב)?$|^(עכשיו|הבא): |^♩|^(עוד פעם|שוב|מהר יותר|לאט יותר|קצת (לאט|מהר) יותר|אותו טמפו|קטע אחר)|^יד (ימין|שמאל)$|^שתי ידיים$|^(נקי|עבר) — .*♩|עוד פעם, בלי קליק$|^(אוקטבה אחת|(שתי|שלוש|ארבע) אוקטבות)$|^תנועה (מקבילה|נגדית)$|— שוב$|^זה הכול לרשימה$/,
 };
 /** What a coach's line says beyond the strip's own places ("Two steps slower", "The hard bars alone, slower", "Target reached"):
  *  shown as its small note, so nothing Toni says is missing on screen. `known`: the lines shown already. Null: nothing more. */

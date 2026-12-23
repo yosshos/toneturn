@@ -51,8 +51,8 @@ for (const lang of ['en', 'he'] as const)
       // hands-free (design harvest item 5): between takes the staff and the toast; Pause opens the review and it stays
       // (the line is in the bar, the review keeps only Show me)
       if (hf) {
-        await expect(page.locator('[data-hf-toast="1"]')).toBeVisible();
-        await page.locator('[data-take-line="hf"] [data-hf-pause="running"]').click();
+        await expect(page.locator('[data-res-on]')).toBeVisible();
+        await page.locator('[data-take-line="hf"] [data-take-toggle="running"]').click();
       }
       await expect(review).toBeVisible();
       const lines = page.locator('[data-diag-line]:not([data-diag-line="bare"])');

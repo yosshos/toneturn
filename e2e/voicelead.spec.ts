@@ -82,7 +82,7 @@ const playTake = async (page: Page, chords: number[][]) => {
       n++;
     }).observe(box, { childList: true });
   }, chords);
-  await expect(page.locator('.drill-result')).toBeVisible({ timeout: 45_000 });
+  await expect(page.locator('.k-res')).toBeVisible({ timeout: 45_000 });
 };
 
 test.describe('voice leading (k-vl)', () => {
@@ -140,6 +140,6 @@ test.describe('voice leading (k-vl)', () => {
     await playTake(page, await voicingsFor(page, 'blocks'));
     await expect(page.locator('.vl-lanes .vl-line.jump').first()).toBeVisible();
     await expect(page.locator('.vl-chords li.v-not').first()).toBeVisible();
-    await expect(page.locator('.drill-result')).toContainText(/voice jumped|keep/);
+    await expect(page.locator('.k-res')).toContainText(/voice jumped|keep/);
   });
 });

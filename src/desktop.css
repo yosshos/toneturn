@@ -187,7 +187,7 @@
   .app.with-side:has(.drills-screen:is([data-drills='run'], [data-drills='test'])) { --main-max: 1440px; }
   .app.with-side .drills-screen:is([data-drills='run'], [data-drills='test']) { max-width: none; }
   .drills-screen:is([data-drills='run'], [data-drills='test']) > .screen-head,
-  .drills-screen:is([data-drills='run'], [data-drills='test']) .drill-run > :not(:is(.drill-staff:not(.drill-tab), .take-staff, .keys-diagram, .vl-score, .symbols-view, .tx-live, .ear-card, .impro, .k-res)) { width: 100%; max-width: 880px; margin-inline: auto; box-sizing: border-box; }
+  .drills-screen:is([data-drills='run'], [data-drills='test']) .drill-run > :not(:is(.drill-staff:not(.drill-tab), .take-staff, .keys-diagram, .vl-score, .symbols-view, .tx-live, .ear-card, .impro, .k-res, .coach-res)) { width: 100%; max-width: 880px; margin-inline: auto; box-sizing: border-box; }
 }
 /* Owner 2026-12-22: while a take plays (from the count-in) the side menu is away and the music takes its width; Pause, Stop and
    leaving bring it back (ui/takeFrame.ts). The width changes at once, so the score is laid out once; only the menu fades. */

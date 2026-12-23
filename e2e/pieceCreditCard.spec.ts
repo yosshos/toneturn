@@ -47,7 +47,7 @@ const state = (page: Page) =>
     const card = document.querySelector('[data-piece-credit-why]')?.closest('.pc-credit') ?? null;
     return {
       sh: document.documentElement.scrollHeight, ih: innerHeight, sw: document.documentElement.scrollWidth, iw: innerWidth,
-      card: r(card), score: r(document.querySelector('.score-view')), take: r(document.querySelector('.pc-take')), play: r(document.querySelector('[data-drill-play], [data-drill-stop]')), next: r(document.querySelector('[data-piece-next]')),
+      card: r(card), score: r(document.querySelector('.score-view')), take: r(document.querySelector('.pc-take')), play: r(document.querySelector('[data-drill-play], [data-drill-stop]')), next: r(document.querySelector('[data-piece-result="take"] [data-result-next]')),
       text: card ? (card as HTMLElement).innerText : null, html: card ? card.innerHTML : null,
       bpm: document.body.innerText.match(/♩ = (\d+)/)?.[1] ?? null,
     };

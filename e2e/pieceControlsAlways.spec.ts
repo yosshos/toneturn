@@ -42,7 +42,7 @@ for (const lang of ['he', 'en'] as const)
     // the paused screen keeps the take frame (html[data-taking]), so the flag no longer says "a take began": its Stop button does
     await expect(page.locator('[data-drill-stop]')).toBeVisible({ timeout: 60_000 });
     await playPassage(page, { id, wrong: true });
-    await expect(page.locator('[data-piece-next]')).toBeVisible({ timeout: 30_000 });
+    await expect(page.locator('[data-piece-result="take"] [data-result-next]')).toBeVisible({ timeout: 30_000 });
     state.between = { listen: await visible(page, LISTEN), clear: await visible(page, CLEAR) };
     await page.screenshot({ path: `docs/bt-shots/controls-between-${lang}-390.png` });
     console.log(JSON.stringify(state));

@@ -33,7 +33,7 @@ test('coach: scales run hands-free from take to take, then end with XP', async (
       await ready.click().catch(() => {});
     }
     if ((await page.locator('[data-coach-line="1"]').count()) > 0) {
-      const t = ((await page.locator('.coach-line').textContent().catch(() => '')) ?? '').trim();
+      const t = ((await page.locator(':is(.coach-line, [data-coach-line="1"])').first().textContent().catch(() => '')) ?? '').trim();
       if (t && t !== lines[lines.length - 1]) lines.push(t);
     }
     await page.waitForTimeout(300);
@@ -91,11 +91,11 @@ test('hands-free: a level run moves on after a take with no button (a graded ret
   await startLevel(page, 'scales-3');
   const first = await page.locator('.drill-run').getAttribute('data-drill');
   await page.locator('[data-drill-play]').click();
-  await expect(page.locator('[data-hf-bar]')).toBeVisible({ timeout: 30_000 });
+  await expect(page.locator('.drill-run > .k-res')).toBeVisible({ timeout: 30_000 });
   // The 'weak' take gets under half the notes right: the miss is graded "reset" (SPEC-CLIMB-SYNC 9.2a, tempoRule missGrade,
   // 2026-12-06), whose line names where it goes back to (tempo/step.ts missGradeLine: the last clean tempo, else the start tempo,
   // else "Two steps slower, ♩N, then a step up": the first take of an item never played clean has neither anchor) where a plain hold said "again".
-  await expect(page.locator('[data-hf-bar]')).toContainText(/last clean tempo|start tempo|two steps slower/i);
+  await expect(page.locator('.drill-run > .k-res')).toContainText(/last clean tempo|start tempo|two steps slower/i);
   // Misses, then on to the next item (the retry rule gives up on a third not-clean take) — all by itself, no click.
   // a brief may open on the next kind of take: Ready keeps it moving (the hands-free flow itself needs no click)
   await expect
@@ -108,7 +108,7 @@ test('hands-free: a level run moves on after a take with no button (a graded ret
       { timeout: 90_000, intervals: [500] },
     )
     .not.toBe(first);
-  await expect(page.locator('.take-review button:focus')).toHaveCount(0);
+  await expect(page.locator('.k-res button:focus')).toHaveCount(0);
 });
 
 test('sound kept closed by the browser: the coach demo still skips, and a bar offers to turn sound on', async ({ page }) => {
@@ -259,7 +259,7 @@ test('key session in Hebrew: the strip, the brief and the coach line in Hebrew, 
   await page.locator('[data-key-session="0"]').click();
   await expect(page.locator('[data-coach-intro]')).toBeVisible({ timeout: 20_000 });
   await page.locator('[data-coach-start]').click();
-  const line = page.locator('.coach-line');
+  const line = page.locator(':is(.coach-line, [data-coach-line="1"])').first();
   expect(await driveKeySession(page, async () => /[א-ת]/.test((await line.textContent().catch(() => '')) ?? '') && /ב(רבעים|שמיניות)/.test((await line.textContent().catch(() => '')) ?? ''))).toBe(true);
   await expect(page.locator('[data-stage-strip]')).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);

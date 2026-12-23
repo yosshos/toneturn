@@ -23,7 +23,7 @@ describe('the verdict, one line, the count', () => {
     expect(one.line!.en).toBe('Bar 1: F instead of E');
   });
   it('a take with only its count to say, says it once; a wrong and a missing note are told apart; never a zero', () => {
-    const w = takeWords(take({ verdict: 'not', of: 7, ok: 5, missing: 2 }));
+    const w = takeWords(take({ verdict: 'not', of: 7, ok: 5, missing: 2, wrong: 0 }));
     expect(w.line!.en).toBe('2 of 7 notes missing');
     expect(w.count).toBeNull();
     expect(errorsLine({ wrong: 1, missing: 1, total: 9 })!.en).toBe('2 of 9 notes wrong or missing');
@@ -58,6 +58,9 @@ describe('what is asked next', () => {
     expect(askText(nextAsk(A({}), L), 'en')).toBe('Left hand · ♩ 34');
     expect(askText(nextAsk(A({}), L), 'he')).toBe('יד שמאל · ♩ 34');
     expect(askText(nextAsk(A({}), A({ id: 'g', title: { en: 'G major · 2 oct · RH', he: 'x' } })), 'en')).toBe('G major · 2 oct · RH · ♩ 41');
+    expect(askText(nextAsk(A({ title: { en: 'C major · parallel · 1 oct', he: 'x' } }), A({ id: 'g', title: { en: 'C major · parallel · 2 oct', he: 'x' } })), 'en')).toBe('2 oct · ♩ 41');
+    // (a wrong key in a note's place is a wrong note)
+    expect(takeWords(take({ verdict: 'not', of: 58, ok: 52, missing: 6, wrong: 6 })).line!.en).toBe('6 of 58 notes wrong');
     expect(askText(nextAsk(A({}), A({}), { passage: true }), 'en')).toBe('Another passage · ♩ 41');
   });
   it('the coach\'s line keeps only what the strip does not say elsewhere', () => {

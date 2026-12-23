@@ -55,14 +55,14 @@ for (const lang of ['en', 'he'] as const)
       const t = await play(page, by);
       if (told && was) {
         console.log(`TOLD|${lang}|"${told.line}"|take line ${told.head}|played ${was.bpm} -> ${t.bpm}|same chart ${t.chart === was.chart}`);
-        expect.soft(told.head, `"${told.line}": the take line shows the next take's tempo`).toBe(Math.round(t.bpm));
+        expect.soft(told.head, `"${told.line}": the strip's Next shows the next take's tempo`).toBe(Math.round(t.bpm));
         if (slower.test(told.line)) expect.soft(t.bpm).toBeLessThan(was.bpm);
         if (t.chart === was.chart) expect.soft(told.line).not.toMatch(/Another passage|קטע נוסף/);
       }
       was = t;
-      const toast = page.locator('[data-hf-toast-line="1"] .k-toast-l');
+      const toast = page.locator('[data-res-on] [data-result-line]');
       await toast.waitFor({ timeout: 40_000 });
-      told = { line: plain(await toast.innerText()), head: Number(plain(await page.locator('[data-take-line="hf"]').innerText()).match(/(\d{2,3})/)?.[1] ?? 0) };
+      told = { line: plain(await page.locator('[data-res-on] > .k-res').innerText()), head: Number(plain(await page.locator('[data-result-ask]').innerText()).match(/(\d{2,3})/)?.[1] ?? 0) };
       if (SHOT) await page.screenshot({ path: `${SHOT}/told-${lang}-${by ? 'clean' : 'not'}-${was.bpm}.png` });
     }
   });

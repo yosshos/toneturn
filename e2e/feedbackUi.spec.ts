@@ -109,7 +109,7 @@ const fakeTakeRun = async (page: Page, pattern: 'clean' | 'mixed' | 'weak') => {
   const speaker = page.locator('[data-drums-choice="speaker"]');
   if (await speaker.isVisible().catch(() => false)) await speaker.click();
   await page.locator('[data-drill-play]').click();
-  await expect(page.locator('.drill-result')).toBeVisible({ timeout: 20_000 });
+  await expect(page.locator('.k-res')).toBeVisible({ timeout: 20_000 });
   await page.waitForTimeout(700);
 };
 const RUNS: [Plays, string, string][] = [
@@ -220,11 +220,11 @@ for (const lang of ['en', 'he'] as const)
       const o = await overflow(page);
       expect(o.tall, 'review taller than the screen').toBeLessThanOrEqual(2);
       expect(o.wide).toBeLessThanOrEqual(1);
-      const next = await page.locator('.take-review [data-next]').boundingBox();
+      const next = await page.locator('.k-res [data-result-next]').boundingBox();
       expect(next).not.toBeNull();
       expect(next!.y + next!.height).toBeLessThanOrEqual(720);
       // no jargon
-      await expect(page.locator('.take-review')).not.toContainText(/CV R|vel SD/);
+      await expect(page.locator('.k-res')).not.toContainText(/CV R|vel SD/);
       if (lang === 'he') expect(await latinLeft(page)).toEqual([]);
       await shot(page, `${plays}-review-${lang}`);
       await page.locator('[data-why]').click();
@@ -264,9 +264,9 @@ for (const lang of ['en', 'he'] as const)
     await expect(page.locator('[data-loop-passes="1"]')).toBeVisible();
     await shot(page, `keys-loop-${lang}`);
     expect((await overflow(page)).tall).toBeLessThanOrEqual(2);
-    await page.locator('.take-review [data-again]').click();
+    await page.locator('.k-res [data-again]').click();
     await expect(page.locator('[data-loop-passes="2"]')).toBeVisible();
-    await page.locator('.take-review [data-next]').click();
+    await page.locator('.k-res [data-result-next]').click();
     await expect(page.locator('[data-loop]')).toHaveCount(0);
     await expect(page.locator('[data-drill-play]')).toBeVisible();
   });
@@ -315,7 +315,7 @@ for (const lang of ['en', 'he'] as const)
       await expect.poll(() => page.locator(liveSel).count(), { timeout: 15_000 }).toBeGreaterThan(1);
       await expect(page.locator('[data-pocket="play"][data-pocket-mean]')).toBeVisible();
       // still playing: no review yet, the playhead on the score, and the screen fits
-      await expect(page.locator('.drill-result')).toHaveCount(0);
+      await expect(page.locator('.k-res')).toHaveCount(0);
       const o = await overflow(page);
       expect(o.tall, 'take taller than the screen').toBeLessThanOrEqual(2);
       expect(o.wide).toBeLessThanOrEqual(1);
@@ -324,7 +324,7 @@ for (const lang of ['en', 'he'] as const)
       if (lang === 'he') expect(await latinLeft(page)).toEqual([]);
       await shot(page, `s5-${plays}-live-${lang}`);
       // the take ends in the review, whose marks are the take's
-      await expect(page.locator('.drill-result')).toBeVisible({ timeout: 40_000 });
+      await expect(page.locator('.k-res')).toBeVisible({ timeout: 40_000 });
       await expect(page.locator('.mk-live')).toHaveCount(0);
     });
 
@@ -383,7 +383,7 @@ for (const lang of ['en', 'he'] as const)
       }
       o = await overflow(page);
       expect(o.tall, 'review taller than the screen').toBeLessThanOrEqual(2);
-      const next = await page.locator('.take-review [data-next]').boundingBox();
+      const next = await page.locator('.k-res [data-result-next]').boundingBox();
       expect(next!.y + next!.height).toBeLessThanOrEqual(720);
       if (lang === 'he') expect(await latinLeft(page)).toEqual([]);
       await shot(page, `s8-${plays}-${level}-after-${lang}`);
@@ -478,11 +478,11 @@ for (const lang of ['en', 'he'] as const)
       await openLevel(page, lang, family, level);
       await fakeTakeRun(page, 'mixed');
       await expect(page.locator('[data-last-take]')).toHaveCount(0);
-      await page.locator('.take-review [data-again]').click();
+      await page.locator('.k-res [data-again]').click();
       // (a drum item without a kit doesn't start by itself: the dev take needs one more press)
       await page.waitForTimeout(400);
       if (await page.locator('[data-drill-play]').isVisible().catch(() => false)) await page.locator('[data-drill-play]').click();
-      await expect(page.locator('.drill-result')).toBeVisible({ timeout: 20_000 });
+      await expect(page.locator('.k-res')).toBeVisible({ timeout: 20_000 });
       const toggle = page.locator('[data-last-take]');
       await expect(toggle).toHaveAttribute('data-last-take', 'off');
       await expect(page.locator('.mk-prior, [data-prior]')).toHaveCount(0);
@@ -490,7 +490,7 @@ for (const lang of ['en', 'he'] as const)
       await expect(toggle).toHaveAttribute('data-last-take', 'on');
       await expect.poll(() => page.locator('.mk-prior .mk-tick, [data-prior]').count()).toBeGreaterThan(0);
       await fits(page, 'review with the last take');
-      const next = await page.locator('.take-review [data-next]').boundingBox();
+      const next = await page.locator('.k-res [data-result-next]').boundingBox();
       expect(next!.y + next!.height).toBeLessThanOrEqual(720);
       if (lang === 'he') expect(await latinLeft(page)).toEqual([]);
       await shot(page, `s5-lasttake-${plays}-${lang}`);
@@ -514,7 +514,7 @@ for (const lang of ['en', 'he'] as const)
       await fits(page, 'note roles');
       if (lang === 'he') expect(await latinLeft(page)).toEqual([]);
       await shot(page, `s8-roles-${plays}-${level}-${lang}`);
-      await expect(page.locator('.drill-result')).toBeVisible({ timeout: 40_000 });
+      await expect(page.locator('.k-res')).toBeVisible({ timeout: 40_000 });
       await expect(page.locator('.cc-dot')).toHaveCount(0);
     });
 
@@ -680,7 +680,7 @@ for (const lang of ['en', 'he'] as const)
       await expectHeads(page, 'review');
       const o = await overflow(page);
       expect(o.tall, 'review taller than the screen').toBeLessThanOrEqual(2);
-      const next = await page.locator('.take-review [data-next]').boundingBox();
+      const next = await page.locator('.k-res [data-result-next]').boundingBox();
       expect(next!.y + next!.height).toBeLessThanOrEqual(720);
       if (lang === 'he') expect(await latinLeft(page)).toEqual([]);
       await shot(page, `ht-review-${level}-${lang}`);

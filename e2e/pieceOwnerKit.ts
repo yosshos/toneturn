@@ -84,7 +84,7 @@ export async function dump(page: Page, label: string): Promise<void> {
     const take = document.querySelector('.pc-take');
     return {
       take: take ? { cls: take.className, busy: take.getAttribute('aria-busy'), kids: [...take.querySelectorAll('[data-drill-play],[data-drill-stop],.input-src-chip,[data-midi-missing],[data-lat-gate],.latency-gate')].map((e) => e.className || e.tagName) } : null,
-      wait: q('[data-wait-mode]'), stop: q('[data-drill-stop]'), play: q('[data-drill-play]'), next: q('[data-piece-next]'), paused: q('[data-piece-paused]'),
+      wait: q('[data-wait-mode]'), stop: q('[data-drill-stop]'), play: q('[data-drill-play]'), next: q('[data-piece-result="take"] [data-result-next]'), paused: q('[data-piece-paused]'),
       cursor: (document.querySelector('.score-cursor') as HTMLElement | null)?.style.cssText ?? null,
       text: document.body.innerText.replace(/\s+/g, ' ').slice(120, 520),
     };
@@ -116,7 +116,7 @@ export async function playAndSeeResult(page: Page, id: string): Promise<void> {
     w.__sawNext = false;
     w.__nextAt = 0;
     new MutationObserver(() => {
-      if (document.querySelector('[data-piece-next]')) {
+      if (document.querySelector('[data-piece-result="take"] [data-result-next]')) {
         if (!w.__sawNext) w.__nextAt = Date.now();
         w.__sawNext = true;
       }
@@ -163,7 +163,7 @@ export async function playAndSeeResult(page: Page, id: string): Promise<void> {
       setTimeout(() => keys.forEach((m) => send([0x80, m, 0])), hold);
     }
     const w1 = performance.now();
-    while (!document.querySelector('[data-piece-next]') && performance.now() - w1 < 20_000) await new Promise((res) => setTimeout(res, 50));
+    while (!document.querySelector('[data-piece-result="take"] [data-result-next]') && performance.now() - w1 < 20_000) await new Promise((res) => setTimeout(res, 50));
   }, id);
   await dump(page, 'after play');
   expect(await page.evaluate(() => (window as unknown as { __sawNext: boolean }).__sawNext), 'the take graded and its result came').toBe(true);

@@ -66,7 +66,7 @@ for (const lang of ['he', 'en'] as const)
       // (the take's own block under the score trades its count-in cue for Play, the input line and the bar-count chips: its height
       // is the take block's, not the banner's — what is above the score is what must not move)
       expect(after.share, 'score share with the result').toBeGreaterThanOrEqual(0.75);
-      const toast = page.locator('[data-piece-toast] .k-toast-l');
+      const toast = page.locator('[data-piece-result] [data-result-line]');
       // (the toast goes with the next take's start: read it without waiting)
       const t = await toast.first().boundingBox({ timeout: 2000 }).catch(() => null);
       const txt = await toast.first().innerText({ timeout: 2000 }).catch(() => null);
