@@ -96,7 +96,7 @@ export const spotsApply = (drill: Drill): boolean => !isImprovised(drill) && !dr
  * Read the take again for display. `bpm` = the click tempo of `drill` (the graded drill: the key session's takeDrill);
  * `played0` = the take's notes (latency already taken off); the ones the grade drops are dropped here too (gradedInput).
  */
-export function takeSpots(drill: Drill, m: Pick<TakeMetrics, 'nps' | 'perNote' | 'extras' | 'sdLim' | 'timingFail' | 'verdict'> & Partial<Pick<TakeMetrics, 'steadyOffset' | 'ratio'>>, played00: readonly PlayedNote[], bpm: number): TakeSpots {
+export function takeSpots(drill: Drill, m: Pick<TakeMetrics, 'nps' | 'perNote' | 'extras' | 'sdLim' | 'timingFail' | 'verdict'> & Partial<Pick<TakeMetrics, 'steadyOffset' | 'ratio' | 'brushes'>>, played00: readonly PlayedNote[], bpm: number): TakeSpots {
   // owner 2026-12-13: a take graded with its steady offset removed (latency.ts steadyOffset) is read the same way here
   const so = m.steadyOffset?.ms ?? 0;
   const played0 = so ? played00.map((p) => ({ ...p, on: p.on - so, off: p.off === null || p.off === undefined ? p.off : p.off - so })) : played00;
@@ -104,7 +104,9 @@ export function takeSpots(drill: Drill, m: Pick<TakeMetrics, 'nps' | 'perNote' |
   const out: TakeSpots = { spots: [], perNote: [], extras: [] };
   if (!spotsApply(drill) || !exp.length || bpm <= 0) return out;
   // exactly the notes the grade read: no free right hand, no other hand's notes, no grace notes
-  const played = gradedInput(drill, bpm, played0).played.slice().sort((x, y) => x.on - y.on);
+  // (nor a soft brush of a neighbour key: a remark of the grade, never a mark)
+  const brushed = (p: PlayedNote) => !!m.brushes?.some((b) => b.pitch === p.pitch && Math.abs(b.on - p.on) < 1e-6);
+  const played = gradedInput(drill, bpm, played0).played.filter((p) => !brushed(p)).sort((x, y) => x.on - y.on);
   // nothing played: the grade's own marks. A single line too goes through the column reading below (owner 2026-12-06):
   // the grade's note alignment pairs by time, so a take that drags or starts a beat late came out every note "missing"
   if (!played.length) return gradeSpots(drill, m);

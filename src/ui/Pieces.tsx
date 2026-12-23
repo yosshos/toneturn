@@ -2206,7 +2206,7 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
     record({ durMs: takeMs(task.from, task.to, bpm), kind: out.kind, chunk: task.chunk, from: task.from, to: task.to, tempo: out.kind === 'pre' ? 0 : task.tempo, clean: out.clean, acc: out.res.acc, wrongBars: w.wrongBars, issue: out.issue ?? null }, out.src);
     // owner 2026-12-21: the line after a take names what it measured against the bar (CLEAN_ACC: the one pass rule, read here)
     const nTot = Object.values(out.res.barNotes ?? {}).reduce((a, b) => a + b, 0);
-    const said = { take: true, wrong: w.wrong, clean: out.clean, ...(nTot > 0 ? { measure: { total: nTot, acc: out.res.acc, bar: CLEAN_ACC } } : {}) };
+    const said = { take: true, wrong: out.res.errors?.n ?? w.wrong, clean: out.clean, ...(nTot > 0 ? { measure: { total: nTot, acc: out.res.acc, bar: CLEAN_ACC } } : {}) };
     if (out.kind === 'pre') {
       noteDetail(m, played, out.res, out.clean, out.whyEn, bpm);
       // review 3 N3: a counted pass with a pink note is not "clean" here either

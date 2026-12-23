@@ -4,6 +4,7 @@
 // 12-key cycle; one stray wait and jitter under the floor are nothing), no evenness glitch at a bar note, the free-time
 // path through analyzeFree (acc from the order alignment, pauses shown only), and subDrill / quartersDrill stretching
 // `switches` and `windows`.
+import { errorsAllowed } from '../src/engine/verdict/bar';
 import { describe, expect, it } from 'vitest';
 import { genSwitch } from '../src/engine/drills/generate';
 import { analyzeTake, expTimeMs } from '../src/engine/drills/analyze';
@@ -154,7 +155,7 @@ describe('§5.2 the classes', () => {
 });
 
 describe('§5.2 / §5.4 the verdict rule', () => {
-  it('acc = 1 on a form with no switches; chg = 0.75 (one no-ct in 4 changes) is "almost", below fails', () => {
+  it('acc = 1 on a form with no switches; a missed change is named, and its note is counted once, on THE bar', () => {
     // a chord-rung stand-in: the first four boundaries as changes that keep the set, the bar notes their chord tones
     const d0 = genSwitch(sp('sw-pair', 0, 0));
     const d: Drill = {
@@ -180,11 +181,12 @@ describe('§5.2 / §5.4 the verdict rule', () => {
     const one = analyzeTake(d, BPM, take(d, { pitch: new Map([noCt(d.switches![1])]) }));
     expect(one.switch!.misses[0]).toMatchObject({ j: 1, why: 'no-ct' });
     expect(changeAcc(one.switch!)).toBe(0.75);
-    expect(one.verdict).toBe('almost');
-    expect(one.why.en).toMatch(/^Bar \d+: land on a .* chord tone \(.+\)\.$/);
+    // SPEC-TAKE-VERDICT §2 (owner 2026-12-23), no second lock: one wrong note, whichever note it is
+    expect([one.errors!.n, one.verdict]).toEqual([1, errorsAllowed(d.notes.length) >= 1 ? 'clean' : 'almost']);
+    expect(switchMissLine(d, one.switch!.misses[0])!.en).toMatch(/^Bar \d+: land on a .* chord tone \(.+\)\.$/);
     const two = analyzeTake(d, BPM, take(d, { pitch: new Map([noCt(d.switches![1]), noCt(d.switches![2])]) }));
     expect(changeAcc(two.switch!)).toBe(0.5);
-    expect(two.verdict).toBe('not');
+    expect([two.errors!.n, two.verdict]).toEqual([2, errorsAllowed(d.notes.length) >= 2 ? 'clean' : 'almost']);
     // never `stayed` on a change
     expect(whys(two.switch!)).not.toContain('stayed');
   });
@@ -259,10 +261,10 @@ describe('§5.5 free time and the stages', () => {
     expect(whys(m.switch!).filter((w) => w === 'stayed').length / m.switch!.total).toBeGreaterThanOrEqual(0.75);
     expect(m.verdict).toBe('not');
     expect(m.why.en).toMatch(/you stayed in C/);
-    // one switch missed of 7 (acc 6/7): no longer clean, still almost
+    // one switch missed of 7: one or two wrong notes, counted once (docs/SPEC-TAKE-VERDICT.md §2)
     const one = analyzeFree(d, freeTake(d, { pitch: stayMods(d, [2]) }));
     expect(one.switch!.ok).toBe(6);
-    expect(one.verdict).toBe('almost');
+    expect(one.verdict).toBe(one.errors!.n <= errorsAllowed(d.notes.length) ? 'clean' : 'almost');
   });
 
   it('quartersDrill and subDrill stretch switches (beat, tell, stay, bar) and windows', () => {

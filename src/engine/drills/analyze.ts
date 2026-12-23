@@ -908,7 +908,8 @@ function analyzeTakeCore(drill: Drill, bpm: number, played0: PlayedNote[], cal: 
   // own notes; the free keys that were a soft brush leave the take. A note at the wrong moment is an error, once: the time
   // measures below read the notes without an error only (§2: no second lock)
   const vIdx = exp.map((_, i) => i).filter(inV);
-  const vPer = vIdx.map((i) => ({ exp: exp[i], played: match[i] !== null ? played[match[i]!] : null, dev: dev[i], ok: ok[i] }));
+  const per0 = exp.map((e, i) => ({ exp: e, played: match[i] !== null ? played[match[i]!] : null, dev: dev[i], ok: ok[i] }));
+  const vPer = lhOut ? vIdx.map((i) => per0[i]) : per0;
   const freeKeys = extra.filter((j) => !lhOut || played[j].pitch >= lhSplit).sort((a, b) => played[a].on - played[b].on).map((j) => ({ pitch: played[j].pitch, on: played[j].on, vel: played[j].vel, beat: Math.max(0, beatAtMs(drill, played[j].on, bpm)) }));
   const counted = takeErrors(vPer, freeKeys, { time: opts.rubato || !(beatMs > 0) ? null : { far: FAR_SDS * th.sd, sdLim: th.sd, beatMs } });
   const errors: TakeErrors = { ...counted, list: counted.list.map((e) => (e.i === undefined ? e : { ...e, i: vIdx[e.i] })) };
@@ -928,7 +929,6 @@ function analyzeTakeCore(drill: Drill, bpm: number, played0: PlayedNote[], cal: 
   const timingMean = devs.length ? mean(devs) : null;
   // PIANO_AUDIT A4: the SD over the onsets (a chord's notes are one onset, at their mean), not over the notes (sample SD,
   // n − 1: a drill of 3–5 chords has only that many onsets)
-  const per0 = exp.map((e, i) => ({ exp: e, played: match[i] !== null ? played[match[i]!] : null, dev: dev[i], ok: ok[i] }));
   const timingSD = onsetSpread(per0, (i) => !good(i)).sd;
 
   // Evenness: IOI ratio (played ÷ written) per hand, CV of the ratios.
@@ -1778,6 +1778,7 @@ function analyzeTakeCore(drill: Drill, bpm: number, played0: PlayedNote[], cal: 
     ...(whyAim && verdict !== 'clean' ? { whyAim } : {}),
     ...(say ? { say } : {}),
     ...(extras.length ? { extras } : {}),
+    ...(errors.brushes.length ? { brushes: errors.brushes.map((j) => ({ pitch: freeKeys[j].pitch, on: freeKeys[j].on, beat: freeKeys[j].beat })) } : {}),
     ...(ga.graces.total ? { graces: ga.graces } : {}),
     ...(octaveShift !== undefined ? { octaveShift } : {}),
     ...(slip ? { slip: true as const } : {}),

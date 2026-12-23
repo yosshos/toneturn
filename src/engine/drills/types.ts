@@ -1296,6 +1296,9 @@ export interface TakeMetrics {
   /** Played notes that are not in the score (matched to no written note): pitch, onset (ms) and drill beat — drawn as a
    *  small ✕ above the staff (drums: a pink ✕ in the lane of `voice`). Absent when there are none. */
   extras?: { pitch: number; on: number; beat: number; voice?: DrumVoice; vel?: number }[];
+  /** SPEC-TAKE-VERDICT §1: the free keys that were a very soft brush of a neighbour key beside a right note: a remark, never an
+   *  error and never a mark. Absent when there are none. */
+  brushes?: { pitch: number; on: number; beat: number }[];
   /** Grace notes (engine/drills/grace.ts): played / written, and the indexes (into notes) of the main notes whose graces were left out. */
   graces?: { ok: number; total: number; missed: number[] };
   verdict: Verdict;

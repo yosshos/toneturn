@@ -87,6 +87,9 @@ function lower(xs: readonly number[], b: number): number {
   return lo;
 }
 
+/** Accuracy: 1 - errors / written notes (1 when nothing is written). */
+export const errorShare = (n: number, of: number): number => (of ? Math.max(0, 1 - n / of) : 1);
+
 export function countErrors(notes: readonly CountNote[], keys: readonly CountKey[]): TakeErrors {
   const of = notes.length;
   // each hand's onsets in order, with what is written there
@@ -234,5 +237,5 @@ export function countErrors(notes: readonly CountNote[], keys: readonly CountKey
   }
   list.sort((a, b) => a.beat - b.beat);
   const n = list.length;
-  return { n, of, share: of ? Math.max(0, 1 - n / of) : 1, list, brushes };
+  return { n, of, share: errorShare(n, of), list, brushes };
 }

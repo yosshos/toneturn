@@ -1,6 +1,7 @@
 // Wait mode (0.49): no tempo — the cursor waits on each chord / note until the player has pressed all of it (MIDI),
 // then moves on. Wrong notes are counted and coloured; for beginners and for learning a new passage by heart.
 
+import { errorShare } from '../engine/verdict/count';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { notesIn, type Piece } from '../engine/piece/score';
 import type { NoteMark } from '../engine/noteMarks';
@@ -156,9 +157,13 @@ export class WaitJudge {
     const b = p.bars.find((x) => t >= x.start - 1e-6 && t < x.start + x.beats - 1e-6) ?? p.bars[this.from];
     return String(b?.number ?? this.from + 1);
   }
+  /** The written notes of the first `n` groups (all of them by default). */
+  written(n = this.groups.length): number {
+    return this.groups.slice(0, n).reduce((a, g) => a + g.midis.length, 0);
+  }
+  /** docs/SPEC-TAKE-VERDICT.md §1: the pass waits for every note, so its errors are the wrong keys, each put right (1 each). */
   get acc(): number {
-    const total = this.groups.length;
-    return total ? Math.max(0, (total - Math.min(total, this.wrongs)) / total) : 1;
+    return errorShare(this.wrongs, this.written());
   }
   note(m: number, on: boolean, now: number): WaitEvent {
     const g = this.groups[this.i];
@@ -222,8 +227,9 @@ export class WaitJudge {
  */
 export function waitPartial(j: WaitJudge, now: number): { acc: number; stops: number; miss: WaitMiss; log: WaitLog } | null {
   if (j.t0 === null || j.i >= j.groups.length) return null;
-  const total = j.groups.length;
-  const acc = total ? Math.max(0, (j.i - Math.min(j.i, j.wrongs)) / total) : 0;
+  const total = j.written();
+  // (the notes not reached were left out)
+  const acc = total ? errorShare(j.wrongs + total - j.written(j.i), total) : 0;
   return { acc, stops: j.stops, miss: j.miss, log: { acc, notes: total, durMs: Math.max(0, now - j.t0), ...j.log, left: j.i } };
 }
 
@@ -288,7 +294,7 @@ export function WaitMode({ piece, from, to, hand, lang, bpm = 50, quiet = false,
           cap?.end('done');
           cap = null;
           onCursor(null);
-          onDone(judge.acc, judge.stops, judge.miss, { acc: judge.acc, notes: groups.length, durMs: now - (judge.t0 ?? now), ...judge.log, ...(freeTempo(judge.onsets) ? { bpm: freeTempo(judge.onsets)! } : {}) }, waitBoth(piece, from, to, hand, bpm, keys, judge) ?? undefined);
+          onDone(judge.acc, judge.stops, judge.miss, { acc: judge.acc, notes: judge.written(), durMs: now - (judge.t0 ?? now), ...judge.log, ...(freeTempo(judge.onsets) ? { bpm: freeTempo(judge.onsets)! } : {}) }, waitBoth(piece, from, to, hand, bpm, keys, judge) ?? undefined);
         } else onCursor(groups[judge.i].at);
       } else if (heardOther && (oe === 'wrong' || oe === 'next' || oe === 'done')) emit();
     }, { tag: 'wait' });

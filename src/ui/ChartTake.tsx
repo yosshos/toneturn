@@ -5,6 +5,7 @@
 // result tabs and the one-line feedback with Again / Next. At 1280 px a side panel: the level's keys, the changes in
 // this take with "Show base chords", the last take.
 
+import { notesClean, verdictOf } from '../engine/verdict/bar';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { Settings } from '../storage/progress';
 import type { StandardEntry } from '../engine/standardsLib';
@@ -214,7 +215,7 @@ export function ChartTake({ lang, entry, settings, learner, onBack, demo }: {
       const u = gradeChartUntimed(piece, from, to, attacks);
       const w = u.worst;
       const fault = w?.missing ? ('voicing' as const) : ('missed-change' as const);
-      const g: ChartCompTake = { hits: [], marks: [], barMarks: u.barMarks, changes: [], faults: { cf: {}, be: {}, errorBar: w?.bar ?? null }, clean: u.acc === 1, acc: u.acc, extras: 0, worst: w ? { bar: w.bar, sym: w.sym, fault, ...(w.missing ? { missing: { tone: w.missing.tone, name: noteIn(w.missing.pc, key).replace('#', '♯').replace(/([A-G])b/, '$1♭') } } : {}) } : null };
+      const g: ChartCompTake = { hits: [], marks: [], barMarks: u.barMarks, changes: [], faults: { cf: {}, be: {}, errorBar: w?.bar ?? null }, verdict: verdictOf({ right: u.acc }), clean: notesClean(u.acc), acc: u.acc, extras: 0, worst: w ? { bar: w.bar, sym: w.sym, fault, ...(w.missing ? { missing: { tone: w.missing.tone, name: noteIn(w.missing.pc, key).replace('#', '♯').replace(/([A-G])b/, '$1♭') } } : {}) } : null };
       setTake({ g, from, to, tempo });
       setPlan((s) => recordSpotFree(s, { acc: u.acc }).state);
       return;
@@ -222,7 +223,7 @@ export function ChartTake({ lang, entry, settings, learner, onBack, demo }: {
     const g = gradeChartComp(piece, from, to, RHYTHM, attacks, { win: COMP_WIN, bpm: tempo, key });
     setTake({ g, from, to, tempo });
     setPlan((s) =>
-      recordRep(s, task, chartRepResult({ verdict: g.clean ? 'clean' : 'not', acc: g.acc, timingOk: !g.faults.errorBar || !Object.values(g.faults.cf).flat().some((f) => f === 'late' || f === 'early'), faults: g.faults, from, to, key: key.key, step, seed, mic: !midi }), new Date()).state,
+      recordRep(s, task, chartRepResult({ verdict: g.verdict, acc: g.acc, timingOk: !g.faults.errorBar || !Object.values(g.faults.cf).flat().some((f) => f === 'late' || f === 'early'), faults: g.faults, from, to, key: key.key, step, seed, mic: !midi }), new Date()).state,
     );
   };
 

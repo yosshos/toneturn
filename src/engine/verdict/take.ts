@@ -15,7 +15,7 @@ const median = (xs: readonly number[]): number => {
   const h = s.length >> 1;
   return s.length % 2 ? s[h] : (s[h - 1] + s[h]) / 2;
 };
-const onsetKey = (r: Per): string => `${r.exp.hand}:${Math.round(r.exp.beat * 1e4)}`;
+const onsetKey = (r: Per): number => 2 * Math.round(r.exp.beat * 1e4) + (r.exp.hand === 'L' ? 1 : 0);
 
 /** One note this many times the spread limit from the take's own time is at the wrong moment (the number the "one note far
  *  off" measure had). */
@@ -46,7 +46,7 @@ export function driftOf(pts0: readonly { t: number; d: number }[], sdLim: number
  *  index -> ms off (+ = late). Empty under three onsets (no time of its own to be off). */
 export function lateNotes(per: readonly Per[], far: number, o: { sdLim: number; beatMs: number }): Map<number, number> {
   const out = new Map<number, number>();
-  const by = new Map<string, { t: number; d: number[] }>();
+  const by = new Map<number, { t: number; d: number[] }>();
   per.forEach((r) => {
     if (!r.ok || r.dev === null) return;
     const e = by.get(onsetKey(r)) ?? { t: r.exp.beat * o.beatMs, d: [] };
@@ -110,10 +110,13 @@ function orderSpans(per: readonly Per[]): { win: [number, number]; reach: [numbe
 /** The onsets' spread (sample SD, ms) and mean, a chord once per hand, without the notes in `skip` (the errors). Null SD
  *  under three onsets. */
 export function onsetSpread(per: readonly Per[], skip: (i: number) => boolean = () => false): { sd: number | null; n: number } {
-  const by = new Map<string, number[]>();
+  const by = new Map<number, number[]>();
   per.forEach((r, i) => {
     if (r.dev === null || skip(i)) return;
-    by.set(onsetKey(r), [...(by.get(onsetKey(r)) ?? []), r.dev]);
+    const k = onsetKey(r);
+    const xs = by.get(k);
+    if (xs) xs.push(r.dev);
+    else by.set(k, [r.dev]);
   });
   const xs = [...by.values()].map(mean);
   if (xs.length < 3) return { sd: null, n: xs.length };
