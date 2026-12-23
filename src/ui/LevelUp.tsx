@@ -121,13 +121,16 @@ export function riseWhyLine(r: LevelUp, lang: Lang): ReactNode {
   if (!n) return null;
   // rule B (owner 2026-12-21): the reason is creditCard.ts `reasonSegs` (the take card's own text). A piece whose card already
   // told the learner this visit (creditSeen) is not told twice: the line keeps the piece and the level
+  // (a sub-area's card at the target tempo: the piece's name says it all)
+  if (r.sub && !w.newest.slower) return he ? <>בזכות <bdi>{n}</bdi>.</> : <>Earned by <bdi>{n}</bdi>.</>;
+  const counts = r.sub === 'etudes' ? 'נספר' : 'נספרת';
   const told = creditTold(w.newest.pieceId, w.newest.at);
   const why = segsNode(reasonSegs(w.newest, lang));
   const others = w.with.map((x) => nameOf(x.libId)).filter(Boolean);
   const list = others.flatMap((o, i) => [i > 0 ? (he ? ' ו' : ' and ') : '', <bdi key={i}>{o}</bdi>]);
   return he ? (
     <>
-      בזכות <bdi>{n}</bdi>: {told ? null : <>{why}, </>}נספרת ב{lw('level', 'he', { n: w.newest.level })}.
+      בזכות <bdi>{n}</bdi>: {told ? null : <>{why}, </>}{counts} ב{lw('level', 'he', { n: w.newest.level })}.
       {others.length ? <> יחד עם {list}.</> : null}
     </>
   ) : (
@@ -174,7 +177,8 @@ export function AreaLeftLine({ course, area, left, lang }: { course: CourseId; a
       {rest > 0 && (he ? ` ועוד ${rest === 1 ? 'תת־תחום אחד' : `${rest} תתי־תחומים`}` : ` and ${rest} more ${rest === 1 ? 'sub-area' : 'sub-areas'}`)}
       {he ? ', ו־' : ', and '}
       <AxisName course={course} axis={area} />
-      {left.level < 1 ? (he ? ` ב״${levelLabel(0, 'he')}״.` : ` reaches ${levelLabel(0, 'en')}.`) : he ? ` ב${levelLabel(left.level, 'he')}.` : ` is ${levelLabel(left.level, 'en')}.`}
+      {he ? ' ' : left.level < 1 ? ' reaches ' : ' is '}
+      <span className="lu-nw">{left.level < 1 ? (he ? `ב״${levelLabel(0, 'he')}״.` : `${levelLabel(0, 'en')}.`) : `${he ? 'ב' : ''}${levelLabel(left.level, he ? 'he' : 'en')}.`}</span>
     </span>
   );
 }
@@ -221,10 +225,13 @@ export function LevelUpMoment({ records, lang, onContinue, alsoBadges = [], xp }
             </>
           )}
         </span>
-        <h2 className="lu-title" id="lu-title">
+        <h2 className={lead.sub ? 'lu-title lu-sub' : 'lu-title'} id="lu-title">
           {lead.sub ? (
             <>
-              <SubPath course={lead.course} area={lead.area} sub={lead.sub} /> · <LevelText k="level" lang={lang} vars={{ n: lead.to }} />
+              <SubPath course={lead.course} area={lead.area} sub={lead.sub} /> ·{' '}
+              <span className="lu-nw">
+                <LevelText k="level" lang={lang} vars={{ n: lead.to }} />
+              </span>
             </>
           ) : (
             <LevelText k="reached" lang={lang} vars={{ n: lead.to }} />

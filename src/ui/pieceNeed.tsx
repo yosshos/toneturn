@@ -60,8 +60,18 @@ export function needKindText(kind: PieceNeed['kind'], need: Pick<PieceNeed, 'tar
 /** What is left, counted, inside a sentence ("one more Level 2 piece", "2 more Level 2 pieces"): the level-up card of a sub-area. */
 export function needLeftText(need: PieceNeed, lang: Lang, area: PieceArea): string {
   const left = need.need - need.have;
-  if (left <= 1) return needKindText(need.kind, need, lang, area);
   const lv = levelLabel(need.target, lang);
+  // (one piece left, and it must be of a kind: the level and the kind, "one more Level 2 piece, in another key")
+  if (left === 1 && area === 'pieces' && need.kind !== 'exercise') {
+    const he = lang === 'he';
+    const kind =
+      need.kind === 'key' ? (he ? 'בסולם אחר' : 'in another key')
+      : need.kind === 'period' ? (he ? 'מתקופה אחרת' : 'from another period')
+      : need.kind === 'character' ? (['B', 'A', 'C'] as CharClass[]).filter((c) => !need.present.includes(c)).map((c) => (c === 'C' ? (he ? 'בסגנון אחר' : 'in another style') : he ? CLS[c].he : CLS[c].en.toLowerCase())).join(he ? ' או ' : ' or ')
+      : null;
+    if (kind) return `${needKindText('exercise', need, lang, area)}, ${kind}`;
+  }
+  if (left <= 1) return needKindText(need.kind, need, lang, area);
   if (lang === 'he') return `${need.have > 0 ? 'עוד ' : ''}${left} ${area === 'etudes' ? 'אטיודים' : 'יצירות'} ב${lv}`;
   return `${left} ${need.have > 0 ? 'more ' : ''}${lv} ${area === 'etudes' ? 'études' : 'pieces'}`;
 }

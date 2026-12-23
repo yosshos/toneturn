@@ -14,6 +14,8 @@ import { passLines } from '../src/engine/improv/stageTask';
 import { stageSay } from '../src/engine/improv/stageSay';
 import { frameHeadline, type FrameToday } from '../src/engine/sessionFrame/model';
 import { workoutFrame } from '../src/engine/sessionFrame/summary';
+import { SOLO_WAYS } from '../src/engine/tuneRoleTakes';
+import { stageSpecOf } from '../src/engine/improv/stageGen';
 import { measureLine } from '../src/engine/piece/feedback';
 
 const spec = (s: Partial<DrillSpec>): DrillSpec => ({ family: 'k-istage', kind: 'is-stage', hands: 'R', option: 0, key: 0, tempo: 80, ...s }) as DrillSpec;
@@ -89,20 +91,21 @@ describe('7. a written left hand is by the rules when it is played as written', 
     // (another pitch there is still read against the rules)
     expect(classifyNotes(g, line, [{ beat: 27, pitch: e.pitch + 2 }])[0].rule).toBe('out');
   });
-  it('every written left hand of the stages, played as written, has no note "not by the rules"', () => {
+  it('a tune’s written left hand (Impressions, and a blues), played as written, has no note "not by the rules"', () => {
     let seen = 0;
-    for (let option = 0; option < 12; option++) {
-      let d: Drill;
-      try {
-        d = generate(spec({ hands: 'RL', option, key: 2 }));
-      } catch {
-        continue;
+    for (const [std, minor, key] of [['impressions', true, 2], ['c-jam-blues', false, 0]] as const)
+      for (const w of [...SOLO_WAYS.bass, ...SOLO_WAYS.lhharmony]) for (let si = 0; si < 9; si++) {
+        let d: Drill;
+        try {
+          d = generate({ ...stageSpecOf(si, minor), key, ...(minor ? { minor: true } : {}), tune: { std, lh: `${w.voicing}~${w.rhythm}` } } as DrillSpec);
+        } catch {
+          continue;
+        }
+        if (!d.notes.some((n) => n.hand === 'L')) continue;
+        seen++;
+        const m = analyzeTake(d, 80, asPlayed(d, 80));
+        expect((m.captured ?? []).filter((n) => n.hand === 'L' && n.rule === 'out'), `${std} ${w.voicing}~${w.rhythm} ${si}`).toEqual([]);
       }
-      if (!d.notes.some((n) => n.hand === 'L')) continue;
-      seen++;
-      const m = analyzeTake(d, 80, asPlayed(d, 80));
-      expect((m.captured ?? []).filter((n) => n.hand === 'L' && n.rule === 'out'), d.itemId).toEqual([]);
-    }
     expect(seen).toBeGreaterThan(0);
   });
 });
