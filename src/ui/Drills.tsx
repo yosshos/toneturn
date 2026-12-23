@@ -26,7 +26,7 @@ import { dailyMinutesOf } from '../engine/practiceSession';
 import { SONGBOOK } from '../content/songbook';
 import { COMMON_CHORDS, keyName as songKeyName, songFit } from '../engine/songChords';
 import { recordTakeAnalysis } from '../storage/analysis';
-import { consumeFreshCall, freshSaltFor, isFreshCall, newSalt, withFreshCall } from '../storage/freshCall';
+import { consumeFreshCall, drawsAnew, freshSaltFor, isFreshCall, newSalt, withFreshCall } from '../storage/freshCall';
 import { isReadingCall, saltOfShowing, servedReading } from './freshReading';
 import { readsLibraryOn } from '../engine/reading/ladder';
 import { servedReadingDrill } from '../engine/reading/stages';
@@ -4048,7 +4048,7 @@ function DrillRun({ onMode, subW, lang, ds, cal, queue, start, items, onTake, on
     if (hfOn) {
       const nextD = queue[i + 1];
       // owner 2026-12-20: a fresh item at the end of its list goes on with a new passage by itself (listTail), no end-of-list line
-      const { tail: nextTx, passage } = listTail(nextD?.title, isFreshCall(drill.spec));
+      const { tail: nextTx, passage, same } = listTail(nextD?.title, isFreshCall(drill.spec), !!nextD || drawsAnew(drill, generate));
       const goNext = () => {
         if (!passage) return go(i + 1, true);
         hfMiss.current = 0;
@@ -4069,7 +4069,7 @@ function DrillRun({ onMode, subW, lang, ds, cal, queue, start, items, onTake, on
         if (lad.next.action === 'raise' && heldByStop(drill.itemId, lad.next.bpm, fgStops.current)) {
           const sb = fgStops.current[drill.itemId].stopBpm;
           // below the stop: up to the stop itself; at the stop: held, on to the next item
-          if (bpm < sb) return hfSchedule(trainFaster(sb), true, () => (setRes(null), setBpm(sb), setAgain(true), setTake((t) => t + 1)));
+          if (bpm < sb) return hfSchedule(trainFaster(sb), true, () => (setRes(null), setBpm(sb), setAgain(true), setTake((t) => t + 1)), { bpm: sb });
           const nt = nextD ? { he: `עכשיו: ${nextD.title.he}.`, en: `Now: ${nextD.title.en}.` } : { he: 'זה הכול לרשימה.', en: 'That is the list.' };
           return hfSchedule(stopHeld(sb, nt), true, () => go(i + 1, true));
         }
@@ -4086,9 +4086,9 @@ function DrillRun({ onMode, subW, lang, ds, cal, queue, start, items, onTake, on
         }
         if (to !== null) {
           const next = to;
-          return hfSchedule(raised || next > bpm ? RUN_LINES.faster(next) : RUN_LINES.onceMore(), true, () => (setRes(null), setBpm(next), setAgain(true), setTake((t) => t + 1)));
+          return hfSchedule(raised || next > bpm ? RUN_LINES.faster(next) : RUN_LINES.onceMore(), true, () => (setRes(null), setBpm(next), setAgain(true), setTake((t) => t + 1)), { bpm: next });
         }
-        return hfSchedule(RUN_LINES.clean(nextTx), true, goNext);
+        return hfSchedule(RUN_LINES.clean(nextTx), true, goNext, passage ? { bpm } : {});
       }
       // the one retry rule (tempoRule retryStep, as in Licks and Encore): a counted miss drops by its grade, a hold plays
       // again and the third hold at one tempo steps back one mark, the third not-clean take in a row moves on; a spot fix
@@ -4101,8 +4101,9 @@ function DrillRun({ onMode, subW, lang, ds, cal, queue, start, items, onTake, on
       const almost = m.verdict === 'almost';
       const gl = rg ? missGradeLine(rg, rr?.bpm) : null;
       // a break suggested: the run pauses before the next count-in (Resume continues)
-      if (!rr || rr.step !== 'next') return hfSchedule(retryLine(ml, { from: bpm, to: rr ? rr.bpm : bpm, grade: rg?.grade, almost, gl }), false, () => (setRes(null), setAgain(true), setBpm(rr ? rr.bpm : bpm), setTake((t) => t + 1)), { rest: !!rg?.rest });
-      return hfSchedule(RUN_LINES.comeBack(nextTx), false, goNext);
+      if (!rr || rr.step !== 'next') return hfSchedule(retryLine(ml, { from: bpm, to: rr ? rr.bpm : bpm, grade: rg?.grade, almost, gl }), false, () => (setRes(null), setAgain(true), setBpm(rr ? rr.bpm : bpm), setTake((t) => t + 1)), { rest: !!rg?.rest, bpm: rr ? rr.bpm : bpm });
+      // (the same chart comes again: nothing to come back to)
+      return hfSchedule(same ? RUN_LINES.sameTempo(ml) : RUN_LINES.comeBack(nextTx), false, goNext, passage ? { bpm } : {});
     }
     // (the same rule by hand: a clean take never lowers the tempo, a miss drops by the measured amount, "almost" holds)
     setBpm((b) => (m.verdict === 'clean' ? clampToStop(drill.itemId, Math.max(b, lad.next.bpm), fgStops.current) : rNext(b)));
@@ -4407,8 +4408,8 @@ function DrillRun({ onMode, subW, lang, ds, cal, queue, start, items, onTake, on
       if (n < 3) return hfSchedule(RUN_LINES.noRush(ml), false, redo);
       // the move-on of a free stage too (staff part 3: sight-reading hands-free): a fresh item at the end of its list goes
       // on with another passage by itself (listTail), never "that is the list" and a Play click
-      const { tail: stageTail, passage: stagePassage } = listTail(queue[i + 1]?.title, isFreshCall(drill.spec));
-      return hfSchedule(RUN_LINES.comeBack(stageTail), false, stagePassage ? () => ((hfMiss.current = 0), redo()) : () => go(i + 1, true));
+      const { tail: stageTail, passage: stagePassage, same } = listTail(queue[i + 1]?.title, isFreshCall(drill.spec), !!queue[i + 1] || drawsAnew(drill, generate));
+      return hfSchedule(same ? RUN_LINES.noRush(ml) : RUN_LINES.comeBack(stageTail), false, stagePassage ? () => ((hfMiss.current = 0), redo()) : () => go(i + 1, true));
     }
   };
   // Piano fingering on the score: the review's "Other fingering?" and (the switch on) the next-key finger.

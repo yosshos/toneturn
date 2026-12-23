@@ -100,8 +100,8 @@ describe('sight-reading on the shared staff (staff part 3)', () => {
 
   it('hands-free: the free (read-through) stage moves on like the timed take — a fresh item goes on with another passage, no Play click', () => {
     const drills = readFileSync('src/ui/Drills.tsx', 'utf8');
-    expect(drills).toMatch(/listTail\(queue\[i \+ 1\]\?\.title, isFreshCall\(drill\.spec\)\)/);
-    expect(drills).toMatch(/hfSchedule\(RUN_LINES\.comeBack\(stageTail\), false, stagePassage \?/);
+    expect(drills).toMatch(/listTail\(queue\[i \+ 1\]\?\.title, isFreshCall\(drill\.spec\), !!queue\[i \+ 1\] \|\| drawsAnew\(drill, generate\)\)/);
+    expect(drills).toMatch(/hfSchedule\(same \? RUN_LINES\.noRush\(ml\) : RUN_LINES\.comeBack\(stageTail\), false, stagePassage \?/);
     // no hands-free exit of a list run goes straight to the next item with a bare "we'll come back"
     expect(drills).not.toMatch(/hfSchedule\(RUN_LINES\.comeBack\(\), false, \(\) => go\(i \+ 1, true\)\)/);
   });

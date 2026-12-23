@@ -295,6 +295,8 @@ const T = (en: string, he: string): T2 => ({ en, he });
 /** " Now: <next>." after a line (the next item of the list), " That is the list." at its end, nothing when unknown; " Another
  *  passage." when the list is at its end but the item is a fresh one (a new passage is drawn for every take, `passage`). */
 export const nextTail = (next: T2 | null | undefined, end = false, passage = false): T2 => (next ? T(` Now: ${next.en}.`, ` עכשיו: ${next.he}.`) : passage ? T(' Another passage.', ' קטע נוסף.') : end ? T(' That is the list.', ' זה הכול לרשימה.') : T('', ''));
+/** " Once more.": the same music again (a run's last item that goes on by itself). */
+export const ONCE_MORE: T2 = T(' Once more.', ' עוד פעם.');
 /** A miss line without its full stop (missLine, a diagnosis line). */
 const bare = (ml: T2): T2 => T(ml.en.replace(/[.]$/, ''), ml.he.replace(/[.]$/, ''));
 
