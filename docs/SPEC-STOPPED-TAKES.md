@@ -14,7 +14,7 @@ Owner decisions of 2026-12-23 (all five rules approved). Before: Pause then Resu
 Never: a stored pass, a level or a learned piece lowered; a note not yet due graded as missed; an id or a pass threshold changed.
 
 ## 2. How the part is judged
-One pure module, `src/engine/takes/stopped.ts`; one hook in the take components, `src/ui/useStops.ts`; one way out for a screen, the `stops` prop (required by the type).
+One pure module, `src/engine/stoppedTake.ts`; one hook in the take components, `src/ui/useStops.ts`; one way out for a screen, the `stops` prop (required by the type).
 
 - The take component's own grader runs on the drill cut at the stop; the errors are the one count (SPEC-TAKE-VERDICT, `verdict/count.ts`). The piece coach counts on its own time limits (`piecePartErrors`), a coached chart in chords struck.
 - **The part ends with the last key played**, not with the press on Pause: the silence before the press is the stop itself. A written note still open at or after that last onset leaves: it was not due, or it belongs to the chord being struck.

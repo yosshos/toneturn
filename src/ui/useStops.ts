@@ -1,11 +1,11 @@
 // The stopped take, in every take component (docs/SPEC-STOPPED-TAKES.md): one hook between a take that ends before its end and
-// the screen it is on. It judges and counts (engine/takes/stopped.ts), keeps the take (recKeep.ts keepStop) and either hands
+// the screen it is on. It judges and counts (engine/stoppedTake.ts), keeps the take (recKeep.ts keepStop) and either hands
 // the screen a take like any other (`onDone`: the third stop in a row, a check) or tells it a take was stopped (`onStop`).
 // A screen says only what kind of take it is and what its own run of clean takes is; no screen counts stops.
 
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import type { Drill, PlayedNote, TakeMetrics } from '../engine/drills/types';
-import { passageOf, stoppedPart, stopOutcome, type StopKind, type StoppedPart, type StopWhy } from '../engine/takes/stopped';
+import { passageOf, stoppedPart, stopOutcome, type StopKind, type StoppedPart, type StopWhy } from '../engine/stoppedTake';
 import type { TakeErrors } from '../engine/verdict/count';
 import { setStopTally, stopTally } from '../storage/stopCounts';
 import { keepStop } from './recKeep';

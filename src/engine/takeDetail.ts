@@ -22,7 +22,7 @@ import { itemTargetBpm } from './drills/plan';
 import { notesPerBeat } from './drills/analyze';
 import { CHAL_NPS_REF } from './challenge';
 import { soloReadingOf, soloShadowRecord } from './soloEvidence';
-import type { StopRecord } from './takes/stopped';
+import type { StopRecord } from './stoppedTake';
 
 export type DetailKind = 'piece' | 'sung' | 'drill';
 

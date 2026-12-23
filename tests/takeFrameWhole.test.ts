@@ -79,8 +79,10 @@ describe('drills: the same frame', () => {
     expect(take).toMatch(/line && \(phase !== 'ready' \|\| paused\) && <TakeLine/);
     expect(kit).toMatch(/html\[data-taking\] \.k-tf > \.k-tf:has\(> \.k-take-line\) \{ display: contents; \}/);
   });
-  it('Pause stops the take ungraded (abort, no onDone) and holds the frame; nothing starts by itself while paused', () => {
-    expect(take).toMatch(/const pauseTake = \(\) => \{\s*setPaused\(true\);\s*ac\.current\?\.abort\(\);/);
+  // (what the stopped take counts as is decided apart: SPEC-STOPPED-TAKES, tests/stoppedTakesHosts.test.ts; a third stop's take waits for Resume)
+  it('Pause stops the take and holds the frame; nothing starts by itself while paused', () => {
+    expect(take).toMatch(/const pauseTake = \(\) => \{\s*setPaused\(true\);\s*pausing\.current = true;\s*endTake\('pause'\);/);
+    expect(take).toMatch(/if \(!stop\.resume\(\)\) void start\(\);/);
     expect(take).toMatch(/useEffect\(\(\) => \(paused \? holdTaking\(\) : undefined\), \[paused\]\)/);
     expect(take).toMatch(/const autoGo = autoStart && !paused/);
     expect(take).toMatch(/held: hold \|\| paused/);

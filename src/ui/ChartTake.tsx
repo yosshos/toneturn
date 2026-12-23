@@ -10,9 +10,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Settings } from '../storage/progress';
 import type { StandardEntry } from '../engine/standardsLib';
 import { pieceFromChart, pieceChartSlice } from '../engine/piece/fromChart';
-import { initPlan, nextTask, recordRep, recordSpotFree, startDay, type PlanState, type Task } from '../engine/piece/coach';
+import { initPlan, nextTask, recordRep, recordSpotFree, startDay, type PlanState, type RepResult, type Task } from '../engine/piece/coach';
 import { adoptBalanced, planStopBreak } from '../engine/piece/balanced';
-import { partOfOther } from '../engine/takes/stopped';
+import { partOfOther } from '../engine/stoppedTake';
 import { useStops, type StopHost } from './useStops';
 import { chartCompHits, chartFeedback, chartRepResult, gradeChartComp, gradeChartUntimed, type ChartCompTake, type Seg } from '../engine/piece/chartTake';
 import { noteIn } from '../engine/stdKey';
@@ -193,6 +193,8 @@ export function ChartTake({ lang, entry, settings, learner, onBack, demo }: {
   }, [clockSource, takeAt]);
   const tempo = Math.round(task.tempo || plan.target);
 
+  /** A timed take of the task, in the one coach's record. */
+  const log = (res: RepResult) => setPlan((x) => recordRep(x, task, res, new Date()).state);
   // SPEC-STOPPED-TAKES: a comping take stopped before its end is judged on the bars it had finished (its unit: a chord struck)
   const chartPart = useMemo(() => partOfOther({ id: `chart:${entry.id}:${task.from}-${task.to}`, fam: 'charts', played: [] }), [entry.id, task.from, task.to]);
   const stoppedAt = useRef<{ g: ChartCompTake; to: number } | null>(null);
@@ -202,7 +204,7 @@ export function ChartTake({ lang, entry, settings, learner, onBack, demo }: {
     const s = stoppedAt.current;
     if (!s) return;
     setTake({ g: { ...s.g, clean: false, verdict: m.verdict }, from: task.from, to: s.to, tempo });
-    setPlan((x) => recordRep(x, task, { ...chartRepResult({ verdict: m.verdict, acc: m.accuracy, timingOk: true, faults: s.g.faults, from: task.from, to: s.to, key: key.key, step, seed, mic: !midi }), stopped: true, part: true }, new Date()).state);
+    log({ ...chartRepResult({ verdict: m.verdict, acc: m.accuracy, timingOk: true, faults: s.g.faults, from: task.from, to: s.to, key: key.key, step, seed, mic: !midi }), stopped: true, part: true });
   });
 
   const start = async () => {
@@ -258,9 +260,7 @@ export function ChartTake({ lang, entry, settings, learner, onBack, demo }: {
     }
     const g = gradeChartComp(piece, from, to, RHYTHM, attacks, { win: COMP_WIN, bpm: tempo, key });
     setTake({ g, from, to, tempo });
-    setPlan((s) =>
-      recordRep(s, task, chartRepResult({ verdict: g.verdict, acc: g.acc, timingOk: !g.faults.errorBar || !Object.values(g.faults.cf).flat().some((f) => f === 'late' || f === 'early'), faults: g.faults, from, to, key: key.key, step, seed, mic: !midi }), new Date()).state,
-    );
+    log(chartRepResult({ verdict: g.verdict, acc: g.acc, timingOk: !g.faults.errorBar || !Object.values(g.faults.cf).flat().some((f) => f === 'late' || f === 'early'), faults: g.faults, from, to, key: key.key, step, seed, mic: !midi }));
   };
 
   const shown = demo?.take ?? take;

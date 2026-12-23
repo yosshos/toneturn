@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import '../src/engine/topics';
 import { makeStops } from '../src/ui/useStops';
 import { setStopTally } from '../src/storage/stopCounts';
-import { passageOf } from '../src/engine/takes/stopped';
+import { passageOf } from '../src/engine/stoppedTake';
 import { catalog, generate } from '../src/engine/drills/generate';
 import { itemTargetBpm } from '../src/engine/drills/plan';
 import { analyzeTake, expTimeMs, notesPerBeat, setGradeTier } from '../src/engine/drills/analyze';

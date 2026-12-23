@@ -3,13 +3,13 @@
 // no module decides for itself. The part played is judged by the graders as they are (their errors: verdict/count.ts), on a
 // drill cut at the last key played: a note not yet due is no missing note, nor is what was left of the last chord. Pure.
 
-import type { Drill, PlayedNote, TakeMetrics } from '../drills/types';
-import { expTimeMs, isImprovised } from '../drills/analyze';
-import { lineOnly } from '../drills/handsServed';
-import { playedGroups } from '../drills/rubato';
-import { errorShare, type TakeErrors } from '../verdict/count';
-import { verdictOf } from '../verdict/bar';
-import { COLD_GAP_MS } from '../measureSession';
+import type { Drill, PlayedNote, TakeMetrics } from './drills/types';
+import { expTimeMs, isImprovised } from './drills/analyze';
+import { lineOnly } from './drills/handsServed';
+import { playedGroups } from './drills/rubato';
+import { errorShare, type TakeErrors } from './verdict/count';
+import { verdictOf } from './verdict/bar';
+import { COLD_GAP_MS } from './measureSession';
 
 /** Stops after errors in a row on one passage that count together as one take that was not clean.
  *  GUESS (owner 2026-12-23): to calibrate on the stops kept (storage/takeTraces.ts `stops`, the detail rows with `d.st`). */

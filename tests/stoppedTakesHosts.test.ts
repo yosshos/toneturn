@@ -7,7 +7,7 @@ import { makeStops, stopRunningTake, type StopHost, type StopNote } from '../src
 import { clearTraces, loadStops } from '../src/storage/takeTraces';
 import { setStopTally, stopTally } from '../src/storage/stopCounts';
 import { setDetailSink, type TakeDetail } from '../src/engine/takeDetail';
-import { passageOf, partOf, type StopWhy } from '../src/engine/takes/stopped';
+import { passageOf, partOf, type StopWhy } from '../src/engine/stoppedTake';
 import { analyzeTake, expTimeMs } from '../src/engine/drills/analyze';
 import { applyTake, newItem, passCold, stopBreak } from '../src/engine/drills/ladder';
 import { applyDrillTake } from '../src/engine/drills/exerciseGroup';

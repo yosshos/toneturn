@@ -68,10 +68,10 @@ describe('every take component reports its stops', () => {
 
 describe('one rule, one count (§2)', () => {
   it('only the engine module decides, only the hook asks it, only the store keeps the count', () => {
-    expect(hits(/\bstopOutcome\(/)).toEqual(['engine/takes/stopped.ts', 'ui/useStops.ts']);
-    expect(hits(/\bstoppedPart\(/)).toEqual(['engine/takes/stopped.ts', 'ui/useStops.ts']);
+    expect(hits(/\bstopOutcome\(/)).toEqual(['engine/stoppedTake.ts', 'ui/useStops.ts']);
+    expect(hits(/\bstoppedPart\(/)).toEqual(['engine/stoppedTake.ts', 'ui/useStops.ts']);
     expect(hits(/\b(?:setStopTally|stopTally)\(/)).toEqual(['storage/stopCounts.ts', 'ui/useStops.ts']);
-    expect(hits(/\bSTOPS_AS_ONE\b/)).toEqual(['engine/takes/stopped.ts']);
+    expect(hits(/\bSTOPS_AS_ONE\b/)).toEqual(['engine/stoppedTake.ts']);
   });
   it('checks are the level test\'s probes and a round\'s counted take, nothing else', () => {
     expect(hits(/StopHost = \{ kind: 'test'|stops=\{\{ kind: 'test'/)).toEqual(['ui/Drills.tsx']);

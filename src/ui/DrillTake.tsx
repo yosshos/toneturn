@@ -70,7 +70,7 @@ import { ornamentLegend, type OrnKind } from '../engine/ornaments';
 import { spellIn } from '../engine/aids';
 import { markTakeZero, recKindNow, useKeptTakes } from './recKeep';
 import { useStops, type StopHost } from './useStops';
-import type { StopWhy } from '../engine/takes/stopped';
+import type { StopWhy } from '../engine/stoppedTake';
 import { armCapture, beginCaptureTake, type CaptureHandle } from '../speech/practiceCapture';
 import { Icon } from './icons';
 import { HearButton } from './HearDrill';

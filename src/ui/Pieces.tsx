@@ -69,7 +69,7 @@ import { SessionOffNote } from './CrossCredit';
 import { localDay, type Settings } from '../storage/progress';
 import { AlongLegend, DrillTake, MarkLegend } from './DrillTake';
 import { stopRunningTake, type StopHost } from './useStops';
-import { partOf } from '../engine/takes/stopped';
+import { partOf } from '../engine/stoppedTake';
 import { useTakeFrame } from './takeFrame';
 import { TouchLines } from './TouchLines';
 import { ScoreView } from './ScoreView';

@@ -1,8 +1,8 @@
 // The stops in a row on each passage (docs/SPEC-STOPPED-TAKES.md rule 4), kept on the device so that a reload in the middle of
 // a run keeps them. A handful of small records: one passage's leaves with the take that counted it, with a take played to its
-// end, or after a session gap (engine/takes/stopped.ts liveTally).
+// end, or after a session gap (engine/stoppedTake.ts liveTally).
 
-import { liveTally, type StopTally } from '../engine/takes/stopped';
+import { liveTally, type StopTally } from '../engine/stoppedTake';
 
 const KEY = 'toneturn.stopCounts.v1';
 /** At most this many passages (the oldest go first). */

@@ -9,7 +9,7 @@ import type { Drill, PlayedNote } from '../src/engine/drills/types';
 import { missWhy } from '../src/engine/diagnose/missWhy';
 import { takeWords } from '../src/engine/resultWords';
 import { drillDetailOf, STOPPED, stoppedDetailOf } from '../src/engine/takeDetail';
-import { liveTally, partOf, passageOf, stopMark, stopOutcome, STOPS_AS_ONE, STOPS_GAP_MS, stoppedPart, stopRecord, type StopKind, type StoppedPart, type StopWhy } from '../src/engine/takes/stopped';
+import { liveTally, partOf, passageOf, stopMark, stopOutcome, STOPS_AS_ONE, STOPS_GAP_MS, stoppedPart, stopRecord, type StopKind, type StoppedPart, type StopWhy } from '../src/engine/stoppedTake';
 import { COLD_GAP_MS } from '../src/engine/measureSession';
 import { drillOf, lineNotes, perfect, STOP_BPM as BPM, wrongAt } from './stopFixtures';
 

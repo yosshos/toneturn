@@ -21,7 +21,7 @@ import { addCaptureTap, type CaptureSegment } from '../speech/captureTap';
 import type { PitchCapture } from '../game/adapters';
 import { packNotes, recordingPrefs, saveTake, type NewTake, type RecKind, type RecTake } from '../storage/recordings';
 import { drillDetailOf, emitDetail, stoppedDetailOf } from '../engine/takeDetail';
-import { stopMark, stopRecord, type StopKind, type StopOut, type StoppedPart, type StopWhy } from '../engine/takes/stopped';
+import { stopMark, stopRecord, type StopKind, type StopOut, type StoppedPart, type StopWhy } from '../engine/stoppedTake';
 import { takeTrace } from '../engine/drills/tendency';
 import { pianoTouch } from '../engine/drills/touch';
 import { recordStop, recordTrace } from '../storage/takeTraces';
