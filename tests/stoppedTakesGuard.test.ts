@@ -56,7 +56,9 @@ describe('every take component reports its stops', () => {
   it('a screen that ends the take itself ends it through the hook', () => {
     for (const f of ['ui/Pieces.tsx', 'ui/App.tsx', 'ui/Drills.tsx']) expect(text(f), f).toMatch(/\bstopRunningTake\('/);
     // Pause of a piece: before anything of the take's screen goes; leaving a round: before the round is read
-    expect(text('ui/Pieces.tsx')).toMatch(/const pause = \(\) => \{\s*if \([^\n]*\) return;\s*stopRunningTake\('pause'\);/);
+    expect(text('ui/Pieces.tsx')).toMatch(/const pause = \(\) => \{\s*if \([^\n]*\) return;\s*pausing\.current = true;\s*stopRunningTake\('pause'\);/);
+    // its third stop waits for Resume: the result is read before the next take (between.resume alone starts it at once)
+    expect(text('ui/Pieces.tsx')).toMatch(/if \(heldTake\.current\) return takeHeld\(\);\s*between\.current\?\.resume\(\);/);
     expect(text('ui/App.tsx')).toMatch(/const roundLeave = \(\) => \{\s*stopRunningTake\('leave'\);\s*const h = roundHostRef\.current;/);
   });
 });

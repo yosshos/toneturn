@@ -164,7 +164,7 @@ describe('what it counts as (§1)', () => {
     for (const s of [one.en, one.he, three.en, three.he]) expect(s).not.toMatch(/\b0\b/);
     // the result strip: the same line, never rewritten into the count; the count under it is of all three
     const w = takeWords(r.m!);
-    expect(w).toMatchObject({ verdict: 'not', line: { en: three.en, he: three.he }, count: { en: '3 errors in 36 notes. One is allowed' } });
+    expect(w).toMatchObject({ verdict: 'not', line: { en: three.en, he: three.he }, count: { en: '3 errors in 36 notes' } });
   });
 });
 

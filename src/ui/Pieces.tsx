@@ -1597,6 +1597,14 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
   /** Paused inside the frame: the paused screen keeps it — `slotH` is the height of the take / wait block that Resume / End
    *  session replace, so the score keeps its top and height through Pause, Listen and Resume (owner 2026-12-18). */
   const [pausedFrame, setPausedFrame] = useState<{ slotH: number } | null>(null);
+  /** SPEC-STOPPED-TAKES: the take the stops made on this Pause, as it is recorded once the session goes on or ends. */
+  const heldTake = useRef<(() => void) | null>(null);
+  const pausing = useRef(false);
+  const takeHeld = () => {
+    const f = heldTake.current;
+    heldTake.current = null;
+    f?.();
+  };
   /** End session from the paused screen: the summary is no take. */
   const dropFrame = () => setPausedFrame(null);
   /** Between two takes (engine/piece/between.ts): the one line, said once, then the next take by itself. */
@@ -1679,6 +1687,7 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
   };
   /** The end-of-session summary (End session, Back after a take, Stop here, the piece learned). */
   const endSession = () => {
+    takeHeld();
     between.current?.stop();
     setPaused(false);
     if (timer.current) window.clearTimeout(timer.current);
@@ -1701,7 +1710,7 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
   const hasTakes = () => !!extra.current.session?.takes.length;
   /** Back: the summary first when this session played anything (progress is never dropped); Back (or Done) on it leaves. */
   useEffect(() => (summary ? dropFrame() : undefined), [summary]); // eslint-disable-line react-hooks/exhaustive-deps
-  const back = () => (dropFrame(), summary || !hasTakes() ? leave() : endSession());
+  const back = () => (dropFrame(), takeHeld(), summary || !hasTakes() ? leave() : endSession());
   /** Leave: the session's active minutes are booked once (the same number the summary showed) and it is closed. */
   const leave = () => {
     closeOut();
@@ -2019,8 +2028,10 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
    *  the gap before the next take. Resume starts the take again with its count-in (the wait stage waits for a note). */
   const pause = () => {
     if (paused || summary || entry || rest !== 'closed') return;
-    // SPEC-STOPPED-TAKES: a running take is judged up to here first (its third stop in a row is a take: its line waits for Resume)
+    // SPEC-STOPPED-TAKES: a running take is judged up to here first (its third stop in a row is a take: it waits for Resume)
+    pausing.current = true;
     stopRunningTake('pause');
+    pausing.current = false;
     pausedAt.current = Date.now();
     between.current?.pause();
     speech.current?.abort();
@@ -2048,6 +2059,8 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
     pausedAt.current = null;
     setPaused(false);
     setPausedFrame(null);
+    // (the take its stops made: its result and its line now, then the next take as after any)
+    if (heldTake.current) return takeHeld();
     between.current?.resume();
   };
   // Space / Esc pause (Space resumes): computer keys only, so MIDI notes are never taken — and a focused button keeps
@@ -2951,7 +2964,11 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
                   setLive(t?.marks);
                   setPlayedLive(t?.played);
                 }}
-                onDone={(m, pl, fr) => (setRunning(false), onTake(m, pl, fr))}
+                onDone={(m, pl, fr) => {
+                  setRunning(false);
+                  if (pausing.current) heldTake.current = () => onTake(m, pl, fr);
+                  else onTake(m, pl, fr);
+                }}
               />
             </div>
           )}

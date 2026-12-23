@@ -60,8 +60,8 @@ One pure module, `src/engine/takes/stopped.ts`; one hook in the take components,
 | The keyboard disconnected | kept with `lost`, never the player's stop: no effect, in a check too |
 | The app in the background | the take goes on as before; the page being closed is leaving |
 | "Too hard" and "Stop here" in the level test in a take | the take is ended first; after errors it is the probe's try (one try, never two) |
-| Pause on the third stop, inside the take's frame | the screen stays paused; the take is handed on with Resume. Left before that: the count stays at two |
-| Pause on the third stop of a piece | its line waits behind the pause |
+| Pause on the third stop | the paused screen is as on any Pause: nothing is said. Resume shows the result of the take first ("Not yet", "3 stopped tries count as one take: C instead of D, bar 3", the count of all three), then the next take counts in at its tempo |
+| Left on that Pause | a drill: the count stays at two. A piece: End session and Back record the take first |
 | Reload | the count is on the device (`storage/stopCounts.ts`) |
 | A new tempo on the same passage | still the same passage |
 | A fresh passage under the same item | by ear: another passage, its own count (a stop replays the same call). Reading: §3 |
