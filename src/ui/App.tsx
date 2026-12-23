@@ -379,6 +379,7 @@ import { Sheet as KitSheet } from './kit';
 import { focusSuggestions, myAssignments } from '../cloud/teacher';
 import { tasteDrills, tasteLesson } from '../engine/tasteLessons';
 import { realDrills } from '../engine/tasteLessons';
+import { selfPriorsOf } from '../engine/selfPrior';
 import { bandBars, entryTrackOf, markRealDone, markRealOpened, markRealSeen, realMusicCard, realMusicFor, skipReal } from '../engine/courseStart';
 import { RealMusicCard, xpGoalOfMinutes } from './CourseStart';
 import { Opener, type OpenerSpec } from './Opener';
@@ -660,6 +661,9 @@ export function App() {
   if (settings && (progressStores().tracks ?? []).join() !== (tracksNow ?? []).join()) registerProgressStores(trackStores(settings));
   // SPEC-STANDARDS-LIBRARY v1.8 §14.2: the tune take stores feed the `standards` sub-area (progressView standardsLevel)
   if (settings && progressStores().tunes !== settings.tunes) registerProgressStores({ tunes: settings.tunes ?? null });
+  // owner 2026-12-23 (engine/selfPrior.ts): "I play well" without a level test is a prior start, read as the areas' placement
+  const selfPriorNow = settings ? selfPriorsOf(settings.courseStart, (c) => levelTested(c, progress.testsDone, Object.keys(drillStartOf(progress, settings)))) : undefined;
+  if (selfPriorNow && JSON.stringify(progressStores().selfPrior ?? {}) !== JSON.stringify(selfPriorNow)) registerProgressStores({ selfPrior: selfPriorNow });
   useAxisSessionWriter(settings?.activeCourse, progressReady, false, setProgress);
   // 2026-12-05 (never lose progress): a technique run the app closed in the middle of writes its row now, dated at its
   // last take, with the time its takes measured — so Progress, the streak and the teacher see the session. Its streak and

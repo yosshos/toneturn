@@ -20,6 +20,7 @@ import { keySuggestRank } from '../engine/practice/keyRound';
 import type { KeysLeft } from '../engine/practice/keyState';
 import { areaWorking, subWorking, workingLevel, type WorkingRow } from '../engine/workingLevel';
 import { SUB_AREAS, SUB_SCOPE, type PianoAreaId, type PianoSubId } from '../engine/subAreas';
+import { withSelfPrior } from '../engine/selfPrior';
 
 export interface ProgressStores {
   axis?: AxisStore | null;
@@ -39,6 +40,9 @@ export interface ProgressStores {
   tracks?: readonly import('../engine/styles').TrackId[];
   /** SPEC-STANDARDS-LIBRARY v1.8: the tune take stores (Settings.tunes): the `standards` sub-area's evidence. */
   tunes?: Readonly<Record<string, import('../engine/tunes/takeStore').TuneStore>> | null;
+  /** Owner 2026-12-23 (engine/selfPrior.ts): per course, the prior start of an "I play well" learner with no level test: read
+   *  as the placement of the areas that have none (hollow, never earned, never stored). */
+  selfPrior?: Readonly<Record<string, number>>;
 }
 
 let STORES: ProgressStores = {};
@@ -54,8 +58,9 @@ export const progressStores = (): ProgressStores => STORES;
 /** The sources of one course from the synced progress and the registered stores. */
 export function sourcesOf(progress: Pick<Progress, 'drillItems' | 'vocal'>, improvGated?: boolean): ProgressSources {
   // the registered track list is the learner's record (trackLevels reads it); one view ranks one track (`track`)
-  const { tracks, ...stores } = STORES;
-  return { items: progress.drillItems ?? {}, vocalPassed: progress.vocal?.passed ?? [], vocalTakes: progress.vocal?.takes ?? [], improvGated, ...stores, ...(tracks?.length === 1 ? { sole: true } : {}) };
+  const { tracks, selfPrior, ...stores } = STORES;
+  const axis = stores.axis ? withSelfPrior(stores.axis, selfPrior) : stores.axis;
+  return { items: progress.drillItems ?? {}, vocalPassed: progress.vocal?.passed ?? [], vocalTakes: progress.vocal?.takes ?? [], improvGated, ...stores, axis, ...(tracks?.length === 1 ? { sole: true } : {}) };
 }
 
 /** The improvisation area's row of a course (owner Q2 2026-12-13: what the studio level and the need signal read, in
