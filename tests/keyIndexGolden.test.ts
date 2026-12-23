@@ -7,6 +7,8 @@
 // (KI_GOLDEN_UPDATE=1 npx vitest run tests/keyIndexGolden.test.ts), the diff of which is the review.
 // Re-recorded 2026-12-23, `k-istage` alone: no left hand in an improvisation stage take (owner 2026-12-22) — its notes, title and
 // signature are the right hand's; the ids and every other family's digest are unchanged.
+// Re-recorded 2026-12-23 (SPEC-FOCUS-NOTES), four families: the moving voice of a borrowed note named (k-sixdim, g-harm, g-harris), the
+// one-minute changes named in their own key (voicings). No note moved.
 //
 // The second half checks the small replaced pieces against the straightforward versions they replaced (kept here as the
 // oracle, not in src): pcOptimum's numeric memo key, the guitar placement and drop-2 searches with early pruning.
@@ -26,6 +28,9 @@ const FILE = new URL('./fixtures/keyIndexGolden.json', import.meta.url);
 const INSTRUMENTS = ['piano', 'guitar', 'bass'] as const;
 type Golden = Record<string, Record<string, string>>;
 
+/** A drill as JSON without its key-note marks (SPEC-FOCUS-NOTES): what is written and named, which is what this pins. */
+const MARKS = new Set(['keyNote', 'asks', 'keyPath']);
+const written = (d: unknown): string => JSON.stringify(d, (k, v) => (MARKS.has(k) || (k === 'modes' && Array.isArray(v) && typeof v[0] === 'object') ? undefined : v));
 /**
  * One digest per family: every sixth level whole (all its drills, in all its keys: ids, order, the drill as JSON), the other
  * levels by the first and the middle key of each spec.
@@ -40,7 +45,7 @@ function digests(inst: (typeof INSTRUMENTS)[number]): Record<string, string> {
         for (let k = 0; k < l.specs.length; k++) {
           const ds = specDrills(l, k, 'fifths-up');
           h.update(`${l.id}|${k}|${ds.length}|${ds.map((d) => d.itemId).join(',')}\n`);
-          for (const d of ds) h.update(JSON.stringify(d));
+          for (const d of ds) h.update(written(d));
         }
         return;
       }
@@ -49,7 +54,7 @@ function digests(inst: (typeof INSTRUMENTS)[number]): Record<string, string> {
         const { stdKey, ...sp } = s as typeof s & { stdKey?: number };
         for (const key of [keys[0], keys[Math.floor(keys.length / 2)]]) {
           if (key === undefined) continue;
-          h.update(JSON.stringify(cachedDrill({ ...sp, key: stdKey === undefined ? key : mod(key - stdKey, 12) })));
+          h.update(written(cachedDrill({ ...sp, key: stdKey === undefined ? key : mod(key - stdKey, 12) })));
         }
       }
     });

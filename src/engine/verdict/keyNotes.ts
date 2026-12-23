@@ -295,6 +295,8 @@ export interface KeyFault {
   line?: T2;
   /** The missed notes (indexes), or the bars of an improvisation (from 1). */
   at?: number[];
+  /** Free comping: the chord of the first one, as its chart writes it. */
+  sym?: string;
 }
 const NO_KEY: KeyFault = { of: 0, missed: 0, faults: 0 };
 /** Missed key notes against how many there are, at THE bar. */
@@ -348,18 +350,18 @@ export function keyLine(n: Pick<ExpNote, 'pitch' | 'beat' | 'keyNote' | 'spell'>
  *  not played, an error of its own). A named colour that never sounds is a missed key note. */
 export function colourFault(chords: readonly { sym: string; bar: number; pcs: ReadonlySet<number> | null }[]): KeyFault {
   let of = 0;
-  const lost: { deg: string; sym: string; bar: number }[] = [];
+  const lost: { deg: string; sym: string; chart: string; bar: number }[] = [];
   for (const c of chords) {
     const x = coloursOfSym(c.sym);
     if (!x?.ints.length || !c.pcs) continue;
     of += x.ints.length;
-    for (const i of x.ints) if (!c.pcs.has(mod12(x.root + i))) lost.push({ deg: DEG[i], sym: x.name, bar: c.bar });
+    for (const i of x.ints) if (!c.pcs.has(mod12(x.root + i))) lost.push({ deg: DEG[i], sym: x.name, chart: c.sym, bar: c.bar });
   }
   const faults = keyBar(of, lost.length);
   if (!faults) return { of, missed: lost.length, faults };
   const f = lost[0];
   const tag = { pitch: 0, beat: 0, keyNote: { k: 'colour' as const, of: { en: f.sym, he: iso(f.sym) }, deg: f.deg } };
-  return { of, missed: lost.length, faults, at: [...new Set(lost.map((x) => x.bar))], line: keyLine(tag, lost.length, of, { name: () => '', where: () => ({ en: `bar ${f.bar}`, he: `תיבה ${f.bar}` }) }) };
+  return { of, missed: lost.length, faults, sym: f.chart, at: [...new Set(lost.map((x) => x.bar))], line: keyLine(tag, lost.length, of, { name: () => '', where: () => ({ en: `bar ${f.bar}`, he: `תיבה ${f.bar}` }) }) };
 }
 
 // ───────────────────────────── improvisation: the mode over a span ─────────────────────────────

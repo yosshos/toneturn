@@ -215,7 +215,7 @@ export function ChartTake({ lang, entry, settings, learner, onBack, demo }: {
       const u = gradeChartUntimed(piece, from, to, attacks);
       const w = u.worst;
       const fault = w?.missing ? ('voicing' as const) : ('missed-change' as const);
-      const col = !w && u.key.line ? { bar: u.key.at![0] - 1, sym: '', fault: 'colour' as const } : null;
+      const col = !w && u.key.line ? { bar: u.key.at![0] - 1, sym: u.key.sym!, fault: 'colour' as const } : null;
       const g: ChartCompTake = { hits: [], marks: [], barMarks: u.barMarks, changes: [], faults: { cf: {}, be: {}, errorBar: w?.bar ?? null }, verdict: verdictOf({ right: u.acc, faults: u.key.faults }), clean: notesClean(u.acc) && !u.key.faults, acc: u.acc, key: u.key, extras: 0, worst: w ? { bar: w.bar, sym: w.sym, fault, ...(w.missing ? { missing: { tone: w.missing.tone, name: noteIn(w.missing.pc, key).replace('#', '♯').replace(/([A-G])b/, '$1♭') } } : {}) } : col };
       setTake({ g, from, to, tempo });
       setPlan((s) => recordSpotFree(s, { acc: u.acc }).state);
