@@ -172,7 +172,7 @@ function Rows({ v, r, lang }: { v: TunePageView; r: RoleView; lang: Lang }) {
 }
 
 function RoleCard({ v, r, lang, minor, melody }: { v: TunePageView; r: RoleView; lang: Lang; minor: boolean; melody: boolean }) {
-  const onlyLeft = r.next?.kind === 'next' && v.leftIn.length === 1 && v.leftIn[0] === r.role && !!v.suggested && v.sel?.pc === v.suggested.pc;
+  const onlyLeft = r.next?.kind === 'next' && v.leftIn.length === 1 && v.leftIn[0] === r.role && !!v.suggested && v.sel.pc === v.suggested.pc;
   return (
     <div className={`card rc${r.low ? ' low' : ''}`} data-role={r.role} data-required={r.required ? '1' : undefined}>
       <div className="hd">
@@ -390,14 +390,14 @@ export function PickCard({ v, lang, minor, onPick, subs, sub, onSub, melody }: {
     );
   }
   return (
-    <div className="card kp" data-pick={v.sel ? keyLabel(v.sel) : undefined}>
+    <div className="card kp" data-pick={keyLabel(v.sel)}>
       <p className="kl kh">
         <b>{T(lang, 'Key for this take', 'הסולם לביצוע הזה')}</b>
         <span className="tgt">
           {A(roleName(v.takeRole, lang))} · {T(lang, 'target', 'יעד')} {TP(v.roles.find((r) => r.role === v.takeRole)?.target ?? 0)}
         </span>
       </p>
-      <KeyTiles tiles={null} minor={minor} lang={lang} tune={v.pickTiles} sel={v.sel?.pc ?? null} onKey={(pc) => onPick({ pc, minor })} />
+      <KeyTiles tiles={null} minor={minor} lang={lang} tune={v.pickTiles} sel={v.sel.pc} onKey={(pc) => onPick({ pc, minor })} />
       {line}
       {v.takeRole === 'solo' && subs.length > 0 && sub && (
         <div className="sp" data-solo-subs={subs.join(' ')}>
@@ -473,7 +473,7 @@ export function TunePage({ lang, record, ctx, inPane, onBack }: { lang: Lang; re
   ) : null;
   const sub: SoloSubId | null = subPick && subs.includes(subPick) ? subPick : ((v.suggestSub as SoloSubId | null) ?? subs[0] ?? null);
   const start = () => {
-    if (v.sel) ctx.onPractise(v.takeRole, v.sel.pc, v.W, v.takeRole === 'solo' ? sub : null);
+    ctx.onPractise(v.takeRole, v.sel.pc, v.W, v.takeRole === 'solo' ? sub : null);
   };
   const summary: ReactNode =
     v.chip === null || below ? null : (
@@ -502,8 +502,8 @@ export function TunePage({ lang, record, ctx, inPane, onBack }: { lang: Lang; re
   const cards = v.roles.map((r) => <RoleCard key={r.role} v={v} r={r} lang={lang} minor={minor} melody={melody} />);
   const youLine = v.you !== null ? <p className="line tp-you">{T(lang, `Jazz · your level ${v.you}`, `ג׳אז · הרמה שלכם ${v.you}`)}</p> : null;
   const goBtn = picking ? (
-    <button type="button" className="btn tp-go" onClick={start} disabled={!v.sel} data-tune-go={v.takeRole}>
-      <span>{v.sel ? T(lang, <>Practice {A(roleName(v.takeRole, lang))} in {keyWord(v.sel, lang)}</>, <>לתרגל {A(roleName(v.takeRole, lang))} {inKey(v.sel, lang)}</>) : T(lang, <>Practice {A(roleName(v.takeRole, lang))}</>, <>לתרגל {A(roleName(v.takeRole, lang))}</>)}</span>
+    <button type="button" className="btn tp-go" onClick={start} data-tune-go={v.takeRole}>
+      <span>{T(lang, <>Practice {A(roleName(v.takeRole, lang))} in {keyWord(v.sel, lang)}</>, <>לתרגל {A(roleName(v.takeRole, lang))} {inKey(v.sel, lang)}</>)}</span>
     </button>
   ) : below ? (
     <>

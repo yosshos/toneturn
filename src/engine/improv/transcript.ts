@@ -21,7 +21,7 @@ import type { Piece, PieceChord, PieceNote } from '../piece/score';
 import type { PitchClass } from '../pitch';
 import { spellIn } from '../aids';
 import { pcsAbove } from '../chordPcs';
-import { poolKindOf, type CapturedNote, type PoolKind, type StageGoal } from './stageMeasure';
+import { poolKindOf, scaleOfNote, type CapturedNote, type PoolKind, type StageGoal } from './stageMeasure';
 import { scaleName } from './stageGen';
 import { graceTargets } from './graces';
 import { detectKeyChords } from '../encore/detect';
@@ -454,12 +454,11 @@ export function transcriptOf(g: StageGoal, notes: readonly CapturedNote[], o: { 
   const lineNotes = pnotes.map((_, i) => i).filter((i) => pnotes[i].hand === 'R' || (lh === 'line' && !hasR));
   const c = (k: NoteColour) => lineNotes.filter((i) => colour[i] === k).length;
   const pool = poolKindOf(g);
-  const scaleAt = (b: number) => g.scales.find((s) => b >= s.at - EPS && b < s.at + s.beats - EPS) ?? null;
   const why: WhyLine[] = [];
   if (o.mode === 'graded')
     src.forEach((n, i) => {
       if (n.rule !== 'out') return;
-      const sc = scaleAt(n.beat + 0.01);
+      const sc = scaleOfNote(g, n.beat);
       if (!sc) return;
       const hand = pnotes[i].hand === 'L' ? 'L' : 'R';
       const pc = mod12(n.midi);

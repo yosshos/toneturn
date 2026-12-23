@@ -4,9 +4,10 @@
 // for reading, by ear and reharm alike — the block's own time ends it.
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { STAGES } from '../src/engine/improv/stageLadder';
 import { catalog, generate } from '../src/engine/drills/generate';
 import { RUN_LINES } from '../src/engine/drills/coachPhrases';
-import { isFreshCall, newSalt, withFreshCall } from '../src/storage/freshCall';
+import { drawsAnew, isFreshCall, newSalt, withFreshCall } from '../src/storage/freshCall';
 import { listTail } from '../src/ui/handsFree';
 
 const T = (en: string, he: string) => ({ en, he });
@@ -21,6 +22,13 @@ describe('listTail: what a list run goes on to', () => {
     expect(line.en).not.toMatch(/the list/);
     expect(line.he).not.toMatch(/לרשימה/);
     expect(RUN_LINES.comeBack(tail).en).toMatch(/Another passage/);
+  });
+  // Played run 2026-12-23: an improvisation over one chart said "Clean. Another passage." and the same chart came again
+  it('the same music again: once more, never "another passage"; the run still goes on', () => {
+    const { tail, passage, same } = listTail(undefined, true, false);
+    expect([passage, same]).toEqual([true, true]);
+    expect(RUN_LINES.clean(tail)).toEqual(RUN_LINES.onceMore());
+    expect(listTail(T('Triads', 'משולשים'), true, false)).toMatchObject({ passage: false, same: false });
   });
   it('a plain one-item list still ends: that is the list', () => {
     const { tail, passage } = listTail(undefined, false);
@@ -52,12 +60,52 @@ describe('the run: a fresh one-item queue draws a new passage for the next take'
   }
 });
 
+describe('does the next take show other music (drawsAnew)?', () => {
+  const stage = (i: number) => generate({ family: 'k-istage', kind: 'is-stage', hands: 'R', option: i, key: 0, tempo: STAGES[i].tempo[0] } as never);
+  it('reading, by ear and reharm items: yes; a plain drill: never fresh', () => {
+    for (const fam of ['k-read', 'k-ear', 'k-rbr']) {
+      const spec = catalog().flatMap((f) => f.levels.flatMap((l) => l.specs)).find((s) => String(s.family) === fam && !(s as { ear?: unknown }).ear);
+      expect(drawsAnew(generate({ ...spec!, key: 0 } as never), generate), fam).toBe(true);
+    }
+    const plain = catalog().find((f) => f.id === 'scales')!.levels[0].specs[0];
+    expect(drawsAnew(generate({ ...plain, key: 0 } as never), generate)).toBe(false);
+  });
+  it('an improvisation stage: only when its chart, call or feel really changes from take to take', () => {
+    let same = 0;
+    let ms = 0;
+    for (let i = 0; i < STAGES.length; i++) {
+      const d = stage(i);
+      const t0 = performance.now();
+      const said = drawsAnew(d, generate);
+      ms = Math.max(ms, performance.now() - t0);
+      const seen = new Set(Array.from({ length: 24 }, (_, k) => JSON.stringify({ ...withFreshCall(d, newSalt('run', k), generate), spec: null })));
+      if (!said) same++;
+      // said "another" only where takes differ; said "once more" where they are one and the same
+      if (seen.size === 1) expect(said, STAGES[i].code).toBe(false);
+      if (seen.size > 1) expect(said, STAGES[i].code).toBe(true);
+    }
+    console.log(`drawsAnew: ${same} of ${STAGES.length} stages stay on one chart, at most ${Math.round(ms)} ms`);
+    expect(same).toBeGreaterThan(0);
+    expect(same).toBeLessThan(STAGES.length);
+  });
+});
+
+describe('the take line shows the tempo of the take that comes', () => {
+  it('every hands-free line of a repeat carries its tempo, and the line in the frame reads it', () => {
+    const hf = readFileSync('src/ui/handsFree.tsx', 'utf8');
+    expect(hf).toMatch(/<TakeLine[^\n]*bpm=\{Math\.round\(hf\.bpm \?\? l\.bpm\)\}/);
+    const drills = readFileSync('src/ui/Drills.tsx', 'utf8');
+    // (a line whose next take sets another tempo hands it over)
+    for (const l of drills.split('\n').filter((x) => /hfSchedule\(/.test(x) && /setBpm\(/.test(x))) expect(l, l.trim().slice(0, 80)).toMatch(/\bbpm:/);
+  });
+});
+
 describe('the Drills run reads it', () => {
   const src = readFileSync('src/ui/Drills.tsx', 'utf8');
   it('both hands-free exits of a list (clean, and the move-on) go through the one goNext, never straight to go(i + 1)', () => {
-    expect(src).toMatch(/listTail\(nextD\?\.title, isFreshCall\(drill\.spec\)\)/);
-    expect(src).toMatch(/hfSchedule\(RUN_LINES\.clean\(nextTx\), true, goNext\)/);
-    expect(src).toMatch(/hfSchedule\(RUN_LINES\.comeBack\(nextTx\), false, goNext\)/);
+    expect(src).toMatch(/listTail\(nextD\?\.title, isFreshCall\(drill\.spec\), !!nextD \|\| drawsAnew\(drill, generate\)\)/);
+    expect(src).toMatch(/hfSchedule\(RUN_LINES\.clean\(nextTx\), true, goNext, passage \? \{ bpm \} : \{\}\)/);
+    expect(src).toMatch(/hfSchedule\(same \? RUN_LINES\.sameTempo\(ml\) : RUN_LINES\.comeBack\(nextTx\), false, goNext, passage \? \{ bpm \} : \{\}\)/);
     expect(src).not.toMatch(/RUN_LINES\.clean\(nextTx\), true, \(\) => go\(i \+ 1, true\)/);
   });
 });

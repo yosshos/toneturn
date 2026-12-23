@@ -27,7 +27,9 @@ import { stageSpecOf } from './improv/stageGen';
 import { isStraightStd } from './standardsLib';
 import { hasPdMelody } from './tunes/rank';
 import type { RealisationAsk } from './tunes/components';
-import type { TakeVariant } from './tunes/takeStore';
+import type { TakeVariant, TuneStore } from './tunes/takeStore';
+import { tunePage } from './tunes/tunePage';
+import type { TunesTrack } from './tunes/tunesTrack';
 
 /** One way of a Role ladder: an existing step and how the chart engine plays it over a tune. */
 export interface ChartWay {
@@ -259,3 +261,22 @@ export const playableRoles = (roles: readonly string[], i: Pick<PlanInput, 'rec'
 const PLANNED = new Map<string, boolean>();
 /** The Role a start plays: the one asked for when it can be planned, else the first that can; null: none (offer a piece). */
 export const roleToStart = (playable: readonly string[], asked: string | null | undefined): string | null => (asked && playable.includes(asked) ? asked : (playable[0] ?? null));
+
+/** What "Choose and start" plays of a tune: its Role, key, level and Solo sub-area — the ones the tune page would open on. */
+export interface TuneStart {
+  role: TuneRole;
+  keyPc: number;
+  W: number;
+  sub: string | null;
+}
+/** The one start of a tune from the workout's Repertoire block (App startRepTune: the picker's button, a tune in progress). Null:
+ *  not a tune, or no Role of it can be planned at the learner's level. */
+export function tuneStart(i: { tt: TunesTrack; rec: StandardEntry | undefined; store: TuneStore; you: number | null; improvLevel: number | null; soloLevel?: (sub: string) => number | null; asked?: string | null; byId: (id: string) => StandardEntry | undefined }): TuneStart | null {
+  const { tt, rec, you, improvLevel } = i;
+  if (!rec || rec.kind !== 'tune') return null;
+  const W = Math.max(0, you ?? 0);
+  const role = roleToStart(playableRoles(tt.roles.map((r) => r.id), { rec, W, improvLevel }), i.asked) as TuneRole | null;
+  if (!role) return null;
+  const v = tunePage({ tt, record: rec, store: i.store, you, role, ...(i.soloLevel ? { soloLevel: i.soloLevel } : {}), byId: i.byId });
+  return { role, keyPc: v.sel.pc, W: v.W, sub: role === 'solo' ? v.suggestSub : null };
+}

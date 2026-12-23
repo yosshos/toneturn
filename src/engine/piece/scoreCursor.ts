@@ -33,6 +33,26 @@ export interface ScoreGeometry {
 /** Where the follow scroll puts a system (SVG units): its top, or higher where a sign reaches over it. */
 export const sysScrollTop = (geo: ScoreGeometry, sys: number, y0: number): number => Math.min(y0, geo.sysTop?.[sys] ?? y0);
 
+/** The empty foot of a wide take's last line that its box leaves out (px; ScoreView's plan box: 8, and the drawing's rounding). */
+const WIDE_FOOT = 12;
+/**
+ * Where the box scrolls when the take reaches system `sys`, in px of the drawing; null: it stays where it is. Owner 2026-12-23
+ * (Czerny Op. 599 No. 89, bars 1-8 on two lines, both in view: at bar 5 the sheet slid 297 px): while every line from this one to
+ * the part's last (`lastBar`, an index of `geo.bars`) is in view nothing moves; otherwise this line goes to the top, a whole line
+ * at a time. A repeat or a jump back asks the same of the line it goes to.
+ */
+export function followTop(geo: ScoreGeometry, sys: number, lastBar: number, view: { top: number; h: number; pxPerUnit: number }): number | null {
+  const g = geo.bars.find((b) => b.sys === sys);
+  if (!g) return null;
+  const y = sysScrollTop(geo, sys, g.y0) * view.pxPerUnit;
+  const end = geo.bars[Math.max(0, Math.min(geo.bars.length - 1, lastBar))];
+  const last = end && end.sys >= sys ? end : g;
+  // (a wide take's line reaches to the next one, and its box ends a hair above that: the whole lines the plan shows; elsewhere
+  // y1 is the staff's own foot)
+  const low = last.y1 * view.pxPerUnit + (geo.fit ? -WIDE_FOOT : 8 * view.pxPerUnit);
+  return y >= view.top - 3 && low <= view.top + view.h + 3 ? null : y;
+}
+
 export interface CursorPlace {
   /** Percent of the drawing's width / height. */
   left: number;

@@ -23,6 +23,22 @@ export const FRESH_KINDS: ReadonlySet<string> = new Set(['control|reading', 'k-f
  *  known material: not salted. */
 export const isFreshCall = (s: Pick<DrillSpec, 'family' | 'ear'> & { kind?: string }): boolean => (FRESH_FAMILIES.has(String(s.family)) || FRESH_KINDS.has(`${s.family}|${s.kind ?? ''}`)) && !s.ear;
 
+/**
+ * Does the item's next take show other music? Most fresh items do (another passage, another call); an improvisation stage over one
+ * fixed chart does not: the same chart comes again, and the line after the take said "Another passage" (2026-12-23). Eight draws
+ * of the item, the salt aside, are compared, up to the first that differs.
+ */
+export function drawsAnew(d: Drill, regen: (s: DrillSpec) => Drill): boolean {
+  if (!isFreshCall(d.spec)) return false;
+  try {
+    const draw = (k: number) => JSON.stringify({ ...withFreshCall(d, `${d.spec.salt ?? ''}.draw${k}`, regen, true), spec: null });
+    const first = draw(0);
+    return [1, 2, 3, 4, 5, 6, 7].some((k) => draw(k) !== first);
+  } catch {
+    return true;
+  }
+}
+
 export interface PendingCall {
   salt: string;
   /** When the call was first put on the screen (ms). */
