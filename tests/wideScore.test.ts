@@ -283,6 +283,17 @@ describe('searchPlan: what is shown follows from the music, the part and the roo
   });
 });
 
+describe('searchPlan `near`: what a room would give, before anything is drawn for it', () => {
+  it('ten px more (the minuet at 1180 × 820): the same lines, never four where two fit', () => {
+    const m: Measures = { at: new Map([['3|0|232|1', { h: 214, min: 165.7 }], ['3|0|255|1', { h: 214, min: 165.7 }]]) };
+    const lay = (h: number) => (sysU: (k: number) => number, barU: number, keep: { k: number; bar: number } | null) => takeLayout({ bars: 64, barU, headU: takeHeadUnits(1), sysU, boxW: 1105, boxH: h, next: true, pageRow: 0, part: { from: 0, to: 3 }, ...(keep ? { keep } : {}) });
+    for (const h of [660, 666, 676, 690]) {
+      const p = searchPlan({ m, near: true, barU: takeBarUnits(6), fifths: 1 }, null, lay(h));
+      expect(p.shown * 214 * p.scale, `${h}`).toBeLessThanOrEqual(h + 1);
+    }
+  });
+});
+
 describe('hidesMusic: the last look at what is on the screen', () => {
   it('lines hidden and a whole one more would fit: the owner’s screen', () => {
     expect(hidesMusic({ total: 11, line: 268, box: 268, room: 583 })).toBe(true);

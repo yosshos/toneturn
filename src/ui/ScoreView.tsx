@@ -203,13 +203,15 @@ function useTakePlan(o: {
   const m = measuresOf(o.id);
   const partKey = o.part ? `${o.part.from}-${o.part.to}` : '';
   type Keep = { k: number; bar: number } | null;
-  const layOut = (room: PageRoom, keep: Keep): LookPlan =>
-    searchPlan({ m, ...(o.writing ? { writing: true } : {}), barU: o.barU, fifths: o.fifths }, keep, (sysU, barU, k) => takeLayout({ bars: o.bars, barU, headU: takeHeadUnits(o.fifths), sysU, boxW: room.w, boxH: room.h, next: room.taking || o.running, whole: o.whole, ...(o.part ? { part: o.part } : {}), ...(room.pageRow !== undefined ? { pageRow: room.pageRow } : {}), ...(k ? { keep: k } : {}) }));
+  const layOut = (room: PageRoom, keep: Keep, near = false): LookPlan =>
+    searchPlan({ m, near, ...(o.writing ? { writing: true } : {}), barU: o.barU, fifths: o.fifths }, keep, (sysU, barU, k) => takeLayout({ bars: o.bars, barU, headU: takeHeadUnits(o.fifths), sysU, boxW: room.w, boxH: room.h, next: room.taking || o.running, whole: o.whole, ...(o.part ? { part: o.part } : {}), ...(room.pageRow !== undefined ? { pageRow: room.pageRow } : {}), ...(k ? { keep: k } : {}) }));
   const held = useRef<{ key: string; keep: Keep }>({ key: '', keep: null });
   const shows = (p: LookPlan) => Math.min(o.bars, p.shown * p.k);
   const room = usePageRoom(o.box, o.on, o.whole ? 0 : 0.4, `${o.id}|${partKey}`, (r, now) => {
-    const a = layOut(r, held.current.keep);
-    const b = layOut(now, null);
+    // (nothing of it drawn yet: nothing to be better than)
+    if (!m.at.size) return false;
+    const a = layOut(r, held.current.keep, true);
+    const b = layOut(now, null, true);
     return shows(b) > shows(a) || b.scale > a.scale * 1.08;
   });
   // The take frame is up (a take, and in the piece coach the ready screen, Pause and the review too): its lines stay as they
@@ -257,14 +259,21 @@ const LOOK_AFTER = 500;
 /** Lines are hidden while the page leaves a whole one more its room (px; the row that says which lines are in view, and a take's
  *  own small rows, are allowed for). */
 export const hidesMusic = (o: { total: number; line: number; box: number; room: number }): boolean => o.line > 0 && Math.round((o.box + 8) / o.line - 0.3) < o.total && o.room - o.box >= o.line + 2 * PAGE_ROW;
+/** The measure of the drawings nearest to one of `k` bars a line: the tallest of as many bars, else of any. */
+const nearest = (m: Measures, k: number): { h: number; min: number } | undefined => {
+  const of = (xs: { h: number; min: number }[]) => (xs.length ? { h: Math.max(...xs.map((x) => x.h)), min: Math.min(...xs.map((x) => x.min)) } : undefined);
+  return of([...m.at].filter(([at]) => at.startsWith(`${k}|`)).map(([, x]) => x)) ?? of([...m.at.values()]);
+};
 /** Drawings of one layout search, at most (each pass is measured before anything is painted). */
 const PASSES = 5;
 /**
  * The layout that follows from the music as drawn: a layout, its measure, the layout that follows, … until it stays. It starts
  * from the same guess every time and takes each measure from `m`; the first one that is not there yet is the drawing to make
- * next. So the end is the same whatever was drawn before it.
+ * next. So the end is the same whatever was drawn before it. `near`: what the end will be, before that drawing is made — a line
+ * of as many bars drawn a little wider or narrower stands for it (coordinator 2026-12-23: a guess in its place promised four
+ * lines where two fit, and the music moved five pixels for nothing).
  */
-export function searchPlan(o: { m: Measures; barU: number; fifths: number; writing?: boolean }, keep: { k: number; bar: number } | null, lay: (sysU: (k: number) => number, barU: number, keep: { k: number; bar: number } | null) => LookPlan): LookPlan {
+export function searchPlan(o: { m: Measures; near?: boolean; barU: number; fifths: number; writing?: boolean }, keep: { k: number; bar: number } | null, lay: (sysU: (k: number) => number, barU: number, keep: { k: number; bar: number } | null) => LookPlan): LookPlan {
   const u = new Map<number, number>();
   let last = 120;
   let bar = o.barU;
@@ -272,7 +281,7 @@ export function searchPlan(o: { m: Measures; barU: number; fifths: number; writi
   const next = () => lay((k) => u.get(k) ?? last, bar, kept);
   let p = next();
   for (let pass = 1; ; pass++) {
-    const got = o.m.at.get(drawnAs(p, o.fifths, o.barU));
+    const got = o.m.at.get(drawnAs(p, o.fifths, o.barU)) ?? (o.near ? nearest(o.m, p.k) : undefined);
     if (!got) return p;
     const need = o.writing ? 0 : takeBarNeeds(got.min);
     bar = Math.max(bar, need);
