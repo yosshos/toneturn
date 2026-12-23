@@ -15,6 +15,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { afterMiss, dropNps, easierOffer, floorBpm, freeSlips, HOLDS_BACK, MIN_BPM, missBpm, missGrade, missShare, MISS_MAX, nextMissRun, PRECISE_FROM, PRECISE_FULL, precisionOf, retryStep, slowerBpm, slowerOffer, stepCap, stepCtx, takeQuality, upNps, type MissGradeName, type MissRun } from '../src/engine/tempo/step';
 import { warmBpm, WARM_SHARE } from '../src/engine/tempo/warm';
+import { achieved, reachedBpm } from '../src/engine/drills/achievement';
 import { missDrop } from '../src/engine/drills/keyCoach';
 import { loopBpm } from '../src/engine/drills/slice';
 import { hfFresh, hfStep } from '../src/ui/handsFree';
@@ -155,7 +156,9 @@ describe('the one tempo rule (tempoRule.ts)', () => {
             // by unit need, not always the scale, and a new item has no reach yet)
             const d0 = first.t.drill;
             const own = profile(p)[d0.itemId];
-            const reached = own?.cleanBpm ? (own.cleanBpm * notesPerBeat(d0)) / 60 : (itemTargetBpm(d0) * notesPerBeat(d0)) / 60;
+            // (2026-12-23: a run may open past the profile's own steps, on another form of the A♭ scale: the reach on that form is its evidence)
+            const kin = reachedBpm(achieved(profile(p), d0, Date.parse('2026-12-05T08:00:00Z')));
+            const reached = !own?.cleanBpm && kin > 0 ? (kin * notesPerBeat(d0)) / 60 : own?.cleanBpm ? (own.cleanBpm * notesPerBeat(d0)) / 60 : (itemTargetBpm(d0) * notesPerBeat(d0)) / 60;
             expect(first.nps, `${mod}/${p}: first take ${first.nps.toFixed(2)} (${d0.itemId}) vs reached ${reached.toFixed(2)}`).toBeLessThan(reached);
           });
       });

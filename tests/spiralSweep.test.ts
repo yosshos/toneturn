@@ -4,7 +4,7 @@
 // transpositions. Simulated learners (fresh, mid, advanced) enter from the hub; every main take stays in the family
 // (lead-ins and warm-ups are announced takes of their own kind), never faster after a miss, never the same clean take
 // twice at one tempo, and the session rises.
-import { CHAL_SURE_TAU, chalMemSet, chalTau } from '../src/engine/challenge';
+import { CHAL_CAP, CHAL_SURE_TAU, chalMemSet, chalTau } from '../src/engine/challenge';
 import { describe, expect, it } from 'vitest';
 import '../src/engine/topics';
 import { families, itemTargetBpm, levelKeys, specDrills } from '../src/engine/drills/plan';
@@ -519,7 +519,9 @@ describe('challenge takes in topic runs', () => {
     const sure = CHAL_SURE_TAU * chalTau({ r10: 1, streak: 4 });
     for (const p of PROFILES) {
       const rows = session(fam('scales'), profile(p), () => 'clean', 90, { ...HUB, minutes: 30 });
-      const k = rows.findIndex((r) => r.t.challenge);
+      // (2026-12-23: a learner already over what a challenge may ask, CHAL_CAP x the target (I24), is asked more than one from the
+      // start: such a working take answers the guarantee; every other learner needs the challenge itself)
+      const k = rows.findIndex((r) => r.t.challenge || (p === 'advanced' && r.t.stage === null && !r.t.warm && !r.t.variation && r.t.bpm > CHAL_CAP * itemTargetBpm(r.t.drill)));
       expect(k, `${p}: no challenge in 30 minutes`).toBeGreaterThanOrEqual(0);
       // (session(): 45 s a take)
       expect((k * 45) / 60, `${p}: the first challenge came after the guarantee`).toBeLessThanOrEqual(sure + 0.75);

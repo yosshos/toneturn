@@ -13,7 +13,7 @@ import type { FamilyDef, LevelDef } from './generate';
 import type { TodayItem } from './ladder';
 import { currentLevel, families, firstSpecDrill, levelDone, levelOfDrill, levelStars, skillDrillsInKey, targetBpmOf, todayDrills } from './plan';
 import { PASS_SHARE } from './ladder';
-import { TOO_EASY } from './stages';
+import { TOO_EASY } from '../tempo/start';
 import { reachedOf } from './reached';
 import { contentTier } from '../contentTier';
 import { placedFloor } from '../workingLevel';

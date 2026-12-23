@@ -164,6 +164,14 @@ export function spiralMissed(s0: Spiral, id: string, leftAt: number, npb: number
   return s;
 }
 
+/** A missed challenge on slot `id` costs nothing, but the return never opens at or over it: at most `most` (the drop from it). */
+export function spiralUnder(s0: Spiral, id: string, most: number, spec: number): Spiral {
+  const s = copy(s0);
+  const x = slotOf(s, id);
+  if (x && (x.spec ?? 0) === spec && x.next !== undefined && x.next > most) x.next = Math.max(most, Math.round(x.at ?? 0));
+  return s;
+}
+
 /** A clean challenge on slot `id` (owner 2026-12-10, rec 1): where that slot left off is the challenge's tempo — the
  *  return still comes back a notch under it. `spec`: the item challenged — a slot already on its next item keeps its place. */
 export function spiralChallenge(s0: Spiral, id: string, at: number, npb: number, spec?: number): Spiral {

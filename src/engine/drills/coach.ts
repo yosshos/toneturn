@@ -15,8 +15,8 @@ import { checkBack, checkFirst, type CheckLevel } from './returns';
 import { warmNext, warmOn, warmPlan, WARM_MAX, type WarmOn } from '../tempo/warm';
 import { bandOfBpm, thresholds } from './analyze';
 import { hasQuarters, hasRubato, QUARTERS_BPM, QUARTERS_CLEAN, RUBATO_CLEAN, rubatoStage, type RubatoStage } from './rubato';
-import { isStaged, nextStretch, snapDown, STRETCH, STRETCH_RUN, takePlay, TOO_EASY, type StageInfo } from './stages';
-import { CHAL_GAP, chalSessionNote, chalSessionStart, chalClose, chalDue, chalEnd, chalFollowLabel, chalGrade, chalOpen, chalOwnEnd, chalOwnLog, ownAfterLine, ownResolve, runClean, runNext, runVerdict, owedChanges, owedKey, owedOfItems, stepDue, stepEasy, stepOpen, stepOwe, stepPay, STEP_RUN_MISSES, type ChalEpisode, type ChalModule, type OwnHold, type OwnPlan, type PracticeRun, type StepOwed } from '../challenge';
+import { isStaged, nextStretch, snapDown, STRETCH, STRETCH_RUN, takePlay, type StageInfo } from './stages';
+import { CHAL_CAP, CHAL_GAP, chalSessionNote, chalSessionStart, chalClose, chalDue, chalEnd, chalFollowLabel, chalGrade, chalOpen, chalOwnEnd, chalOwnLog, ownAfterLine, ownResolve, runClean, runNext, runVerdict, owedChanges, owedKey, owedOfItems, stepDue, stepEasy, stepOpen, stepOwe, stepPay, STEP_RUN_MISSES, type ChalEpisode, type ChalModule, type OwnHold, type OwnPlan, type PracticeRun, type StepOwed } from '../challenge';
 import { chalAreaOf, chalInstOf, chalTakeOf, drillChalSize, drillLambda, drillOwnEp } from './chalDrill';
 import { MIN_BPM as KS_MIN_BPM, ksAfter, missDrop, ksMoveOn, ksStart, ksSummary, ksTake, ksTargetNps, ksTimeUp, stepQuality, type KsState } from './keyCoach';
 import { notesPerBeat } from './analyze';
@@ -41,12 +41,13 @@ import type { OfferCtx } from '../offer/gate';
 import { needsOf, stepShortName } from '../needs';
 import { achieved, climbCap, keysInProgress, missCap, reachedBpm, touched } from './achievement';
 import { hereBpm, learnerAt, startBpm } from '../tempo/firstTempo';
+import { TOO_EASY } from '../tempo/start';
 import { reachedOf } from './reached';
 import { afterMiss, CATCH_UP, dropNps, frustration, FRUSTRATION, MIN_BPM, missBars, missBpm, missGrade, missGradeLine, nextMissRun, noTempoPenalty, stepCtx, tempoStep, typicalUpNps, type MissGrade, type MissGradeName, type MissRun, type UpCtx } from '../tempo/step';
 import { complexityOf } from '../tempo/complexity';
 import { barOfBeat } from './slice';
 import { pickSet, sessionSlots, type SelectCand } from './select';
-import { ACQUIRE_CLEAN, VISIT_EXTRA, VISIT_TAKES, distinctKeys, slotReturnBpm, spiralChallenge, spiralDone, spiralItem, spiralLeave, spiralMissed, spiralNote, spiralStart, spiralTake, type Spiral, type SpiralMove } from './spiral';
+import { ACQUIRE_CLEAN, VISIT_EXTRA, VISIT_TAKES, distinctKeys, slotReturnBpm, spiralChallenge, spiralDone, spiralItem, spiralLeave, spiralMissed, spiralNote, spiralStart, spiralTake, spiralUnder, type Spiral, type SpiralMove } from './spiral';
 import { localDayOf } from '../localDay';
 import { drillKnobs } from '../mastery/learnerRate';
 import { countNoun } from '../plural';
@@ -287,6 +288,10 @@ const SURE_MISS = 0.15;
 const sureOf = (c: CoachState, id: string): boolean => c.missLow?.[id] === undefined && (c.missN ?? 0) <= SURE_MISS * c.takes;
 /** Above its target, how far the climb may go (a ceiling for the arithmetic, never a goal). */
 const OVER_MAX = 1.6;
+/** The ceiling of a climb with nowhere else to go (one item, one key: `over`), ♩. Decided 2026-12-23 (a voicing step climbed to
+ *  ♩311 over a ♩100 target, 10 % over its own new best each time): what a challenge may ask, CHAL_CAP x the target, or the tempo
+ *  the item was opened at this session when the learner was past that already. At it: a little back, and up again. */
+const overRoof = (c: CoachState, d: Drill, target: number): number => Math.round(Math.max(CHAL_CAP * target, ((c.dayStart?.[d.itemId] ?? 0) * 60) / Math.max(0.25, notesPerBeat(d))));
 /** After the limit with nowhere else to go: back by tempoStep's two-step drop (§9.2b, tempoRule missBpm "two"), and up
  *  again (a wave, never the same take). */
 const waveBack = (bpm: number, d: Drill): number => missBpm(bpm, notesPerBeat(d), { grade: 'two' });
@@ -1297,7 +1302,10 @@ function coachTakeCore(fam0: FamilyDef, c: CoachState, items: Record<string, Ite
   const after = measureDue(st0, sessionStartOf(c)) && !c.coldDone?.includes(drill.itemId) ? measureBpm(st0, sessionStartOf(c), itemTargetBpm(drill)) || work : work;
   // (owner 2026-12-22: an item at its target that owes checks opens on the check itself: returns.ts checkFirst)
   const check1 = stage === null && c.at === undefined && !c.probe && !c.coldDone?.includes(drill.itemId) && !c.warmDone?.includes(drill.itemId) && checkFirst(items, drill.itemId, itemTargetBpm(drill), sessionStartOf(c), c.takes);
-  const plan = stage === null && c.at === undefined && !c.probe && !check1 && !c.warmDone?.includes(drill.itemId) ? warmPlan({ st: st0, ref: hereBpm(achieved(items, drill, sessionStartOf(c)), sessionStartOf(c)), next: after, now: sessionStartOf(c) }) : null;
+  // (an item never played whose evidence is another form of it: that form's last take says whether the hands are cold — no
+  // warm-up in the middle of a session that has just played its sibling)
+  const hereA = stage === null && c.at === undefined ? achieved(items, drill, sessionStartOf(c)) : null;
+  const plan = stage === null && c.at === undefined && !c.probe && !check1 && !c.warmDone?.includes(drill.itemId) ? warmPlan({ st: st0, ...(st0?.last ? {} : { last: hereA!.keyAt }), ref: hereBpm(hereA!, sessionStartOf(c)), next: after, now: sessionStartOf(c) }) : null;
   const first = warmOn(plan);
   // the item's warm take missed — once more, a notch lower (warmNext; then on, whatever it does)
   if (c.warmRedo !== undefined && stage === null && !c.probe) return { drill, level, stage, bpm: c.warmRedo, demo: false, kind: 'main', spec: c.spec, warm: true, declared: true };
@@ -1335,7 +1343,7 @@ function tempoOf(c: CoachState, level: LevelDef, drill: Drill, items: Record<str
   const reach = climbCap(items, drill, target);
   // (owner 2026-12-22: a climb already past the target follows the step rule, up to OVER_MAX — 10 % over the best is no
   // limit on material that is easy, its best is only the take just played)
-  const cap = c.over || (c.at ?? 0) > target + 0.5 ? Math.max(reach, Math.round(target * OVER_MAX)) : reach;
+  const cap = c.over ? Math.max(target, overRoof(c, drill, target)) : (c.at ?? 0) > target + 0.5 ? Math.max(reach, Math.round(target * OVER_MAX)) : reach;
   // the last take set it: a clean one climbed, a slower one eased (owner 2026-11-27: never the same tempo twice)
   if (c.at) return Math.max(30, Math.min(cap, Math.round(c.at)));
   // The one start rule (achievement.ts startBpm): a notch under the tempo reached in this key by ANY module (the key
@@ -1701,6 +1709,7 @@ function coachAfterCore(fam0: FamilyDef, c0: CoachState, take: CoachTake, m: Tak
     // owner 2026-12-10 (drills no-stall rec 1): a clean challenge sets where that key left off — its return still comes
     // back a notch under it (with the last working take's tempo kept, a ♩89 clean challenge was followed by ♩63–♩75)
     if (clean && c.spiral?.axis === 'topic') c.spiral = spiralChallenge(c.spiral, String(c0.keys[c0.keyIdx]), take.bpm, notesPerBeat(take.drill), take.spec);
+    if (!clean && c.spiral) c.spiral = spiralUnder(c.spiral, c.spiral.axis === 'key' ? String(c0.step) : String(c0.keys[c0.keyIdx]), missBpm(take.bpm, notesPerBeat(take.drill), { grade: 'one' }), take.spec);
     if (clean && take.bpm > tgt + 0.5) c.overN = { ...c.overN, [id]: (c.overN?.[id] ?? 0) + 1 };
     // (the key axis, the daily workout's list runs: the same, on that exercise's slot)
     if (clean && c.spiral?.axis === 'key') c.spiral = spiralChallenge(c.spiral, String(c0.step), take.bpm, notesPerBeat(take.drill), take.spec);
@@ -1811,7 +1820,8 @@ function coachAfterCore(fam0: FamilyDef, c0: CoachState, take: CoachTake, m: Tak
         // one tempo rule: never up after a miss or an "almost" (the wave's floor is never above the take just missed),
         // and a clean take already at or under the wave's floor climbs from there (never the same take twice)
         const back = waveBack(best, take.drill);
-        c.at = !clean ? Math.min(back, m.verdict === 'almost' || (mg ? mg.grade === 'hold' : noTempoPenalty(m)) ? take.bpm : mg ? missBpm(take.bpm, notesPerBeat(take.drill), mg) : afterMiss(take.bpm, notesPerBeat(take.drill))) : take.bpm <= back + 0.5 ? climbFrom(take.bpm, m, take.drill, Math.max(back + 2, Math.round(targetBpmOf(level, take.drill) * OVER_MAX), climbCap(items, take.drill, targetBpmOf(level, take.drill))), upCtx) : back;
+        c.at = !clean ? Math.min(back, m.verdict === 'almost' || (mg ? mg.grade === 'hold' : noTempoPenalty(m)) ? take.bpm : mg ? missBpm(take.bpm, notesPerBeat(take.drill), mg) : afterMiss(take.bpm, notesPerBeat(take.drill))) : take.bpm <= back + 0.5 ? climbFrom(take.bpm, m, take.drill, Math.max(take.bpm + 2, overRoof(c, take.drill, targetBpmOf(level, take.drill))), upCtx) : back;
+        if (clean && c.at > take.bpm + 0.5) return withCeil(next({ he: `${praise.he} מהר יותר.`, en: `${praise.en} Faster.` }));
         c.limit = Math.max(c.limit ?? 0, best);
         // owner 2026-11-27: a drop with no word why felt arbitrary — say what set the limit, and come back to it soon
         // owner 2026-11-27: not "your limit today" — the best so far, and the climb goes on past it
@@ -1908,7 +1918,7 @@ function coachAfterCore(fam0: FamilyDef, c0: CoachState, take: CoachTake, m: Tak
       const was = c.over;
       // after a limit, the next wave goes to just above it (a few ♩ at a time there), not past it in one jump
       // (challenge-rises-without-rank: past the target the ceiling is the stretch over the best, not a fixed 1.6 × target)
-      const roof = Math.max(Math.round(target * OVER_MAX), climbCap(items, take.drill, target));
+      const roof = c.over ? overRoof(c, take.drill, target) : Math.max(Math.round(target * OVER_MAX), climbCap(items, take.drill, target));
       // (just above the limit: one expected step over it, tempoRule typicalUpNps — §9.2b, no share of its own)
       const top = c.over ? (c.limit ? Math.max(c.limit + 2, Math.round((typicalUpNps((c.limit * npbT) / 60) * 60) / npbT), take.bpm + 2) : roof) : sure && take.bpm >= target - 0.5 ? roof : passAt;
       c.at = climbFrom(take.bpm, m, take.drill, Math.min(top, roof), c.over ? upCtx : { ...stepCtx(itNow, { npb: npbT, now, targetBpm: target, startNps: (c.dayStart ?? c0.dayStart)?.[gid], missedNps }), ...(stepMul > 1 ? { stepMul } : {}) });
@@ -1936,6 +1946,17 @@ function coachAfterCore(fam0: FamilyDef, c0: CoachState, take: CoachTake, m: Tak
     c.peak = 0;
     c.stall = 0;
     c.at = undefined;
+    // the family's last step, done: a step of it left open below (the level check went past it, or it was handed on) is
+    // something new, where the same item again and again is not
+    if (enough && c.rotate && c.gate && !c.src && c.step + 1 >= c.steps.length) {
+      const easy = easyLevels(fam, items, order, sessionStartOf(c));
+      const j = fam.levels.findIndex((l, i) => i < c.step && !easy.has(l.id) && !solid(l, items, order) && coachAllows(fam, l, items, c.gate!.inst, 'coach.next'));
+      if (j >= 0) {
+        const nl = toStep(fam, c, j, items, order);
+        c.demo = true;
+        return next({ he: `${praise.he} עכשיו: ${nl.title.he}. קודם נקשיב.`, en: `${praise.en} Now: ${nl.title.en}. Listen first.` }, true);
+      }
+    }
     // one item, one key, nothing after it (owner 2026-11-27: it repeated ♩83 for minutes): past the target, on up
     if (c.step + 1 >= c.steps.length && c.keys.length === 1 && c.spec + 1 >= level.specs.length && (c.passed.includes(c.keys[c.keyIdx]) || level.specs.length === 1)) {
       if (!c.passed.includes(c.keys[c.keyIdx])) c.passed = [...c.passed, c.keys[c.keyIdx]];
@@ -1944,7 +1965,7 @@ function coachAfterCore(fam0: FamilyDef, c0: CoachState, take: CoachTake, m: Tak
       c.peak = take.bpm;
       // (the roof as above the target: OVER_MAX × the target, or 10 % over the best reached when that is higher — a measuring
       // take at last time's tempo can already be at OVER_MAX × the target, owner Q42)
-      c.at = climbFrom(take.bpm, m, take.drill, Math.max(Math.round(target * OVER_MAX), climbCap(items, take.drill, target)), upCtx);
+      c.at = climbFrom(take.bpm, m, take.drill, Math.max(take.bpm, overRoof(c, take.drill, target)), upCtx);
       // (no tempo in the line: the next take is above the target, and a tempo named in a line is the next take's — the no-stall
       // sweep's I5, met once the workout's cadences reached their Level 4 target, CALIBRATION-PIANO-GRADES)
       const past = { he: `${praise.he} עברת את היעד. ממשיכים מעליו.`, en: `${praise.en} Past the target. On above it.` };
