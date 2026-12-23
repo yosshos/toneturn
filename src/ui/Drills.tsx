@@ -120,7 +120,7 @@ import type { Progress } from '../storage/progress';
 import { gateDrills, hubFamilyLevel, inKeyDrills } from '../engine/drills/offerLevel';
 import { takeSiblings } from '../engine/drills/bothHands';
 import { withOtherHand } from '../engine/drills/otherHand';
-import { SESSION_MIN, sessionStartOf, shiftedBy, announce, climbFrom, shownCoachTake, takeCondition, coachable, coachAfter, coachFamOf, coachOwnTake, easyTake, missLine, coachSkip, coachStage, coachStart, coachTake, rubatoDoneByCoach, summary as coachSummary, takeKindOf, measureOf, coldOkOf, type CoachBackground, type CoachState, type CoachTake } from '../engine/drills/coach';
+import { SESSION_MIN, planPlace, sessionStartOf, shiftedBy, announce, climbFrom, shownCoachTake, takeCondition, coachable, coachAfter, coachFamOf, coachOwnTake, easyTake, missLine, coachSkip, coachStage, coachStart, coachTake, rubatoDoneByCoach, summary as coachSummary, takeKindOf, measureOf, coldOkOf, type CoachBackground, type CoachState, type CoachTake } from '../engine/drills/coach';
 /** SPEC-COACH-2 §3: the course self-report ("some" / "a lot") or a level-test start past level 1 → past the basics. */
 /** Rule-card items: the rules of the take as numbered chips (the number also marks a bar that broke the rule on the chart, slice 8). */
 /** Solo piano's comping row (LhCompSteps): its run of the improvisation stages, the one place they are played over a left hand. */
@@ -982,7 +982,7 @@ function DrillsScreen({ starts, testClean, tested = false, lang, settings, onSet
   const inst = ds.instrument ?? 'piano';
   /** Today's technique run (one source for the workout block and the technique screen's button). */
   const todayView = (tt: TodayTech | null, from: View): View | null =>
-    tt && tt.plan.length && today ? { k: 'run', queue: [], i: 0, from, coach: planFamily(tt.plan, { en: "Today's drills", he: 'התרגילים של היום' }), ladder: true, today: { at: tt.at, minutes: today.left >= 2 ? Math.round(today.left) : today.minutes }, rk: `today:${inst}` } : null;
+    tt && tt.plan.length && today ? { k: 'run', queue: [], i: 0, from, coach: planFamily(tt.plan, { en: "Today's drills", he: 'התרגילים של היום' }, tt.reserve), ladder: true, today: { at: tt.at, minutes: today.left >= 2 ? Math.round(today.left) : today.minutes }, rk: `today:${inst}` } : null;
   // the level test runner's progress line, shown as the header's subtitle (mockup head)
   const [ltHead, setLtHead] = useState<string | null>(null);
   // §2.3: the scope sheet (opened from a level's check), the tapped area preselected
@@ -1509,7 +1509,7 @@ function DrillsScreen({ starts, testClean, tested = false, lang, settings, onSet
           key={view.coach ? `coach:${view.coach.id}:${view.rk ?? ''}:${view.today ? 'today' : ''}${view.openedAt ?? ''}` : 'run'}
           freshCoach={view.reopened && view.rk ? () => rebuildCoach(view.rk!) : undefined}
           coach={view.coach}
-          coachBg={view.coach ? { ...coachBackground(settings, ds, view.coach.id, techTier, starts, tested), ...subWOf(pianoGatesOf(settings, ds, items, starts)), ...(rate && rate.pace > 1 ? { pace: rate.pace } : {}), ...(view.ladder ? { noProbe: true, skilled: techTier >= 2 || keysAdvanced, minutes: dailyMinutesOf(settings) } : {}), ...(view.today ? { noProbe: true, walk: true, resumeAt: view.today.at, minutes: view.today.minutes } : {}), ...(view.block ? { noProbe: true, minutes: view.block.minutes, ...(view.block.walk ? { walk: true, resumeAt: 0 } : {}), ...(view.block.exact ? { exact: true } : {}), ...(view.block.assign ? { allForms: true } : {}) } : {}), ...(inJazz(settings, courseOfInstrument(ds.instrument)) ? { jazz: true } : {}), ...(ds.variations === false ? { noVary: true } : {}), ...(!view.ladder && !view.today && !view.block && ds.instrument !== 'drums' ? { gate: ds.instrument ?? 'piano' } : {}), ...(!view.ladder && !view.today && !view.block && view.rk?.startsWith('fam:') ? { spiral: true } : {}), ...(view.block?.walk && !view.block.exact ? { spiral: true } : {}), ...(view.startKey !== undefined ? { startKey: view.startKey } : {}), ...(view.startStep ? { startStep: view.startStep, startSpec: view.startSpec } : {}) } : undefined}
+          coachBg={view.coach ? { ...coachBackground(settings, ds, view.coach.id, techTier, starts, tested), ...subWOf(pianoGatesOf(settings, ds, items, starts)), ...(rate && rate.pace > 1 ? { pace: rate.pace } : {}), ...(view.ladder ? { noProbe: true, skilled: techTier >= 2 || keysAdvanced, minutes: dailyMinutesOf(settings) } : {}), ...(view.today ? { noProbe: true, walk: true, resumeAt: view.today.at, minutes: view.today.minutes } : {}), ...(view.block ? { noProbe: true, block: true, minutes: view.block.minutes, ...(view.block.walk ? { walk: true, resumeAt: 0 } : {}), ...(view.block.exact ? { exact: true } : {}), ...(view.block.assign ? { allForms: true } : {}) } : {}), ...(inJazz(settings, courseOfInstrument(ds.instrument)) ? { jazz: true } : {}), ...(ds.variations === false ? { noVary: true } : {}), ...(!view.ladder && !view.today && !view.block && ds.instrument !== 'drums' ? { gate: ds.instrument ?? 'piano' } : {}), ...(!view.ladder && !view.today && !view.block && view.rk?.startsWith('fam:') ? { spiral: true } : {}), ...(view.block?.walk && !view.block.exact ? { spiral: true } : {}), ...(view.startKey !== undefined ? { startKey: view.startKey } : {}), ...(view.startStep ? { startStep: view.startStep, startSpec: view.startSpec } : {}) } : undefined}
           onCoachStep={view.today && today ? (step) => setPlanAt(today.day, step) : undefined}
           jump={runJump}
           backTo={runBack ? { label: runBack.label, go: () => goBackRun(runBack) } : undefined}
@@ -4510,7 +4510,8 @@ function DrillRun({ onMode, subW, lang, ds, cal, queue, start, items, onTake, on
     const cs = coachRef.current!;
     const ksInfo = cs.ks ? cTake.stageInfo : undefined;
     // owner 2026-11-27: "step 1 of 1" said nothing in a one-step session (a teacher's assignment) — the clock below says it
-    const stepTx = ksInfo ? `${ksInfo.title[lang]} · ${ksInfo.name[lang]}` : cs.steps.length < 2 ? '' : countLabel(cs.step + 1, cs.steps.length, lang);
+    const place = planPlace(cs);
+    const stepTx = ksInfo ? `${ksInfo.title[lang]} · ${ksInfo.name[lang]}` : !place ? '' : countLabel(place.at, place.of, lang);
     /** Where the session stands (the next take's step and tempo): the same after a stop and a resume (e2e). */
     const atTx = `${cs.step}:${cs.keyIdx}:${cs.spec}:${cs.ks ? `${cs.ks.nps.toFixed(3)}:${cs.ks.per}:${cs.ks.passed.length}` : `${cs.up}:${cs.slower}`}`;
     // Owner 2026-12-10 (jump between axes): only between takes — never while a take counts in or is played; the session
@@ -4576,7 +4577,7 @@ function DrillRun({ onMode, subW, lang, ds, cal, queue, start, items, onTake, on
       const tgt = itemTargetBpm(cTake.drill);
       const warm = cTake.kind === 'warmup';
       const lvTitle = cTake.level.title;
-      const step = cs.steps.length < 2 ? null : { en: countLabel(cs.step + 1, cs.steps.length, 'en'), he: countLabel(cs.step + 1, cs.steps.length, 'he') };
+      const step = !place ? null : { en: countLabel(place.at, place.of, 'en'), he: countLabel(place.at, place.of, 'he') };
       return {
         text: { en: `${warm ? 'Warm-up: ' : ''}${head(withDraw(cTake.drill).title.en)} · to ♩${tgt}`, he: `${warm ? 'חימום: ' : ''}${head(withDraw(cTake.drill).title.he)} · עד ♩${tgt}` },
         brief: { en: [step?.en, lvTitle.en].filter(Boolean).join(' · '), he: [step?.he, lvTitle.he].filter(Boolean).join(' · ') },

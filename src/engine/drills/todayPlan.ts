@@ -188,9 +188,14 @@ export function weekGroupFor(cells: MatrixCell[], week: string): MatrixGroup {
   return weekNo(week) % 2 === 0 ? 'major' : 'minor';
 }
 
-/** The plan as one coach family (the coach walks it cell by cell: one-key levels, in the plan's order). */
-export function planFamily(plan: PlanCell[], title = { en: "Today's drills", he: 'התרגילים של היום' }): FamilyDef {
-  return { id: 'scales', title, levels: plan.map((p, k) => ({ ...p.cell.level, level: k + 1, ...(p.why === 'confirm' || p.why === 'check' ? { confirm: true as const } : {}), ...(p.why === 'check' ? { each: true as const } : {}) })) } as FamilyDef;
+/**
+ * The plan as one coach family (the coach walks it cell by cell: one-key levels, in the plan's order).
+ * `reserve` (owner 2026-12-23): the cells served when the plan is played and the block still has time — other exercises of
+ * the same area at the learner's level, then of another area due today (dailyPlan.ts), never one the plan holds.
+ */
+export function planFamily(plan: PlanCell[], title = { en: "Today's drills", he: 'התרגילים של היום' }, reserve: PlanCell[] = []): FamilyDef {
+  const all = [...plan, ...reserve];
+  return { id: 'scales', title, levels: all.map((p, k) => ({ ...p.cell.level, level: k + 1, ...(p.why === 'confirm' || p.why === 'check' ? { confirm: true as const } : {}), ...(p.why === 'check' ? { each: true as const } : {}) })), ...(reserve.length ? { planned: plan.length } : {}) } as FamilyDef;
 }
 
 /** What a frozen plan keeps for the day (the cells by identity, their reasons, their items, where the run stopped). */

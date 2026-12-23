@@ -215,7 +215,9 @@ function runsOf(mod: CoachMod, items: Record<string, ItemState>, day: string, no
     if (b.target.kind !== 'rung' || !b.target.cells?.length) continue;
     const cells = cellsOf(items, b.target.cells, day);
     if (!cells.length) continue;
-    out.push({ fam: planFamily(cells.map((cell) => ({ cell, why: 'strengthen' as const }))), bg: { skilled: true, noProbe: true, walk: true, resumeAt: 0, spiral: true, minutes: b.minutes }, minutes: b.minutes });
+    // (owner 2026-12-23: the block's reserve, the exercises it goes on to — App.tsx runTargetBlock)
+    const reserve = cellsOf(items, b.target.reserve ?? [], day);
+    out.push({ fam: planFamily(cells.map((cell) => ({ cell, why: 'strengthen' as const })), undefined, reserve.map((cell) => ({ cell, why: 'strengthen' as const }))), bg: { skilled: true, noProbe: true, walk: true, resumeAt: 0, spiral: true, minutes: b.minutes }, minutes: b.minutes });
   }
   return out;
 }
