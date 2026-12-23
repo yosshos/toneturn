@@ -261,7 +261,7 @@ export function Slider({ value, min, max, step, onChange, label, className, ...d
 // Stage 0 (docs/AUDIT-DESIGN-CONFORMANCE-2026-12-20.md): the form controls and exercise parts, one import path for all.
 export { ExerciseSignature, sigText } from './signature';
 export { ResultStrip, type ResultInput, type ResultNext } from './result';
-export { Toggle, Field, Input, AnswerTile, AnswerGrid, TakeButton, takeBtnLabel, Legend, Swatch, FeedbackLine, TakeLine, TakeToggle, Reason, Where, TF, TF_KEEP, type FieldOption, type TileState, type LegendItem, type TakeBtnState } from './exercise';
+export { Toggle, Field, Input, AnswerTile, AnswerGrid, TakeButton, takeBtnLabel, Legend, Swatch, FeedbackLine, TakeLine, longName, TakeToggle, Reason, Where, TF, TF_KEEP, type FieldOption, type TileState, type LegendItem, type TakeBtnState } from './exercise';
 
 // ───────── What next (piece-coach design harvest A9, owner 2026-12-21) ─────────
 

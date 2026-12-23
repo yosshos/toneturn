@@ -69,7 +69,7 @@ export interface FrameToday {
   /** The material was learned in this session (the done headline). */
   done?: boolean;
   /** The first session on the material: its new units' slowest clean tempo ("First 4 bars clean · at ♩52"). */
-  first?: { bpm: number } | null;
+  first?: { bpm: number; /** Clean at several tempi: `bpm` is the fastest ("up to ♩98", played run 2026-12-23: "at ♩50" after a climb to 98). */ upTo?: true } | null;
   /** A module without a tempo target (workout, lesson, game): its own headline segments (at most 3), in place of §6. */
   head?: Bi[];
   /** …and its own small line, in place of the effort line. */
@@ -219,12 +219,13 @@ const nounOf = (noun: 'bars' | 'items', n: number, lang: Lang): string => {
 export function frameHeadline(t: FrameToday, lang: Lang, o: { noun?: 'bars' | 'items'; target?: number | null } = {}): string[] {
   const he = lang === 'he';
   const noun = o.noun ?? 'bars';
-  if (t.head?.length) return t.head.map((x) => x[lang]).filter(Boolean).slice(0, 3);
+  // (a workout names every part it had)
+  if (t.head?.length) return t.head.map((x) => x[lang]).filter(Boolean).slice(0, 6);
   if (t.done) return he ? ['היצירה נלמדה', `כולה נקייה ב־♩${o.target ?? ''}`.trim()] : ['Piece learned', `all of it clean at ♩${o.target ?? ''}`.trim()];
   if (t.first && t.newUnits > 0 && !t.tempo) {
     const n = t.newUnits;
     const a = he ? (n === 1 ? 'התיבה הראשונה נקייה' : `${n} ${nounOf(noun, n, lang)} ראשונות נקיות`) : `First ${n === 1 ? 'bar' : `${n} ${nounOf(noun, n, lang)}`} clean`;
-    return [a, he ? `ב־♩${t.first.bpm}` : `at ♩${t.first.bpm}`];
+    return [a, t.first.upTo ? (he ? `עד ♩${t.first.bpm}` : `up to ♩${t.first.bpm}`) : he ? `ב־♩${t.first.bpm}` : `at ♩${t.first.bpm}`];
   }
   const segs: string[] = [];
   if (t.newUnits > 0) segs.push(he ? `+${t.newUnits} ${nounOf(noun, t.newUnits, lang)}` : `+${t.newUnits} ${nounOf(noun, t.newUnits, lang)}`);

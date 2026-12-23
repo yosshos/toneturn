@@ -136,6 +136,10 @@ const HANDS: Record<'R' | 'L' | 'RL', T2> = {
   L: { en: 'Left hand', he: 'יד שמאל' },
   RL: { en: 'Both hands', he: 'שתי הידיים' },
 };
+/** After the last take of a workout's block: the hand-over screen names what follows. */
+export const ON_WITH_WORKOUT: NextAsk = { what: { en: 'On with the workout', he: 'ממשיכים באימון' }, bpm: null, unit: '♩', noClick: false };
+/** After the last take of a session of its own: its closing screen. */
+export const SESSION_SUM: NextAsk = { what: { en: 'The session in short', he: 'סיכום התרגול' }, bpm: null, unit: '♩', noClick: false };
 export const NO_CLICK: T2 = { en: 'no click', he: 'בלי קליק' };
 /** A title without its hand ("C major · 2 oct · RH" → "C major · 2 oct"): two takes that differ by the hand alone. */
 const noHand = (x: string) => x.replace(/[⁦-⁩]/g, '').split(' · ').filter((p) => !/^(RH|LH|HT|right hand|left hand|hands together|both hands|יד ימין|יד שמאל|ימין|שמאל|ידיים יחד|שתי ידיים|יחד)$/i.test(p.trim())).join(' · ');

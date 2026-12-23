@@ -16,6 +16,9 @@ export interface TakeVerdict {
   /** What comes next, from the coach itself (owner 2026-12-23: "he just says Passed and not what we play next"): said whatever the
    *  shown line's wording is. `bpm`: its tempo when it is news (another passage, another tempo); null: untimed. */
   next?: { again: boolean; bpm?: number | null };
+  /** Nothing of this kind comes after it (the workout block is over, the session ends): only how it went is said — the hand-over says
+   *  what follows (played run 2026-12-23: "the next one, sixty-one", then "Next exercise."). */
+  last?: boolean;
 }
 
 /** Wrong notes are said by number up to this many (each count has its recording). */
@@ -104,9 +107,15 @@ interface Found {
   tempo?: boolean;
 }
 
+/** The recorded numbers: a tempo said as a piece of its own. */
+const isTempo = (s: string): boolean => TEMPI.has(s);
+const TEMPI = new Set(Array.from({ length: TEMPO_MAX - TEMPO_MIN + 1 }, (_, i) => tempoPhrase(TEMPO_MIN + i)));
+/** Said of the take that ended, beside its verdict: a level or a mark earned, the best so far. */
+const PAST: readonly string[] = [P('newLevel'), P('target'), P('limit'), P('nice'), P('great'), P('easy')];
+
 function read(piece: string, has: (s: string) => boolean, clean: boolean): Found[] {
   const whole = forms(piece).find(has);
-  if (whole !== undefined) return [{ at: 0, say: [whole], ...(/clean|passed|not yet|almost|wrong/i.test(piece) ? { verdict: true } : {}) }];
+  if (whole !== undefined) return [{ at: 0, say: [whole], ...(isTempo(whole) ? { tempo: true } : /clean(?! tempo)|passed|not yet|almost|wrong/i.test(piece) ? { verdict: true } : {}) }];
   // (what follows "then" is not the next take: "at tempo 60, then up to 80")
   piece = piece.split(/[,.—]?\s*\bthen\b/i)[0];
   const out: Found[] = [];
@@ -133,17 +142,22 @@ function read(piece: string, has: (s: string) => boolean, clean: boolean): Found
  * The recordings that say this line, in order (`has`: is there a recording of exactly this text). A piece recorded word for
  * word is said as it is; any other piece is said by the fixed words that mean the same, and its tempo. A judged take always
  * says its verdict and never comes back empty; a line with nothing to say from recordings comes back empty (it is read).
+ * Always in one order, whatever the shown line's: how it went, what comes next, then its tempo ("3 wrong notes. Next one.
+ * Sixty-one.").
  */
 export function spokenTake(pieces: readonly string[], has: (s: string) => boolean, o: TakeVerdict = {}): string[] {
-  let found = pieces.map((p) => p.trim()).filter(Boolean).flatMap((p) => read(p, has, !!o.clean));
-  if (o.next) {
+  // (nothing comes after it: "3 wrong notes, again." is "3 wrong notes.")
+  const lines = o.last ? pieces.map((p) => p.replace(/\s*[—,]?\s*\bagain\b/gi, '')) : pieces;
+  let found = lines.map((p) => p.trim()).filter(Boolean).flatMap((p) => read(p, has, !!o.clean));
+  // (a take that did not count has no verdict: what the line says of it is said)
+  if (o.last) found = typeof o.clean !== 'boolean' ? found : found.filter((f) => f.verdict || f.say.every((s) => PAST.includes(s)));
+  else if (o.next) {
     const { again, bpm } = o.next;
     // the coach's number is the next take's tempo: a number read from the words never stands against it
     const num = typeof bpm === 'number' ? tempoPhrase(Math.round(bpm)) : null;
     if (num) found = found.filter((f) => !f.tempo || f.say[0] === num);
     // (a level or a mark earned is how it went, not what follows; "3 wrong notes, again." says both)
-    const past = [P('newLevel'), P('target')];
-    if (!found.some((f) => (!f.verdict && !f.tempo && !f.say.every((s) => past.includes(s))) || (f.verdict && f.say.some((s) => /\bagain\b/i.test(s))))) found.push({ at: 0, say: [P(again ? 'again' : 'nextOne')] });
+    if (!found.some((f) => (!f.verdict && !f.tempo && !f.say.every((s) => PAST.includes(s))) || (f.verdict && f.say.some((s) => /\bagain\b/i.test(s))))) found.push({ at: 0, say: [P(again ? 'again' : 'nextOne')] });
     if (bpm === null && !found.some((f) => f.say.includes(P('free')))) found.push({ at: 0, say: [P('free')] });
     if (num && !found.some((f) => f.tempo)) found.push({ at: 0, say: [num], tempo: true });
   }
@@ -156,11 +170,14 @@ export function spokenTake(pieces: readonly string[], has: (s: string) => boolea
   }
   let one = false;
   const kept = found.filter((f) => (f.verdict ? !one && (one = true) : !(f.weak && exact)));
+  // the one order: how it went, what comes next, its tempo (Array.sort is stable: each group keeps the line's own order)
+  const rank = (f: Found): number => (f.verdict ? 0 : f.tempo ? 3 : f.say.every((s) => PAST.includes(s)) ? 1 : f.say[0] === P('theSpeed') ? 2.5 : 2);
+  kept.sort((a, b) => rank(a) - rank(b));
   // a bare number is no line: "The speed. Sixty-seven."
   if (kept.length === 1 && kept[0].tempo) kept.unshift({ at: 0, say: [P('theSpeed')] });
   const out: string[] = [];
   for (const s of kept.flatMap((f) => f.say)) if (has(s) && !out.includes(s)) out.push(s);
-  if (o.clean === false && o.again && out.length === 1 && !/again/i.test(out[0]) && has(P('again'))) out.push(P('again'));
+  if (o.clean === false && o.again && !o.last && out.length === 1 && !/again/i.test(out[0]) && has(P('again'))) out.push(P('again'));
   // (a long line keeps its number: the next tempo is never what is cut)
   const num = kept.find((f) => f.tempo)?.say[0];
   if (out.length > SAY_MAX && num && out.indexOf(num) >= SAY_MAX) return [...out.slice(0, SAY_MAX - 1), num];

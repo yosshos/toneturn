@@ -35,7 +35,7 @@ export const facts = (xs: readonly (FrameFact | null | undefined | false)[]): Fr
 
 /** The EXIT frame of a module without a tempo target. */
 export function summaryFrame(o: SummaryInput): Frame {
-  const head = o.head.filter((x) => x.en || x.he).slice(0, 3);
+  const head = o.head.filter((x) => x.en || x.he).slice(0, o.module === 'workout' ? 6 : 3);
   return {
     module: o.module,
     mode: 'exit',
@@ -199,7 +199,7 @@ const W = {
 
 export interface WorkoutInput {
   minutes: number;
-  /** What was done (sessionReward parts): the headline after "Practice done", at most two. */
+  /** What was done (sessionReward parts): the headline after "Practice done", every part. */
   parts: readonly Bi[];
   ring: { nowMin: number; goalMin: number; upMin: number | null; days: number };
   momentum?: number | null;
@@ -213,7 +213,7 @@ export function workoutFrame(w: WorkoutInput): Frame {
   return summaryFrame({
     module: 'workout',
     title: W.title,
-    head: [W.done, ...w.parts.slice(0, 2)],
+    head: [W.done, ...w.parts],
     small: w.minutes > 0 ? { en: `${w.minutes} min`, he: `${w.minutes} דק׳` } : null,
     facts: facts([
       { id: 'week', label: W.week, value: `${w.ring.nowMin} / ${w.ring.goalMin}`, ...(w.ring.upMin ? { note: { en: `▲ ${w.ring.upMin} on last week`, he: `▲ ${w.ring.upMin} יותר משבוע שעבר` } } : {}) },

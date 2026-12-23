@@ -32,6 +32,27 @@ describe('item routes read the shared key index', () => {
     expect(build.calls).toBe(0);
   });
 
+  it('a click before the index is there (a path step, an assignment) answers from the one level, never from an index built on the spot', async () => {
+    const { rungKeyOf } = await import('../src/ui/itemRoutes');
+    const { buildKeyIndex, levelPageKey } = await vi.importActual<typeof import('../src/engine/drills/keyIndex')>('../src/engine/drills/keyIndex');
+    resetKeyIndexJob();
+    build.calls = 0;
+    const fams = shownFamilies(ds).filter((f) => ['scales', 'k-sharm', 'k-istage', 'etudes'].includes(f.id));
+    const whole = buildKeyIndex(fams, ds.keyOrder);
+    const listed = (root: number, id: string) => Object.values(whole.pages[root]).some((g) => Object.values(g).some((es) => es?.some((e) => e.level.id === id)));
+    for (const f of fams)
+      for (const l of f.levels.slice(0, 12)) {
+        const keys = Array.from({ length: 12 }, (_, k) => (k * 7) % 12);
+        expect(levelPageKey(f, l, ds.keyOrder, keys), l.id).toBe(keys.find((k) => listed(k, l.id)) ?? null);
+      }
+    // the longest wait of one click: a level's own items, not the catalogue
+    const t0 = performance.now();
+    expect(typeof rungKeyOf('scales-4', ds, NOW)).toBe('number');
+    expect(performance.now() - t0).toBeLessThan(1500);
+    expect(build.calls).toBe(0);
+    expect(keyIndexState(keyIndexKey(ds, undefined)!)).toBeNull();
+  });
+
   it('once the shared job has the index, both calls answer from it without a build of their own', async () => {
     const { rungKeyIfBuilt, rungKeyOf } = await import('../src/ui/itemRoutes');
     setKeyIndexKV(memoryKV());

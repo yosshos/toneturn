@@ -36,7 +36,7 @@ describe('the line after a take with wrong notes', () => {
   it('Hebrew: count, percent, verdict, next, with the tempo-free numbers', () => {
     const l = takeFeedbackParts({ ...base, wrong: 14, clean: false, same: false, back: 'תיבות 12–14', measure: { total: 212, acc: 198 / 212, bar } }, 'he');
     expect(l[0]).toBe(`14 מתוך 212 צלילים שגויים, 93% נכונים — מתחת לרף ה־${pct}%, נחזור אל תיבות 12–14 בהמשך.`);
-    expect(takeFeedbackParts({ ...base, wrong: 1, clean: true, same: true, measure: { total: 80, acc: 79 / 80, bar } }, 'he')[0]).toBe('1 מתוך 80 צליל שגוי, 98% נכונים — נקי מספיק.');
+    expect(takeFeedbackParts({ ...base, wrong: 1, clean: true, same: true, measure: { total: 80, acc: 79 / 80, bar } }, 'he')[0]).toBe('1 מתוך 80 צלילים שגוי, 98% נכונים — נקי מספיק.');
   });
   it('the transition carries it into the line and the toast', () => {
     const t = takeTransition({ lang: 'en', take: true, rest: false, wrong: 14, clean: false, issue: null, recovery: null, coachLine: null, same: true, flowOn: true, brief: null, ahead: false, short: null, twice: false, stepLine: false, measure: { total: 212, acc: 198 / 212, bar } });

@@ -57,6 +57,15 @@ export function needKindText(kind: PieceNeed['kind'], need: Pick<PieceNeed, 'tar
   return he ? `${need.have > 0 ? 'עוד ' : ''}יצירה ב${lv}` : `${need.have > 0 ? 'one more' : 'a'} ${lv} piece`;
 }
 
+/** What is left, counted, inside a sentence ("one more Level 2 piece", "2 more Level 2 pieces"): the level-up card of a sub-area. */
+export function needLeftText(need: PieceNeed, lang: Lang, area: PieceArea): string {
+  const left = need.need - need.have;
+  if (left <= 1) return needKindText(need.kind, need, lang, area);
+  const lv = levelLabel(need.target, lang);
+  if (lang === 'he') return `${need.have > 0 ? 'עוד ' : ''}${left} ${area === 'etudes' ? 'אטיודים' : 'יצירות'} ב${lv}`;
+  return `${left} ${need.have > 0 ? 'more ' : ''}${lv} ${area === 'etudes' ? 'études' : 'pieces'}`;
+}
+
 /** "Toward Level 4: a piece from another period" — the line every surface shows. */
 export function pieceNeedText(need: PieceNeed, lang: Lang, area: PieceArea | 'standards'): string {
   const he = lang === 'he';

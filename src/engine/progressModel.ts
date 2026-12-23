@@ -285,6 +285,22 @@ export interface LevelUp {
   /** SPEC-MULTI-TRACK §4.1 item 4, §3.7: the track whose level or area row rose (a course with tracks). Absent = a shared
    *  (S) area, or a course without tracks: one record for every track. */
   track?: string;
+  /** §2.8a a SUB-AREA's rise (`area` = its area): in its own log, `ax:<course>:log:sub`, never in the area log. */
+  sub?: string;
+  /** A sub-area level that was there before its rise could be a moment (the first write after the update): never shown. */
+  quiet?: true;
+  /** The moment was shown, on any device (a sub-area's only; an area's is kept per device). */
+  shown?: true;
+}
+
+/** §2.8a a sub-area record's id: once per sub-area and level, ever. */
+export const subUpId = (course: CourseId, area: string, sub: string, to: number): string => `${course}:${area}/${sub}:${to}`;
+
+/** §2.8a merge of the sub-area log: as `mergeLevelUps` (the earliest record wins), and shown once is shown everywhere. */
+export function mergeSubUps(a: readonly LevelUp[], b: readonly LevelUp[]): LevelUp[] {
+  const all = [...a, ...b];
+  const shown = new Set(all.filter((r) => r.shown).map((r) => r.id));
+  return mergeLevelUps(all.map(({ shown: _s, ...r }) => r), []).map((r) => (shown.has(r.id) ? { ...r, shown: true as const } : r));
 }
 
 /** A record's id: one per course, area and level; a track's own rise carries its track (one moment per track, §3.7). */
@@ -352,9 +368,10 @@ export function levelUpRewards(records: readonly LevelUp[], paid: ReadonlySet<st
   const moments = area.filter((r) => r.to >= 1);
   const sessionLines = area.filter((r) => r.to < 1);
   const course = records.find((r) => r.area === '*') ?? null;
-  const xp = moments.filter((r) => !paid.has(r.id)).length * LEVEL_UP_XP;
+  // (a sub-area's rise is a moment without XP: SPEC-XP X4 pays it once the XP switch is on)
+  const xp = moments.filter((r) => !r.sub && !paid.has(r.id)).length * LEVEL_UP_XP;
   if (course && !moments.length) sessionLines.push(course);
-  return { moments, sessionLines, courseLine: course, xp, momentum: moments.length };
+  return { moments, sessionLines, courseLine: course, xp, momentum: moments.filter((r) => !r.sub).length };
 }
 
 // ---------------------------------------------------------------------------------------------------------------------

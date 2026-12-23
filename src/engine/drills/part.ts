@@ -65,6 +65,6 @@ export function partOf(src: Drill, spec: DrillSpec): Drill {
     notes,
     beats: Math.max(src.beats, end),
     goal,
-    along: other.map((n) => ({ beat: n.beat, pitch: n.pitch, dur: n.dur })),
+    along: other.map((n) => ({ beat: n.beat, pitch: n.pitch, dur: n.dur, ...(n.spell ? { spell: n.spell } : {}) })),
   };
 }

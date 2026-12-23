@@ -91,7 +91,7 @@ export function composeTake(w: TakeWords, o: { sentence?: boolean } = {}): Compo
 export function speakTake<L extends string>(speaker: TakeSpeaker<L>, lang: L, signal: AbortSignal, w: TakeWords, o: TakeOptions = {}): { line: string; done: Promise<void> } {
   const c = composeTake(w, o.sentence ? { sentence: true } : {});
   if (!c.pieces.length) return { line: '', done: Promise.resolve() };
-  const take: TakeVerdict = { ...(o.clean !== undefined ? { clean: o.clean } : {}), ...(o.again ? { again: true } : {}), ...(o.next ? { next: o.next } : {}) };
+  const take: TakeVerdict = { ...(o.clean !== undefined ? { clean: o.clean } : {}), ...(o.again ? { again: true } : {}), ...(o.next ? { next: o.next } : {}), ...(o.last ? { last: true } : {}) };
   const done = speaker.speak(c.line, lang, signal, undefined, c.pieces, { take, ...(o.progress ? { progress: o.progress } : {}) });
   return { line: c.line, done };
 }

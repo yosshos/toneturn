@@ -27,6 +27,8 @@ export interface ProgressStores {
   earTrials?: EarTrialStore | null;
   earRounds?: EarRoundStore | null;
   levelUps?: LevelUpLog | null;
+  /** What each area with sub-areas still waits for, by `<course>:<area>` (the last session-end write, engine/subRise.ts areaLeft). */
+  areaLeft?: Readonly<Record<string, import('../engine/subRise').AreaLeft>>;
   /** SPEC-SKILLS-FIX §3.3: the studio's block takes and the announced improvisation rounds. */
   improv?: ImprovStore | null;
   /** §3.1 rule 6: this device has a MIDI input (the improvisation round from Level 2 is unseen-blocks here). */
@@ -58,7 +60,7 @@ export const progressStores = (): ProgressStores => STORES;
 /** The sources of one course from the synced progress and the registered stores. */
 export function sourcesOf(progress: Pick<Progress, 'drillItems' | 'vocal'>, improvGated?: boolean): ProgressSources {
   // the registered track list is the learner's record (trackLevels reads it); one view ranks one track (`track`)
-  const { tracks, selfPrior, ...stores } = STORES;
+  const { tracks, selfPrior, areaLeft: _left, ...stores } = STORES;
   const axis = stores.axis ? withSelfPrior(stores.axis, selfPrior) : stores.axis;
   return { items: progress.drillItems ?? {}, vocalPassed: progress.vocal?.passed ?? [], vocalTakes: progress.vocal?.takes ?? [], improvGated, ...stores, axis, ...(tracks?.length === 1 ? { sole: true } : {}) };
 }

@@ -704,15 +704,21 @@ export function otherHandsNote(drill: Pick<Drill, 'along' | 'notes' | 'meter'>, 
 }
 
 /** A written note's name with its octave, spelled in the drill's key ("B2", "F♯3"): where an octave-only take starts. */
-const startName = (drill: Pick<Drill, 'keySig' | 'sharps'>, midi: number): string => `${noteName(drill, midi)}${spellIn(midi, keyPcOf(drill.keySig), drill.sharps).octave}`;
+const startName = (drill: Pick<Drill, 'keySig' | 'sharps'>, midi: number): string => `${keyName(drill, midi)}${spellIn(midi, keyPcOf(drill.keySig), drill.sharps).octave}`;
 
 /** The drill's key for spelling (as the take's staff spells its heads). */
 export function keyPcOf(sig: string): PitchClass | null {
   if (!sig || sig === 'C') return null;
   return { letter: sig[0] as PitchClass['letter'], acc: sig.includes('b') ? -1 : sig.includes('#') ? 1 : 0 };
 }
-/** A note name spelled in the drill's key (E♭, F♯ …), no octave. */
-export function noteName(drill: Pick<Drill, 'keySig' | 'sharps'>, midi: number): string {
+/** A note name as the staff writes it (E♭, F♯ …), no octave: the drill's own written spelling of that pitch (`ExpNote.spell`: an approach
+ *  note's F♯ in C minor), else the key's. One spelling for both staves and every line (played run 2026-12-23: F♯ on one staff, G♭ on
+ *  the other and in the words). */
+export function noteName(drill: Pick<Drill, 'keySig' | 'sharps'> & Partial<Pick<Drill, 'notes'>>, midi: number): string {
+  const at = drill.notes?.find((n) => n.spell && n.pitch === midi) ?? drill.notes?.find((n) => n.spell && (n.pitch - midi) % 12 === 0);
+  return at?.spell ?? keyName(drill, midi);
+}
+function keyName(drill: Pick<Drill, 'keySig' | 'sharps'>, midi: number): string {
   const s = spellIn(midi, keyPcOf(drill.keySig), drill.sharps);
   return s.letter + (s.acc === 1 ? '♯' : s.acc === -1 ? '♭' : '');
 }
@@ -772,7 +778,7 @@ export function analyzeTake(drill: Drill, bpm: number, played0: PlayedNote[], ca
   // before it is graded (the line alone is judged, exactly as without them) and one neutral message says where they count
   if (g && !opts.compOut && !opts.mic && !opts.voice && twoHandsOn(drillInst(drill)) && !servesLeftHand(drill.spec)) {
     const comp = ownComp(g, bpm, played0, drill.notes);
-    if (comp) return { ...analyzeTake(drill, bpm, comp.line, cal, { ...opts, compOut: true, ...(opts.rawPlayed ? { rawPlayed: comp.rest(opts.rawPlayed) } : {}) }), compOut: true, captured: capturedNotes(g, bpm, played0, comp.comp) };
+    if (comp) return { ...analyzeTake(drill, bpm, comp.line, cal, { ...opts, compOut: true, ...(opts.rawPlayed ? { rawPlayed: comp.rest(opts.rawPlayed) } : {}) }), compOut: true, captured: capturedNotes(g, bpm, played0, comp.comp, drill.notes) };
   }
   if (g && isFeelTake(g) && !opts.offsetDone && !opts.rubato && !opts.voice && !drill.untimed) {
     const lat = cal?.latencyMs ?? 0;
@@ -1750,7 +1756,7 @@ function analyzeTakeCore(drill: Drill, bpm: number, played0: PlayedNote[], cal: 
   const written = !opts.voice && !drill.sung && !micStage && twoHandsOn(drillInst(drill)) ? lhPartVerdicts(drill, perNote, lhErrors ?? errors) : null;
   // SPEC-IMPROV-FOLD §14.3: an improvisation take's free left hand (no written LH, no hand rule) is accompaniment: graded as
   // a bass line or voicings (lhAccomp), its verdict the take's LH part — the same solo-piano also-credit as a written LH
-  const captured = goal.stage ? capturedNotes(goal.stage, bpm, played0) : null;
+  const captured = goal.stage ? capturedNotes(goal.stage, bpm, played0, undefined, drill.notes) : null;
   // (SPEC-LH-COMP-AXIS §4, red team H4: walking in 4 is graded on every beat)
   // (owner 2026-12-22: only where the left hand has its role — Solo piano, a tune's role; never in Improvisation)
   const lhAcc = goal.stage && servesLeftHand(drill.spec) && captured && !written && !opts.voice && !micStage && twoHandsOn(drillInst(drill)) && !drill.notes.some((n) => n.hand === 'L') ? lhAccomp(goal.stage, captured, bpm, drill.meter || 4, { beats: goal.stage.lhFree === 'line4' ? 'all' : 'strong' }) : null;

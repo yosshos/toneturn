@@ -574,7 +574,7 @@ export function spotLine(drill: Drill, spots: readonly Spot[], bpm: number): { e
   const vl = s.kind === 'wrong' ? null : vxSpotLine(drill, s, bar, meter);
   if (vl) return vl;
   if (s.kind === 'wrong' && s.exp && s.played !== undefined) {
-    const a = name(s.exp.pitch);
+    const a = (s.exp.spell ?? name(s.exp.pitch));
     const b = name(s.played);
     // the same name an octave off: say the octave
     if (a === b)
@@ -587,7 +587,7 @@ export function spotLine(drill: Drill, spots: readonly Spot[], bpm: number): { e
     return { en: `${where.en}: ${b} instead of ${a}${more.en}${tail.en}`, he: `${where.he}: ${b} במקום ${a}${more.he}${tail.he}` };
   }
   if (s.kind === 'missing' && s.exp) {
-    const a = name(s.exp.pitch);
+    const a = (s.exp.spell ?? name(s.exp.pitch));
     const r = sym ? rootOf(sym) : null;
     if (r !== null) {
       const dg = DEGREE[pcOf(s.exp.pitch - r)];
@@ -654,7 +654,7 @@ export function spotWhy(drill: Drill, spots: readonly Spot[]): WhyLine[] {
   const lines = whyOf(s.vx.pitches, firstOf(s.vx, s.played), s.vx.chord, s.vx.sym, { melody: s.vx.melody }, type, name);
   // a written item (exact): the fix is the written note (played instead of it), or leaving the extra note out
   if (s.cls === 'colour') return lines;
-  const fix = s.kind === 'wrong' && s.exp ? { en: `Play ${name(s.exp.pitch)}, as written.`, he: isoLatin(`נגנו ${name(s.exp.pitch)}, כפי שכתוב.`) } : { en: `Leave ${name(s.played)} out.`, he: isoLatin(`בלי ${name(s.played)}.`) };
+  const fix = s.kind === 'wrong' && s.exp ? { en: `Play ${(s.exp.spell ?? name(s.exp.pitch))}, as written.`, he: isoLatin(`נגנו ${(s.exp.spell ?? name(s.exp.pitch))}, כפי שכתוב.`) } : { en: `Leave ${name(s.played)} out.`, he: isoLatin(`בלי ${name(s.played)}.`) };
   return [...lines.slice(0, 2), fix];
 }
 

@@ -60,7 +60,7 @@ import { courseOfPiece } from '../engine/takes/read';
 import { isImport, loadPieces, savePieces, type StoredPiece } from '../storage/pieceStore';
 import { scoreRecords, requestPersist } from '../storage/myScores';
 import { activityStore } from '../storage/activity';
-import { blockOver, expireBlock, holdTake, pauseActivity, resumeActivity } from './activity';
+import { BLOCK_LAST_MS, blockOver, expireBlock, holdTake, pauseActivity, resumeActivity } from './activity';
 import { pieceSessionId } from '../engine/activity';
 import { noteSubject } from '../storage/sessionSubjects';
 import { normCourse } from '../engine/courses';
@@ -80,7 +80,7 @@ import { scoreTake, takeSig } from '../engine/piece/scoreMarks';
 import { barAt, carriedBeat } from '../engine/piece/scoreCursor';
 import { restHolds, restStep, type RestState } from '../engine/piece/feedback';
 import { spokenMs, toniSays, useToniReady } from './takeVoice';
-import { DOWN_LINES, downWhy, takeTransition, type TransitionIn } from '../engine/piece/transition';
+import { DOWN_LINES, downWhy, earnedLine, takeTransition, type TransitionIn } from '../engine/piece/transition';
 import { traceSpeech } from '../speech/tts';
 import type { TakeVerdict } from '../speech/spokenTake';
 import { lineOnScreen, usePainted } from './painted';
@@ -114,7 +114,7 @@ import { timingOf } from '../engine/piece/teacherMarks';
 import { progressStores } from './courseProgress';
 import { isEtudeLib } from '../engine/etudes';
 import { Button, Chip, IconButton, Reason, ResultStrip, Row, Rows, TakeLine, TakeToggle, TF, TF_KEEP, Where, BetaPill } from './kit';
-import { leftOver, pieceWords, takeWords, type NextAsk, type ResultWords } from '../engine/resultWords';
+import { leftOver, ON_WITH_WORKOUT, pieceWords, takeWords, type NextAsk, type ResultWords } from '../engine/resultWords';
 import { twoHandsOn } from '../engine/registry';
 import { StartClock } from '../engine/startClock';
 import { pieceInTrack } from '../engine/tracks';
@@ -1612,6 +1612,8 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
   const goRef = useRef<() => void>(() => {});
   /** What the take whose line is said earned (speech/spokenTake.ts: the verdict is always said). */
   const takeSaid = useRef<TakeVerdict>({});
+  /** The take whose line is said is the workout block's last one: its line says how it went, then the hand-over (activity.ts blockOver). */
+  const lastOfBlock = useRef(false);
   const sayRef = useRef<(lines: (string | null)[], signal?: AbortSignal, o?: { read?: LineOnScreen; take?: TakeVerdict }) => Promise<void>>(() => Promise.resolve());
   if (!between.current)
     between.current = new BetweenTakes({
@@ -1620,7 +1622,7 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
       // `speak` above already runs under speechWithCap (never-started / started cap): this class's own cap is only the ceiling behind it
       capMs: speechCeilingMs,
       // the workout block's time is up: no next take, the next block (as the hands-free loop; the step reached is saved already)
-      go: () => (blockOver() ? expireBlock() : goRef.current()),
+      go: () => (lastOfBlock.current || blockOver() ? expireBlock() : goRef.current()),
       // owner 2026-12-21: never start the next take under one that is running (a stale timer after a pause / resume, a take that began by key)
       busy: () => runningRef.current,
       onHeld: () => traceSpeech('go-held'),
@@ -1936,21 +1938,27 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
     const at = bars[0] ? { bar: { en: barLabel(p, Number(bars[0][0]), Number(bars[0][0]), 'en'), he: barLabel(p, Number(bars[0][0]), Number(bars[0][0]), 'he') }, n: bars[0][1] } : null;
     const w = o.words ?? pieceWords({ clean: tin.clean, graded: o.strip?.graded, wrong: tin.wrong, total: o.strip?.total ?? 0, timed: !!o.strip?.timed, worst: at, issue: tin.issue, recovery: tin.recovery });
     // (what the coach said beyond the strip's own words: its step, why the next take is slower)
-    const why = tin.down && tin.down !== 'miss' && !tin.downNamed ? DOWN_LINES[tin.down][lang] : null;
+    const why = tin.down && !tin.last && tin.down !== 'miss' && !tin.downNamed ? DOWN_LINES[tin.down][lang] : null;
     const more = [tin.coachLine && parts.includes(tin.coachLine) ? tin.coachLine : null, why].filter((x): x is string => !!x).map((x) => leftOver(x, lang, [w.line?.[lang]])).filter((x): x is string => !!x);
-    return { w, note: more.length ? more.join('. ') : null, ask: tin.rest ? null : askOf(nft) };
+    return { w, note: more.length ? more.join('. ') : null, ask: tin.last ? ON_WITH_WORKOUT : tin.rest ? null : askOf(nft) };
   };
-  const after = (pl0: PlanState, fl: FlowState, ln0: string | null, o: AfterTake = {}) => {
+  const after = (pl0: PlanState, fl: FlowState, ln0: string | null, o0: AfterTake = {}) => {
+    // the workout's block is over with this take: nothing of the piece comes next, so nothing of it is announced (no rest question either)
+    const last = !!o0.take && blockOver(BLOCK_LAST_MS);
+    lastOfBlock.current = last;
+    const o: AfterTake = last ? { ...o0, rest: false } : o0;
     // owner 2026-12-04 (round-1 N5): a repeat going to the ladder starts at the tempo its learned copy reached
     const pl = seedRepeatTempo(pl0, p);
     // Owner 2026-12-04: after a take ONE short line — the count of wrong notes (the staff marks which), or the one
     // issue, or the coach's result — then straight on; no second phrase after a pause, no review after every take.
     const nft = flowTask(pl, fl, p);
-    const { tin, onContinue, ahead, flowOn } = afterWords(ft, nft, ln0, o, { p, lang, inst, level: lvl });
+    const words = afterWords(ft, nft, ln0, o, { p, lang, inst, level: lvl });
+    const { onContinue, ahead, flowOn } = words;
+    const tin: TransitionIn = last ? { ...words.tin, last: true, coachLine: earnedLine(words.tin.coachLine) } : words.tin;
     // (a line only read — Hebrew, the talk switch off, no voice yet — has its whole earned part in the toast: nothing is lost)
     const tr0 = takeTransition(tin);
     // (2026-12-23: Toni says the verdict, the move and the tempo; what else the coach's step tells — bars, a reason — is in the toast)
-    const verdict: TakeVerdict = o.take ? { clean: !!o.clean, again: tin.same } : {};
+    const verdict: TakeVerdict = o.take ? (last ? { clean: !!o.clean, last: true } : { clean: !!o.clean, again: tin.same }) : {};
     const voiced = tts.speaksTake(tr0.line ? [tr0.line] : [], lang, verdict) && tr0.parts.slice(1).every((x) => tts.saysWhole(x));
     const tr = voiced ? tr0 : takeTransition({ ...tin, voiced: false });
     const ln = tr.line;
@@ -1977,7 +1985,7 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
     pending.current = { pl, fl, auto: true, brief: onContinue, ahead };
     // (a rest question announces nothing; the same passage at the same tempo is "again", its number no news)
     const nt = nft.task;
-    takeSaid.current = o.rest || !nt ? verdict : { ...verdict, next: { again: tin.same, ...(tin.same && !!nft.pre === !!ft.pre && (nft.pre || nt.tempo === ft.task?.tempo) ? {} : { bpm: nft.pre ? null : nt.tempo }) } };
+    takeSaid.current = o.rest || last || !nt ? verdict : { ...verdict, next: { again: tin.same, ...(tin.same && !!nft.pre === !!ft.pre && (nft.pre || nt.tempo === ft.task?.tempo) ? {} : { bpm: nft.pre ? null : nt.tempo }) } };
     traceSpeech('take-end');
     setWaiting(true);
     // owner 2026-12-18: at the take's end the score already shows where the next take starts (its passage, scrolled to its first
@@ -1990,8 +1998,8 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
       setPeek((n) => n + 1);
     };
     const moved = !!nft.task && (nft.task.from !== task?.from || nft.task.to !== task?.to); // (also where the coach's own line names the bars)
-    const marksFirst = !o.clean && (!!ahead || moved) && !o.rest;
-    if (!marksFirst) turn();
+    const marksFirst = !o.clean && (!!ahead || moved) && !o.rest && !last;
+    if (!marksFirst && !last) turn();
     // a rest recommendation is a question: nothing plays or moves on until it is answered (Continue / Stop here);
     // review 2 N4: the count in the same line ("2 wrong notes. Take a break?")
     if (o.rest) {

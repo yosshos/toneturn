@@ -4,15 +4,23 @@
 // confetti, no emoji. A Level 0 rise is never a moment: it is one SessionEnd line (D5), as is a course rise caused only by
 // Level 0 rises. XP is written with the LevelUp record by its writer (TV pass 2), never here (a course rise pays 0).
 //
+// A SUB-AREA's rise (§2.8a, owner 2026-12-23) uses the same card: "Repertoire › Études · Level 2", and what the area still waits for.
+// One card a session: an area's rise leads and names its sub-areas; other rises are its "Also" lines.
+//
 // Also: `LevelUpLines` (the SessionEnd lines).
 
 import { useEffect, useState, type ReactNode } from 'react';
 import { courseOf, type CourseId } from '../engine/courses';
 import { levelUpRewards, type LevelUp } from '../engine/progressModel';
 import { gradeHint } from '../engine/progressModel';
-import type { Lang } from '../engine/levelLabel';
+import { levelLabel, type Lang } from '../engine/levelLabel';
 import { useCoachQuiet } from './coachQuiet';
-import { AxisName } from './AxisName';
+import { AxisName, SubName, SubPath } from './AxisName';
+import { markSubUpsShown } from './axisWriters';
+import { needLeftText } from './pieceNeed';
+import { isEtudeLib } from '../engine/etudes';
+import { subOf } from '../engine/subAreas';
+import type { AreaLeft, LeftPart } from '../engine/subRise';
 import { LevelMark } from './LevelMark';
 import { LevelText } from './LevelText';
 import { lw } from '../engine/levelLabel';
@@ -50,6 +58,11 @@ export const unseenLevelUps = (records: readonly LevelUp[]): LevelUp[] => {
   const s = seenIds();
   return records.filter((r) => !s.has(r.id));
 };
+/** The records a session's end may show: an area's or a course's written since `since`; a sub-area's not shown yet on any device
+ *  (one written when the app opened waits for the next session's end), never a quiet one. */
+export const dueLevelUps = (records: readonly LevelUp[], since: number): LevelUp[] => unseenLevelUps(records.filter((r) => (r.sub ? !r.quiet && !r.shown : Date.parse(r.at) >= since)));
+/** Which rise leads the card: an area's before a sub-area's, then the highest. */
+export const momentOrder = (records: readonly LevelUp[]): LevelUp[] => [...records].sort((a, b) => Number(!!a.sub) - Number(!!b.sub) || b.to - a.to || (a.at < b.at ? -1 : 1));
 
 /** SPEC-MULTI-TRACK §2.6: how a rise is named for a learner with two or more tracks in its course: a track's rise names
  *  its track, a rise without one is the shared core's ("counts in every track"). Null: one track or a course without
@@ -94,7 +107,10 @@ function standardLine(course: CourseId, level: number, lang: Lang): string | nul
  *  exercises passed. Each piece name is its own isolate; the names are joined outside any isolate. Null when the evidence is silent. */
 export function riseWhyLine(r: LevelUp, lang: Lang): ReactNode {
   const st = progressStores();
-  const w = riseWhy(r, { pieces: st.pieces ?? [], passes: st.axis?.passes(r.course, r.area) ?? [] });
+  // (a sub-area's rise: its own pieces or exercises only)
+  const pieces = (st.pieces ?? []).filter((p) => !r.sub || (r.sub === 'etudes') === (!!p.libId && isEtudeLib(p.libId)));
+  const passes = (st.axis?.passes(r.course, r.area) ?? []).filter((p) => !r.sub || subOf(p.exerciseId) === r.sub);
+  const w = riseWhy(r, { pieces, passes });
   if (!w) return null;
   const he = lang === 'he';
   if (w.kind === 'passes') {
@@ -122,18 +138,61 @@ export function riseWhyLine(r: LevelUp, lang: Lang): ReactNode {
   );
 }
 
+/** One missing part of an area's next level, inside a sentence (`cap`: it opens it). */
+function LeftPartText({ p, lang, cap }: { p: LeftPart; lang: Lang; cap: boolean }) {
+  const he = lang === 'he';
+  const l = he ? 'he' : 'en';
+  const c = (s: string) => (cap ? s[0].toUpperCase() + s.slice(1) : s);
+  switch (p.kind) {
+    case 'piece':
+      return <>{c(needLeftText(p.need, l, p.sub))}</>;
+    case 'keys':
+      return he ? <>{p.n === 1 ? 'עוד סולם אחד' : `עוד ${p.n} סולמות`} ב־<SubName sub={p.sub} /></> : <>{c(p.n === 1 ? 'one more key' : `${p.n} more keys`)} in <SubName sub={p.sub} /></>;
+    case 'one':
+      return he ? <>תרגיל ב־<SubName sub={p.sub} /></> : <>{c('an exercise')} in <SubName sub={p.sub} /></>;
+    case 'check':
+      return <>{he ? 'בדיקה של 3 דקות' : c('a 3-minute check')}</>;
+    case 'more':
+      return <>{he ? (p.n === 1 ? 'עוד תרגיל אחד' : `עוד ${p.n} תרגילים`) : c(p.n === 1 ? 'one more exercise' : `${p.n} more exercises`)}</>;
+  }
+}
+/** "One more Level 2 piece, and Repertoire is Level 2." — what the area still waits for (engine/subRise.ts areaLeft): two parts by
+ *  name, the rest counted; each English name in its own isolate, joined outside any. */
+export function AreaLeftLine({ course, area, left, lang }: { course: CourseId; area: string; left: AreaLeft; lang: Lang }) {
+  const he = lang === 'he';
+  const named = left.parts.slice(0, 2);
+  const rest = left.parts.length - named.length;
+  const and = (p: LeftPart): string => (!he ? ' and ' : p.kind === 'piece' && /^\d/.test(needLeftText(p.need, 'he', p.sub)) ? ' ו־' : ' ו');
+  return (
+    <span className="lu-left" data-area-left={left.level}>
+      {named.map((p, k) => (
+        <span key={k}>
+          {k > 0 && (rest ? ', ' : and(p))}
+          <LeftPartText p={p} lang={lang} cap={k === 0} />
+        </span>
+      ))}
+      {rest > 0 && (he ? ` ועוד ${rest === 1 ? 'תת־תחום אחד' : `${rest} תתי־תחומים`}` : ` and ${rest} more ${rest === 1 ? 'sub-area' : 'sub-areas'}`)}
+      {he ? ', ו־' : ', and '}
+      <AxisName course={course} axis={area} />
+      {left.level < 1 ? (he ? ` ב״${levelLabel(0, 'he')}״.` : ` reaches ${levelLabel(0, 'en')}.`) : he ? ` ב${levelLabel(left.level, 'he')}.` : ` is ${levelLabel(left.level, 'en')}.`}
+    </span>
+  );
+}
+
 /** §6.11 the moment for a set of records (one session's): null when none is a moment (Level 0 only, course only). */
 export function LevelUpMoment({ records, lang, onContinue, alsoBadges = [], xp }: { records: readonly LevelUp[]; lang: Lang; onContinue: () => void; /** SPEC-XP §3.2 bonus moments: the level-up's XP chip ("+250 XP"), only once the XP switch is on (absent = no chip). */ xp?: number; /** SPEC-BADGES §6.2 row 3 / §6.4: the session's badge names on the same "Also" line, after the extra level-ups (the caller keeps it to 2 names in all). */ alsoBadges?: readonly string[] }) {
   const quiet = useCoachQuiet();
   const rw = levelUpRewards(records);
   if (quiet || !rw.moments.length) return null;
-  const sorted = [...rw.moments].sort((a, b) => b.to - a.to || (a.at < b.at ? -1 : 1));
+  const sorted = momentOrder(rw.moments);
   const lead = sorted[0];
   const c = courseOf(lead.course);
-  const std = standardLine(lead.course, lead.to, lang);
+  const std = lead.sub ? null : standardLine(lead.course, lead.to, lang);
+  // §2.8a a sub-area's rise says what its area still waits for (nothing when the area is there already)
+  const left = lead.sub ? progressStores().areaLeft?.[`${lead.course}:${lead.area}`] : undefined;
   // owner 2026-12-21: what earned it, in a line, from the one shared function (engine/riseWhy.ts)
   const why = riseWhyLine(lead, lang);
-  const leadN = riseTrackOf(lead);
+  const leadN = lead.sub ? null : riseTrackOf(lead);
   // §2.6: with two or more tracks every track's course rise is its own line, in the learner's track order
   const order: readonly string[] = progressStores().tracks ?? [];
   const courseRises = hasTracks(lead.course) && order.length > 1 ? records.filter((r) => r.area === '*' && r.to >= 1 && r.course === lead.course && r.track).sort((a, b) => order.indexOf(a.track ?? '') - order.indexOf(b.track ?? '')) : rw.courseLine ? [rw.courseLine] : [];
@@ -154,6 +213,8 @@ export function LevelUpMoment({ records, lang, onContinue, alsoBadges = [], xp }
               <TrackLead r={lead} lang={lang} />
               <AxisName course={lead.course} axis={lead.area} />
             </>
+          ) : lead.sub ? (
+            c.short[lang]
           ) : (
             <>
               <AxisName course={lead.course} axis={lead.area} /> · {c.short[lang]}
@@ -161,7 +222,13 @@ export function LevelUpMoment({ records, lang, onContinue, alsoBadges = [], xp }
           )}
         </span>
         <h2 className="lu-title" id="lu-title">
-          <LevelText k="reached" lang={lang} vars={{ n: lead.to }} />
+          {lead.sub ? (
+            <>
+              <SubPath course={lead.course} area={lead.area} sub={lead.sub} /> · <LevelText k="level" lang={lang} vars={{ n: lead.to }} />
+            </>
+          ) : (
+            <LevelText k="reached" lang={lang} vars={{ n: lead.to }} />
+          )}
         </h2>
         {xp !== undefined && xp > 0 && (
           <p className="lu-xp" data-lu-xp={xp}>
@@ -179,7 +246,12 @@ export function LevelUpMoment({ records, lang, onContinue, alsoBadges = [], xp }
           </p>
         )}
         {std && <p className="lu-line">{std}</p>}
-        {lead.to < (lead.course === 'voice' ? 7 : 8) && (
+        {left && left.level <= lead.to && (
+          <p className="lu-line" data-level-up-left="1">
+            <AreaLeftLine course={lead.course} area={lead.area} left={left} lang={lang} />
+          </p>
+        )}
+        {!lead.sub && lead.to < (lead.course === 'voice' ? 7 : 8) && (
           <p className="lu-line">
             <LevelText k="nextLevel" lang={lang} vars={{ n: lead.to + 1 }} />
           </p>
@@ -189,9 +261,9 @@ export function LevelUpMoment({ records, lang, onContinue, alsoBadges = [], xp }
             {sorted.slice(1).map((r) => (
               <span key={r.id}>
                 {lang === 'he' ? 'וגם: ' : 'Also: '}
-                <TrackLead r={r} lang={lang} />
-                <AxisName course={r.course} axis={r.area} /> · <LevelText k="level" lang={lang} vars={{ n: r.to }} />
-                <SharedTail r={r} lang={lang} />
+                {r.sub ? null : <TrackLead r={r} lang={lang} />}
+                {!r.sub ? <AxisName course={r.course} axis={r.area} /> : r.area === lead.area && !lead.sub ? <SubName sub={r.sub} /> : <SubPath course={r.course} area={r.area} sub={r.sub} />} · <LevelText k="level" lang={lang} vars={{ n: r.to }} />
+                {r.sub ? null : <SharedTail r={r} lang={lang} />}
               </span>
             ))}
             {alsoBadges.length > 0 && (
@@ -228,9 +300,9 @@ export function LevelUpLines({ records, lang }: { records: readonly LevelUp[]; l
           </li>
         ) : (
           <li key={r.id}>
-            <TrackLead r={r} lang={lang} />
-            <AxisName course={r.course} axis={r.area} /> · <LevelText k="first" lang={lang} />
-            <SharedTail r={r} lang={lang} />
+            {r.sub ? null : <TrackLead r={r} lang={lang} />}
+            {r.sub ? <SubPath course={r.course} area={r.area} sub={r.sub} /> : <AxisName course={r.course} axis={r.area} />} · <LevelText k="first" lang={lang} />
+            {r.sub ? null : <SharedTail r={r} lang={lang} />}
           </li>
         ),
       )}
@@ -238,14 +310,18 @@ export function LevelUpLines({ records, lang }: { records: readonly LevelUp[]; l
   );
 }
 
+const seen = (rs: readonly LevelUp[]) => {
+  markLevelUpsSeen(rs.map((r) => r.id));
+  void markSubUpsShown(rs).catch(() => {});
+};
 /** The moment host for a session end: the unseen records since `since`, shown once, then marked seen. Records written
  *  after the screen opened (the session-end write) join while the moment is still open. */
 export function useSessionLevelUps(records: readonly LevelUp[], since: number): { moment: LevelUp[]; lines: LevelUp[]; dismiss: () => void } {
-  const [mine, setMine] = useState(() => unseenLevelUps(records.filter((r) => Date.parse(r.at) >= since)));
+  const [mine, setMine] = useState(() => dueLevelUps(records, since));
   const [open, setOpen] = useState(true);
   useEffect(() => {
     if (!open) return;
-    const add = unseenLevelUps(records.filter((r) => Date.parse(r.at) >= since));
+    const add = dueLevelUps(records, since);
     setMine((prev) => {
       const more = add.filter((r) => !prev.some((x) => x.id === r.id));
       return more.length ? [...prev, ...more] : prev;
@@ -253,14 +329,14 @@ export function useSessionLevelUps(records: readonly LevelUp[], since: number): 
   }, [records, since, open]);
   useEffect(() => {
     // Level 0 lines are shown in place: seen as soon as they render
-    const zero = mine.filter((r) => r.to < 1).map((r) => r.id);
-    if (zero.length) markLevelUpsSeen(zero);
+    const zero = mine.filter((r) => r.to < 1);
+    if (zero.length) seen(zero);
   }, [mine]);
   return {
     moment: open ? mine : [],
     lines: mine,
     dismiss: () => {
-      markLevelUpsSeen(mine.map((r) => r.id));
+      seen(mine);
       setOpen(false);
     },
   };

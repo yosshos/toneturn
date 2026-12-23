@@ -110,6 +110,43 @@ describe('what is said means what is shown', () => {
     }
     expect(readFileSync('src/ui/Pieces.tsx', 'utf8')).toMatch(/next: \{ again: tin\.same/);
   });
+  it('played run 2026-12-23: always how it went, then what comes next, then its tempo', () => {
+    const nums = tempiAround(120, 100);
+    const next = { again: false, bpm: 61 };
+    // the number stood in the line before what comes next ("3 wrong notes. Sixty-one. Next one.")
+    expect(spokenTake(['3 wrong notes — bars 5–8 at tempo 61, then the join.'], has, { clean: false, next })).toEqual(['3 wrong notes.', 'Next one.', 'Sixty-one.']);
+    expect(spokenTake(['A little slower: ♩ = 58. Now bars 5–8.', 'Clean.'], has, { clean: true })).toEqual(['Clean.', 'A little slower.', 'Fifty-eight.']);
+    expect(spokenTake(['Seventy-two.', PHRASES.right.en, PHRASES.clean.en], has, { clean: true })).toEqual(['Clean.', 'Right hand.', 'Seventy-two.']);
+    expect(spokenTake([PHRASES.clean.en, PHRASES.theSpeed.en, tempoPhrase(72), PHRASES.both.en], has, { clean: true })).toEqual(['Clean.', 'Both hands.', 'The speed.', 'Seventy-two.']);
+    for (const x of [...pieceLines(), ...runLines()]) for (const o of [{ clean: x.clean }, { clean: x.clean, next }]) {
+      const p = spokenTake([x.l], has, o);
+      const n = p.findIndex((s) => nums.includes(s));
+      expect(n < 0 || n === p.length - 1, `${JSON.stringify(p)} <- ${x.l}`).toBe(true);
+      const v = p.findIndex((s) => GOOD.test(s) || BAD.test(s));
+      expect(v <= 0, `${JSON.stringify(p)} <- ${x.l}`).toBe(true);
+    }
+  });
+  it('played run 2026-12-23: the last take before a hand-over says only how it went', () => {
+    const last = (l: string, clean: boolean) => spokenTake([l], has, { clean, last: true });
+    expect(last('Passed — now bars 25–28, ♩ = 60.', true)).toEqual(['Passed.']);
+    expect(last('3 wrong notes — again.', false)).toEqual(['3 wrong notes.']);
+    expect(last('Clean. Faster: ♩69.', true)).toEqual(['Clean.']);
+    expect(last("Challenge passed — clean at ♩ = 50. That's your level now.", true)).toEqual(['Passed.', "That's your level now."]);
+    const NEXTS = ['Next one.', 'Next exercise.', 'Again.', 'Faster.', 'A little slower.', 'Same tempo.', 'In free time.', 'Right hand.', 'Left hand.', 'Both hands.', 'Next stage.'];
+    for (const x of [...pieceLines(), ...runLines()]) {
+      const p = last(x.l, x.clean);
+      expect(p.length, x.l).toBeGreaterThan(0);
+      expect(p.filter((s) => NEXTS.includes(s) || tempiAround(120, 100).includes(s) || /again/i.test(s)), `${JSON.stringify(p)} <- ${x.l}`).toEqual([]);
+    }
+    // the words on the screen too: the piece coach's line of a block's last take names no next take
+    for (const x of [{ coachLine: 'A little slower: ♩ = 58.', short: 'Now bars 25–28, ♩ = 60.', same: true }, { coachLine: 'The whole piece clean at ♩ = 60. The piece is learned.', brief: 'Right hand alone.' }]) {
+      const t = takeTransition({ ...base, wrong: 0, clean: true, ...x, last: true });
+      expect(t.line, JSON.stringify(t)).not.toMatch(/slower|Now bars|Right hand/);
+      expect(t.instr).toBeNull();
+      expect(/learned/.test(t.line!)).toBe(/learned/.test(x.coachLine));
+    }
+    expect(readFileSync('src/ui/Pieces.tsx', 'utf8')).toMatch(/const last = !!o0\.take && blockOver\(BLOCK_LAST_MS\)/);
+  });
   it('"Target reached." only for a piece that was learned, never for a sentence about what will count (Czerny 599 no. 89)', () => {
     const l = 'Now the touch too. It counts for Fully learned, not for Learned.';
     expect(say(l, true)).toEqual(['Passed.', 'Next stage.']);

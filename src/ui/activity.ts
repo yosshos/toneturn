@@ -79,16 +79,23 @@ export const takeBusy = (): boolean => holds > 0;
  * The workout's block clock for a screen that runs by itself (the hands-free list: a fresh reading item draws another passage
  * after every take). The workout runner owns the block's time (App: liveBlock / liveTimeUp); the shared hands-free loop asks
  * `blockOver()` before it starts a take, and when the block's time is up it starts none and calls `expireBlock()`, which hands
- * over to the next block. No clock registered (practice outside a workout): never over.
+ * over to the next block. No clock registered (practice outside a workout): never over. `within`: over by then too — a take whose
+ * line ends after the block's time is the block's last one, and its line says only how it went (played run 2026-12-23).
  */
-let blockClock: { over: () => boolean; expire: () => void } | null = null;
-export function setBlockClock(c: { over: () => boolean; expire: () => void } | null): () => void {
+interface BlockClock {
+  over: (within?: number) => boolean;
+  expire: () => void;
+}
+let blockClock: BlockClock | null = null;
+/** From a take's end to the count-in after it (measured 3.6–5.7 s): a block with less than this left has no next take. */
+export const BLOCK_LAST_MS = 5000;
+export function setBlockClock(c: BlockClock | null): () => void {
   blockClock = c;
   return () => {
     if (blockClock === c) blockClock = null;
   };
 }
-export const blockOver = (): boolean => !!blockClock?.over();
+export const blockOver = (within = 0): boolean => !!blockClock?.over(within);
 export const expireBlock = (): void => blockClock?.expire();
 
 /**

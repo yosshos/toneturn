@@ -11,8 +11,7 @@ import type { Lang } from '../../engine/levelLabel';
 import type { CourseId } from '../../engine/courses';
 import { levelUpRewards, type LevelUp } from '../../engine/progressModel';
 import { loadPieces } from '../../storage/pieceStore';
-import { axisReaders } from '../../storage/axisRows';
-import { writeAxisSession } from '../axisWriters';
+import { sessionUpsOf, writeAxisSession } from '../axisWriters';
 import { useCourse } from '../courseContext';
 import { registerProgressStores } from '../courseProgress';
 import { LevelUpMoment, useSessionLevelUps } from '../LevelUp';
@@ -36,7 +35,7 @@ export function useSessionEndWrite(course: CourseId, enabled: boolean): readonly
       }
       try {
         const { progress } = await writeAxisSession(course);
-        if (live) setWritten(axisReaders(progress.axisRows).levelUps(course));
+        if (live) setWritten(sessionUpsOf(progress, course));
       } catch {
         /* never blocks the end screen */
       }

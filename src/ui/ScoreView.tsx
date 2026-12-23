@@ -1636,9 +1636,9 @@ const LABEL_WIDE_U = { big: 16, small: 13 };
 /** The least room between two staves (their own lines apart), over and under a system (the treble clef's own reach), and the
  *  air around ink. */
 const TIGHT = { apart: 92, above: 19, below: 19, air: 7 };
-/** Finger numbers clear of every head, beam and stem of their own hand: moved down (at most a few staff spaces), each the
- *  least. (The other hand's are kept clear of by the staves' own distance, tightOf.) */
-function clearLabels(labels: readonly { ann: { getSVGElement?: () => SVGElement | undefined }; li: number; hand: 'R' | 'L' }[], inked: readonly { li: number; hand: 'R' | 'L'; el: Element }[]): void {
+/** Finger numbers clear of every head, beam and stem of their own hand: moved down (`up`: an upper voice's, over the staff: up; at most
+ *  a few staff spaces), each the least. (The other hand's are kept clear of by the staves' own distance, tightOf.) */
+function clearLabels(labels: readonly { ann: { getSVGElement?: () => SVGElement | undefined }; li: number; hand: 'R' | 'L'; up?: boolean }[], inked: readonly { li: number; hand: 'R' | 'L'; el: Element }[]): void {
   const box = (e: Element): Box | null => {
     try {
       const b = (e as SVGGraphicsElement).getBBox();
@@ -1664,9 +1664,9 @@ function clearLabels(labels: readonly { ann: { getSVGElement?: () => SVGElement 
     for (let k = 0; k < 12; k++) {
       const hit = (mine.get(`${l.li}${l.hand}`) ?? []).find((o) => o.x < at.x + at.w && at.x < o.x + o.w && o.y < at.y + dy + at.h + 1 && at.y + dy < o.y + o.h + 2);
       if (!hit) break;
-      dy = hit.y + hit.h + 2.5 - at.y;
+      dy = l.up ? hit.y - 2.5 - at.h - at.y : hit.y + hit.h + 2.5 - at.y;
     }
-    if (dy > 0 && dy < 45) g.setAttribute('transform', `translate(0 ${dy.toFixed(2)})`);
+    if (dy !== 0 && Math.abs(dy) < 45) g.setAttribute('transform', `translate(0 ${dy.toFixed(2)})`);
   }
 }
 /**
@@ -1837,7 +1837,7 @@ function scrollBox(box: HTMLElement, top: number, instant = false) {
 
 function drawScore(VF: VF, el: HTMLDivElement, piece: Piece, bars: LayoutBar[], perLine: number, octaveClef = false, units?: number, signsFrom: number | null = null, opts: { timeSig?: boolean; grand?: boolean; clef?: Clef2; labels?: ReadonlyMap<number, string>; perc?: PercLook; ottRoom?: OttRoom; /** Write `piece.chords` over the top staff (a lead sheet). */ chordRow?: boolean; /** Bars whose rests are not drawn (an improvised bar: the overlay writes slashes there). */ noRest?: ReadonlySet<number>; /** A wide screen's take: the staves and the systems stand as far apart as the music drawn needs — no less (nothing of one touches the other), no more (the room goes to the size). `true` measures a first drawing. */ tight?: true | TightFit; /** …and no less than this (a sheet written as it is played). */ atLeast?: TightFit; /** The first line's missing bars (takeLayout). */ pad?: number; /** Room over each system's ink for the overlay's own row (the lead sheet's bar numbers) and for a played head over it. */ headroom?: number; /** The labels' size under the heads (drawing units; absent: VexFlow's own). */ labelU?: number } = {}): ScoreGeometry {
   // a wide take's finger numbers as drawn, and each hand's beams (clearLabels)
-  const labelled: { ann: InstanceType<VF['Annotation']>; li: number; hand: 'R' | 'L' }[] = [];
+  const labelled: { ann: InstanceType<VF['Annotation']>; li: number; hand: 'R' | 'L'; up?: boolean }[] = [];
   const perc = opts.perc;
   // the key in force on each bar (a key change draws its new signature where it happens; the spelling and the accidentals
   // inside a bar follow that bar's own key)
@@ -2117,12 +2117,15 @@ function drawScore(VF: VF, el: HTMLDivElement, piece: Piece, bars: LayoutBar[], 
           let labelId: string | undefined;
           if (lab) {
             measureLabelGlyphs(VF.TextFormatter as unknown as VfTextFormatterApi, lab);
-            const ann = new VF.Annotation(lab).setVerticalJustification(VF.Annotation.VerticalJustify.BOTTOM);
+            // two voices on one staff: the upper one's numbers stand over it, the lower one's under it — as engraved, never the
+            // upper voice's finger under the lower voice's note (played run 2026-12-23)
+            const over = stem === 1;
+            const ann = new VF.Annotation(lab).setVerticalJustification(over ? VF.Annotation.VerticalJustify.TOP : VF.Annotation.VerticalJustify.BOTTOM);
             // (read from the keyboard: 15 px or more at a wide screen's sizes)
             if (opts.labelU) ann.setFont('Arial, sans-serif', opts.labelU * 0.75, 'normal');
-            labelId = ann.getAttribute('id') as string;
+            if (!over) labelId = ann.getAttribute('id') as string;
             sn.addModifier(ann, 0);
-            if (opts.labelU) labelled.push({ ann, li, hand });
+            if (opts.labelU) labelled.push({ ann, li, hand, ...(over ? { up: true } : {}) });
           }
           // a lead sheet's chord symbols (opts.chordRow — the one way the app writes chord symbols on a staff: reading lead
           // sheets and the improv transcript): over the top staff, on the item where each chord starts (or the item
@@ -2192,7 +2195,7 @@ function drawScore(VF: VF, el: HTMLDivElement, piece: Piece, bars: LayoutBar[], 
           ticks.push(sn);
           if (stem !== -1) {
             prevPerf = perfOfEv(e, barStart + e.at, prevPerf, hand);
-            sysPerf[hand].push({ sn, perf: prevPerf, rest: !e.midis.length, labelled: !!lab, ...(labelId ? { label: labelId } : {}), at: barStart + e.at });
+            sysPerf[hand].push({ sn, perf: prevPerf, rest: !e.midis.length, labelled: !!labelId, ...(labelId ? { label: labelId } : {}), at: barStart + e.at });
           }
           return sn;
         });

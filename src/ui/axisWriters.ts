@@ -17,7 +17,8 @@
 
 import { useEffect, useRef } from 'react';
 import { axisReaders } from '../storage/axisRows';
-import { earTrialRows, improvLogRow, roundRecordRow } from '../storage/axisRows';
+import { earTrialRows, improvLogRow, roundRecordRow, subUpRow } from '../storage/axisRows';
+import type { LevelUp } from '../engine/progressModel';
 import { addBlockRoundTake, blockEntry, openBlockRound, type BlockItem, type BlockTakeIn, type ImprovLogEntry } from '../engine/improvEvidence';
 import { earTrialsOfSession } from '../engine/earWriters';
 import { axisSessionWrite, silentByTakes, type AxisWriteResult } from '../engine/axisWrite';
@@ -123,6 +124,21 @@ function setSeedMark(course: string, takes: number): void {
 }
 
 
+/** §2.8a the records a session's end may show of a course: its areas' and its course's, and its sub-areas'. */
+export const sessionUpsOf = (p: Pick<Progress, 'axisRows'>, course: CourseId): LevelUp[] => {
+  const r = axisReaders(p.axisRows);
+  return [...r.levelUps(course), ...(r.subUps?.(course) ?? [])];
+};
+/** §2.8a these sub-area moments were shown: kept with the record, so no other device shows them again. */
+export async function markSubUpsShown(records: readonly LevelUp[]): Promise<void> {
+  const by = new Map<CourseId, LevelUp[]>();
+  for (const r of records) if (r.sub && !r.shown) by.set(r.course, [...(by.get(r.course) ?? []), { ...r, shown: true }]);
+  if (!by.size) return;
+  const next = await store.recordAxisRows(Object.assign({}, ...[...by].map(([c, ups]) => subUpRow(c, ups))));
+  registerFromProgress(next);
+  LISTENER?.(next);
+}
+
 /**
  * One course's session-end write. Returns the new level-ups (the caller shows the moment where it has one: the round
  * screen; SessionEnd reads the log itself) and the progress after the write.
@@ -140,6 +156,7 @@ export async function writeAxisSession(course: CourseId, opts: { improvGated?: b
   if (Object.keys(result.rows).length) next = await store.recordAxisRows(result.rows);
   for (const x of result.xp) next = await store.recordBonusXp(x.key, x.xp, now);
   const changed = JSON.stringify(next.axisRows ?? null) !== JSON.stringify(p.axisRows ?? null) || next.xp !== p.xp;
+  registerProgressStores({ areaLeft: { ...progressStores().areaLeft, ...Object.fromEntries(Object.entries(result.left).map(([a, l]) => [`${course}:${a}`, l])) } });
   registerFromProgress(next);
   if (changed) LISTENER?.(next);
   return { progress: next, result, changed };
