@@ -6,7 +6,7 @@ Doc status: input for one unified spec (2026-12-24). Every line of both research
 ## 1. Summary
 
 ### Counts
-Before: 3,514 lines, 3,250 unsorted. Now: 3,549 lines, 0 unsorted.
+Before: 3,514 lines, 3,250 unsorted. Now: 3,555 lines, 0 unsorted (6 lines were added on 12-24 by the data comparison, ids XD01 to XD06).
 
 | Area (round) | Lines | todo | question | built | rejected | info |
 |---|---|---|---|---|---|---|
@@ -21,22 +21,23 @@ Before: 3,514 lines, 3,250 unsorted. Now: 3,549 lines, 0 unsorted.
 | Reading (9) | 141 | 20 | 0 | 17 | 3 | 101 |
 | Repertoire (10) | 168 | 25 | 1 | 24 | 0 | 118 |
 | The map (11) | 85 | 4 | 0 | 4 | 1 | 76 |
-| Six learners, final table, open questions (12) | 229 | 26 | 7 | 14 | 8 | 174 |
+| Six learners, final table, open questions (12) | 229 | 26 | 6 | 14 | 9 | 174 |
 | Improvisation research | 615 | 250 | 1 | 108 | 6 | 250 |
-| Added prose lines | 35 | 9 | 1 | 10 | 2 | 13 |
-| **All** | 3549 | 726 | 10 | 603 | 28 | 2182 |
+| Added prose lines | 41 | 16 | 0 | 10 | 2 | 13 |
+| **All** | 3555 | 732 | 8 | 604 | 29 | 2182 |
 
 - **built** is new: the thing is in the code, nobody has seen it work. It never counts as done. **done is 0**: nothing was played or watched in this work.
 - **info** (2182 lines) holds no requirement of its own: 1418 of them repeat another line and name it; the rest are sources, evidence, worked examples and headings.
-- 35 requirements were written as running text and had no line. They have one now (ids XP and XI).
+- 35 requirements were written as running text and had no line. They have one now (ids XP and XI). Six more lines (XD01 to XD06) came from the data comparison of 12-24: five differences found by data and the four app-written tunes the owner decided to replace.
+- Three questions left the list on 12-24 because the owner had already answered them on 12-23 (09:45): the slowest swing (`XP2997` is now a todo line), the key rule (`P12-2069ccbf` is now a rejected line: the research numbers are not applied) and the four app-written tunes (`XD06`).
 
 ### The ten most valuable gaps, in order
 | # | Gap | What the learner gains | Size (agent hours, estimate) | Needs first |
 |---|---|---|---|---|
 | 1 | **Learned pieces never reach the workout.** The engine for "your piece, right hand louder" is built; only the page of a finished piece offers it. `P01-9409c38e` [PIECES] | His own music carries Touch and Time; the thin Touch levels get material | 8-12 | nothing |
 | 2 | **Playing a solo over your own left-hand shells starts at Level 7-8.** It should start at Level 3. `P07-b7c23929` `P07-e82d75eb` [SOLO-NEW, SOLO-LV] | The most ordinary jazz piano texture from the first months | 12-18 | the chord-ladder answer for the level moves only |
-| 3 | **No swing comping below Level 5, no soloist to comp for, a click instead of a band.** `P06-22a4f026` `P06-a00ce1d5` `XP2830` [COMP-NEW] | Comping feels like accompanying | 16-24 | the two answers on the soloist's line and the slowest swing |
-| 4 | **Speed targets do not follow the level.** Arpeggios, chord changes, reading and Touch have flat or falling targets; more than 40 steps ask up to 2.7 times the level speed. `P01-6968ad84` `P01-4f43e4d7` `P05-e167d9c7` `P09-ce82f948` `P03-e24885f1` `P02-01c22356` [SPEED] | Targets rise with the level, and none is out of reach | 10-14 | nothing; tell the owner that pass targets move |
+| 3 | **No swing comping below Level 5, no soloist to comp for, a click instead of a band.** `P06-22a4f026` `P06-a00ce1d5` `XP2830` [COMP-NEW] | Comping feels like accompanying | 16-24 | the answer on the soloist's line (the slowest swing is decided: from 60) |
+| 4 | **Speed targets do not follow the level.** Arpeggios, chord changes, reading and Touch have flat or falling targets; more than 40 steps ask up to 2.7 times the level speed. `P01-6968ad84` `P01-4f43e4d7` `P05-e167d9c7` `P09-ce82f948` `P03-e24885f1` `P02-01c22356` [SPEED] | Targets rise with the level, and none is out of reach. Data 12-24: 23 chord rows, 11 Touch rows, 6 bass rows and 3 chord-melody rows differ from the level's speed | 11-15 | nothing; tell the owner that pass targets move |
 | 5 | **Levels 0 and 1 have holes.** No single chord before a four-chord cadence, no two-notes-to-a-beat step, no hands taking turns, finger-isolation work too early. `P05-3c857553` `P05-621c68ac` `P04-6730d3b1` `P04-9c6a8b47` `P02-4cde39ed` `P02-5b0433a2` [HARM-NEW, TIME-NEW, TIME-LD, TECH-LV] | A beginner meets one new thing at a time | 10-14 | nothing |
 | 6 | **The improvisation path is not a path.** Stages exist; the steps between them, one graded rule at a time, do not. Four engine points are approved and not built. `I00-5dfff311` `I00-495807fb` `I00-cbb861c3` `I00-e19b6da5` [IMP-ENG, then IMP-RULE, IMP-A, IMP-B, IMP-C] | A player who never improvised can start, and never waits for a tempo | 45-60 for all, 20-25 for the engine and Levels 0-2 | the answer on improvised speed |
 | 7 | **Optional topics.** Church modes for classical learners, improvisation 0-3 for them, memory as an achievement: all approved, none possible in code. `P12-67638e83` `P12-818b0119` `P12-d20279c9` [TRACKS] | Nobody is held back by a topic outside his music | 16-22 | a mockup |
@@ -50,7 +51,7 @@ Close behind: slow steps and the swing step at Time Level 1 `P04-cfd79224` `P04-
 | Point | Piano research | Improvisation research | Code today | Take |
 |---|---|---|---|---|
 | Speed of unbroken improvised eighths, Levels 2-8 | 66, 80, 100, 120, 144, 160, 176 `P01-99fface5` `P12-eca666e6` | none, 68, 84, 108, 130, 144, 160; groups of four up to 204 `I00-e4125019` | stage tops 112 to 220 | **Improvisation research**; ask the owner |
-| Slowest swing with a band | never under 80 `XP2997` | groups 60 > 76 at Level 2 `I00-841e3dfc` | variation from 60, stage 2a from 80 | ask the owner |
+| Slowest swing with a band | never under 80 `XP2997` | groups 60 > 76 at Level 2 `I00-841e3dfc` | variation from 60, stage 2a from 80 | **decided by the owner 12-23 (09:45): from 60, a slow blues in triplets from 50**; the floor is a todo line |
 | Swing at Level 1 | yes, with every click `P04-2502354f` | straight; swing from Level 2 `I00-16e91f4a` | stage 1c swings, Time has no such step | both: build the Time step; 1c straight until it is passed |
 | Share a rule needs | by level, 80 to 90 % `P01-9cc3a32a` `P12-2caf2855` | per rule, 50 to 95 % `I00-06e55eb6` | per rule, mostly 75-90 % | **Improvisation research** as starting values (owner) |
 | "Almost" | within 1.5 times the limit, at most two measures `XP177` | within 10 points of the share `I00-2af84048` | within 1.5 times | keep ours: one verdict rule (owner 12-23) |
@@ -58,31 +59,30 @@ Close behind: slow steps and the swing step at Time Level 1 `P04-cfd79224` `P04-
 | Opening the next step | after a pass or a probe `XP154` | one clean take at the opening tempo `I00-afb56cb8` | by level | **Improvisation research**; it opens, it does not pass |
 | Notes outside the shown scale | not counted `P01-185470e2` | marked, not failing `I00-495807fb` | "inside" is graded nearly everywhere | decided: a frame with a floor of about 70 % |
 | Dorian and Mixolydian | Level 1, because our stage 1a uses them `P02-27c3e2a1` `P02-2db68bb8` | Level 3 `I00-7ebe6f71` | Technique Levels 3-4, stage 1a at Level 1 | Level 2 for the scales; the Level 1 step loses its reason once the path starts on five notes of C |
-| Keys for improvisation | two levels behind Technique `P01-3b2d71a7` | 2, 3, 3, 3, 5, 7, 9, 12, 12 `I00-4f9202f1` | required 1, 3, 3, 3, 10, 13, 18, 24, 24 | with the key question |
+| Keys for improvisation | two levels behind Technique `P01-3b2d71a7` | 2, 3, 3, 3, 5, 7, 9, 12, 12 `I00-4f9202f1` | required 1, 3, 3, 3, 10, 13, 18, 24, 24 | the key rule stays (every key of the level); final after the Technique proposal |
 
 ### Questions for the owner
-Each has a recommendation. The spec can be written on the recommendations; nothing that rests on 2, 3, 4 or 5 is built before he answers.
+Eight questions are really open. Each is in plain words, with a recommendation and what it changes for the learner. The spec can be written on the recommendations; nothing that rests on 1, 2 or 3 is built before he answers.
 
-1. **Keys for chord work.** `P12-2069ccbf` You approved 2 / 4 / 6 / 12 keys, believing the app asks for two. It really asks for every key of the level: 10 for building chords at Level 5, 18 for connecting them, up to 24 at Level 7. The new numbers would make almost every level easier. *Recommendation: keep today's rule.*
-2. **One order for chords in all areas.** `P12-8604b530` May about 150 exercises change level, so that a chord type is always built before it is used? You ordered today's levels on 12-18. *Recommendation: yes, once. Everything passed stays passed and nobody's level drops.*
-3. **How fast to improvise.** `I00-e4125019` How fast must a run of improvised eighths be to pass? *Recommendation: 68 at Level 3 up to 160 at Level 8, slower than a scale, with no upper limit for those who want more.*
-4. **The slowest swing.** `XP2997` Is swing with a band under 80 useful or harmful? *Recommendation: 60 when you play one line with drums, 80 when you comp.*
-5. **Who solos while you comp?** `P12-c6006f5e` May the app put a solo together from its own licks, by a fixed rule? *Recommendation: yes, only from licks we already have.*
-6. **More library pieces.** `P10-bbee3c9a` You said to stop the hunt. But none of the six Level 8 etudes is really Level 8. *Recommendation: add four Level 8 etudes and nothing else now.*
-7. **Three pieces of one sonata.** `P12-d6b95210` Should they count as three pieces? *Recommendation: no, as one from now on; what is learned stays.*
-8. **Barry Harris as a chosen strand.** `P12-a949665f` At most a third of harmony time, never the only way up? *Recommendation: yes. Nothing is deleted.*
-9. **Jazz learners above Level 6.** `P12-7fa5aad7` Are double thirds, octave scales and scales a third apart optional for them? *Recommendation: yes, once "optional" can be shown.*
-10. **Classical left hand.** `P12-1548e84a` One topic instead of two? *Recommendation: not now.*
-11. **Four small tunes written for the app** ("Morning walk", "Quiet steps", two five-finger tunes, `keysFirst.ts`). No ledger line; found in the code check. Your exceptions do not name them. *Recommendation: replace them with folk tunes.*
+1. **One order for chords in all areas.** `P12-8604b530` Today the same chord type can be built in Harmony at one level, played as a comping pattern at another and used in a solo at a third, so a learner can be asked to use a chord before he has learned to build it. May about 150 exercises (harmony, comping, solo piano) change level, once, so that a chord is always built before it is used? You ordered today's levels on 18 December. *Recommendation: yes, once. Every pass stays, and nobody's level drops.* **For the learner:** an exercise shows at the level where its chord has been learned; some move one or two levels in the list, and nothing already passed is lost.
+2. **How fast must improvised eighth notes be to pass?** `I00-e4125019` The two researches disagree (piano research: 66 at Level 2 up to 176 at Level 8; improvisation research: 68 at Level 3 up to 160, and up to 204 for groups of four notes). Our stages today end at 112 to 220. *Recommendation: 68 at Level 3 up to 160 at Level 8, always slower than the scales of that level, and no upper limit for anyone who wants to go faster.* **For the learner:** an improvisation step never asks him to improvise faster than he plays the scale, so he is not held back by speed alone; the passing mark of the top stages comes down.
+3. **A soloist while you comp.** `P12-c6006f5e` When you play comping, the app needs a soloist to accompany. May the app put a short solo together by a fixed rule from licks that are already in the app (nothing newly composed), or must it only play public-domain melodies? *Recommendation: yes, from existing licks only; it is not a composed tune.* **For the learner:** comping from Level 2 has a real melody to follow instead of a bare click.
+4. **Real Level 8 études.** `P10-bbee3c9a` On 14 December you said to stop hunting for pieces and fill gaps with études; on 18 December the Études area was set to fill from public-domain Czerny, Burgmüller and Heller. The research found that none of the six études we call Level 8 is really that hard. May we add four real Level 8 études (public domain, every note checked) and nothing else for now? *Recommendation: yes, only these four.* **For the learner:** the top level has études of the right difficulty, and Level 8 can be earned honestly.
+5. **Three movements of one sonata.** `P12-d6b95210` Today the three movements of one sonata count as three different pieces for a level. Should they count as one? *Recommendation: yes, one per work from now on; what is already learned stays learned.* **For the learner:** a level can no longer be filled with three movements of the same work, so he meets more different music.
+6. **Barry Harris as a strand you choose.** `P12-a949665f` About 45 harmony steps are Barry Harris material. May it be a strand the learner chooses, taking at most a third of his harmony time and never the only way to pass a level? *Recommendation: yes; nothing is deleted.* **For the learner:** a classical player or a plain jazz player is never forced through it; whoever likes it gets it first.
+7. **Jazz learners above Level 6.** `P12-7fa5aad7` For a learner who plays only jazz: are four-octave scales, scales a third or a sixth apart, double thirds and octave scales optional above Level 6? *Recommendation: yes, once the screen can show an exercise as optional (the research itself is not sure).* **For the learner:** a jazz player can finish Levels 7-8 without finger exercises that jazz rarely uses.
+8. **Classical left hand.** `P12-1548e84a` In classical music "bass" and "left-hand harmony" are one skill. Make them one topic instead of two? *Recommendation: not now; it changes what a level asks and gains little until more left-hand exercises exist.* **For the learner:** nothing changes now.
+
+**Already decided, and removed from the list on 12-24** (owner 2026-12-23, 09:45): the slowest swing with a band (from 60; a slow blues in triplets from 50; `XP2997` is a todo line for the floor); the four tunes written for the app (replace with public-domain ones; `XD06`); the key rule (a pass in every key of the level; approved in principle, final after the Technique proposal; `P12-2069ccbf`). Every other question was checked against the owner's memory folder; none of the eight is answered there.
 
 ---
 
 ## 2. How sure this is
-- Both researches were read in full, line by line, in their sections. The code was read, not run; no test, build, browser or database was used for the sorting.
-- **"built" for an exercise** means: it is in the list of exercises exported from the app on 12-23, at the level the row asks, and no commit since then moved it. The finer details of the row (limits, variants, exact keys) were not compared. This covers about 288 lines.
-- **"built" for an engine rule** rests on the code named in the line, usually its header and constants.
-- **"not found"** in a todo note means a search did not find it. It can exist under another name. The builder of a package checks each such line first.
-- The `P01-b8be907f` group (which topic opens which, 14 lines) is marked todo without having looked for every edge in the offer gate.
+- Both researches were read in full, line by line, in their sections. The first sorting was done from the code read, not run. On 12-24 the weakest part was replaced by data: a read-only script (`docs/research/ledger/export-steps.ts`) asks the app's own generator for every piano step (level, keys and keys required, tempo and notes a second, hands, range, rhythm values) and a second (`export-edges.ts`) asks the offer gate's own edge list. No app code was changed and no test, build, browser or database was used.
+- **"built" for an exercise** means: it is in the app's list of exercises at the level the row asks. **226 of these lines were compared by data on 12-24** (level, tempo or speed, hands, keys, length, meter, the step's title): **85 match in everything the row asks and the export can show, 76 differ** (each names what the row asks and what the app does today, and points to the todo line that covers it) **and 65 could be compared only in part** (the by-ear calls are generated fresh at every take and the chord sets of Harmonize a melody sit inside the rule generator: the export shows one sample, so note counts, hearings and chord sets were not compared). The other 377 built lines rest on the code named in the line (usually its header and constants).
+- **The ten biggest differences found by data:** (1) classical chord changes are 0.63 a second at every level from 2 to 8, the research asks 0.6 rising to 1.5 (23 rows, `P05-e167d9c7`); (2) Touch limits are one flat table, the research asks limits that rise with the level (22 rows, `P03-51290454`); (3) Touch speed is 2.5 notes a second from Level 3 to 6, the research asks 2.0 up to 4.8 (11 rows, `P03-e24885f1`); (4) the bass targets are not the asked ones (60 > 112 at Level 0 against 60 > 80; 80 > 130 at Level 6 against 120 > 160; 6 rows, `P07-872450a4`); (5) reading lengths: 6 bars at Level 1 (asked 4), 8 at Level 2 (asked 4), 8 at the Level 6 quick study (asked 16), 4 for the Level 8 ornaments (asked 12-16), 8 for the Level 8 quick study (asked 16-24), and no 3/4 or 6/8 before Level 6 (7 rows, `P09-08ca1b3d`); (6) chord melody: the melody-note rate is 0.83 to 1.87 a second where the research asks 0.9, 1.0, 1.2 and 1.33 (3 rows, `P07-65cf20d8`); (7) Pulse 0.1 is 3/4 only; the research asks 4/4 and 2/4 (`XD01`); (8) swing 8ths on a scale target 140 where the research asks 96 (`XD02`), and there is no swing form of syncopation (`XD03`); (9) stride at Level 8 stops at 78-118 where 144 is asked (`XD04`), and gospel and Afro-Cuban comping targets are lower than asked (`XD05`); (10) the pedal window is fixed, the research asks one that narrows (5 rows, `P03-cef537e6`).
+- **The `P01-b8be907f` group (which topic opens which, 14 lines) was checked on 12-24 against the offer gate's real list of 1,302 edges** (direct edges and chains): for 11 of the 14 the gate holds no edge into the target at all that could carry the asked prerequisite; for 3 (`P01-500bd8fc`, `P01-53d2f9e6`, `P01-d19aa9d3`) it holds other edges into the target ("needs" edges to Harmony steps) but not the asked one. The default chain only links a level to the one before it in the same family, so rows 10 and 11 (Pulse before Subdivision, Subdivision before Odd meters, all in one family but in the opposite list order) are not enforced either. All 14 stay todo, now with their real state.
+- **"not found"** todo lines (11 had one, besides the 14 edges) were searched again by behaviour, not by name. Result: `P07-7c80bd25` (free-time ballad) is in the code as asked and is now built; `XP154` exists in a close form (`TOO_EASY` is 1.2 times the target, the research asks 1.15 and two passes in a row); `P01-9bd653bf` is confirmed missing (the arc headroom is only a shadow); `P01-bb2b32c9`, `P04-03e4d81f`, `P04-47adb7cb`, `P05-290cdebc`, `P02-23d4a5c2` and `P01-32cf26df` were searched under several behaviour words and are still missing; `P12-b6d88e0b`, `I00-043831f9` and `XP464` were searched by behaviour and not found, and not read further. Nothing was found to exist except the first.
 - Hours are my estimates, partly from the code check of 12-23. They are not measured.
 - Almost every limit and share in both researches is their authors' own judgement, and they say so. They are starting values.
 
@@ -171,13 +171,13 @@ One spec can be written from these. "P" changes what passes, "L" moves levels, "
 | Package | What | Lines | Hours | Changes | Needs first |
 |---|---|---|---|---|---|
 | **MEASURE** | Timing floor, hands and chords together by level, one timing factor per kind of exercise | 6 | 4-6 | P | - |
-| **TEMPO** | Opening tempo: transfer between exercises, open at the target on strong evidence, the free take as a record, fade with time, a floor for grooves | 7 | 5-8 | - | - |
-| **SPEED** | One load cap and rising targets everywhere | 22 | 10-14 | P | one complexity table |
+| **TEMPO** | Opening tempo: transfer between exercises, open at the target on strong evidence, the free take as a record, fade with time, a floor for grooves (the swing floor is decided: 60) | 8 | 5-8 | - | - |
+| **SPEED** | One load cap and rising targets everywhere | 25 | 11-15 | P | one complexity table |
 | **GATES** | Touch, pedal, drift, entries, swing window and input type as tests with limits by level | 9 | 12-18 | P | CALIB for the values |
 | **PASS** | Band takes, a core step in Comping, the round's draw, the level test's picks | 5 | 6-9 | P | COMP-NEW for the band |
-| **TRACKS** | Optional topics, style strands, credit between areas, what a level means on screen | 18 | 16-22 | L | mockup; questions 8-10 |
+| **TRACKS** | Optional topics, style strands, credit between areas, what a level means on screen | 18 | 16-22 | L | mockup; questions 6-8 |
 | **SELECT** | Order and shares inside a session, new steps, leaving a stuck item, the weaker hand | 12 | 8-12 | - | run the engine sweeps |
-| **LADDER** | Which topic opens which, as data of the one offer gate | 16 | 6-8 | - | check the existing edges first |
+| **LADDER** | Which topic opens which, as data of the one offer gate | 16 | 6-8 | - | nothing: the check is done (14 edges missing; 3 with other edges) |
 | **VARY** | Missing variation axes: slur groups, pedal, start degree, comping rhythm; good pairs | 8 | 8-10 | P (one line) | - |
 | **PIECES** | Learned pieces inside the workout, By topic and By key | 11 | 8-12 | - | - |
 | **SAFETY** | Caps on risky material, tenths with a smaller form, posture, fingering | 4 | 6-9 | - | - |
@@ -185,20 +185,20 @@ One spec can be written from these. "P" changes what passes, "L" moves levels, "
 | **TECH-NEW** | Technique: 16 new steps and the missing hand forms | 18 | 8-12 | - | - |
 | **TOUCH-LD** | Touch: levels and merged doubles | 20 | 5-7 | L | TECH-LV |
 | **TOUCH-NEW** | Touch: 21 new steps, 11 must-have | 21 | 14-20 | - | GATES (note tags) |
-| **TIME-LD** | Time: levels and splits | 15 | 4-6 | L | - |
+| **TIME-LD** | Time: levels and splits (4/4 and 2/4 in Pulse 0.1, swing syncopation) | 17 | 5-7 | L | - |
 | **TIME-NEW** | Time: 16 new steps, 10 must-have | 16 | 10-14 | - | GATES for drift and entries |
-| **HARM-LV** | The voicing and progression ladders as data; moves, merges, wrong areas | 41 | 14-20 | L | question 2 |
+| **HARM-LV** | The voicing and progression ladders as data; moves, merges, wrong areas | 41 | 14-20 | L | question 1 |
 | **HARM-NEW** | First triads, I-V-I, V7, diminished, figured bass, turnaround; numerals and figures on screen | 9 | 7-9 | - | - |
-| **COMP-LV** | Comping: levels, the band as a variant | 23 | 5-7 | L | question 2 |
-| **COMP-NEW** | Swing comping from Level 2, nine rules, the soloist, the band | 9 | 16-24 | P, R | questions 4 and 5 |
-| **SOLO-LV** | Solo piano and Chord melody: levels, layers, merges | 25 | 10-15 | L | question 2 |
+| **COMP-LV** | Comping: levels, the band as a variant | 23 | 5-7 | L | question 1 |
+| **COMP-NEW** | Swing comping from Level 2, nine rules, the soloist, the band | 9 | 16-24 | P, R | question 3 |
+| **SOLO-LV** | Solo piano and Chord melody: levels, layers, merges | 25 | 10-15 | L | question 1 |
 | **SOLO-NEW** | Shells under a solo, walking by rule, classical cells, harmonizing at a fixed pulse | 8 | 14-20 | - | TEMPO (floor) |
 | **EAR** | By ear: item table, fixed tempo, trading, first chords, transposition | 21 | 14-18 | L | POOL |
 | **READ** | Reading: levels by features, lead sheet at sight, quick study | 21 | 10-14 | L | POOL |
 | **POOL** | Pools of real melodies, licks above Level 4, two renamings | 5 | 12-20 | R | nothing written by a model |
-| **REP-LIB** | Library tags, the shelf above Level 8, levels of pieces, the 11 old steps | 11 | 8-12 | L, R | questions 6 and 7 |
-| **REP-STD** | Standards: levels, doubles, more changes at 7-8; memory forms | 16 | 6-9 | L | question 2 for the levels |
-| **IMP-ENG** | Improvisation engine: frame, rule count, what repeats, opening the next step, keys, hands | 13 | 10-14 | P | question 3 |
+| **REP-LIB** | Library tags, the shelf above Level 8, levels of pieces, the 11 old steps, the four app-written tunes replaced | 12 | 9-13 | L, R | questions 4 and 5 |
+| **REP-STD** | Standards: levels, doubles, more changes at 7-8; memory forms | 16 | 6-9 | L | question 1 for the levels |
+| **IMP-ENG** | Improvisation engine: frame, rule count, what repeats, opening the next step, keys, hands | 13 | 10-14 | P | question 2 |
 | **IMP-RULE** | Rule table: one home and share per rule, 24 new or changed rules, doubles merged | 28 | 10-14 | P | IMP-ENG |
 | **IMP-VOC** | Vocabulary: words, cells, own licks | 13 | 5-7 | R | existing licks or a verified source |
 | **IMP-A** | Lines, Levels 0-2: 24 steps | 64 | 8-10 | P, L | IMP-ENG, IMP-RULE, TIME-NEW |
@@ -227,7 +227,7 @@ Each line: id, what is missing, then the start of the research's own text. Full 
 - `P06-df12b22b` a comping take is timed against the band at the level's own share (12 / 9 / 7 / 5.5 %); how it is timed today with a band was not compared (read only) — Timing against the band - 12 % 9 % 9 % 7 % 7 % 5.5 % 5.5 % 5.5 %
 - `P12-b6d88e0b` **main** the timing limit has one factor per kind of exercise: 1.5 for chords, touch and by ear, 2 at sight, 1 elsewhere. Not found: every kind uses the same share. Loosens a limit — Three timing multipliers. 1 (lines, grooves, time), 1.5 (chords, touch, ear, chord melody), 2 (sight). Each …
 
-### TEMPO (7): Opening tempo: transfer between exercises, open at the target on strong evidence, the free take as a record, fade with time, a floor for grooves
+### TEMPO (8): Opening tempo: transfer between exercises, open at the target on strong evidence, the free take as a record, fade with time, a floor for grooves
 
 - `P01-a39613b2` with evidence at 115 % of the target or more, open AT the target as a check take; today a new item opens at 80 % of the target at most (own record x 0.9) — If `E >= 1.15 x target`: no untimed take; open AT the target as a check take ("too easy" path, below).
 - `P01-77c79a50` skip the free-time takes only on a real record at 80 % of the target or more; the free take's own pace becomes the first record (pieces have it, drills do not) — `untimed_first` is skipped when `E >= 0.8 x target` (the material is not new to these hands), but only when E …
@@ -237,7 +237,7 @@ Each line: id, what is missing, then the start of the research's own text. Full 
 - `P01-1c9a57e5` the fade of a record with time: a little after a day, more after a week and a month, half for passed steps. Today 10 % under on every return, no more for 14 days, then 10 % per doubling (reached.ts). Values wait for data — After a day / week / month / three months 3 % / 9 % / 15 % / 20 % under the last clean tempo; half for passed …
 - `XP154` two passes in a row on the first take at a level: offer the next level's steps, until the first take that is not clean. Clean past the target already sends a run to something harder (TOO_EASY); this wider rule was not found — Too easy, and what it gives way to. A check take at the target that is clean and even counts as the first …
 
-### SPEED (22): One load cap and rising targets everywhere
+### SPEED (25): One load cap and rising targets everywhere
 
 - `P01-6968ad84` **main** of the load cap: every timed step's target checked by mean and peak load, not only the six capped families; one complexity table (ours, complexity.ts), never two. Changes targets, so what a pass asks — "Never above the level's speed" must be stated as load, not notes per second. Load = density x complexity. …
 - `P01-a5ad63cb` mean AND peak notes a second per hand as data of a step and a piece section; today one figure (the median gap) — `d_mean`, `d_peak` mean and peak density per hand (pieces and reading need both)
@@ -506,7 +506,7 @@ Each line: id, what is missing, then the start of the research's own text. Full 
 - `P03-df81c44a` new step, must-have; generated by rule on a passed scale, chord or excerpt — U-20 long pedal left hand holds a bass octave or 5th for 2-4 bars; right hand plays a pentatonic figure over …
 - `P03-139c193c` new step, nice to have — U-21 half change as U-20, but at each tagged point the pedal lifts to the half zone and returns within 150 ms …
 
-### TIME-LD (15): Time: levels and splits
+### TIME-LD (17): Time: levels and splits
 
 - `P04-5529a17b` the slowing and "a tempo" forms of k-rhythm-24 a level earlier (6) — 6.2 rit., then a tempo every beat T-ramp 60 > 100 the tempo comes BACK k-rhythm-24 (rit. and a tempo …
 - `P04-361be9fc` groups of three eighths across the bar line at Level 7 (k-rhythm-3 has it at 6) — J7.2 groups of three 8ths across the bar line of 4/4 T-ratio; accents on the groups 100 > 140 k-rhythm-3 …
@@ -732,7 +732,7 @@ Each line: id, what is missing, then the start of the research's own text. Full 
 - `P08-5de40782` licks for Levels 5-8 (none above Level 4 today), only from verified sources or the owner's rules — 3-8 Jazz the lick library (today Levels 1-4: about 40 licks) and fragments of public-domain blues and song …
 - `P12-0a830aee` **main** size and tags of the pools of real melodies: reading about 150 items a level (12 at Level 2, 25 at 3, none at 7), harmonizing 24 (4 minor tunes in all), by ear 40. Sources only from what we hold: the library, public-domain songs, the licks; rule-made patterns … — E3 Is there already a pool of public-domain melodies and fragments, and how large? reading needs about 150 a …
 
-### REP-LIB (11): Library tags, the shelf above Level 8, levels of pieces, the 11 old steps
+### REP-LIB (12): Library tags, the shelf above Level 8, levels of pieces, the 11 old steps
 
 - `P10-93d101f6` Joplin's School of Ragtime exercises tagged as rhythm studies, not finger work — 4 2 12, of which 6 are Joplin's School of Ragtime exercises 8 the ragtime exercises are RHYTHM studies; as …
 - `P10-e89ff59a` Scriabin's C-sharp minor etude: a slow chordal piece, harder than Level 6; check level and kind — 6 2 7 (Czerny op. 849, op. 299; Scriabin) 8 Scriabin's C-sharp minor étude is a slow chordal piece, not a …
