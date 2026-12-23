@@ -160,7 +160,7 @@ export function passLines(d: Drill): PassLine[] {
   if (!pr) {
     const n = g.minPerBar;
     const r = restsAllowed(g, d.meter || 4);
-    const rest = r === 1 ? T(', except one rest bar', ', חוץ מתיבת מנוחה אחת') : r ? T(`, except ${r} rest bars at most`, `, חוץ מ־${ltr(r)} תיבות מנוחה לכל היותר`) : T('', '');
+    const rest = r === 1 ? T(', except one rest bar', ', חוץ מתיבת מנוחה אחת') : r ? T(`, except ${r} rest bars at most`, `, חוץ ${countNoun(r, 'תיבות', 'he', 'מ')} מנוחה לכל היותר`) : T('', '');
     add('thin', T(`${n === 1 ? 'a note' : `${n} notes or more`} in every${barRoles(d).every((r) => r === 'improvise') ? '' : ' IMPROVISE'} bar${rest.en}`, `${n === 1 ? 'צליל אחד לפחות' : `${n} צלילים לפחות`} בכל ${barRoles(d).every((r) => r === 'improvise') ? 'תיבה' : 'תיבת אלתור'}${rest.he}`), ['thin', 'gap', 'notes']);
   }
   if (!cards.includes('inside')) add('scale', T(`the marked keys${share(L.inScale).en}`, `הקלידים המסומנים${share(L.inScale).he}`));
