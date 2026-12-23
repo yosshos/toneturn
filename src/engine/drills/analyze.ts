@@ -921,11 +921,11 @@ function analyzeTakeCore(drill: Drill, bpm: number, played0: PlayedNote[], cal: 
   const allFree = [...extra].sort((a, b) => played[a].on - played[b].on).map((j) => ({ pitch: played[j].pitch, on: played[j].on, vel: played[j].vel, beat: Math.max(0, beatAtMs(drill, played[j].on, bpm)) }));
   const freeKeys = lhOut ? allFree.filter((k) => k.pitch >= lhSplit) : allFree;
   const counted = takeErrors(vPer, freeKeys, { time: opts.rubato || !(beatMs > 0) ? null : { far: FAR_SDS * th.sd, sdLim: th.sd, beatMs } });
-  const errors: TakeErrors = { ...counted, list: counted.list.map((e) => (e.i === undefined ? e : { ...e, i: vIdx[e.i] })) };
+  const errors: TakeErrors = { ...counted, list: counted.list.map((e) => (e.i === undefined ? e : { ...e, i: vIdx[e.i], ...(e.with ? { with: e.with.map((k) => vIdx[k]) } : {}) })) };
   // (a comping hand that never decides the verdict is counted on its own: its part's credit reads it)
   const lIdx = lhOut ? exp.map((_, i) => i).filter((i) => !inV(i)) : [];
   const lhCount = lIdx.length ? takeErrors(lIdx.map((i) => per0[i]), allFree.filter((k) => k.pitch < lhSplit), { time: opts.rubato || !(beatMs > 0) ? null : { far: FAR_SDS * th.sd, sdLim: th.sd, beatMs } }) : null;
-  const lhErrors: TakeErrors | undefined = lhCount ? { ...lhCount, list: lhCount.list.map((e) => (e.i === undefined ? e : { ...e, i: lIdx[e.i] })) } : undefined;
+  const lhErrors: TakeErrors | undefined = lhCount ? { ...lhCount, list: lhCount.list.map((e) => (e.i === undefined ? e : { ...e, i: lIdx[e.i], ...(e.with ? { with: e.with.map((k) => lIdx[k]) } : {}) })) } : undefined;
   const inError = errorNotes(errors);
   const nExp = vIdx.length;
   const accuracy = errors.share;
@@ -1224,7 +1224,11 @@ function analyzeTakeCore(drill: Drill, bpm: number, played0: PlayedNote[], cal: 
     if (ioiRatio[i] !== undefined) r.ioiRatio = ioiRatio[i];
     return r;
   });
-  for (const e of [...errors.list, ...(lhErrors?.list ?? [])]) if (e.i !== undefined) perNote[e.i].err = e.kind;
+  for (const e of [...errors.list, ...(lhErrors?.list ?? [])])
+    if (e.i !== undefined) {
+      perNote[e.i].err = e.kind;
+      if (e.kind === 'replaced' && e.got !== undefined) perNote[e.i].got = e.got;
+    }
   // (the touch and the axes read what was right: an error is counted once)
   const perGood = inError.size ? perNote.map((r, i) => (inError.has(i) && r.played ? { ...r, played: null, dev: null } : r)) : perNote;
   // MEASUREMENT-AUDIT: the touch of the take (touch.ts): shapes, levels, fingers, lengths, drift, swing, pedal, chords.
@@ -1621,7 +1625,7 @@ function analyzeTakeCore(drill: Drill, bpm: number, played0: PlayedNote[], cal: 
   const clean = notesClean(accuracy);
   const worst = F.reduce<Factor | null>((a, b) => (!a || b.sev > a.sev ? b : a), null);
   // THE verdict (verdict/bar.ts): the notes right, the worst other measure; a hesitation keeps it from clean
-  let verdict: Verdict = verdictOf({ right: accuracy, worst: worst?.sev ?? 0, faults: hesitations });
+  let verdict: Verdict = verdictOf({ right: accuracy, errors, worst: worst?.sev ?? 0, faults: hesitations });
   // the line of the notes, when they are what kept the take from clean: the closest name for the errors
   const noteWhy = clean ? null : noteLines.reduce<Factor | null>((a, b) => (!a || b.sev > a.sev ? b : a), noteF);
   const led = noteWhy && !(worst && worst.sev > Math.max(1, noteWhy.sev)) ? noteWhy : worst;

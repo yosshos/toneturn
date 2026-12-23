@@ -1179,6 +1179,8 @@ export interface NoteResult {
   ok: boolean;
   /** SPEC-TAKE-VERDICT §1: this written note holds an error of the take, and which (verdict/count.ts). Absent: none. */
   err?: import('../verdict/count').ErrorKind;
+  /** `err` 'replaced': the key played in this note's place (what the staff shows as the wrong note); the note itself has no `played`. */
+  got?: number;
 }
 
 /** Everything measured in one take (spec AI §6). Missing metrics are null (not applicable to the drill). */

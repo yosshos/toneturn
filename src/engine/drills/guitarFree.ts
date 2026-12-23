@@ -155,7 +155,7 @@ export function analyzeGuitarFree(drill: Drill, played: PlayedNote[], frames: GF
   const wrong = g.wrong;
   const missing = perNote.filter((r) => !r.ok).length;
   // analyzeFree's rule (every note in place, few wrong), then the guitar lines that make sense untimed.
-  let verdict: Verdict = verdictOf({ right: accuracy });
+  let verdict: Verdict = verdictOf({ right: accuracy, errors });
   const said = verdict === 'clean' ? null : errorsSay({ ...errors, list: errors.list.map((e) => (e.i === undefined ? e : { ...e, beat: perNote[e.i].exp.beat })) }, { name: (p) => noteName(drill, p), where: (b) => barWhere(drill, b) });
   if (said) errors.say = said;
   let why = said?.line ?? { en: 'Every note in place — time comes next.', he: 'כל הצלילים במקום — עכשיו מוסיפים זמן.' };

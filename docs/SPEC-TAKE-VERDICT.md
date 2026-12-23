@@ -1,4 +1,4 @@
-# SPEC-TAKE-VERDICT v1.0: one rule for what a take is worth
+# SPEC-TAKE-VERDICT v1.1: one rule for what a take is worth
 
 Doc status: canonical — how errors are counted, when a take is clean and how clean it was, one rule for every module (2026-12-23)
 
@@ -17,14 +17,19 @@ Every take with written notes, in every module:
 | The right note at the wrong moment | 1 |
 | A wrong key corrected at once | 1 in all |
 | A very soft brush of a neighbour key beside a right note | 0, a remark only |
+| A whole chord at the wrong moment | 1, not one per note (below) |
+| Starting again in free time | 1, whatever its length (below) |
 
 - **Pairing.** Right notes are matched first. Then each written note still open takes the nearest free played key of its own hand's side, inside its time window (half the gap to its neighbours): that pair is one replaced note. What is left over is left out or added.
 - **Chords** are counted note by note: one wrong key in a chord is one error, not a lost chord.
+- **A whole chord at the wrong moment** is one error (owner 2026-12-23), only when every note of it is right and they moved together: their onsets within CLUSTER_MS (80 ms, the voicing engine's own window for one struck chord, voicing/timeline.ts). A chord tone that is wrong or missing, or a chord whose notes did not move together, counts each note. The error carries the other notes in `with`.
+- **Starting again** (free time: the player goes back, repeats notes already played, then carries on) is one error, whatever its length (owner 2026-12-23). It is recognised only by a repeated run of the written notes: at least RESTART_MIN (3) keys in a row, nothing else struck between them, each the next written note of one hand's line. Fewer, or keys that do not follow the written notes, are extra keys and count each. Kind `restart`, words "started again".
 - **Accuracy** = 1 - errors / written notes.
 
 ## 2. Passing a take
 - **Clean:** accuracy of 95 % or more, and every other measure of the exercise inside its limit. **Almost:** 90 % or more, others within 1.5 times their limit. Otherwise not yet.
 - 95 % allows 0 errors under 20 notes, 1 from 20, 2 from 40, 3 from 60, 11 in 232.
+- **One error in an exercise of fewer than 20 written notes is always "almost"** (owner 2026-12-23): never "not" and never clean, in every module (timed, free time, by ear). Two errors follow the percentage. Other faults (a stop, a measure past 1.5 times its limit) still count as they do: they can make it "not". Reading at sight keeps its own bar (§5). Done in verdict/bar.ts: the graders hand over their count (`errors`), the bar lifts the share to the almost line.
 - No second lock: nothing else in the grader may fail a take because of a note error the 95 % allows.
 - The line names each error by its kind and place ("C instead of D, bar 3"), and how many are allowed.
 
@@ -37,6 +42,9 @@ Passing is yes or no; the step up follows the quality q, 0.15 to 1, from one fun
 4. The worst measure leads (WORST_W); the step itself also depends on the starting speed, as decided.
 
 A measure an exercise can not take (microphone, no written articulation) is left out, never guessed.
+
+## 3b. What the staff shows
+A written note holding a `replaced` error is a wrong note on the staff in every take, timed or free (owner 2026-12-23): the written head marked "Wrong note", the key played drawn as its ghost, never "Not played" and never a second head as an extra note. The marks and the legend are read from the take's own errors (perNote[].err / errors.list), so the strip, the staff and the legend say the same. "Not played" is only a note nothing stood in for.
 
 ## 4. What an exercise supplies
 Data only: its notes, which measures it asks for, their limits by speed band, its unit. Never its own pass share, its own way of counting or its own verdict code.

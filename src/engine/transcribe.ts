@@ -411,7 +411,7 @@ export function comparePhrase(p: Phrase, heard0: HeardNote[], bpm = p.bpm, o: { 
   const extra = spare.length - errors.brushes.length;
   const score = Math.round(Math.max(0, pitchAcc * (0.6 + 0.4 * rhythmAcc) - Math.min(0.2, extra * 0.05)) * 1000) / 1000;
   const inTime = timed === n && extra <= Math.floor(n / 6);
-  const verdict = verdictOf({ right: errors.share });
+  const verdict = verdictOf({ right: errors.share, errors });
   const fi = notes.findIndex((x) => x.verdict !== 'ok');
   const first = fi >= 0 ? { i: fi, what: notes[fi].verdict } : extra > 0 ? { i: -1, what: 'extra' as const } : null;
   return { notes, extra, octave, pitchAcc, rhythmAcc, score, errors, verdict, inTime, first, tempo: Math.round((beatS / len) * 100) / 100, why: whyOf(notes, first, extra) };

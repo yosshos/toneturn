@@ -56,7 +56,8 @@ export function takeMarks(drill: Drill, dp: DrillPiece, rs: readonly NoteResult[
     const mk = markOf(r, win);
     if (mk) marks.set(pi, mk);
     if (r.played) devs.set(pi, r.dev ?? null);
-    if (r.played && r.played.pitch !== r.exp.pitch) played.set(pi, [r.played.pitch + written]);
+    const instead = r.played ? (r.played.pitch !== r.exp.pitch ? r.played.pitch : undefined) : r.err === 'replaced' ? r.got : undefined;
+    if (instead !== undefined) played.set(pi, [instead + written]);
   }
   return { marks, played, devs };
 }
@@ -102,7 +103,9 @@ export function TakeStaff({ drill: drill0, result, live, beat = -1, upTo, cue = 
   }, [result, dp]);
   // hands together: an extra note under middle C goes over the bass staff
   const twoHands = drill.notes.some((n) => n.hand === 'L') && drill.notes.some((n) => n.hand === 'R');
-  const extras = useMemo(() => ((result ? result.extras : live?.extras) ?? []).filter((e) => !e.voice).map((e) => ({ q: e.beat * qk, low: twoHands && e.pitch < 60 })), [result, live, qk, twoHands]);
+  // (a key played in a written note's place is drawn as that note's wrong head, never again as an extra one)
+  const instead = useMemo(() => new Set((result?.errors?.list ?? []).flatMap((e) => (e.kind === 'replaced' && e.on !== undefined ? [`${e.got}:${e.on}`] : []))), [result]);
+  const extras = useMemo(() => ((result ? result.extras : live?.extras) ?? []).filter((e) => !e.voice && !instead.has(`${e.pitch}:${e.on}`)).map((e) => ({ q: e.beat * qk, low: twoHands && e.pitch < 60 })), [result, live, qk, twoHands, instead]);
   // SPEC-PLAYBACK-VISUAL §2.2: a preview playing — the notes sounding now, lit in their hand's tone (the audio clock)
   const sounding = useDemoSounding(drill.itemId);
   const lit = useMemo(() => {

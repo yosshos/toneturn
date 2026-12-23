@@ -210,7 +210,7 @@ export function analyzeVoiceLeadTake(drill: Drill, bpm: number, played: PlayedNo
 
   const worstF = F.reduce<Factor | null>((a, b) => (!a || b.sev > a.sev ? b : a), null);
   const saidF = noteF && !notesClean(accuracy) && !(worstF && worstF.sev > noteF.sev) ? noteF : worstF;
-  const verdict: Verdict = verdictOf({ right: accuracy, worst: worstF?.sev ?? 0, faults: hesitations });
+  const verdict: Verdict = verdictOf({ right: accuracy, errors, worst: worstF?.sev ?? 0, faults: hesitations });
   const why =
     verdict === 'clean'
       ? rubato

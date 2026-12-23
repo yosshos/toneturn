@@ -323,11 +323,11 @@ export const CLEAN_ACC = VERDICT_PROFILES.take.clean;
  * AUDIT-UNIFY §2: a piece rep on THE verdict (verdict/bar.ts, the bar of every module: clean at CLEAN_ACC, "almost" from 90 %
  * of the notes right with the time within the almost edge; stopping is a miss). Every piece screen and module reads this.
  */
-export function repVerdict(res: Pick<RepResult, 'acc' | 'timingOk' | 'stopped' | 'timeSev'>): Verdict {
+export function repVerdict(res: Pick<RepResult, 'acc' | 'timingOk' | 'stopped' | 'timeSev'> & Partial<Pick<RepResult, 'errors'>>): Verdict {
   // (no measured severity: time in tolerance is 0, out of it a miss — past the almost edge)
-  return verdictOf({ right: res.acc, worst: res.timeSev ?? (res.timingOk ? 0 : ALMOST_SEV + 1), stopped: !!res.stopped });
+  return verdictOf({ right: res.acc, ...(res.errors ? { errors: res.errors } : {}), worst: res.timeSev ?? (res.timingOk ? 0 : ALMOST_SEV + 1), stopped: !!res.stopped });
 }
-export const repClean = (res: Pick<RepResult, 'acc' | 'timingOk' | 'stopped' | 'timeSev'>): boolean => repVerdict(res) === 'clean';
+export const repClean = (res: Pick<RepResult, 'acc' | 'timingOk' | 'stopped' | 'timeSev'> & Partial<Pick<RepResult, 'errors'>>): boolean => repVerdict(res) === 'clean';
 
 /**
  * THE learned run (owner 2026-12-14: one continuous run, clean at the piece profile's 95 %, whatever the level; the extra

@@ -209,7 +209,7 @@ export function pieceTake(x: PieceTakeIn): PieceTakeOut {
     const { barNotes, barErrors } = barCounts(p, task.from, drill.notes, fx.errors.list);
     const hesBar = fx.hesitations.length ? barOf(fx.hesitations[0] + t0b) : -1;
     const errorBar = worstBar(barErrors) ?? (hesBar >= 0 ? hesBar : null);
-    const ok = repClean({ acc: fx.errors.share, timingOk: fx.ok });
+    const ok = repClean({ acc: fx.errors.share, errors: fx.errors, timingOk: fx.ok });
     recovery = null; // the player's own tempo: no click to get back to (rubato.ts)
     // §2.8: the hesitations are the flexible take's stops; its u is read from the reached (median local) tempo
     res = { acc: fx.errors.share, errors: fx.errors, timingOk: fx.ok, stopped: false, errorBar, ...(fx.hesitations.length ? { stopBars: [...new Set(fx.hesitations.map((h) => barOf(h + t0b)))].filter((b) => b >= 0) } : {}), barErrors, barNotes, margin: ok ? Math.min(Math.max(0, (fx.errors.share - CLEAN_ACC) / (1 - CLEAN_ACC)), fx.jitter <= fx.jitterMax / 2 ? 1 : 0.5) : 0, continuity: { stops: fx.hesitations.length, restarts: 0, rec: null }, reachedBpm: fx.reachedBpm, notesOnly: true, ...(src === 'mic' ? { mic: true } : {}) };

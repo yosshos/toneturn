@@ -42,7 +42,8 @@ function withAllowed(t: T2, allowed: number): T2 {
 export function countedLine(e: Pick<TakeErrors, 'n' | 'of' | 'list'>, allowed = errorsAllowed(e.of)): T2 | null {
   if (!e.n) return null;
   const n = (...k: string[]) => e.list.filter((x) => k.includes(x.kind)).length;
-  const [wrong, missing, extra, time] = [n('replaced', 'corrected'), n('missing'), n('added'), n('time')];
+  const [wrong, missing, extra, time, restart] = [n('replaced', 'corrected'), n('missing'), n('added'), n('time'), n('restart')];
+  if (restart === e.n) return withAllowed(restart === 1 ? { en: 'You started again', he: 'התחלתם מחדש' } : { en: `You started again ${restart} times`, he: `התחלתם מחדש ${restart} פעמים` }, allowed);
   if (wrong + missing === e.n) return errorsLine({ wrong, missing, total: e.of }, allowed);
   if (extra === e.n) return errorsLine({ wrong: 0, extra, total: e.of }, allowed);
   if (time === e.n) return withAllowed({ en: `${time} of ${e.of} notes off the beat`, he: `${time} מתוך ${e.of} צלילים לא בזמן` }, allowed);

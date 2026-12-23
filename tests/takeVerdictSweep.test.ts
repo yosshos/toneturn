@@ -101,7 +101,9 @@ const ruleOf = (module: string) => ({ clean: 0.95, almost: 0.9, free: [] as Faul
 export const expected = (module: string, n: number, errors: number): Graded => {
   const r = ruleOf(module);
   const acc = 1 - errors / n;
-  return { acc, verdict: acc >= r.clean - 1e-9 ? 'clean' : acc >= r.almost - 1e-9 ? 'almost' : 'not' };
+  const v = acc >= r.clean - 1e-9 ? 'clean' : acc >= r.almost - 1e-9 ? 'almost' : 'not';
+  // owner 2026-12-23: ONE error in fewer than 20 written notes is almost, never not (the bar of every take; reading at sight keeps its own)
+  return { acc, verdict: v === 'not' && errors === 1 && n < 20 && r.clean === 0.95 ? 'almost' : v };
 };
 
 describe('SPEC-TAKE-VERDICT §6.1: one table of faults, every module, five lengths', () => {

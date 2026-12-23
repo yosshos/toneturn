@@ -112,7 +112,7 @@ export function judgeTake(p: Piece, from: number, m: TakeMetrics, tempo: number,
   const notesOk = acc >= CLEAN_ACC - 1e-9;
   const timingOk = timeSev <= 1 && m.hesitations <= 1;
   // the one verdict (coach repVerdict → verdict/bar.ts)
-  const clean = repVerdict({ acc, timingOk, stopped, timeSev }) === 'clean';
+  const clean = repVerdict({ acc, timingOk, stopped, timeSev, ...(errors ? { errors } : {}) }) === 'clean';
   // (notes that are mostly right keys at the wrong moment, two waits or more among them: the player stopped)
   const lateN = errors?.list.filter((e) => e.kind === 'time').length ?? 0;
   const waited = lateN * 2 > (errors?.n ?? 0) && new Set(m.perNote.filter((r) => (r.ioiRatio ?? 0) > 1.5).map((r) => r.exp.beat)).size > 1;

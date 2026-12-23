@@ -35,6 +35,8 @@ export function errorSay(e: TakeError, o: SayOpts): T2 {
       return put(`an extra ${g}`, `${iso(g)} מיותר`);
     case 'corrected':
       return put(`${g} before ${w}`, `${iso(g)} לפני ${iso(w)}`);
+    case 'restart':
+      return put(`started again at ${g}`, `התחלה מחדש מ־${iso(g)}`);
     case 'time':
       if (e.ms === undefined || e.ms === 0) return put(`${w} at the wrong moment`, `${iso(w)} לא בזמן`);
       return e.ms > 0 ? put(`${w} late`, `${iso(w)} מאוחר`) : put(`${w} early`, `${iso(w)} מוקדם`);

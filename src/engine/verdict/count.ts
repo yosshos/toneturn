@@ -3,10 +3,14 @@
 // the wrong moment 1, a wrong key corrected at once 1 in all, a very soft brush of a neighbour key beside a right note 0.
 // Accuracy = 1 - errors / written notes. Sources for "a substitution is one error": Palmer & van de Sande 1993; soft added
 // notes left out: Flossmann & Widmer 2011.
+// Owner 2026-12-23 (round 2): a whole chord at the wrong moment is ONE error (all its notes right, struck together: CLUSTER_MS of
+// the voicing engine); starting again in free time (a repeated run of the written notes) is ONE error, whatever its length.
 //
 // Each module finds its right notes its own way (on the click, in order, on the player's own tempo, by ear); what it hands
 // over is the same: every written note with the key that played it, and the keys that played nothing written. Pairing, kinds
 // and places are decided here and nowhere else. Pure.
+
+import { CLUSTER_MS } from '../voicing/timeline';
 
 /** A written note and what was found for it. Beats are on the take's own clock. */
 export interface CountNote {
@@ -32,8 +36,8 @@ export interface CountKey {
   vel?: number;
 }
 /** `replaced` another key instead, `missing` left out, `added` a key too many, `time` the right key at the wrong moment,
- *  `corrected` a wrong key put right at once (one error in all). */
-export type ErrorKind = 'replaced' | 'missing' | 'added' | 'time' | 'corrected';
+ *  `corrected` a wrong key put right at once (one error in all), `restart` starting again: a repeated run of the written notes. */
+export type ErrorKind = 'replaced' | 'missing' | 'added' | 'time' | 'corrected' | 'restart';
 export interface TakeError {
   kind: ErrorKind;
   /** Its place: the written note's beat (an added key: where it was played). */
@@ -47,6 +51,12 @@ export interface TakeError {
   hand?: string;
   /** `time`: how far off (ms, + = late); absent when there is no clock to measure it by. */
   ms?: number;
+  /** `time` of a whole chord: the other notes of the chord (indexes), the same one error. */
+  with?: number[];
+  /** `replaced`: when the key was struck (the staff leaves that key out of its extra heads: it is drawn as the wrong note). */
+  on?: number;
+  /** `restart`: how many keys the repeated run had. */
+  len?: number;
 }
 export interface TakeErrors {
   /** The errors, and the written notes they are counted against. */
@@ -68,6 +78,9 @@ export const BRUSH_STEPS = 2;
 export const BRUSH_MS = 90;
 export const BRUSH_VEL = 25;
 export const BRUSH_SHARE = 0.4;
+/** A repeat of the written notes this long (keys in a row, no other key between) is starting again, one error. A shorter one
+ *  is an extra key or two, each counted. */
+export const RESTART_MIN = 3;
 const EPS = 1e-6;
 const key48 = (beat: number): number => Math.round(beat * 48);
 
@@ -207,12 +220,28 @@ export function countErrors(notes: readonly CountNote[], keys: readonly CountKey
       .filter((j) => (on === undefined || keys[j].on === undefined ? keys[j].beat <= n.beat + EPS : keys[j].on! < on) && onSide(n, keys[j]))
       .sort((a, b) => Math.abs(keys[a].pitch - n.pitch) - Math.abs(keys[b].pitch - n.pitch) || keys[b].beat - keys[a].beat)[0];
   };
+  // a whole chord at the wrong moment (every note of it right, struck together) is one error: its first note stands for it
+  const mates = new Map<number, number[]>();
+  {
+    const by = new Map<string, number[]>();
+    notes.forEach((n, i) => by.set(`${n.hand ?? ''}:${key48(n.beat)}`, [...(by.get(`${n.hand ?? ''}:${key48(n.beat)}`) ?? []), i]));
+    for (const is of by.values()) {
+      if (is.length < 2 || !is.every((i) => late.has(i))) continue;
+      const ons = is.map((i) => late.get(i)!.on);
+      const ms = is.map((i) => late.get(i)!.ms);
+      const xs = ons.every((x) => x !== undefined) ? (ons as number[]) : ms.every((x) => x !== undefined && Number.isFinite(x)) ? (ms as number[]) : null;
+      if (!xs || Math.max(...xs) - Math.min(...xs) > CLUSTER_MS) continue;
+      mates.set(is[0], is.slice(1));
+      for (const i of is.slice(1)) late.delete(i);
+    }
+  }
   for (const [i, l] of [...late].sort((a, b) => notes[a[0]].beat - notes[b[0]].beat)) {
     const j = before(i, l.on);
+    const chord = mates.has(i) ? { with: mates.get(i)! } : {};
     if (j !== undefined) {
       free.delete(j);
-      list.push({ kind: 'corrected', ...at(notes[i], i), got: keys[j].pitch, j });
-    } else list.push({ kind: 'time', ...at(notes[i], i), ...(l.ms !== undefined && Number.isFinite(l.ms) ? { ms: Math.round(l.ms) } : {}) });
+      list.push({ kind: 'corrected', ...at(notes[i], i), ...chord, got: keys[j].pitch, j });
+    } else list.push({ kind: 'time', ...at(notes[i], i), ...chord, ...(l.ms !== undefined && Number.isFinite(l.ms) ? { ms: Math.round(l.ms) } : {}) });
   }
   // each written note still open takes the nearest free key of its own hand's side inside its window
   const pairs: [number, number, number, number][] = [];
@@ -226,9 +255,34 @@ export function countErrors(notes: readonly CountNote[], keys: readonly CountKey
     if (closed.has(i) || !free.has(j)) continue;
     closed.add(i);
     free.delete(j);
-    list.push({ kind: 'replaced', ...at(notes[i], i), got: keys[j].pitch, j });
+    list.push({ kind: 'replaced', ...at(notes[i], i), got: keys[j].pitch, j, ...(keys[j].on !== undefined ? { on: keys[j].on } : {}) });
   }
   for (const i of open) if (!closed.has(i)) list.push({ kind: 'missing', ...at(notes[i], i) });
+  // starting again: keys in a row, nothing else struck between them, that play a run of the written notes again, are ONE error
+  {
+    const useOn = keys.every((k) => k.on !== undefined);
+    const seq = keys.map((_, j) => j).sort((a, b) => (useOn ? keys[a].on! - keys[b].on! : keys[a].beat - keys[b].beat) || a - b);
+    const lines = [...hands.entries()].map(([h, l]) => ({ h, ps: l.pitches }));
+    for (let s = 0; s < seq.length; ) {
+      let best: { len: number; hand: string } | null = null;
+      if (free.has(seq[s]))
+        for (const { h, ps } of lines)
+          for (let t = 0; t < ps.length; t++) {
+            if (!ps[t].includes(keys[seq[s]].pitch)) continue;
+            let len = 1;
+            while (s + len < seq.length && t + len < ps.length && free.has(seq[s + len]) && ps[t + len].includes(keys[seq[s + len]].pitch)) len++;
+            if (len >= RESTART_MIN && (!best || len > best.len)) best = { len, hand: h };
+          }
+      if (!best) {
+        s++;
+        continue;
+      }
+      const run = seq.slice(s, s + best.len);
+      for (const j of run) free.delete(j);
+      list.push({ kind: 'restart', beat: keys[run[0]].beat, got: keys[run[0]].pitch, j: run[0], len: run.length, ...(best.hand ? { hand: best.hand } : {}) });
+      s += best.len;
+    }
+  }
   for (const j of [...free].sort((a, b) => keys[a].beat - keys[b].beat)) {
     const k = keys[j];
     // (on the side of the hand it lies nearest to)

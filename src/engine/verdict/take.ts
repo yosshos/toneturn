@@ -146,10 +146,12 @@ export function recount(m: Pick<TakeMetrics, 'perNote' | 'extras' | 'errors'>): 
 }
 /** The per-note results with each error's kind on its note. */
 export function withErr<T extends NoteResult>(per: readonly T[], e: Pick<TakeErrors, 'list'>): T[] {
-  const kind = new Map(e.list.flatMap((x) => (x.i !== undefined ? [[x.i, x.kind] as const] : [])));
+  const by = new Map(e.list.flatMap((x) => (x.i !== undefined ? [[x.i, x] as const] : [])));
   return per.map((r, i) => {
-    const { err: _old, ...rest } = r;
-    return (kind.has(i) ? { ...rest, err: kind.get(i) } : rest) as T;
+    const { err: _old, got: _got, ...rest } = r;
+    const x = by.get(i);
+    if (!x) return rest as T;
+    return { ...rest, ...(x.kind === 'replaced' && x.got !== undefined ? { got: x.got } : {}), err: x.kind } as T;
   });
 }
 /** The share right of a part of a take (some of its written notes): 1 - its errors / its notes; `n`: how many it has. */
@@ -160,7 +162,7 @@ export function partShare(per: readonly NoteResult[], mine: (r: NoteResult) => b
 }
 
 /** The written notes (indexes) that hold an error: what every other measure leaves out. */
-export const errorNotes = (e: Pick<TakeErrors, 'list'>): Set<number> => new Set(e.list.flatMap((x) => (x.i !== undefined ? [x.i] : [])));
+export const errorNotes = (e: Pick<TakeErrors, 'list'>): Set<number> => new Set(e.list.flatMap((x) => (x.i !== undefined ? [x.i, ...(x.with ?? [])] : [])));
 
 /** The share of a take's written notes without an error: what sizes the next step (SPEC-TAKE-VERDICT §3.1). Null: the take
  *  has no written notes to count. */

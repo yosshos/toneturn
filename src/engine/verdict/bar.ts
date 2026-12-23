@@ -49,6 +49,10 @@ export const PASS_ALMOST_MARGIN = 0.15;
 export interface VerdictIn {
   /** 1 - errors / written notes (count.ts `share`), or the share of the decisions right. */
   right: number;
+  /** The take's errors and its written notes (count.ts `n`, `of`): owner 2026-12-23, ONE error in an exercise of fewer than
+   *  20 written notes (where the bar allows none) is always "almost", never "not" and never clean; two follow the share. Every
+   *  grader that counted its notes hands them over; the other measures (a stop, time past its limit) still count as they do. */
+  errors?: { n: number; of: number };
   /** The worst other measure as a multiple of its limit (0 = none measured). Never a note error: those are in `right`. */
   worst?: number;
   /** What the exercise itself asks beside the notes and was not met (a strict grace, a slow find, the rule of a sequence):
@@ -62,7 +66,8 @@ export interface VerdictIn {
 /** THE verdict: clean / almost / not. Pure. */
 export function verdictOf(v: VerdictIn): Verdict {
   const p: VerdictProfile = VERDICT_PROFILES[v.profile ?? 'take'];
-  const right = Number.isFinite(v.right) ? v.right : 0;
+  let right = Number.isFinite(v.right) ? v.right : 0;
+  if (v.errors && v.errors.n === 1 && (v.profile ?? 'take') === 'take' && errorsAllowed(v.errors.of) === 0) right = Math.max(right, p.almost);
   const worst = v.worst ?? 0;
   if (v.stopped) return 'not';
   if (right >= p.clean - EPS && worst <= 1 + EPS && !(v.faults ?? 0)) return 'clean';

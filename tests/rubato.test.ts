@@ -47,9 +47,10 @@ describe('rubato first', () => {
   it('a restart in the middle costs only the repeated notes', () => {
     const w = written();
     const m = analyzeFree(scale, play([...w.slice(0, 4), ...w]));
-    // (every written note found; the four keys played again are four keys added)
+    // (every written note found; the four keys played again are a restart: ONE error, owner 2026-12-23)
     expect(m.perNote.every((r) => r.ok)).toBe(true);
-    expect(m.accuracy).toBeCloseTo(1 - 4 / scale.notes.length, 9);
+    expect(m.accuracy).toBeCloseTo(1 - 1 / scale.notes.length, 9);
+    expect(m.errors!.list.map((e) => e.kind)).toEqual(['restart']);
     expect(m.wrong).toBe(4);
   });
 

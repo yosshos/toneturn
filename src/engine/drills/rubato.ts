@@ -243,7 +243,7 @@ export function analyzeFree(drill0: Drill, played: PlayedNote[]): TakeMetrics {
   const missing = perNote.filter((x) => !x.ok).length;
   const graceMiss = fg.graces.total - fg.graces.ok;
   // THE verdict (verdict/bar.ts), untimed: the notes only; a strict grace left out keeps it from clean
-  const verdict: TakeMetrics['verdict'] = verdictOf({ right: accuracy, faults: graceMiss > 0 && drill.goal.graces === 'strict' ? 1 : 0 });
+  const verdict: TakeMetrics['verdict'] = verdictOf({ right: accuracy, errors, faults: graceMiss > 0 && drill.goal.graces === 'strict' ? 1 : 0 });
   // SPEC-SCALE-SWITCHING §5.5: the free stage's switches (read from the order alignment) name a miss; its notes are counted
   // once, in the errors above. Pauses at the bar line are information only
   const swm = drill.switches?.length ? measureSwitches(drill, freeReader(drill, played, perNote, others.size ? new Set([...usedPlayed, ...others]) : usedPlayed)) : null;
