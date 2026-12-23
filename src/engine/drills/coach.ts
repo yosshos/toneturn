@@ -247,6 +247,8 @@ export interface CoachState {
   lastClean?: Record<string, number>;
   /** §9.2b: where this session started on each item (nps, its first timed take) — the +25 % today factor (stepCtx). */
   dayStart?: Record<string, number>;
+  /** The item's best clean tempo when this session first timed it (nps): what `overRoof` stretches from. */
+  dayBest?: Record<string, number>;
   /** §9.2b: the slowest counted miss per item this session (nps) — stepCtx drops the catch-up once one is at or under
    *  the reliable tempo (both coaches keep it). */
   missLow?: Record<string, number>;
@@ -292,9 +294,11 @@ const OVER_MAX = 1.6;
 const SLOW_END = 0.8;
 /** The ceiling of a climb with nowhere else to go (one item, one key: `over`), ♩. Decided 2026-12-23 (a voicing step climbed to
  *  ♩311 over a ♩100 target, 10 % over its own new best each time): what a challenge may ask, CHAL_CAP x the target, or the tempo
- *  a stretch (STRETCH_UP) over the tempo the item was opened at this session when the learner was past that already. At it: a
- *  little back, and up again. An improvisation stage has no ceiling (owner 2026-12-13, ladder.ts noCeiling). */
-const overRoof = (c: CoachState, d: Drill, target: number): number => noCeiling(d.itemId) ? Math.round(OVER_MAX * Math.max(target, c.peak ?? 0)) : Math.round(Math.max(CHAL_CAP * target, (STRETCH_UP * (c.dayStart?.[d.itemId] ?? 0) * 60) / Math.max(0.25, notesPerBeat(d))));
+ *  a stretch (STRETCH_UP) over the best the learner brought into this session when that is past it already. Read from the tempo
+ *  the session OPENED at (a notch or two under that best), every session ended where the last one did: the target was a
+ *  ceiling, which the owner ruled out 2026-12-12 (tests/gradeSpeeds.test.ts). At the roof: a little back, and up again. An
+ *  improvisation stage has no ceiling (owner 2026-12-13, ladder.ts noCeiling). */
+const overRoof = (c: CoachState, d: Drill, target: number): number => noCeiling(d.itemId) ? Math.round(OVER_MAX * Math.max(target, c.peak ?? 0)) : Math.round(Math.max(CHAL_CAP * target, (STRETCH_UP * Math.max(c.dayStart?.[d.itemId] ?? 0, c.dayBest?.[d.itemId] ?? 0) * 60) / Math.max(0.25, notesPerBeat(d))));
 /** After the limit with nowhere else to go: back by tempoStep's two-step drop (§9.2b, tempoRule missBpm "two"), and up
  *  again (a wave, never the same take). */
 const waveBack = (bpm: number, d: Drill): number => missBpm(bpm, notesPerBeat(d), { grade: 'two' });
@@ -1528,7 +1532,10 @@ function coachAfterCore(fam0: FamilyDef, c0: CoachState, take: CoachTake, m: Tak
   if (timed && !clean && !warmish && !chalTake && c0.overN?.[gid]) c.overN = { ...c0.overN, [gid]: 0 };
   if (timed && clean && !warmish && !chalTake) c.lastClean = { ...(c0.lastClean ?? {}), [gid]: tNps };
   const graded = (n: CoachNext): CoachNext => (mg && mg.grade !== 'hold' ? { ...n, grade: mg.grade, ...(mg.showMe ? { showMe: true as const } : {}) } : mg ? { ...n, grade: mg.grade, ...(mg.rest ? { rest: true as const } : {}), ...(mg.showMe ? { showMe: true as const } : {}), ...(mg.spot !== undefined ? { spot: mg.spot } : {}) } : n);
-  if (timed && !warmish && !chalTake && !c0.dayStart?.[gid]) c.dayStart = { ...(c0.dayStart ?? {}), [gid]: tNps };
+  if (timed && !warmish && !chalTake && !c0.dayStart?.[gid]) {
+    c.dayStart = { ...(c0.dayStart ?? {}), [gid]: tNps };
+    c.dayBest = { ...(c0.dayBest ?? {}), [gid]: ((itNow?.cleanBpm ?? 0) * npbT) / 60 };
+  }
   if (mg && mg.counts && mg.grade !== 'hold') c.missLow = { ...(c0.missLow ?? {}), [gid]: Math.min(c0.missLow?.[gid] ?? Infinity, tNps) };
   const missedNps = (c.missLow ?? c0.missLow)?.[gid];
   /** §9.2b: the climb's context, the one helper every caller uses (tempoRule stepCtx): best, ceiling, today's start,
