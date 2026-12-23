@@ -140,7 +140,7 @@ describe('the ONE off-plan note at every module\'s session end', () => {
   it('the app\'s go-to opens the exercise in the plan\'s key, today\'s piece, or the studio', () => {
     const app = src('src/ui/App.tsx');
     expect(app).toMatch(/goTo: \(l\) => dayHost\.current\.goTo\(l\)/);
-    expect(app).toMatch(/const goToPlan = [^]*?openLibraryInCoach\(tg\.piece\)[^]*?levelDrills\(\{ \.\.\.lv, keys: \[tg\.root\] \}[^]*?openDrillItem\(d\.itemId\)/);
+    expect(app).toMatch(/const goToPlan = [^]*?openLibraryInCoach\(tg\.piece\)[^]*?levelDrills\(\{ \.\.\.lv, keys: \[tg\.root\] \}[^]*?openGapTarget\(\{ levelId: lv\.id, key: tg\.root, [^\n]*itemId: d\.itemId \}\)/);
   });
 });
 

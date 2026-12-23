@@ -19,7 +19,7 @@ export interface LeadMarks {
 
 /** The written marks of a voicing take; null for any other drill (its accents are accents). */
 export function leadMarks(d: Pick<Drill, 'goal' | 'notes'>): LeadMarks | null {
-  if (d.goal.dynamics !== 'voicing') return null;
+  if (d.goal?.dynamics !== 'voicing') return null; // (a drawn line with no goal of its own: no marks)
   const under = new Set(d.notes.filter((n) => !n.accent).map((n) => `${n.hand}${Math.round(n.beat * 1e4)}`));
   const lead = d.notes.filter((n) => n.accent);
   if (lead.some((n) => under.has(`${n.hand}${Math.round(n.beat * 1e4)}`))) return { dyn: {}, top: true };

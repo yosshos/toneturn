@@ -584,6 +584,9 @@ export function AlongLegend({ other, lang, graded = false, marks = [], touch = [
   return <Legend inline items={items} lang={he ? 'he' : 'en'} className="staff-legend" data-along-legend={other ?? undefined} data-mark-kinds={marks.length ? marks.join(' ') : undefined} data-touch-kinds={touch.length ? touch.join(' ') : undefined} />;
 }
 
+/** The band has a drummer, so the click may stop after the count-in. A piano or a bass alone does not keep the beat. */
+export const bandKeepsTime = (drill: Drill): boolean => !!drill.drums && drillDrumHits(drill).length > 0;
+
 /** The band part of a bass drill as audio events (B5 drums, B11 ear prompts), in seconds from the timeline's start. */
 export function backingEvents(drill: Drill, beatS: number, drums: boolean, clock?: (beat: number) => number): NoteEvent[] {
   // piano.play schedules 60 ms ahead, playTimeline 120 ms: shift by the difference so both share one clock.
@@ -739,6 +742,7 @@ export function DrillTake({ line, drill: drillIn, bpm, lang, onDone, onBeat, dru
   const running = useRef(false);
   // An open brief (a new task kind) never auto-starts: the count-in waits for Ready (owner 2026-11-24).
   const briefOpen = !!brief?.open && !drill.untimed;
+  const ownTask = !!drill.goal.stage && !isGuitarDrill(drill);
   // SPEC-PLAYBACK-VISUAL §2.5 (owner 2026-12-06, "basic squares while a passage plays, not in step with its length"): the
   // pocket meter measures the player's own timing — while a preview of this item plays it is hidden (its place kept),
   // the staff's playhead, lit heads and progress line carry the preview
@@ -910,7 +914,8 @@ export function DrillTake({ line, drill: drillIn, bpm, lang, onDone, onBeat, dru
     const beatS = 60 / bpm;
     // The click plan (timeline.ts): count-in, clicks (on the group starts in odd meters; following a tempo map), the
     // off-beat woodblock; with the drums playing, the click stops after the count-in (the drummer keeps time).
-    const plan = clickPlan(drill, bpm, { drums });
+    // (owner 2026-12-22: only a band WITH a drummer: the drone's piano, one chord a bar, had left the take with no beat at all)
+    const plan = clickPlan(drill, bpm, { drums: drums && bandKeepsTime(drill) });
     const tl = { clicks: plan.clicks, wood: plan.wood, sub: plan.sub, responseAt: plan.responseAt, responseEnd: plan.responseEnd };
     const backing = backingEvents(drill, beatS, drums, hasTimeline(drill) || plan.countIn > (drill.meter || 4) ? plan.at : undefined);
     // B11: onsets inside the band's bars are not the answer (a speaker's sound on the mic).
@@ -1352,8 +1357,9 @@ export function DrillTake({ line, drill: drillIn, bpm, lang, onDone, onBeat, dru
       {/* Input check: the microphone strip's MIDI link says what MIDI adds (it replaced the old MIDI hint line). */}
       {/* 2026-12-11 screenshot review: in a coach run (ctlSlot) the strip's own line says the take — the compact line here
           repeated it, cut short ("יד ימין, אוקטבה אחת. • יד ימין • אוקטבה…"): one message per screen */}
-      {brief && !ctlSlot && (phase !== 'ready' || !briefOpen || calNeeded) && <BriefLine brief={brief.brief} lang={lang} back={!!brief.compact} />}
-      {brief && phase === 'ready' && briefOpen && !askDrums && !calNeeded && <BriefCard brief={brief.brief} lang={lang} oneLine={!!brief.oneLine} bare={look.firstMeet} auto={autoLeft > 0 ? autoLeft : undefined} onPause={autoLeft > 0 ? pauseAuto : undefined} waitNote={!!brief.noAuto || autoPaused}>{ctlSlot ? null : theory.link}</BriefCard>}
+      {/* (an improvisation stage's screen says its own task: ui/ImproTake.tsx — the brief only for its Pause or a reason) */}
+      {brief && !ownTask && !ctlSlot && (phase !== 'ready' || !briefOpen || calNeeded) && <BriefLine brief={brief.brief} lang={lang} back={!!brief.compact} />}
+      {brief && phase === 'ready' && briefOpen && !askDrums && !calNeeded && (!ownTask || autoLeft > 0 || !!brief.brief.why || !!brief.brief.needs) && <BriefCard brief={brief.brief} lang={lang} oneLine={!!brief.oneLine} bare={look.firstMeet} auto={autoLeft > 0 ? autoLeft : undefined} onPause={autoLeft > 0 ? pauseAuto : undefined} waitNote={!!brief.noAuto || autoPaused}>{ctlSlot ? null : theory.link}</BriefCard>}
       {checkMode && phase !== 'ready' && <InputWatchdog lang={lang} mode={checkMode} arm={arm} />}
       {drumBlocked && (
         <p className="kit-warn" data-drum-needs-kit="1">

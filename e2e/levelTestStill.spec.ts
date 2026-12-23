@@ -1,14 +1,14 @@
 // Coordinator 2026-12-23: the whole-course level test at 1280 wide stopped with "Something went wrong on this screen" ("Maximum
 // update depth exceeded", pageRoom.ts: a keyboard diagram that was scaled, measured and scaled again without an end). The test is
 // walked with a keyboard that plays in every take, on classic page scrollbars: no crash, no React error, and no part of a
-// check — its staff, its keyboard, its chords — changes its size over and over.
+// check — its staff, its keyboard, its chords — changes its size over and over. (The crash was check 15, k-indep-14.)
 import { expect, test } from '@playwright/test';
 import { seedLearner, stubMidi } from './pieceScreenKit';
 import { GROUPS } from './wideTake';
 
 const LANG = process.env.WIDE_LANG === 'he' ? 'he' : 'en';
 const SHOT = process.env.SHOT_DIR;
-const CHECKS = Number(process.env.TEST_CHECKS ?? 14);
+const CHECKS = Number(process.env.TEST_CHECKS ?? 24);
 test.use({ actionTimeout: 60_000, ...(process.env.E2E_BASE ? { baseURL: process.env.E2E_BASE } : {}), launchOptions: { ignoreDefaultArgs: ['--hide-scrollbars'], args: ['--use-fake-device-for-media-stream', '--autoplay-policy=no-user-gesture-required'] } });
 
 for (const [w, h] of [
@@ -16,7 +16,7 @@ for (const [w, h] of [
   [1280, 800],
 ] as const)
   test(`level test ${w}x${h}: ${CHECKS} checks played, nothing resizes itself, no crash`, async ({ page }) => {
-    test.setTimeout(600_000);
+    test.setTimeout(900_000);
     const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(String(e).slice(0, 200)));
     page.on('console', (m) => m.type() === 'error' && /Maximum update depth|Something went wrong|error boundary/i.test(m.text()) && errors.push(m.text().slice(0, 200)));

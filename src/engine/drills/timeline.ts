@@ -395,16 +395,45 @@ export const NO_COUNT_IN = false as const;
  * the count-in; the last beat has no span without it). A beat slower than SUBDIVIDE_BEAT_S splits in halves, or in
  * thirds when it is a whole number of threes of drill beats (a compound beat: 6/8, 9/8, 12/8). Pure.
  */
-export function subdivide(beats: readonly { t: number; units?: number }[], end?: number): number[] {
+export function subdivide(beats: readonly { t: number; units?: number; /** The parts the music itself splits this beat in (beatParts); 1: no click between. */ parts?: 1 | 2 | 3 }[], end?: number): number[] {
   const out: number[] = [];
   beats.forEach((b, i) => {
     const next = i + 1 < beats.length ? beats[i + 1].t : end;
     if (next === undefined || next <= b.t || !subdividesAt(next - b.t)) return;
     const u = Math.round(b.units ?? 1);
-    const parts = u > 0 && u % 3 === 0 ? 3 : 2;
+    const parts = b.parts ?? (u > 0 && u % 3 === 0 ? 3 : 2);
     for (let k = 1; k < parts; k++) out.push(b.t + ((next - b.t) * k) / parts);
   });
   return out;
+}
+
+/**
+ * Owner 2026-12-22: triplets at ♩30 over a click in eighths is two against three. The soft click splits a beat the way its
+ * own notes do: thirds under triplets (and swung eighths), halves under eighths and sixteenths, nothing between where both
+ * sound at once (the polyrhythm is the exercise). A beat with no note inside it follows the whole drill. Pure.
+ */
+export function beatParts(d: { notes?: readonly { beat: number }[]; spec?: { swing?: unknown } }): (beat: number) => 1 | 2 | 3 {
+  const kind = new Map<number, { three: boolean; two: boolean }>();
+  let threes = 0;
+  let twos = 0;
+  for (const n of d.notes ?? []) {
+    const b = Math.floor(n.beat + 0.02);
+    const f = n.beat - b;
+    const three = Math.abs(f - 1 / 3) < 0.03 || Math.abs(f - 2 / 3) < 0.03 || Math.abs(f - 1 / 6) < 0.03 || Math.abs(f - 5 / 6) < 0.03;
+    const two = Math.abs(f - 0.25) < 0.03 || Math.abs(f - 0.5) < 0.03 || Math.abs(f - 0.75) < 0.03;
+    if (!three && !two) continue;
+    const k = kind.get(b) ?? { three: false, two: false };
+    if (three) (k.three = true), threes++;
+    else (k.two = true), twos++;
+    kind.set(b, k);
+  }
+  const swing = !!d.spec?.swing;
+  const of = (three: boolean, two: boolean): 1 | 2 | 3 => (three && two ? (swing ? 3 : 1) : three || (swing && two) ? 3 : 2);
+  const whole = of(threes > 0 && threes * 4 >= twos, twos > 0 && twos * 4 >= threes) === 3 || (swing && !threes) ? 3 : 2;
+  return (beat) => {
+    const k = kind.get(beat);
+    return k ? of(k.three, k.two) : whole;
+  };
 }
 
 /** The part of a timeline the subdivision reads (piano.playTimeline's RhythmTimelineLike, structurally). */
@@ -561,7 +590,7 @@ export const innerClockItem = (d: Pick<Drill, 'click' | 'gap'> & { goal?: Pick<D
  * tempo map; the drill's click mode ('one', '24', 'gap', 'fade', 'and') is read per bar. With the band playing
  * (`drums`), the click stops after the count-in, as before.
  */
-export function clickPlan(drill: Pick<Drill, 'meter' | 'click' | 'gap' | 'groups' | 'pulse' | 'meters' | 'tempoMap' | 'beats' | 'spec'> & { goal?: Pick<Drill['goal'], 'expr'> }, bpm: number, opts: { drums?: boolean } = {}): ClickPlan {
+export function clickPlan(drill: Pick<Drill, 'meter' | 'click' | 'gap' | 'groups' | 'pulse' | 'meters' | 'tempoMap' | 'beats' | 'spec'> & { goal?: Pick<Drill['goal'], 'expr'>; notes?: Drill['notes'] }, bpm: number, opts: { drums?: boolean } = {}): ClickPlan {
   const drums = !!opts.drums;
   if (!hasTimeline(drill)) {
     const beatS = 60 / bpm;
@@ -574,7 +603,8 @@ export function clickPlan(drill: Pick<Drill, 'meter' | 'click' | 'gap' | 'groups
     const clicks = Array.from({ length: ci + Math.ceil(drill.beats) + 1 }, (_, i) => ({ t: i * beatS, accent: i % m === 0, silent: !heard(i) || (drums && i >= ci) }));
     const wood = drill.click === 'and' && !drums ? Array.from({ length: Math.ceil(drill.beats) }, (_, k) => (ci + k + 0.5) * beatS) : [];
     const starts = drill.groups ? legacyGroupStarts(drill.groups) : null;
-    const sub = innerClockItem(drill) ? [] : subdivide(clicks.map((c, i) => ({ c, i })).filter((x) => !x.c.silent).map((x) => ({ t: x.c.t, units: starts ? drill.groups![starts.indexOf(x.i % m)] ?? 1 : 1 })), ci * beatS);
+    const partsOf = beatParts(drill);
+    const sub = innerClockItem(drill) ? [] : subdivide(clicks.map((c, i) => ({ c, i })).filter((x) => !x.c.silent).map((x) => ({ t: x.c.t, ...(starts ? { units: drill.groups![starts.indexOf(x.i % m)] ?? 1 } : { parts: partsOf(x.i - ci) }) })), ci * beatS);
     return { clicks, wood, countIn: ci, bars, sub, responseAt: ci * beatS, responseEnd: (ci + drill.beats + 1) * beatS, at: (b) => (ci + b) * beatS };
   }
   const tm = timeMapOf(drill, bpm);

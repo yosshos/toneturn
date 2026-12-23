@@ -75,6 +75,7 @@ import { partEvents, sessionKeyItem } from '../engine/voiceTop';
 import { gradeMore, moreReference, simulateMore, MORE_KINDS } from '../engine/vocalMore';
 import { MORE_INSTR, METRIC_NAMES, RUN_INSTR, TONE_NAMES, VT } from '../content/voiceCourseText';
 import { restTakes, TimedSession, type VoiceTestMode } from './VoiceTimed';
+import { useGoOn } from './anyNote';
 import { restAdvice } from '../engine/voiceP2';
 import { VoiceLevelTest } from './VoiceLevelTest';
 import type { Scope as LtScope } from '../engine/levelTest/types';
@@ -906,14 +907,9 @@ function VocalSession({
     if (test?.autoStart) void take();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  // A level-test take shows its score for a moment, then the test moves on by itself (like the playing tests).
-  useEffect(() => {
-    if (!test || phase !== 'result' || !grade || grade.unclear) return;
-    const pass = typeof level === 'number' ? levelDef(level).pass : 0.7;
-    const id = window.setTimeout(() => test.onTake(grade.score, pass), grade.score >= pass ? 1800 : 2800);
-    return () => window.clearTimeout(id);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [phase, grade]);
+  // A level-test take's result stays until the learner goes on (owner 2026-12-22, like the playing tests): the button, the
+  // pedal, Space / Enter; never a sung note.
+  useGoOn(!!test && phase === 'result' && !!grade && !grade.unclear, () => grade && test?.onTake(grade.score, typeof level === 'number' ? levelDef(level).pass : 0.7), false);
   useEffect(() => {
     if ((i === 0 && noteIdx === 0) || test) return;
     saveSlot(slotKey, { title: typeof level === 'number' ? `${t.vocalTitle} · ${level}` : t.vocalWarmup, route: 'vocal', done: i, total: items.length, data: { ids: items.map((it) => it.id), i, noteIdx, best: best.current } });

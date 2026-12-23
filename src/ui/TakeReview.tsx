@@ -227,7 +227,8 @@ export function TakeReview({
         <b>{word}</b>
         {/* the count lives in the Notes chip below; repeated here it wrapped the verdict to a second line (a phone's
             review is one screen: the hands-together pieces had no row to spare). A soft review has no chips: keep it. */}
-        {r.soft && (
+        {/* (an improvisation's written notes are the comping hand's alone: "0/12 notes" said nothing of the line) */}
+        {r.soft && !(drill?.goal.stage && !drill.notes.some((n) => n.hand === 'R')) && (
           <>
             <span className="tr-sep" aria-hidden="true">
               ·
