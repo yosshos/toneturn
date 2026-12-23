@@ -4,7 +4,7 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import '../src/engine/topics';
-import { TAKE_CAP_GAP, TAKE_COMFY_GAP, TAKE_FLOOR_GAP, TAKE_MAX_K, TAKE_PART_GAP, takeBarUnits, takeHeadUnits, takeLayout } from '../src/ui/lookLayout';
+import { emptyShare, PAGE_ROW, TAKE_CAP_GAP, TAKE_COMFY_GAP, TAKE_EMPTY_MAX, TAKE_FLOOR_GAP, TAKE_MAX_K, TAKE_PART_GAP, takeBarUnits, takeHeadUnits, takeLayout } from '../src/ui/lookLayout';
 import { settleRoom, settleScale, type PageRoom, type PartScale } from '../src/ui/pageRoom';
 import { LEDGER_MAX, ledgersOf, relieveLedgers } from '../src/engine/notation/ledgerRelief';
 import { families, specDrills } from '../src/engine/drills/plan';
@@ -95,6 +95,31 @@ describe('takeLayout: a take on a wide screen', () => {
               // (a line of four is a phrase; five and six only for a part of that length)
               expect(p.k, say).toBeLessThanOrEqual(TAKE_MAX_K);
             }
+  });
+  // Owner 2026-12-23: "find a solution in principle, by the size of the screen; no user may ever meet this" (the whole etude on
+  // one line of three bars, half the screen empty). Every room from a small laptop to a big monitor, every density and height.
+  it('no screen hides music while it has room for it: two lines or more wherever two can be read, and no big empty space', () => {
+    const bad: string[] = [];
+    let n = 0;
+    for (const bars of [5, 6, 8, 12, 16, 24, 32, 64])
+      for (const onsets of [1, 2, 4, 6, 8, 12, 16])
+        for (const sysU of [95, 130, 190, 230, 258, 285, 310, 340])
+          for (let boxW = 700; boxW <= 2500; boxW += 90)
+            for (let boxH = 240; boxH <= 1300; boxH += 35)
+              for (const next of [false, true]) {
+                n++;
+                const o = { bars, barU: takeBarUnits(onsets), headU: 107, sysU: () => sysU, boxW, boxH, next, part: { from: 0, to: bars - 1 } };
+                const p = takeLayout(o);
+                if (!p.paged) continue;
+                const h = boxH - PAGE_ROW;
+                const fits = (k: number, rows: number) => Math.min(boxW / (107 + k * o.barU), h / (rows * sysU)) * 10 >= TAKE_FLOOR_GAP + 1e-6;
+                const more = [1, 2, 3, 4].some((k) => fits(k, Math.min(Math.ceil(bars / k), p.shown + 1)));
+                const say = `${bars} bars, ${onsets} onsets, system ${sysU}, box ${boxW}x${boxH}, next ${next}: ${p.shown} x ${p.k}, gap ${gap(p).toFixed(1)}, empty ${emptyShare(o, p).toFixed(2)}`;
+                if (p.shown < 2 && more) bad.push(`one line: ${say}`);
+                else if (emptyShare(o, p) > TAKE_EMPTY_MAX && more) bad.push(`empty: ${say}`);
+              }
+    expect(n).toBeGreaterThan(200_000);
+    expect(bad.slice(0, 10), `${bad.length} of ${n}`).toEqual([]);
   });
   it('a running take keeps its lines: a height measured later only settles the size', () => {
     const p = czerny();

@@ -107,7 +107,7 @@ export interface TakeRoom {
   boxH: number;
   /** The bars being played now (indexes into `bars`): the part of a piece. Absent: all of them (a drill). */
   part?: { from: number; to: number };
-  /** While the take runs: the next system is always in view (before it, the first system alone may be the bigger page). */
+  /** A lead sheet (`whole`) while the take runs: every line stays, whatever the size. */
   next?: boolean;
   /** Every line in view while the take runs, whatever the size (a lead sheet that turns its own pages). */
   whole?: boolean;
@@ -120,7 +120,7 @@ export interface TakeRoom {
 /**
  * A take's systems on a wide screen, whole systems only:
  *   1. the whole part being played in view, as large as that allows (down to TAKE_PART_GAP);
- *   2. a part too long for that: as large as the room allows with the next line in view;
+ *   2. a part too long for that: the room is full of music, two lines at the least wherever two can be read;
  *   3. the lines fill the box's width wherever the height is what limits the size.
  */
 export function takeLayout(o: TakeRoom): LookPlan {
@@ -198,9 +198,22 @@ export function takeLayout(o: TakeRoom): LookPlan {
   }
   const part = best(all((k) => partLines(k)).filter((p) => p.scale >= TAKE_PART_GAP / GAP_U - 1e-6), by(partWorth));
   if (part) return fill(part);
-  if (!o.next) return fill(from(1));
+  // Owner 2026-12-23 (the whole etude: three bars on one line, half the screen empty): on every screen, before a take, in it
+  // and in Pause alike, music that is still to come fills the room. One line alone only where two would be too small to read.
+  const legible = all((_, lines) => Math.min(lines, 2)).filter((p) => p.scale >= floor - 1e-6);
+  if (legible.length) {
+    const filled = legible.filter((p) => !p.paged || emptyShare(o, p) <= TAKE_EMPTY_MAX);
+    return fill(best(filled.length ? filled : legible, by(worth))!);
+  }
   const two = from(2);
-  if (two.scale >= floor) return fill(two);
   const one = from(1);
   return fill(one.scale > two.scale * 1.15 ? one : two);
 }
+
+/** While lines are hidden, at most this share of the box's height may stand empty. */
+export const TAKE_EMPTY_MAX = 0.3;
+/** The share of the box's height that the lines in view leave empty. */
+export const emptyShare = (o: Pick<TakeRoom, 'boxH' | 'sysU' | 'pageRow'>, p: LookPlan): number => {
+  const h = o.boxH - (p.shown < p.lines ? (o.pageRow ?? PAGE_ROW) : 0);
+  return h > 0 ? Math.max(0, 1 - (p.shown * o.sysU(p.k) * p.scale) / h) : 0;
+};
