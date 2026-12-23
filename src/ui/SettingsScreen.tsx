@@ -412,6 +412,11 @@ export function SettingsScreen({ t, settings: s, onChange, onBack, account, onIn
             <p className="field-hint" data-kokoro={kokoro.state} aria-live="polite">
               {kokoroLine(kokoro, lang)}
             </p>
+            {talk && narr !== 'he' && (
+              <p className="field-hint" data-voice-rule="1">
+                {lang === 'he' ? 'אחרי כל נגינה טוני אומר את התוצאה ואת מה שבא אחר כך. מספרי התיבות והאחוזים מופיעים על המסך.' : 'After each take Toni says the result and what comes next. Bar numbers and percentages are on the screen.'}
+              </p>
+            )}
             {narr === 'he' && <p className="field-hint">{lang === 'he' ? 'בעברית אין קריינות: הטקסט מוקלד על המסך.' : 'Hebrew lines are read: the text types itself out on screen.'}</p>}
             <Seg
               label={lang === 'he' ? 'מהירות הקריינות' : 'Narration speed'}

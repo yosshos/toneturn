@@ -213,14 +213,14 @@ export async function instrument(page: Page) {
       return pl(events, length, signal, onStart);
     };
     const sp = tts.speak.bind(tts);
-    tts.speak = async (raw: string, lang: string, signal: AbortSignal, variant?: string, parts?: string[]) => {
-      // a line made of parts (tts.speakOne) is heard when any of its parts is (each plays from its own recording); judged
+    tts.speak = async (raw: string, lang: string, signal: AbortSignal, variant?: string, parts?: string[], o?: { take?: object }) => {
+      // a line after a take is heard when it has recorded words (speech/spokenTake.ts); judged
       // again once it ends: the app waits for the recordings' list on its first line, so a call-time verdict can be early
-      const heard = () => (parts?.length ? parts.some((x) => tts.speaksLine(x, lang)) : tts.speaksLine(raw, lang, variant));
+      const heard = () => (o?.take ? tts.speaksTake(parts?.length ? parts : [raw], lang, o.take) : tts.speaksLine(raw, lang, variant));
       const rec: Record<string, unknown> = { perf: performance.now(), raw, lang, end: null, spoken: heard(), parts: parts ?? null };
       lines.push(rec);
       try {
-        return await sp(raw, lang, signal, variant, parts);
+        return await sp(raw, lang, signal, variant, parts, o);
       } finally {
         rec.spoken = rec.spoken || heard();
         rec.end = performance.now();

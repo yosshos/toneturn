@@ -32,7 +32,7 @@ Owner, 2026-11-21, after trying piano technique → scales:
 - The full review (error map, Loop, Slower) is the manual run's. The coach decides on its own instead.
 - XP and ladders are saved exactly as in a manual run: `onTake`, `applyTake`, stage takes.
 
-**Voice.** The line goes through the app narrator (`tts.speak`). English plays as a recording or Kokoro where fast, otherwise as text. Hebrew is text only, with a reading pause, because Hebrew is not spoken yet. That is an open question to the owner.
+**Voice (one rule for every module, 2026-12-23).** After a take Toni says how it went and what comes next: the verdict, the move and the next tempo, in short fixed words that each have a recording (`src/speech/spokenTake.ts`). What has no recording, such as bar numbers, percentages and measured values, is on the screen, where the line is shown whole. No line after a take is made on the device. A sound starts within 0.7 s of its line or the line is only shown (`src/speech/voiceLog.ts` START_WITHIN_MS), and every line leaves a record in Diagnostics. Screens say a line through `src/ui/takeVoice.ts` only. Hebrew is text only, with a reading pause.
 
 ## Listen (all reading takes)
 

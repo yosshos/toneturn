@@ -7,8 +7,9 @@ import { readFileSync } from 'node:fs';
 import { BetweenTakes, LINE_BREATH_MS, SPEECH_CAP_MIN_MS, estimateSpeechMs, untilAbort, type BetweenPhase } from '../src/engine/piece/between';
 import { browserFilesDeps, DECODE_MS, END_GRACE_MS, FETCH_MS, VoiceFiles, withDeadline, type FilesDeps } from '../src/speech/voice/files';
 import { voiceKey, VOICE_MODEL, type VoiceManifest } from '../src/speech/voice/manifest';
-import { BrowserPromptPlayer, MANIFEST_WAIT_MS, clearSpeechTrace, speechTrace, traceSpeech, type Narrator, type Recordings } from '../src/speech/tts';
+import { BrowserPromptPlayer, clearSpeechTrace, speechTrace, traceSpeech, type Narrator, type Recordings } from '../src/speech/tts';
 import { setTalk } from '../src/speech/talk';
+import { START_WITHIN_MS } from '../src/speech/voiceLog';
 import { takeFeedbackParts } from '../src/engine/piece/feedback';
 
 beforeEach(() => vi.useFakeTimers());
@@ -148,7 +149,7 @@ describe('recordings: no wait in the path is unbounded', () => {
     vi.stubGlobal('fetch', async () => ({ ok: true, arrayBuffer: async () => new ArrayBuffer(8) }));
     const { ctx, stops } = stubCtx({ duration: 2 });
     let done = false;
-    const p = mk(ctx).play('/voice/en/a.mp3', 1, new AbortController().signal).then(() => (done = true));
+    const p = mk(ctx).play(['/voice/en/a.mp3'], 1, new AbortController().signal).then(() => (done = true));
     await vi.advanceTimersByTimeAsync(2000 + END_GRACE_MS - 100);
     expect(done).toBe(false);
     await vi.advanceTimersByTimeAsync(200);
@@ -160,7 +161,7 @@ describe('recordings: no wait in the path is unbounded', () => {
     vi.stubGlobal('fetch', async () => ({ ok: true, arrayBuffer: async () => new ArrayBuffer(8) }));
     const { ctx } = stubCtx({ ended: true, duration: 2 });
     let done = false;
-    const p = mk(ctx).play('/voice/en/b.mp3', 1, new AbortController().signal).then(() => (done = true));
+    const p = mk(ctx).play(['/voice/en/b.mp3'], 1, new AbortController().signal).then(() => (done = true));
     await vi.advanceTimersByTimeAsync(600);
     await p;
     expect(done).toBe(true);
@@ -168,7 +169,7 @@ describe('recordings: no wait in the path is unbounded', () => {
   it('a decode that never returns fails the output within DECODE_MS (the caller then reads the line)', async () => {
     vi.stubGlobal('fetch', async () => ({ ok: true, arrayBuffer: async () => new ArrayBuffer(8) }));
     const { ctx } = stubCtx({ decode: 'hang' });
-    const out = mk(ctx).play('/voice/en/c.mp3', 1, new AbortController().signal).then(() => 'played', (e: Error) => e.message);
+    const out = mk(ctx).play(['/voice/en/c.mp3'], 1, new AbortController().signal).then(() => 'played', (e: Error) => e.message);
     await vi.advanceTimersByTimeAsync(DECODE_MS + 100);
     expect(await out).toBeTruthy();
     expect(await out).not.toBe('played');
@@ -177,7 +178,7 @@ describe('recordings: no wait in the path is unbounded', () => {
     let aborted = false;
     vi.stubGlobal('fetch', (_u: string, init?: { signal?: AbortSignal }) => new Promise((_res, rej) => init?.signal?.addEventListener('abort', () => ((aborted = true), rej(new Error('aborted'))))));
     const { ctx } = stubCtx({});
-    const out = mk(ctx).play('/voice/en/d.mp3', 1, new AbortController().signal).then(() => 'played', (e: Error) => e.message);
+    const out = mk(ctx).play(['/voice/en/d.mp3'], 1, new AbortController().signal).then(() => 'played', (e: Error) => e.message);
     await vi.advanceTimersByTimeAsync(FETCH_MS + 100);
     expect(aborted).toBe(true);
     expect(await out).not.toBe('played');
@@ -204,7 +205,7 @@ describe('tts: the voice never keeps a take waiting', () => {
       worthLoading: vi.fn(async () => true),
     }) as never;
 
-  it('after one manifest wait ran out, later lines do not wait for it again', async () => {
+  it('a list that does not load holds a line START_WITHIN_MS at the most, and later lines not at all', async () => {
     setTalk(true);
     let loads = 0;
     const rec: Recordings = { loaded: false, load: () => (loads++, new Promise<boolean>(() => {})), has: () => false, prefetch: () => {}, speak: async () => false, stop: () => {} };
@@ -212,10 +213,9 @@ describe('tts: the voice never keeps a take waiting', () => {
     p.recordings = rec;
     p.narrator = null;
     const first = p.speak('Line one.', 'en', new AbortController().signal);
-    await vi.advanceTimersByTimeAsync(MANIFEST_WAIT_MS + 50);
-    await vi.advanceTimersByTimeAsync(5000); // its reading pause
+    await vi.advanceTimersByTimeAsync(START_WITHIN_MS + 500 + 32 * 'Line one.'.length + 20); // the wait, then its reading pause
     await first;
-    // the second line: no 4 s manifest wait — only its own reading pause (500 + 32 x length, 3.2 s at the most)
+    // the second line: no wait — only its own reading pause (500 + 32 x length, 3.2 s at the most)
     let done = false;
     const second = p.speak('Line two.', 'en', new AbortController().signal).then(() => (done = true));
     await vi.advanceTimersByTimeAsync(1200);
@@ -223,31 +223,21 @@ describe('tts: the voice never keeps a take waiting', () => {
     await second;
     expect(loads).toBeGreaterThan(1); // still loading in the background
   });
-  it('quick (the line after a take): an unrecorded line with the voice not ready is read at once, not after VOICE_WAIT_MS', async () => {
+  it('the line after a take never waits for the on-device voice, nor loads it: recordings, or it is read', async () => {
     setTalk(true);
-    const rec = new VoiceFiles({ base: '/', loadManifest: async () => manifest(['Passed.']), play: async () => {}, warm: () => {}, stop: () => {} } as FilesDeps);
+    const rec = new VoiceFiles({ base: '/', loadManifest: async () => manifest(['Passed.', 'Next one.']), play: async () => {}, warm: () => {}, stop: () => {} } as FilesDeps);
     await rec.load();
     const n = narrator(false);
     const p = new BrowserPromptPlayer();
     p.recordings = rec;
     p.narrator = n;
     let done = false;
-    const line = p.speak('Next: bars 5 to 8.', 'en', new AbortController().signal, undefined, undefined, { quick: true }).then(() => (done = true));
-    await vi.advanceTimersByTimeAsync(1500); // < VOICE_WAIT_MS 2.5 s + the reading pause
-    expect(n.ensure).toHaveBeenCalled(); // loading goes on for the next line
-    expect(n.speak).not.toHaveBeenCalled();
+    const line = p.speak('Bar 3: a late note.', 'en', new AbortController().signal, undefined, undefined, { take: {} }).then(() => (done = true));
     await vi.advanceTimersByTimeAsync(3300);
     await line;
     expect(done).toBe(true);
-    // not quick: it waits for the loading voice (the old, unchanged behaviour for briefs)
-    const n2 = narrator(false);
-    const p2 = new BrowserPromptPlayer();
-    p2.recordings = rec;
-    p2.narrator = n2;
-    let waited = false;
-    void p2.speak('Next: bars 5 to 8.', 'en', new AbortController().signal).then(() => (waited = true));
-    await vi.advanceTimersByTimeAsync(1500);
-    expect(waited).toBe(false);
+    expect(n.ensure).not.toHaveBeenCalled();
+    expect(n.speak).not.toHaveBeenCalled();
   });
   it('speech start and end are logged with the take end', async () => {
     setTalk(true);
@@ -265,12 +255,13 @@ describe('tts: the voice never keeps a take waiting', () => {
 
 describe('the piece coach screen is wired to all of it', () => {
   const src = readFileSync('src/ui/Pieces.tsx', 'utf8');
-  it('the line after a take is spoken quick, an abort releases it, a note skips a stuck line, the voice is warmed', () => {
-    expect(src).toMatch(/sayRef\.current\(lines, signal, \{ quick: true \}\)/);
+  it('the line after a take is said with its verdict, an abort releases it, a note skips a stuck line, the voice is warmed', () => {
+    expect(src).toMatch(/sayRef\.current\(lines, signal, \{ take: takeSaid\.current \}\)/);
     // the abort release (untilAbort) now lives inside the capped helper every line goes through (speechWithCap)
-    expect(src).toMatch(/speechWithCap\(said, ac, /);
+    expect(src).toMatch(/return toniSays\(lang, \{ feedback: lines \}, stop\.signal, o\.take\)/);
+    expect(readFileSync('src/ui/takeVoice.ts', 'utf8')).toMatch(/speechWithCap\(done, ac, /);
     expect(src).toMatch(/useAnyNote\(talking && [^;]*\(\) => \(next\(\), setGoNote[^;]*, 1000/);
-    expect(src).toMatch(/tts\.warm\(lang\)/);
+    expect(src).toMatch(/useToniReady\(lang, task\?\.tempo\)/);
     expect(src).toMatch(/traceSpeech\('take-end'\)/);
   });
 });

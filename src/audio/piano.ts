@@ -97,6 +97,9 @@ export const BASS_VOICE_TOP = 60;
 
 /** How long unlock() waits for the browser to open the sound before going on (0.110.2). */
 export const UNLOCK_WAIT_MS = 1500;
+/** The tone that keeps the output awake (holdAwake): 24 Hz at −62 dB, not heard. */
+const AWAKE_HZ = 24;
+const AWAKE_GAIN = 0.0008;
 
 export class PianoEngine implements AudioEngine, RhythmAudio {
   private ctx: AudioContext | null = null;
@@ -1397,14 +1400,15 @@ export class PianoEngine implements AudioEngine, RhythmAudio {
       this.sweepTimer ??= setInterval(() => this.sweep(), 30_000);
     }
     if (this.sinkId !== null && !this.safeAudio) void this.setOutputDevice(this.sinkId);
-    if (this.ctx.state === 'running') return this.setBlocked(false);
+    if (this.ctx.state === 'running') return this.stayAwake(), this.setBlocked(false);
     // 0.110.2: never wait for ever. A browser that keeps the sound closed (no tap yet, or a stuck output device) left
     // resume() pending, and every Play / Listen / coach demo waiting on it froze (owner 2026-11-21). Wait a moment, then
     // go on silently and say so (SoundBlocked): the next tap opens it.
     const ctx = this.ctx;
     const ok = await Promise.race([ctx.resume().then(() => true, () => false), new Promise<boolean>((r) => setTimeout(() => r(false), UNLOCK_WAIT_MS))]);
     this.setBlocked(!ok && ctx.state !== 'running');
-    if (!ctx.onstatechange) ctx.onstatechange = () => ctx.state === 'running' && this.setBlocked(false);
+    if (!ctx.onstatechange) ctx.onstatechange = () => (this.stayAwake(), ctx.state === 'running' && this.setBlocked(false));
+    this.stayAwake();
   }
 
   /** After a repair: the default output and buffer (a chosen device or the low-latency buffer may be what failed). */
@@ -2372,6 +2376,52 @@ export class PianoEngine implements AudioEngine, RhythmAudio {
     if (!this.ctx) return;
     const at = performance.now() + Math.max(0, ctxT - this.ctx.currentTime) * 1000;
     this.lastSoundPerf = Math.max(this.lastSoundPerf ?? 0, at);
+  }
+  /** Screens that keep the output awake, and the inaudible tone that does it. */
+  private awake = 0;
+  private awakeTone: { ctx: AudioContext; stop(): void } | null = null;
+  private awakeWatch = false;
+  /**
+   * Owner 2026-12-23 (Toni starts late after a quiet moment; his output is Bluetooth): while a practice screen is open the
+   * output never gets pure silence — the browser closes an output that is silent for 30 s, a wireless link and its receiver
+   * sleep sooner, and what is played first is lost while they wake. The tone is 24 Hz at −62 dB: below hearing, and below
+   * what a keyboard's speakers play. Off with the last screen, and while the page is hidden. Returns the release.
+   */
+  holdAwake(): () => void {
+    this.awake++;
+    if (!this.awakeWatch && typeof document !== 'undefined') {
+      this.awakeWatch = true;
+      document.addEventListener('visibilitychange', () => this.stayAwake());
+    }
+    this.stayAwake();
+    let off = false;
+    return () => {
+      if (off) return;
+      off = true;
+      this.awake--;
+      this.stayAwake();
+    };
+  }
+  /** The tone as it should be now (called when a screen opens or leaves, the page hides, and the context starts or is rebuilt). */
+  private stayAwake(): void {
+    const ctx = this.ctx;
+    const want = this.awake > 0 && !!ctx && ctx.state === 'running' && !(typeof document !== 'undefined' && document.visibilityState === 'hidden');
+    if (this.awakeTone && (!want || this.awakeTone.ctx !== ctx)) {
+      this.awakeTone.stop();
+      this.awakeTone = null;
+    }
+    if (!want || this.awakeTone || !ctx) return;
+    try {
+      const o = ctx.createOscillator();
+      const g = ctx.createGain();
+      o.frequency.value = AWAKE_HZ;
+      g.gain.value = AWAKE_GAIN;
+      o.connect(g).connect(ctx.destination); // past the volume: a low setting must not silence it
+      o.start();
+      this.awakeTone = { ctx, stop: () => (o.stop(), g.disconnect()) };
+    } catch {
+      /* no tone: the first sound after a silence wakes the output, as before */
+    }
   }
   /**
    * Owner 2026-12-13 (the count-in cut at a session's first take and after Resume; his output is Bluetooth): after a
