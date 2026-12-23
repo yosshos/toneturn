@@ -1428,8 +1428,9 @@ function analyzeTakeCore(drill: Drill, bpm: number, played0: PlayedNote[], cal: 
     const miss = exp.findIndex((n, i) => n.vox !== undefined && n.chordId === undefined && !ok[i]);
     if (miss >= 0) {
       const n = exp[miss];
+      // (the voice is the lesson: its name leads the note's)
       noteLines.push({
-        sev: 2,
+        sev: Math.max(2, (noteF?.sev ?? 0) + 0.01),
         en: n.ret ? `${VOICE_EN[n.vox!]} didn't return` : `${VOICE_EN[n.vox!]} didn't move to the borrowed note`,
         he: n.ret ? `${VOICE_HE[n.vox!]} לא חזר` : `${VOICE_HE[n.vox!]} לא עבר לצליל המושאל`,
         aim: { en: `the written note`, he: `הצליל הכתוב` },
