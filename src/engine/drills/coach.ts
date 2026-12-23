@@ -819,6 +819,9 @@ function challengeDue(c: CoachState, take: CoachTake, m: TakeMetrics, items: Rec
   const ceil = cn > 0 ? { m: Math.round((cn * 60) / npb), e: it?.ceil?.e ? Math.round((it.ceil.e * 60) / npb) : base } : null;
   const sz = drillChalSize(d, { base, target, st: it, now, ceil, pace: c.pace });
   if (!sz.bpm) return null;
+  // (the climb's own next ask is known: a challenge missed must leave it standing (spiralUnder: never at a tempo just missed nor over
+  // its drop), so one that lies closer than that is no harder than the climb. A ♩62 try over an ask of ♩63, missed, brought ♩59)
+  if (c.at !== undefined && missBpm(sz.bpm, npb, { grade: 'one' }) < c.at - 0.5) return null;
   // the one hazard (../challenge.ts chalDue): counts the eligible take and, on yes, the episode; never before the item's
   // measuring take of the day (a challenge is warm evidence)
   const coldPending = measureDue(it, sessionStartOf(c)) && !(c.coldDone ?? []).includes(id);
