@@ -2315,7 +2315,8 @@ html[data-taking] .pc-practice.pc-fit > .pc-task:has(.own-reset) .pc-top-tempo s
   html[data-taking] .pc-practice.pc-fit > .pc-take > .drill-take { position: relative; box-sizing: border-box; height: 100%; margin: 0; align-content: center; }
   html[data-taking] .pc-practice.pc-fit > .pc-take > .drill-take[data-take-phase='ready'] { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 0 var(--space-8); align-items: center; }
   html[data-taking] .pc-practice.pc-fit > .pc-take > .drill-take[data-take-phase='ready'] > * { grid-column: 3; min-width: 0; margin: 0; text-align: start; }
-  html[data-taking] .pc-practice.pc-fit > .pc-take > .drill-take[data-take-phase='ready'] > .pocket { grid-column: 1; grid-row: 1 / span 4; }
+  /* (beside Listen and Clear marks, which stand at the row's start: in Hebrew too) */
+  html[data-taking] .pc-practice.pc-fit > .pc-take > .drill-take[data-take-phase='ready'] > .pocket { grid-column: 1; grid-row: 1 / span 4; justify-self: end; max-width: calc(100% - 7.5rem); }
   html[data-taking] .pc-practice.pc-fit > .pc-take > .drill-take[data-take-phase='ready'] > .take-start { grid-column: 2; grid-row: 1 / span 4; }
   html[data-taking] .pc-practice.pc-fit > .pc-take > .drill-take[data-take-phase='ready']:has(> .kit-warn) > .start-way { display: none; }
   html[data-taking] .pc-practice.pc-fit > .pc-take > .drill-take > .take-start .k-take { min-width: 20rem; }
