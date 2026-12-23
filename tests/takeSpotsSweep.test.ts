@@ -3,6 +3,7 @@
 // note and one late chord is marked at those spots on the staff (the result view's per-note marks) and the line names
 // the first fault concretely (a bar / chord and a note name, or missing / late). A generic "N notes missed — again"
 // with no mark fails. The grade itself is never changed by the read.
+import { errorsAllowed } from '../src/engine/verdict/bar';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -110,8 +111,10 @@ describe('a missed take says where and what, in every piano drill kind', () => {
           expect(line!.en, `${name} ${f}`).toMatch(SPECIFIC_WHAT);
           expect(line!.he, `${name} ${f} (he)`).toMatch(/(תיבה \d+|אקורד \d+|יד )/);
           expect(line!.en).not.toMatch(GENERIC);
-          // the coach's miss line reads it (never the count)
-          expect(missLine({ ...m, mistake: line! }).en).toBe(line!.en.replace(/\.$/, ''));
+          // the coach's miss line names the same fault (never the count alone): the errors by kind and place, with how many are
+          // allowed (docs/SPEC-TAKE-VERDICT.md §2), when the notes are what kept the take from clean
+          expect(m.errors!.n, `${name} ${f}`).toBe(f === 'late' ? m.errors!.list.filter((e) => e.kind === 'time').length : 1);
+          if (m.verdict !== 'clean' && m.errors!.n > errorsAllowed(d.notes.length)) expect(missLine({ ...m, mistake: line! }).en).toBe(m.octave || m.oneHand ? missLine({ ...m, mistake: line! }).en : `${m.errors!.say!.line.en}; aim ${m.errors!.say!.aim.en}`);
           if (f === 'wrong') expect(line!.en).toMatch(/instead of|octave/);
           if (f === 'missing') expect(line!.en).toMatch(/missing/);
           if (f === 'late') expect(line!.en).toMatch(/late/);

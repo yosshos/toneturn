@@ -10,7 +10,7 @@ Three numbers, kept apart (they measure different things):
 
 | Number | What it measures | Where it lives |
 |---|---|---|
-| Clean take | one take's accuracy, by material profile | `VERDICT_PROFILES` (src/engine/drills/analyze.ts): timed drill 100 %, untimed drill 95 %, Harris 90 %, piece run 95 %, sight 85 % |
+| Clean take | one take's accuracy, by material profile | SPEC-TAKE-VERDICT.md (src/engine/verdict/): 95 % for every take with written notes, errors counted note by note; sight 85 % |
 | Evidence | clean takes in 2 separate sessions | this spec; the R1 cell count (3 clean takes in 2 sessions, SPEC-LEVELS-BY-COMBINATION) is unchanged |
 | Sub-area pass | all items, or mean >= 90 with no item < 80 | `passByAverage.ts` (owner 2026-12-15), every area, Repertoire included |
 
