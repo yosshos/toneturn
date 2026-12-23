@@ -29,12 +29,13 @@ import { MODE_NAMES, type ModeId } from '../modes';
 import { pcsOfChord } from '../chordPcs';
 import { TARGET_CARDS, targetPcs, tonesOf } from '../ruleCards';
 import { applyVariant, tierDevices, type VariantDensity } from '../harmony/variant';
-import { cardsFor, LH_RHYTHM_BY_GROUP, NO_SUBS_GROUPS, STAGES, STAGE_FAMILY, STD_TONIC, stagePlayLevel, stageStepId, type ImprovStage, type StageFeel } from './stageLadder';
+import { cardsFor, LH_RHYTHM_BY_GROUP, NO_SUBS_GROUPS, MODES_NAMED_FROM, STAGES, STAGE_FAMILY, STD_TONIC, stagePlayLevel, stageStepId, type ImprovStage, type StageFeel } from './stageLadder';
 import { capRung, defaultLhComp, lhRungFor, minRhythm, PIANO_LH, RHYTHM_PATTERN, rungOf, type LhComp, type LhCompProfile, type LhLearner, type LhPattern, type LhRungKind, type LhTakeCtx } from './lhRung';
 import { HAND_CARDS } from './lhAccomp';
 import { chartDrillData, COMP_HITS } from '../drills/chartDrills';
 import { refHome } from '../stdKey';
 import type { StageGoal } from './stageMeasure';
+import { modeSpans } from '../verdict/keyNotes';
 import { FSI, isoLatin, isoLatinRest, PDI } from '../drills/isoLatin';
 import type { BandStyle } from '../band';
 import { standardById, chartText } from '../standardsLib';
@@ -667,7 +668,10 @@ export function genImprovStage(s: DrillSpec): Drill {
       targets.push({ at: x.at, pcs: want ? targetPcs(x, want) : [...new Set(x.iv.slice(0, 4).map((v) => mod12(x.root + v)))] });
     });
   }
-  // B6 (shadow): the colour notes of the scale over each dominant and each I span of 2+ beats (never on a Harris stage: no modes)
+  // SPEC-FOCUS-NOTES: the mode over each chord, where the task names it or the sheet shows it (never on a Harris stage: no modes);
+  // a chord held over several bars is one span
+  const modes = harris || !(st.modal || level >= MODES_NAMED_FROM) ? [] : modeSpans(scales.map((x) => ({ at: r6(x.at), beats: r6(x.beats), root: x.root, mode: x.mode as ModeId, cts: x.cts, sym: x.sym })), chorusBeats);
+  // B6 (the trial rule "play the color notes"): what the scale over each dominant and each I span of 2+ beats adds to its function's plain one
   const colour: NonNullable<StageGoal['colour']> = harris
     ? []
     : plan
@@ -695,6 +699,7 @@ export function genImprovStage(s: DrillSpec): Drill {
     ...(motif ? { motif } : {}),
     ...(targets.length ? { targets } : {}),
     ...(colour.length ? { colour } : {}),
+    ...(modes.length ? { modes } : {}),
     ...(sections.length ? { sections } : {}),
     ...(chartSt ? { block: { n: s.option ?? 0, key: chartBlockKey(s.option ?? 0, key), rules: chartRules(s.option ?? 0), choruses: st.choruses } } : {}),
   };
@@ -839,7 +844,7 @@ export const isFreshStage = (option: number | undefined): boolean => !STAGES[(op
  * scale, [G7, Mixolydian], [Cmaj7, Lydian]; empty on a Harris stage, below Level 5 (the default scale needs no naming).
  */
 export function stageScaleLine(g: StageGoal, lang: 'en' | 'he'): { sym: string; name: string }[] {
-  if (g.level < 5) return [];
+  if (g.level < MODES_NAMED_FROM) return [];
   const seen = new Set<string>();
   const out: { sym: string; name: string }[] = [];
   for (const x of g.scales) {

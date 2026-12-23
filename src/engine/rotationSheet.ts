@@ -5,9 +5,11 @@
 
 import { parseChart, type ChartStyle, type ParsedChart } from './charts';
 import { spansOfChart } from './ruleCards';
-import { assignScales, avoidPcs, classifyNotes, colourNotes, harmonyOf, keyAreas, subRootName, qualityOf, rotationMetrics, spanColours, updateModeStats, type Fn, type HarmonySpan, type KeyCentre, type ModeStats, type PlayedNote, type RotationMetrics } from './rotation';
+import { assignScales, avoidPcs, classifyNotes, colourNotes, harmonyOf, keyAreas, subRootName, qualityOf, rotationMetrics, soundingOf, spanColours, updateModeStats, type Fn, type HarmonySpan, type KeyCentre, type ModeStats, type PlayedNote, type RotationMetrics } from './rotation';
 import { applyVariant, tierDevices, type VariantDensity } from './harmony/variant';
+import { modeFault, modeSpans, type KeyFault } from './verdict/keyNotes';
 import { MODE_FAMILY, MODE_NAMES, MODE_STEPS, type ModeId } from './modes';
+import { pcsOfChord } from './chordPcs';
 import type { RatingEvent } from './rating';
 
 type L = { en: string; he: string };
@@ -269,6 +271,8 @@ export interface RotationGrade {
    *  function's default scale, which adds no colour notes) (null). */
   hits: (boolean | null)[];
   stats: ModeStats;
+  /** The mode the sheet shows over each chord, heard or not (docs/SPEC-FOCUS-NOTES.md): a miss keeps the take from clean. */
+  key: KeyFault;
   /** 0..1: in the set, colour coverage, chord tones on strong beats. */
   score: number;
 }
@@ -285,7 +289,9 @@ export function gradeRotation(sheet: RotationSheet, notes: PlayedNote[], stats: 
     return idx.length ? idx.some((i) => cls[i] === 'colour') : null;
   });
   const score = inTake.length ? Math.max(0, Math.min(1, 0.4 * m.inSet + 0.4 * m.colour + 0.2 * m.strongCt)) : 0;
-  return { m, hits, stats: updateModeStats(stats, sheet.plan, inTake, at), score };
+  const root = (p: (typeof sheet.plan)[number]) => (p.span.sub ? p.span.sub.root : p.span.root);
+  const spans = modeSpans(sheet.plan.map((p, i) => ({ at: p.span.at, beats: p.span.beats, root: root(p), mode: p.mode, cts: pcsOfChord(soundingOf(p.span)), sym: sheet.cells[i]?.rootName ?? '' })), sheet.bars * sheet.meter);
+  return { m, hits, key: modeFault(inTake, spans, sheet.meter), stats: updateModeStats(stats, sheet.plan, inTake, at), score };
 }
 
 // ---------------------------------------------------------------- one rated result per take (everything connects)

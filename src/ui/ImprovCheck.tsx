@@ -89,7 +89,7 @@ export function ImprovCheck({ lang, course, t, items, rid, tier, stats, onTake, 
     const inTake = notes.current.filter((n) => n.beat >= -0.25 && n.beat <= total);
     const g = sheet ? gradeRotation(sheet, inTake, stats, new Date().toISOString()) : null;
     const score = g?.score ?? 0;
-    const block: BlockTakeIn = { mode: 'check', course, level: item.level, key: item.key, notes: inTake.map((n) => ({ beat: n.beat, midi: n.midi, dur: n.dur })), bpm, bars: p.bars, score, midi: hasMidi, rid };
+    const block: BlockTakeIn = { mode: 'check', course, level: item.level, key: item.key, notes: inTake.map((n) => ({ beat: n.beat, midi: n.midi, dur: n.dur })), bpm, bars: p.bars, score, midi: hasMidi, rid, ...(g ? { modes: g.key } : {}) };
     const entry = await onTake({ ...improvTake('rotation', { score, notes: inTake.length, tier: blockTierOf(item.level) ?? 1, bpm, stats: g?.stats }), block });
     // a take that did not count (too few notes, not on MIDI) is not spent: the same solo again
     if (entry) setVerdicts((v) => [...v, entry]);

@@ -10,7 +10,7 @@ import { genSwitch } from '../src/engine/drills/generate';
 import { analyzeTake, expTimeMs } from '../src/engine/drills/analyze';
 import { analyzeFree, quartersDrill } from '../src/engine/drills/rubato';
 import { subDrill } from '../src/engine/drills/stages';
-import { changeAcc, HES_ALMOST, measureSwitches, switchAcc, switchFactors, switchMissLine, WAIT_LINE } from '../src/engine/drills/switchMeasure';
+import { changeAcc, HES_ALMOST, measureSwitches, switchAcc, switchWait, switchMissLine, WAIT_LINE } from '../src/engine/drills/switchMeasure';
 import type { Drill, DrillSpec, FamilyId, PlayedNote, SwitchMetrics } from '../src/engine/drills/types';
 
 const FAM = 'k-switch' as FamilyId;
@@ -191,14 +191,10 @@ describe('§5.2 / §5.4 the verdict rule', () => {
     expect(whys(two.switch!)).not.toContain('stayed');
   });
 
-  it('switch-miss: sev 1.4 below 1, sev 2 below 0.75; switch-wait 1.4 above 0.15, 2 above 0.30', () => {
+  it('a wait at the switches: 1.4 above 0.15, 2 above 0.30; a missed switch is a missed key note (keyNotes.test.ts)', () => {
     const base: SwitchMetrics = { ok: 7, total: 7, hes: 0, misses: [] };
-    expect(switchFactors(base)).toEqual([]);
-    expect(switchFactors({ ...base, ok: 6 }).map((f) => [f.id, f.sev])).toEqual([['switch-miss', 1.4]]);
-    expect(switchFactors({ ...base, ok: 5 }).map((f) => [f.id, f.sev])).toEqual([['switch-miss', 2]]);
-    expect(switchFactors({ ...base, hes: 0.25 }).map((f) => [f.id, f.sev])).toEqual([['switch-wait', 1.4]]);
-    expect(switchFactors({ ...base, hes: 0.4 }).map((f) => [f.id, f.sev])).toEqual([['switch-wait', 2]]);
-    expect(switchFactors({ ...base, hes: 0.1 })).toEqual([]);
+    expect(switchWait({ ...base, ok: 5 })).toBeNull();
+    expect([switchWait({ ...base, hes: 0.25 })?.sev, switchWait({ ...base, hes: 0.4 })?.sev, switchWait({ ...base, hes: 0.1 })]).toEqual([1.4, 2, null]);
   });
 });
 

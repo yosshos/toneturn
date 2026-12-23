@@ -3,6 +3,7 @@
 // is a function of YIN frames, unit-tested on synthetic tracks.
 
 import { barryLine } from './barry';
+import { sungKeyFault, type KeyFault } from './verdict/keyNotes';
 import { MODE_STEPS, type ModeId } from './modes';
 import { hzToMidi, midiToHz } from './pitch';
 import type { SungFrame } from './sing';
@@ -364,6 +365,8 @@ export interface MelodyNote {
   onsetMs?: number | null;
   /** SPEC-VOICE-2 §4.5.6: the sung pitch (fractional MIDI, the segment's or the window's median), for the signed octave. */
   sung?: number;
+  /** The note counted as right (the hits of the take). */
+  ok?: boolean;
 }
 
 /** A Voice-course take's grid on the frames' clock (SPEC-SUNG-TIME §12.3): beat 1 at `zero`, the written onsets. */
@@ -501,7 +504,7 @@ export function melodyMetrics(frames: SungFrame[], targets: number[], beatSec?: 
     }
     return {
       unclear: false,
-      notes: shaped.map(({ measured: _m, ...n }) => n),
+      notes: shaped.map(({ measured: _m, ...n }, i) => (w.notes[i].status === 'ok' ? { ...n, ok: true } : n)),
       hit: wHits.length / targets.length,
       intonation: mean(wHits.map((n) => Math.abs(n.cents!))),
       transitionMs: Math.round(mean(shaped.slice(1).filter((n) => n.settleMs !== null).map((n) => n.settleMs!))),
@@ -511,6 +514,7 @@ export function melodyMetrics(frames: SungFrame[], targets: number[], beatSec?: 
       octaveOff: shaped.filter((n) => n.octave).length,
     };
   }
+  for (const n of hits) n.ok = true;
   let timingMs: number | null = null;
   if (onsets && matched.length >= 2) {
     // Written rhythm (sight-singing): every onset against the score, aligned on the first sung note.
@@ -1691,6 +1695,20 @@ export interface TakeGrade {
   hold?: HoldMetrics;
   melody?: MelodyMetrics;
   glide?: GlideMetrics;
+  /** The key notes of a named scale (docs/SPEC-FOCUS-NOTES.md): a missed one keeps the take under its level's pass (underPass). */
+  key?: KeyFault;
+}
+/** A take whose key notes were missed is never a pass: just under the level's own mark (as a song phrase that was not sung). */
+export const underPass = (g: TakeGrade, pass: number): TakeGrade => (g.key?.faults ? { ...g, score: Math.min(g.score, Math.round((pass - 0.01) * 1000) / 1000) } : g);
+/** The scales an item names, over its notes: up in one and down in another, or a blues run. */
+export function sungScales(item: Pick<VocalItem, 'scale' | 'run' | 'steps'>, targets: readonly number[]): { from: number; to: number; root: number; mode: ModeId; tonic?: string }[] {
+  if (item.scale) {
+    const up = MODE_STEPS[item.scale.up].slice(0, item.scale.notes ?? undefined).length;
+    const at = { root: ((targets[0] % 12) + 12) % 12, tonic: item.scale.tonic.replace('b', '♭').replace('#', '♯') };
+    return [{ from: 0, to: up, mode: item.scale.up, ...at }, ...(item.scale.down ? [{ from: up, to: targets.length, mode: item.scale.down, ...at }] : [])];
+  }
+  if (item.run?.shape === 'blues') return [{ from: 0, to: targets.length, root: (((targets[0] - (item.steps?.[0] ?? 0)) % 12) + 12) % 12, mode: 'blues' }];
+  return [];
 }
 
 export const M = (key: MetricKey, value: number, unit: MetricScore['unit'], score: number, weight: number): MetricScore => ({ key, value: Math.round(value * 10) / 10, unit, score, weight });
@@ -1864,7 +1882,8 @@ export function gradeMelody(item: VocalItem, frames: SungFrame[], targets: numbe
     if (item.kind === 'melody' || item.kind === 'scale') out.push(M('legato', m.legato * 100, '%', m.legato, lenient ? 0.5 : 1));
   }
   if (m.timingMs !== null) out.push(M('timing', m.timingMs, 'ms', bandScore(m.timingMs, lenient ? LENIENT.timingMs : BANDS.timingMs), lenient ? 2.5 : 2));
-  const g = finish(out, { melody: m });
+  const key = sungKeyFault(sungScales(item, targets), targets, m.notes.map((n) => !!n.ok));
+  const g = finish(out, { melody: m, ...(key.of ? { key } : {}) });
   // Wrong notes dominate: how well you sing the wrong scale should not earn a pass.
   return { ...g, score: Math.round(g.score * (0.4 + 0.6 * m.hit) * 1000) / 1000 };
 }

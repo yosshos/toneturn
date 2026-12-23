@@ -215,7 +215,8 @@ export function ChartTake({ lang, entry, settings, learner, onBack, demo }: {
       const u = gradeChartUntimed(piece, from, to, attacks);
       const w = u.worst;
       const fault = w?.missing ? ('voicing' as const) : ('missed-change' as const);
-      const g: ChartCompTake = { hits: [], marks: [], barMarks: u.barMarks, changes: [], faults: { cf: {}, be: {}, errorBar: w?.bar ?? null }, verdict: verdictOf({ right: u.acc }), clean: notesClean(u.acc), acc: u.acc, extras: 0, worst: w ? { bar: w.bar, sym: w.sym, fault, ...(w.missing ? { missing: { tone: w.missing.tone, name: noteIn(w.missing.pc, key).replace('#', '♯').replace(/([A-G])b/, '$1♭') } } : {}) } : null };
+      const col = !w && u.key.line ? { bar: u.key.at![0] - 1, sym: '', fault: 'colour' as const } : null;
+      const g: ChartCompTake = { hits: [], marks: [], barMarks: u.barMarks, changes: [], faults: { cf: {}, be: {}, errorBar: w?.bar ?? null }, verdict: verdictOf({ right: u.acc, faults: u.key.faults }), clean: notesClean(u.acc) && !u.key.faults, acc: u.acc, key: u.key, extras: 0, worst: w ? { bar: w.bar, sym: w.sym, fault, ...(w.missing ? { missing: { tone: w.missing.tone, name: noteIn(w.missing.pc, key).replace('#', '♯').replace(/([A-G])b/, '$1♭') } } : {}) } : col };
       setTake({ g, from, to, tempo });
       setPlan((s) => recordSpotFree(s, { acc: u.acc }).state);
       return;
@@ -255,7 +256,7 @@ export function ChartTake({ lang, entry, settings, learner, onBack, demo }: {
   const fb: Seg[] | null = shown
     ? chartFeedback(
         shown.g.worst
-          ? { bar: shown.g.worst.bar + 1, sym: shown.g.worst.sym, fault: shown.g.worst.fault, bpm: shown.tempo, win: COMP_WIN, ms: shown.g.worst.ms, missing: shown.g.worst.missing, next: nextBars(shown.g.worst.bar, shown.from, shown.to), mic: !midi }
+          ? { bar: shown.g.worst.bar + 1, sym: shown.g.worst.sym, fault: shown.g.worst.fault, bpm: shown.tempo, win: COMP_WIN, ms: shown.g.worst.ms, missing: shown.g.worst.missing, key: shown.g.key.line, next: nextBars(shown.g.worst.bar, shown.from, shown.to), mic: !midi }
           : { bar: shown.from + 1, sym: '', fault: 'clean', bpm: shown.tempo, win: COMP_WIN, bars: shown.to - shown.from + 1 },
         lang,
       )

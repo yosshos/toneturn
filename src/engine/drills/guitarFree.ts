@@ -9,6 +9,7 @@
 import { expectedGroups } from './rubato';
 import { barWhere, noteName } from './analyze';
 import { verdictOf } from '../verdict/bar';
+import { keyFault } from '../verdict/keyNotes';
 import { recount, withErr } from '../verdict/take';
 import { errorsSay } from '../verdict/say';
 import { analyzeGuitarTake, UNPITCHED, type GFrame, type GuitarFactor, type GuitarTakeMetrics } from './guitarAnalyze';
@@ -155,10 +156,13 @@ export function analyzeGuitarFree(drill: Drill, played: PlayedNote[], frames: GF
   const wrong = g.wrong;
   const missing = perNote.filter((r) => !r.ok).length;
   // analyzeFree's rule (every note in place, few wrong), then the guitar lines that make sense untimed.
-  let verdict: Verdict = verdictOf({ right: accuracy, errors });
-  const said = verdict === 'clean' ? null : errorsSay({ ...errors, list: errors.list.map((e) => (e.i === undefined ? e : { ...e, beat: perNote[e.i].exp.beat })) }, { name: (p) => noteName(drill, p), where: (b) => barWhere(drill, b) });
+  const say = { name: (p: number) => noteName(drill, p), where: (b: number) => barWhere(drill, b) };
+  const key = keyFault(withErr(perNote, errors), { ...say, graces: g.graces?.missed });
+  let verdict: Verdict = verdictOf({ right: accuracy, errors, faults: key.faults });
+  const said = verdict === 'clean' ? null : errorsSay({ ...errors, list: errors.list.map((e) => (e.i === undefined ? e : { ...e, beat: perNote[e.i].exp.beat })) }, say);
   if (said) errors.say = said;
-  let why = said?.line ?? { en: 'Every note in place — time comes next.', he: 'כל הצלילים במקום — עכשיו מוסיפים זמן.' };
+  const keyLine = verdict === 'almost' && key.faults ? key.line! : null;
+  let why = keyLine ?? said?.line ?? { en: 'Every note in place — time comes next.', he: 'כל הצלילים במקום — עכשיו מוסיפים זמן.' };
   const fs = (g.guitar.factors ?? []).filter((f) => FREE_FACTORS.includes(f.id));
   for (const f of fs)
     if (RANK[f.verdict] > RANK[verdict]) {
@@ -190,6 +194,7 @@ export function analyzeGuitarFree(drill: Drill, played: PlayedNote[], frames: GF
     extras: undefined,
     verdict,
     why,
+    key: key.of ? { ...key, ...(keyLine && why === keyLine ? { led: true as const } : {}) } : undefined,
     guitar: { ...g.guitar, changeGapMs: null, changesPerMin: null },
   };
 }

@@ -105,6 +105,12 @@ export function kmItem(kind: string, option: number, A: number): KMItem {
   throw new Error(`Unknown key-move kind: ${kind}`);
 }
 
+/** The keys the item moves through (SPEC-FOCUS-NOTES: the new key's notes are its key notes); none where it stays in key A. */
+export function keyPathOf(A: number, it: KMItem): Pick<Drill, 'keyPath'> {
+  const k = it.chords.findIndex((c) => c.role !== 'A');
+  if (k < 0 || (it.to === mod12(A) && !it.toMinor)) return {};
+  return { keyPath: [{ at: 0, key: mod12(A) }, { at: chordBeats(it.chords)[k], key: it.to, ...(it.toMinor ? { minor: true } : {}) }] };
+}
 const keysTitle = (A: number, it: KMItem): string => (it.to === mod12(A) && !it.toMinor ? keyName(A) : `${keyName(A)} → ${keyName(it.to, it.toMinor)}`);
 const titleOf = (A: number, it: KMItem): T2 => t(`${it.name.en} · ${keysTitle(A, it)}`, `${it.name.he} · ${keysTitle(A, it)}`);
 const vlChords = (cs: KChord[]): VLChord[] => cs.map((c) => ({ root: c.root, q: c.q, name: c.name }));
@@ -253,6 +259,7 @@ export function genKeyMovePiano(s: DrillSpec): Drill {
     goal: { evenness: false, hands: true, chordSets, vl: goal },
     startBpm: Math.round(s.tempo ?? 60),
     chart: kmChart(it.chords),
+    ...keyPathOf(A, it),
   };
 }
 
@@ -272,6 +279,7 @@ function pianoLine(s: DrillSpec): Drill {
     goal: { evenness: true, hands: false },
     startBpm: Math.round(s.tempo ?? 72),
     chart: lineChart(it),
+    ...keyPathOf(A, it),
   };
 }
 /** The line's chart: key A's 6 chord, the diminished and the V7, key B's 6 chord (twice). */
@@ -297,7 +305,7 @@ export function generateGuitarKeyMove(s: DrillSpec, tu: Tuning): Drill {
     return { beat: goal.at[k], dur: it.chords[k].beats, notes: fit.map((x) => ({ s: x.s, f: x.f, tech: 'strum-down' as const, stroke: 'D' as const })) };
   });
   const d = finish(s, tu, evs, { title: titleOf(A, it), bpm: 60, evenness: false, goal: { vl: goal }, keySig: SIGS[A] });
-  return { ...d, chart: kmChart(it.chords), modes: ['symbol'], freeFrom: it.chords[0].beats };
+  return { ...d, chart: kmChart(it.chords), modes: ['symbol'], freeFrom: it.chords[0].beats, ...keyPathOf(A, it) };
 }
 
 /** Place a line inside a hand position around `center`, shifting only when a note is out of reach. */
@@ -320,7 +328,7 @@ function guitarLine(s: DrillSpec, tu: Tuning): Drill {
   const ps = linePlaces(tu, line.map((n) => n.pitch), Math.max(1, (f6 >= 1 && f6 <= 8 ? f6 : f5 >= 1 ? f5 : 12) - 1));
   const evs: Ev[] = line.map((n, i) => ({ beat: n.beat, dur: n.dur, notes: [{ ...ps[i], stroke: i % 2 === 0 ? 'D' : 'U', ct: n.ct } as GN] }));
   const d = finish(s, tu, evs, { title: titleOf(A, it), bpm: 72, evenness: true, keySig: SIGS[A] });
-  return { ...d, chart: lineChart(it) };
+  return { ...d, chart: lineChart(it), ...keyPathOf(A, it) };
 }
 
 // ───────────────────────────── bass ─────────────────────────────
@@ -371,14 +379,14 @@ export function generateBassKeyMove(s: DrillSpec, tu: Tuning): Drill {
   const it = kmItem(s.kind, s.option ?? 0, A);
   if (s.kind === 'km-line') {
     const line: BN[] = sixDimLine(A, it.to, 28).map((n) => ({ b: n.beat, d: n.dur, p: fold(tu, n.pitch), ct: n.ct }));
-    return drillOf(s, tu, alt(line), { en: it.name.en, he: it.name.he, keyName: keysTitle(A, it), chart: lineChart(it), keySig: SIGS[A] });
+    return { ...drillOf(s, tu, alt(line), { en: it.name.en, he: it.name.he, keyName: keysTitle(A, it), chart: lineChart(it), keySig: SIGS[A] }), ...keyPathOf(A, it) };
   }
   const two = s.kind === 'km-bridge' && (s.option ?? 0) === 1;
   const sevenths = s.kind === 'km-turn' && (s.option ?? 0) === 3;
   const line = bassLineOf(tu, it.chords, two, sevenths);
   const en = two ? `${it.name.en}, in two` : sevenths ? `${it.name.en}, roots and 7ths` : it.name.en;
   const he = two ? `${it.name.he}, בשתיים` : sevenths ? `${it.name.he}, שורשים וספטימות` : it.name.he;
-  return drillOf(s, tu, alt(line), { en, he, keyName: keysTitle(A, it), chart: kmChart(it.chords), keySig: SIGS[A], evenness: !two });
+  return { ...drillOf(s, tu, alt(line), { en, he, keyName: keysTitle(A, it), chart: kmChart(it.chords), keySig: SIGS[A], evenness: !two }), ...keyPathOf(A, it) };
 }
 
 // ───────────────────────────── catalogue ─────────────────────────────

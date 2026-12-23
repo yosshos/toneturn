@@ -66,6 +66,7 @@ import { handParts, partOf } from './part';
 import { withHarmony } from './chordSymbols';
 import { capColours, specCore } from './colourLimit';
 import { withInstruction } from './typeInstruction';
+import { withKeyNotes } from '../verdict/keyNotes';
 import { INSTRUCTION } from './instruction.gen';
 import { nearestIn, rungOf } from './rhRung';
 import type { Drill, DrillGoal, DrillSpec, DrillSwitch, DynamicsGoal, ExpNote, FamilyId, Grace, Hand, KeyOrder, Motion, ScaleType, Variant } from './types';
@@ -2966,7 +2967,7 @@ function genVoicings(s: DrillSpec): Drill {
       const base = tp(pair.vs, pair.reqs, pair.allows, pair.maxLow);
       chords = Array.from({ length: 16 }, (_, i) => base[i % base.length]);
       const nm = [
-        t('rootless Dm9 (A) ↔ G13 (B)', 'ללא שורש Dm9 (A) ↔ G13 (B)'),
+        t(`rootless ${keyName(key + 2)}m9 (A) ↔ ${keyName(key + 7)}13 (B)`, `ללא שורש ${keyName(key + 2)}m9 (A) ↔ ${keyName(key + 7)}13 (B)`),
         t('shells ii 1-7 ↔ V 1-10', 'שלדים ii 1-7 ↔ V 1-10'),
         t('cycle I–VI–ii–V (A/B)', 'מחזור I–VI–ii–V (A/B)'),
       ][Math.min(2, op)];
@@ -5440,15 +5441,18 @@ function genSixDim(s: DrillSpec): Drill {
       const o = Math.min(3, Math.max(0, op));
       const v = blockUnder(degPitch(baseFor(2 * o, 64), six, 2 * o), home);
       const evs: ChordEv[] = [];
+      const voices = new Map<string, Pick<ExpNote, 'vox' | 'ret'>>();
       let beat = 0;
       for (let j = 3; j >= 0; j--) {
         evs.push(evOf(beat++, 1, v));
         const moved = v.slice();
         moved[j] = [-1, 1, -2, 2].map((d) => v[j] + d).find((p) => dim.includes(mod(p, 12)))!;
+        voices.set(`${beat}:${moved[j]}`, { vox: 3 - j, ret: false }).set(`${beat + 1}:${v[j]}`, { vox: 3 - j, ret: true });
         evs.push(evOf(beat++, 1, moved.sort((a, b) => a - b)));
       }
       evs.push(evOf(beat, 2, v));
-      return chordDrill(s, evs, title([N(`borrowing from the diminished, one voice at a time (melody on the ${DEG4[o].en})`, `השאלה מהמוקטן, קול אחד בכל פעם (המנגינה על ${DEG4[o].he})`)], s), 60, {}, sig);
+      const d = chordDrill(s, evs, title([N(`borrowing from the diminished, one voice at a time (melody on the ${DEG4[o].en})`, `השאלה מהמוקטן, קול אחד בכל פעם (המנגינה על ${DEG4[o].he})`)], s), 60, {}, sig);
+      return { ...d, notes: d.notes.map((n) => ({ ...n, ...voices.get(`${n.beat}:${n.pitch}`) })) };
     }
     case 'sd-oblique': {
       // Oblique motion: the left hand holds the root (op 1: root and 5th) a bar at a time while three voices move.
@@ -7150,7 +7154,8 @@ export function generate(spec: DrillSpec): Drill {
   // SPEC-HARMONY-ORDER §18 R1: a Comping / Solo item plays only the colours taught before its step (colourLimit.ts)
   // SPEC-LH-FOUNDATIONS Q8 (owner 2026-12-19): a from-symbols item's voicing instruction at its level, and its demand
   // SPEC-EXERCISE-GLYPHS: the exercise signature, last (it reads the finished drill's own fields and notes)
-  const d0 = withSig(unvalued(askedOf(withInstruction(capColours(withHarmony(generateNoIso(spec)), spec), INSTRUCTION[specCore(spec)]), spec)));
+  // SPEC-FOCUS-NOTES: the key notes, on the finished notes
+  const d0 = withSig(withKeyNotes(unvalued(askedOf(withInstruction(capColours(withHarmony(generateNoIso(spec)), spec), INSTRUCTION[specCore(spec)]), spec))));
   return lfItem(spec) ? { ...d0, title: { en: d0.title.en, he: isoTokens(d0.title.he) } } : d0;
 }
 /**

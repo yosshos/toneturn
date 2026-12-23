@@ -90,6 +90,8 @@ export interface ImprovStage {
   /** Given (a fixed form: one item per key) or unseen (a fresh chart, call or passage every take: key-free credit). */
   given: boolean;
   mode: StageMode;
+  /** The task names its modes (a modal vamp, a modal tune), below the level the sheet names every scale from (SPEC-FOCUS-NOTES). */
+  modal?: true;
   feel: StageFeel | 'rotate';
   meter?: number;
   /** Fewest notes a bar (W12: explicit). */
@@ -103,6 +105,9 @@ export interface ImprovStage {
    *  never substituted (the block writer grades the chart itself). Never in STAGES. */
   chart?: number;
 }
+
+/** From this level the sheet names the scale over each chord (stageScaleLine, handKeys); below it the keys alone say it. */
+export const MODES_NAMED_FROM = 5;
 
 const T = (en: string, he: string) => ({ en, he });
 // ── charts in C (degree text) ──
@@ -121,7 +126,7 @@ export const STAGES: readonly ImprovStage[] = [
   { code: '0c', sub: 'lines', level: 0, name: T('I–V in four bars', 'I–V בארבע תיבות'), cards: ['inside', 'target-ct'], form: { kind: 'chart', text: 'C | G | G | C' }, tempo: [60, 80], choruses: 1, given: true, mode: 'major', feel: 'straight', minPerBar: 1, checks: ['endsCt'] },
   { code: '0u', sub: 'lines', level: 0, name: T('Unseen chart: I and V', 'מהלך לא מוכר: I ו־V'), cards: ['inside', 'target-ct'], form: { kind: 'unseen', bars: 4, pool: ['I', 'V'] }, tempo: [60, 72], choruses: 1, given: false, mode: 'major', feel: 'straight', minPerBar: 1, checks: ['endsCt'] },
   // ───────── L1 (Grade 1 · ABRSM Jazz G1, Trinity G1), K_I(1) = C, F, G
-  { code: '1a', sub: 'lines', level: 1, name: T('Mode vamp', 'וואמפ מודאלי'), cards: ['inside', 'rest-bar'], form: { kind: 'rotate', texts: ['Dm7 | Dm7 | Dm7 | Dm7 | Dm7 | Dm7 | Dm7 | Dm7', 'G7 | G7 | G7 | G7 | G7 | G7 | G7 | G7', 'Cmaj7 | Cmaj7 | Cmaj7 | Cmaj7 | Cmaj7 | Cmaj7 | Cmaj7 | Cmaj7', 'C6 | C6 | C6 | C6 | C6 | C6 | C6 | C6'] }, tempo: [70, 96], choruses: 1, given: true, mode: 'major', feel: 'rotate', minPerBar: 1, checks: ['feel'], from: ['k-impro-3'] },
+  { code: '1a', sub: 'lines', level: 1, name: T('Mode vamp', 'וואמפ מודאלי'), cards: ['inside', 'rest-bar'], form: { kind: 'rotate', texts: ['Dm7 | Dm7 | Dm7 | Dm7 | Dm7 | Dm7 | Dm7 | Dm7', 'G7 | G7 | G7 | G7 | G7 | G7 | G7 | G7', 'Cmaj7 | Cmaj7 | Cmaj7 | Cmaj7 | Cmaj7 | Cmaj7 | Cmaj7 | Cmaj7', 'C6 | C6 | C6 | C6 | C6 | C6 | C6 | C6'] }, tempo: [70, 96], choruses: 1, given: true, modal: true, mode: 'major', feel: 'rotate', minPerBar: 1, checks: ['feel'], from: ['k-impro-3'] },
   { code: '1b', sub: 'lines', level: 1, name: T('Quick study: two bars, then two of yours', 'לימוד מהיר: שתי תיבות, ועוד שתיים שלכם'), cards: ['inside'], form: { kind: 'quick', given: 2, free: 2, range: 5, hands: 'R' }, lh: 'none', tempo: [70, 90], choruses: 1, given: false, mode: 'either', feel: 'straight', minPerBar: 1, checks: ['given', 'contGap', 'endsCt'] },
   { code: '1c', sub: 'lines', level: 1, name: T('Call and response, four times', 'שאלה ותשובה, ארבע פעמים'), cards: ['inside'], form: { kind: 'calls', n: 4, range: 5, text: 'C | C | C | C | G | G | C | C | C | C | C | C | G | G | C | C', minorText: 'Cm | Cm | Cm | Cm | G7 | G7 | Cm | Cm | Cm | Cm | Cm | Cm | G7 | G7 | Cm | Cm' }, tempo: [70, 96], choruses: 1, given: false, mode: 'either', feel: 'swing', minPerBar: 1, checks: ['answerCall', 'contGap'] },
   { code: '1d', sub: 'lines', level: 1, name: T('I–V, eight bars', 'I–V, שמונה תיבות'), cards: ['inside', 'target-ct'], form: { kind: 'chart', text: 'C | G | G | C' }, tempo: [70, 96], choruses: 2, given: true, mode: 'major', feel: 'straight', minPerBar: 1, checks: ['endsCt'] },
@@ -135,7 +140,7 @@ export const STAGES: readonly ImprovStage[] = [
   // ───────── L3 (Grade 3), K_I(3) = C, F, G; D, A minor
   { code: '3a', sub: 'lines', level: 3, name: T('Blues, two choruses', 'בלוז, שני סבבים'), cards: ['three-on-one', 'inside', 'rest-bar'], form: { kind: 'chart', text: BLUES_BASIC }, tempo: [90, 126], choruses: 2, given: true, mode: 'major', feel: 'swing', minPerBar: 2, checks: ['variety'] },
   { code: '3b', sub: 'lines', level: 3, name: T('I–vi–ii–V and I–ii–IV–V', 'I–vi–ii–V ו־I–ii–IV–V'), cards: ['target-ct', 'inside', 'start-two'], form: { kind: 'chart', text: 'C | Am | Dm | G | C | Dm | F | G' }, tempo: [90, 120], choruses: 1, given: true, mode: 'major', feel: 'straight', minPerBar: 2, checks: [], from: ['k-impro-6', 'k-impro-7'] },
-  { code: '3c', sub: 'lines', level: 3, name: T('Modal vamp: dorian or Lydian', 'וואמפ מודאלי: דורי או לידי'), cards: ['inside', 'repeat-vary'], form: { kind: 'rotate', texts: [Array(16).fill('Cm7').join(' | '), Array(16).fill('Cmaj7#11').join(' | ')], minorTexts: [Array(16).fill('Cm7').join(' | ')] }, tempo: [90, 120], choruses: 1, given: true, mode: 'either', feel: 'straight', minPerBar: 2, checks: ['phrase'] },
+  { code: '3c', sub: 'lines', level: 3, name: T('Modal vamp: dorian or Lydian', 'וואמפ מודאלי: דורי או לידי'), cards: ['inside', 'repeat-vary'], form: { kind: 'rotate', texts: [Array(16).fill('Cm7').join(' | '), Array(16).fill('Cmaj7#11').join(' | ')], minorTexts: [Array(16).fill('Cm7').join(' | ')] }, tempo: [90, 120], choruses: 1, given: true, modal: true, mode: 'either', feel: 'straight', minPerBar: 2, checks: ['phrase'] },
   { code: '3d', sub: 'lines', level: 3, name: T('First ii–V–I', 'ii–V–I ראשון'), cards: ['guide-target', 'inside'], form: { kind: 'chart', text: IV_I }, tempo: [90, 120], choruses: 2, given: true, mode: 'major', feel: 'swing', minPerBar: 2, checks: [], from: ['k-solo-1', 'jazz-1'] },
   { code: '3q', sub: 'lines', level: 3, name: T('Quick study: four bars, then four of yours', 'לימוד מהיר: ארבע תיבות, ועוד ארבע שלכם'), cards: ['inside'], form: { kind: 'quick', given: 4, free: 4, range: 9, hands: 'R' }, lh: 'none', tempo: [90, 110], choruses: 1, given: false, mode: 'either', feel: 'straight', minPerBar: 2, checks: ['given', 'contGap', 'endsCt'] },
   { code: '3u', sub: 'lines', level: 3, name: T('Unseen chart: eight bars', 'מהלך לא מוכר: שמונה תיבות'), cards: ['target-ct', 'inside'], form: { kind: 'unseen', bars: 8, pool: ['I', 'ii', 'IV', 'V', 'vi'] }, tempo: [90, 110], choruses: 1, given: false, mode: 'major', feel: 'straight', minPerBar: 2, checks: ['endsCt'] },
@@ -204,7 +209,7 @@ export const STAGES: readonly ImprovStage[] = [
   // generic two-mode form: A dorian, B♭ Lydian), so the scale changes at a section boundary. Minor keys only (dorian
   // centres; K_I(4) opens the minor keys). [I] app choices: the cards and the phrase check of 3c (the modal vamp) plus
   // the L4 approach device (the left hand is the learner's rung; quartal stays the L8 modal LH, 8b); 4a's tempo band; 1 chorus.
-  { code: '4e', sub: 'lines', level: 4, name: T('A modal tune', 'שיר מודאלי'), cards: ['inside', 'repeat-vary', 'approach'], form: { kind: 'std', ids: ['modal-a', 'so-what'] }, tempo: [100, 144], choruses: 1, given: true, mode: 'minor', feel: 'swing', minPerBar: 2, checks: ['phrase'] },
+  { code: '4e', sub: 'lines', level: 4, name: T('A modal tune', 'שיר מודאלי'), cards: ['inside', 'repeat-vary', 'approach'], form: { kind: 'std', ids: ['modal-a', 'so-what'] }, tempo: [100, 144], choruses: 1, given: true, modal: true, mode: 'minor', feel: 'swing', minPerBar: 2, checks: ['phrase'] },
   // 6f: a ballad IN TEMPO at L6 (RESEARCH-JAZZ-STANDARD-LEVELS §1.3 rung 2: ballads appear in every audition [V], so 8c's
   // double time at L8 is too late for the first one). Misty in a major key, My Funny Valentine in a minor key (the
   // research's L6 ballad row, device 13: back-cycling, the minor line cliché). [I] app choices: 8c's ballad band

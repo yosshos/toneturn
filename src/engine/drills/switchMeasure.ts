@@ -22,8 +22,6 @@ export const SWITCH_DELAY_FLOOR_MS = { midi: 30, mic: 60 } as const;
 /** §5.3 ⚙ the hesitation bands: above HES_ALMOST `switch-wait` sev 1.4 (at best "almost"), above HES_NOT sev 2. */
 export const HES_ALMOST = 0.15;
 export const HES_NOT = 0.3;
-/** §5.4: `acc` / `chg` below this fail the take ("almost" needs both at or above it). */
-export const SWITCH_ALMOST = 0.75;
 /** §5.5 ⚙ free time: a bar note that came this many times the median gap after the note before it is a pause (shown only). */
 export const FREE_PAUSE = 2;
 
@@ -189,16 +187,9 @@ export function measureSwitches(drill: Drill, read: SwitchReader, opts: { mic?: 
 export const switchAcc = (s: SwitchMetrics): number => (s.total ? s.ok / s.total : 1);
 export const changeAcc = (s: SwitchMetrics): number => (s.chg && s.chg.total ? s.chg.ok / s.chg.total : 1);
 
-/** §5.3 / §5.4: the switch factors (severity as analyze.ts: > 1 keeps the take from clean, > 1.5 fails it). */
-export function switchFactors(s: SwitchMetrics): { id: 'switch-miss' | 'change-miss' | 'switch-wait'; sev: number; en: string; he: string }[] {
-  const out: { id: 'switch-miss' | 'change-miss' | 'switch-wait'; sev: number; en: string; he: string }[] = [];
-  const acc = switchAcc(s);
-  if (acc < 1 - 1e-9) out.push({ id: 'switch-miss', sev: acc < SWITCH_ALMOST - 1e-9 ? 2 : 1.4, en: `Switches: ${s.ok} of ${s.total} right`, he: `החלפות: ${s.ok} מתוך ${s.total} נכונות` });
-  const chg = changeAcc(s);
-  if (s.chg && chg < 1 - 1e-9) out.push({ id: 'change-miss', sev: chg < SWITCH_ALMOST - 1e-9 ? 2 : 1.4, en: `Chord changes: ${s.chg.ok} of ${s.chg.total} right`, he: `חילופי אקורד: ${s.chg.ok} מתוך ${s.chg.total} נכונים` });
-  if (s.hes > HES_ALMOST + 1e-9) out.push({ id: 'switch-wait', sev: s.hes > HES_NOT + 1e-9 ? 2 : 1.4, ...WAIT_LINE });
-  return out;
-}
+/** §5.3 / §5.4: a wait at the switches (severity as analyze.ts: > 1 keeps the take from clean, > 1.5 fails it). A missed switch
+ *  is a missed key note (docs/SPEC-FOCUS-NOTES.md); how it was missed is named below. */
+export const switchWait = (s: SwitchMetrics): ({ sev: number } & T2) | null => (s.hes > HES_ALMOST + 1e-9 ? { sev: s.hes > HES_NOT + 1e-9 ? 2 : 1.4, ...WAIT_LINE } : null);
 
 /** §5.4 the wait line. */
 export const WAIT_LINE: T2 = { en: 'A short wait at each switch. Read the next scale a bar early.', he: 'המתנה קצרה בכל החלפה. קוראים את הסולם הבא תיבה מראש.' };

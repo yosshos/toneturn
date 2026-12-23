@@ -56,6 +56,6 @@ export function chartTake(t: ChartTakeIn): ImprovTake & { block: BlockTakeIn; in
   const g = sheet ? gradeRotation(sheet, inTake, t.stats, t.at ?? new Date().toISOString()) : null;
   const score = g?.score ?? 0;
   const mode: BlockMode = t.rid ? 'check' : 'rotation';
-  const block: BlockTakeIn = { mode, course: t.course, level: t.n, key: t.key, notes: inTake.map((n) => ({ beat: n.beat, midi: n.midi, dur: n.dur })), bpm: t.bpm, bars: p.bars * choruses, score, midi: t.midi, ...(t.rid ? { rid: t.rid } : {}) };
+  const block: BlockTakeIn = { mode, course: t.course, level: t.n, key: t.key, notes: inTake.map((n) => ({ beat: n.beat, midi: n.midi, dur: n.dur })), bpm: t.bpm, bars: p.bars * choruses, score, midi: t.midi, ...(t.rid ? { rid: t.rid } : {}), ...(g ? { modes: g.key } : {}) };
   return { ...improvTake('rotation', { score, notes: inTake.length, tier: L.level || 1, bpm: t.bpm, stats: g?.stats, ...(t.at ? { at: t.at } : {}) }), block, ...(g && inTake.length ? { inSet: g.m.inSet } : {}) };
 }

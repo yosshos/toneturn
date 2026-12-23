@@ -1049,6 +1049,7 @@ function genBorrowGuitar(s: DrillSpec, tu: Tuning, key: number): Drill {
   for (const x of seq.notes) if (x.chord) groups.set(x.chord, [...(groups.get(x.chord) ?? []), x]);
   // each chord's moving notes follow the chord until the next chord
   const evs: Ev[] = [];
+  const voices = new Map<string, Pick<ExpNote, 'vox' | 'ret'>>();
   let center = 5;
   const ids = [...groups.keys()].sort((a, b) => a - b);
   ids.forEach((g, gi) => {
@@ -1066,13 +1067,16 @@ function genBorrowGuitar(s: DrillSpec, tu: Tuning, key: number): Drill {
       const f = m.p + pl.shift - openOf(tu, st);
       if (f < 0 || f > MAX_FRET) continue;
       evs.push({ beat: m.beat, dur: m.dur, notes: [{ s: st, f }] });
+      voices.set(`${r6(m.beat)}:${m.p + pl.shift}`, { vox: m.voice, ...(m.ret ? { ret: true } : {}) });
     }
   });
   evs.sort((a, b) => a.beat - b.beat);
   const what = B_KIND_T[kind](param);
   const head = prog ? t(`Borrowing in ${MAJ_N[key]}`, `השאלה ב־${MAJ_N[key]}`) : t(`${kName(key, sc)}${sc.chordSym} ${sc.name.en} borrowing`, `השאלה ב${sc.name.he} ${kName(key, sc)}${sc.chordSym}`);
   const title = t(`${head.en}: ${what.en} · drop ${d}, strings ${setName(set)}`, `${head.he}: ${what.he} · דרופ ${d}, מיתרים ${setName(set)}`);
-  return gFinish(s, tu, evs, { title, bpm: 50, evenness: false, goal: { chordSets: chordSetsOf(evs, tu) }, meter: seq.meter, keySig: SIG[mod(key + (prog ? 0 : sc.sig), 12)] });
+  const d0 = gFinish(s, tu, evs, { title, bpm: 50, evenness: false, goal: { chordSets: chordSetsOf(evs, tu) }, meter: seq.meter, keySig: SIG[mod(key + (prog ? 0 : sc.sig), 12)] });
+  // (the moving voice of each borrowed note, as the piano's: the shared key-note detector and the lines read it)
+  return { ...d0, notes: d0.notes.map((n) => (n.chordId === undefined ? { ...n, ...voices.get(`${r6(n.beat)}:${n.pitch}`) } : n)) };
 }
 
 // ───────────────────────────── catalogues ─────────────────────────────

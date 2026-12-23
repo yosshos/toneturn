@@ -303,7 +303,7 @@ export function ScaleRotation({ settings, lang, tier, dayKey, piece, onTier, onT
     // SPEC-PROGRESS-CHARTS §1: the take's in-scale share feeds the snapshot's in-scale rate
     // SPEC-SKILLS-FIX §3.1: over a level's progression the take is a block take candidate (the writer decides)
     const lvN = chart.id.startsWith('lv:') ? Number(chart.id.slice(3)) : null;
-    const block = lvN !== null ? { mode: 'rotation' as const, course: courseOf(settings.activeCourse).id, level: lvN, key: practiceKey(lvN, dayKey), notes: notes.current.map((n) => ({ beat: n.beat, midi: n.midi, dur: n.dur })), bpm, bars: sheet.bars * sheet.choruses, score: g.score, midi: midi.devices.length > 0 } : undefined;
+    const block = lvN !== null ? { mode: 'rotation' as const, course: courseOf(settings.activeCourse).id, level: lvN, key: practiceKey(lvN, dayKey), notes: notes.current.map((n) => ({ beat: n.beat, midi: n.midi, dur: n.dur })), bpm, bars: sheet.bars * sheet.choruses, score: g.score, midi: midi.devices.length > 0, modes: g.key } : undefined;
     onTake?.({ ...improvTake('rotation', { score: g.score, notes: notes.current.length, tier, bpm, stats: g.stats }), ...(block ? { block } : {}), ...(notes.current.length ? { inSet: g.m.inSet } : {}) }, { notes: [...notes.current], chart: chart.text, bars: sheet.bars * sheet.choruses, bpm, memory });
   };
   const stop = () => {
@@ -436,6 +436,7 @@ export function ScaleRotation({ settings, lang, tier, dayKey, piece, onTier, onT
         </p>
       )}
       {grade && (grade.m.colourSpans ? <RotationStats g={grade} lang={lang} tier={tier} /> : <p className="field-hint" data-rs-plain={grade.m.inSet > 0 ? '1' : undefined}>{grade.m.inSet > 0 ? tx.plain : tx.none}</p>)}
+      {grade?.key.line && <p className="field-hint" data-rs-key-miss>{grade.key.line[lang]}</p>}
       <div className="rs-controls">
         <span className="rs-tempo" data-rs-tempo={bpm}>
           <small>{tx.tempo}</small> <bdi dir="ltr">♩{bpm}</bdi>
