@@ -572,6 +572,8 @@ interface Factor {
   /** An improvisation stage's measure (stageMeasure StageFactorId) or the rule card it is about. */
   id?: string;
   card?: string;
+  /** The errors of the written notes (the one count), never a measure of its own. */
+  notes?: true;
 }
 
 /**
@@ -1251,16 +1253,17 @@ function analyzeTakeCore(drill: Drill, bpm: number, played0: PlayedNote[], cal: 
   // SPEC-TAKE-VERDICT §2 (no second lock): a note error is counted in the accuracy and nowhere else. What names one more
   // closely (a voice that did not move, a chord tone missed on a beat, the section, the register, the switch) waits here: it may
   // be the line of a take whose notes are not clean, never a measure of its own.
-  // (a take with more than a slip or two at the wrong moment ran loose as a whole; the
-  // spread of ALL its notes says how loose. Never part of the verdict, which counts those notes as errors)
+  // (a take with more than a slip or two (a chord is one) at the wrong moment ran loose as a whole; the spread of ALL its notes says how loose:
+  // its line, and the size of the tempo's drop, step.ts missGrade. Never the verdict, which counts those notes as errors)
   const lateN = errors.list.filter((e) => e.kind === 'time').length;
-  const rawSD = lateN > Math.max(2, errorsAllowed(nExp)) ? (onsetSpread(per0, (i) => !inV(i)).sd ?? 0) : 0;
+  const lateOnsets = new Set(errors.list.flatMap((e) => (e.kind === 'time' ? [Math.round(e.beat * 1e4)] : []))).size;
+  const rawSD = lateOnsets > Math.max(2, errorsAllowed(nExp)) ? (onsetSpread(per0, (i) => !inV(i)).sd ?? 0) : 0;
   const looseSev = rawSD / th.sd;
   // a take that ran loose as a whole is named by its time, measured against the limit (owner 2026-12-11), not by one of its notes
   const loose = looseSev > 1 && lateN * 2 > errors.n ? rawSD : null;
   const said = loose !== null ? null : errorsSay(errors, { name: (p) => noteName(drill, p), where: (b) => barWhere(drill, b) });
   if (said) errors.say = said;
-  const noteF: Factor | null = loose !== null ? { sev: 1 + (errors.n / Math.max(1, nExp)) * 20, en: `Timing unsteady (SD ${Math.round(loose)} ms)`, he: `תזמון לא יציב (סטיית תקן ${Math.round(loose)} ms)`, aim: { en: `under ${Math.round(th.sd)} ms`, he: `מתחת ל־${Math.round(th.sd)} ms` } } : said ? { sev: 1 + (errors.n / Math.max(1, nExp)) * 20, ...said.line, aim: said.aim } : null;
+  const noteF: Factor | null = loose !== null ? { notes: true, sev: 1 + (errors.n / Math.max(1, nExp)) * 20, en: `Timing unsteady (SD ${Math.round(loose)} ms)`, he: `תזמון לא יציב (סטיית תקן ${Math.round(loose)} ms)`, aim: { en: `under ${Math.round(th.sd)} ms`, he: `מתחת ל־${Math.round(th.sd)} ms` } } : said ? { notes: true, sev: 1 + (errors.n / Math.max(1, nExp)) * 20, ...said.line, aim: said.aim } : null;
   const noteLines: Factor[] = [];
   // the timing factors (IOI evenness, onset SD, hands together): F[timing0, timing1)
   const timing0 = F.length;

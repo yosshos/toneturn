@@ -30,7 +30,7 @@ export function errorSay(e: TakeError, o: SayOpts): T2 {
       if (w === g && e.want !== undefined && e.got !== undefined) return e.got > e.want ? put(`${w} an octave too high`, `${iso(w)} אוקטבה גבוה מדי`) : put(`${w} an octave too low`, `${iso(w)} אוקטבה נמוך מדי`);
       return put(`${g} instead of ${w}`, `${iso(g)} במקום ${iso(w)}`);
     case 'missing':
-      return put(`${w} left out`, `${iso(w)} חסר`);
+      return put(`${w} missing`, `${iso(w)} חסר`);
     case 'added':
       return put(`an extra ${g}`, `${iso(g)} מיותר`);
     case 'corrected':

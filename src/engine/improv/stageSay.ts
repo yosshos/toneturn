@@ -34,7 +34,7 @@ export interface SayInput {
   played: readonly PlayedNote[];
   stage: StageMeasure;
   /** The factor the verdict turned on. */
-  worst: { id?: string; card?: string; en: string; he: string; aim?: T2 } | null;
+  worst: { id?: string; card?: string; /** The errors of the written notes (verdict/count.ts). */ notes?: true; en: string; he: string; aim?: T2 } | null;
   checks: readonly { card: string; ok: number; total: number; pass: boolean; bars?: number[] }[];
   /** The play / rest pattern missed its share. */
   playRestMiss: boolean;
@@ -210,7 +210,7 @@ export function stageSay(d: Drill, x: SayInput): StageSay | null {
   }
   // the stage's other measures already say what was played, the target and what to do
   if (w?.id && w.aim) return { line: { en: noStop(w.en), he: noStop(w.he) }, aim: w.aim, bars: [] };
-  if (w && !w.id && d.goal.stage?.checks.includes('given') && /wrong|missing/.test(w.en)) return { line: { en: `The written bars: ${w.en}. Play them as written, then improvise ${where.en}`, he: `התיבות הכתובות: ${w.he}. נגנו אותן כמו שהן, ואז אלתרו ${where.he}` }, aim: w.aim ?? { en: 'as written', he: 'כמו שכתוב' }, bars: [] };
+  if (w && !w.id && d.goal.stage?.checks.includes('given') && w.notes) return { line: { en: `The written bars: ${w.en}. Play them as written, then improvise ${where.en}`, he: `התיבות הכתובות: ${w.he}. נגנו אותן כמו שהן, ואז אלתרו ${where.he}` }, aim: w.aim ?? { en: 'as written', he: 'כמו שכתוב' }, bars: [] };
   return null;
 }
 
