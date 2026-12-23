@@ -106,6 +106,7 @@ import { hearable, playDrill } from './HearDrill';
 import { devBpm, devFade, devMode } from './fakeTake';
 import { GoOnBar, useAnyNote } from './anyNote';
 import { lineOnScreen, usePainted } from './painted';
+import { namedOnce } from './coachBar';
 import { RESULT_READ_MIN_MS } from '../speech/talk';
 import { piano, store, tts } from './services';
 import { speakTake } from '../speech/takeSpeech';
@@ -4816,17 +4817,15 @@ function DrillRun({ onMode, subW, lang, ds, cal, queue, start, items, onTake, on
     const takeSigEl = cAhead ? null : (
       <span className="coach-sig" data-coach-sig="1">
         <ExerciseSignature sig={takeSigOf(drill)} lang={lang} size="take" />
-        <b className="coach-key"><BidiText text={drill.title[lang].split(' · ')[0]} /></b>
+        <b className="coach-key" title={plainText(drill.title[lang])}><BidiText text={drill.title[lang].split(' · ')[0]} /></b>
       </span>
     );
-    const bar = (
-      <div className={`coach-bar ${TF_KEEP} ${cLine ? (cLine.clean ? 'ok' : cLine.clean === null ? 'void' : 'miss') : ''}${barText ? '' : ' no-line'}`} data-coach-bar="1" data-coach-at={atTx} data-coach-takes={count.current.takes}>
-        {takeSigEl}
-        {barText ? (
-          <p className="coach-line" aria-live="polite" data-coach-line={cLine ? '1' : '0'} {...(cLine && resLine ? { 'data-diag-line': 'bar' } : {})}>
-            {glueTempo(barText)}
-          </p>
-        ) : null}
+    // (the header names the exercise once: in the take frame the announcement keeps only what the name and the tempo control don't say)
+    const once = !cLine && barText ? namedOnce(barText, drill.title[lang]) : null;
+    /** What a result offers beside its line. On a wide screen it stands in the take block's room under the score (held for it between
+     *  two takes), so the header stays one line over the music; on a phone in the bar's own rows. */
+    const extras = (
+      <>
         {cLine && !cLine.end && bandEl}
         {cLine && !cLine.end && bandTip?.chart && <ChartRuleResult v={bandTip.chart} lang={lang} />}
         {cLine && !cLine.end && fgEl}
@@ -4834,18 +4833,46 @@ function DrillRun({ onMode, subW, lang, ds, cal, queue, start, items, onTake, on
         {cLine && !cLine.end && res && (resLine || cLine.showMe) && <DiagLine line={resLine ?? cLine.line} lang={lang} onShow={onShow} ab={resMidi} bare listenFirst={!voidsLeft(drill.itemId)} />}
         {cLine && !cLine.end && res && !res.voided && <OutputLagLine m={res.m} device={inputSource(drill).device} lang={lang} />}
         {asideEl}
+      </>
+    );
+    const navEl =
+      (backEl || jumpEl) && (switchOk || !cStarted) ? (
+        <span className="coach-nav" data-coach-nav="1">
+          {backEl}
+          {jumpEl}
+        </span>
+      ) : null;
+    const extrasUnder = wideRun && !!shownRes;
+    const under = extrasUnder ? (
+      <div className="coach-under" data-coach-under="1">
+        {extras}
+        {navEl}
+      </div>
+    ) : null;
+    const bar = (
+      <div className={`coach-bar ${TF_KEEP} ${cLine ? (cLine.clean ? 'ok' : cLine.clean === null ? 'void' : 'miss') : ''}${barText ? '' : ' no-line'}`} data-coach-bar="1" data-coach-at={atTx} data-coach-takes={count.current.takes}>
+        {takeSigEl}
+        {barText ? (
+          <p className={`coach-line${once && !once.before && !once.after ? ' named' : ''}`} aria-live="polite" data-coach-line={cLine ? '1' : '0'} {...(cLine && resLine ? { 'data-diag-line': 'bar' } : {})}>
+            {once ? (
+              <>
+                {once.before && `${glueTempo(once.before)} `}
+                <span className="coach-named">{glueTempo(once.name)}</span>
+                {once.after && ` ${glueTempo(once.after)}`}
+              </>
+            ) : (
+              glueTempo(barText)
+            )}
+          </p>
+        ) : null}
+        {!extrasUnder && extras}
         {ownEl}
         <span className="coach-meta">{stepTx}</span>
         {/* design review 2026-12-10: the "Back to …" chip and the axis jump side by side on one row (small chrome chips,
             never the big take buttons), the Back chip gives way, the jump stays whole. 2026-12-11 screenshot review:
             only between takes (a disabled jump during the count-in and the take read as an empty dark card), and on the
             buttons' row (start side; the buttons keep the end side) */}
-        {(backEl || jumpEl) && (switchOk || !cStarted) && (
-          <span className="coach-nav" data-coach-nav="1">
-            {backEl}
-            {jumpEl}
-          </span>
-        )}
+        {!extrasUnder && navEl}
         <span className="coach-btns">
           {cLine && !cLine.end && resHelp.icon}
           {cLine && !cLine.end && (
@@ -4898,7 +4925,7 @@ function DrillRun({ onMode, subW, lang, ds, cal, queue, start, items, onTake, on
           {strip}
           {aFade !== 'full' ? <FadedScore drill={aheadDrill} fade={aFade} shown={false} onShow={() => setShownIds((x) => new Set(x).add(aheadDrill.itemId))} beat={-1} lang={lang} full={aStaff} rhythm={<DrillScore drill={rhythmDrill(aheadTakeDrill)} ds={ds} beat={-1} lang={lang} bpm={cAhead.bpm} rhythmOnly />} /> : aStaff}
           {/* (the take block's room, kept while the line names the next take) */}
-          <div className={`coach-res ${TF_KEEP}`} aria-hidden="true" />
+          <div className={`coach-res ${TF_KEEP}`}>{under}</div>
           {bestPop}
           {resHelp.sheet}
         </div>
@@ -4911,6 +4938,7 @@ function DrillRun({ onMode, subW, lang, ds, cal, queue, start, items, onTake, on
           {strip}
           {faded(<DrillScore key={`score:${drill.itemId}`} drill={stageRes?.stage === 'quarters' ? quartersDrill(drill) : ksPlay ? takeDrill : drill} ds={ds} result={res?.voided || showing ? null : markRes} beat={showing ? beat : -1} lang={lang} tx={txActs(true)} lhRes={res?.lh} />, { result: true, clean: shownRes.verdict === 'clean' })}
           <div className={`coach-res ${TF_KEEP}`}>
+            {under}
             {shownRes.verdict !== 'clean' && !res?.voided && causeEl(drill)}
             {bestPop}
           </div>
