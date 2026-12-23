@@ -223,4 +223,7 @@ export interface ImprovStore {
 /** `ax:<course>:log:level` (§2.8; merge = `mergeLevelUps`; never trimmed). */
 export interface LevelUpLog {
   levelUps(course: CourseId): LevelUp[];
+  /** `ax:<course>:log:sub` (§2.8a): the sub-areas' rises; null = never written (the next write is its first, silent for old
+   *  levels). Absent on an older store. */
+  subUps?(course: CourseId): LevelUp[] | null;
 }

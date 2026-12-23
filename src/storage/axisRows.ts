@@ -10,6 +10,7 @@
 //   • `ax:<course>:store` — rankHW / shownHW (max per area), barHW (the higher bar), courseHW (`mergeCourseHW`), the
 //     sticky passes per area (`mergePassRecords`) and `placedTier` (LT's prior / measured rule, below);
 //   • `ax:<course>:log:level` — LevelUp records (`mergeLevelUps`; never trimmed);
+//   • `ax:<course>:log:sub` — the sub-areas' LevelUp records (`mergeSubUps`; never trimmed; the row exists from the first write);
 //   • `ax:<course>:log:improv` — the studio's block takes (SPEC-SKILLS-FIX §3.1; union by takeId, newest 200);
 //   • `ax:<course>:log:round:<area>` (instruments and voice; improvisation's too, SKILLS-FIX §1.6, §3.4) — the announced
 //     round records (kind `recs`; `mergeRoundRecords`: union by id, status passed > failed > closed > abandoned > open,
@@ -26,7 +27,7 @@
 // record arriving later is not counted twice). A row over 24 KB is refused by the push with a logged error, never dropped.
 
 import { compactRounds, markCold, mergeEarTrials, mergeRound, mergeRounds, retainTrials, RETRY_WINDOW_MS, trialRowId, roundRowId, type EarArea, type EarRound, type EarRoundSummary, type EarTrial } from '../engine/earLevel';
-import { mergeCourseHW, mergeHW, mergeLevelUps, type CourseHW, type LevelUp } from '../engine/progressModel';
+import { mergeCourseHW, mergeHW, mergeLevelUps, mergeSubUps, type CourseHW, type LevelUp } from '../engine/progressModel';
 import { mergePassRecords, type AxisPass } from '../engine/axisRank';
 import type { CourseId } from '../engine/courses';
 import type { AxisStore, EarRoundStore, EarTrialStore, ImprovStore, LevelUpLog, TrackHW } from '../engine/progressSources';
@@ -58,6 +59,7 @@ export type AxisRow =
   | { kind: 'rounds'; rounds: EarRound[]; summaries?: EarRoundSummary[] }
   | AxisStoreRow
   | { kind: 'levels'; ups: LevelUp[] }
+  | { kind: 'subs'; ups: LevelUp[] }
   | { kind: 'ilog'; log: ImprovLogEntry[] }
   | { kind: 'recs'; recs: RoundRecord[] }
   | { kind: 'starts'; fams: StartsRow }
@@ -69,6 +71,7 @@ export const dayCreditRowId = (day: string): string => `ax:all:dayc:${day}`;
 
 export const axisStoreRowId = (course: CourseId): string => `ax:${course}:store`;
 export const levelLogRowId = (course: CourseId): string => `ax:${course}:log:level`;
+export const subLogRowId = (course: CourseId): string => `ax:${course}:log:sub`;
 export const improvLogRowId = (course: CourseId): string => `ax:${course}:log:improv`;
 /** SKILLS-FIX §1.6 an instrument or voice area's round records row (Ear keeps `ax:ear:log:round:<area>`, earLevel.ts). */
 export const roundRecordRowId = (course: CourseId, area: string): string => `ax:${course}:log:round:${area}`;
@@ -141,6 +144,7 @@ export function mergeAxisRow(a: AxisRow | undefined, b: AxisRow | undefined): Ax
     return { kind: 'rounds', rounds: mergeRounds(a.rounds, b.rounds), ...(summaries.length ? { summaries } : {}) };
   }
   if (a.kind === 'levels' && b.kind === 'levels') return { kind: 'levels', ups: mergeLevelUps(a.ups, b.ups) };
+  if (a.kind === 'subs' && b.kind === 'subs') return { kind: 'subs', ups: mergeSubUps(a.ups, b.ups) };
   if (a.kind === 'store' && b.kind === 'store') return mergeStore(a, b);
   if (a.kind === 'starts' && b.kind === 'starts') return { kind: 'starts', fams: mergeStartsRow(a.fams, b.fams) };
   if (a.kind === 'days' && b.kind === 'days') return { kind: 'days', days: mergeDaysRow(a.days, b.days) };
@@ -175,6 +179,7 @@ export const earRoundRow = (area: EarArea, rounds: readonly EarRound[], summarie
 });
 export const axisStoreRow = (course: CourseId, row: Omit<AxisStoreRow, 'kind'>): Record<string, AxisRow> => ({ [axisStoreRowId(course)]: { kind: 'store', ...row } });
 export const levelUpRow = (course: CourseId, ups: readonly LevelUp[]): Record<string, AxisRow> => ({ [levelLogRowId(course)]: { kind: 'levels', ups: [...ups] } });
+export const subUpRow = (course: CourseId, ups: readonly LevelUp[]): Record<string, AxisRow> => ({ [subLogRowId(course)]: { kind: 'subs', ups: [...ups] } });
 /** SPEC-SKILLS-FIX §3.3: block take entries / round records as their rows (merged into the stored ones by the store). */
 export const improvLogRow = (course: CourseId, log: readonly ImprovLogEntry[]): Record<string, AxisRow> => ({ [improvLogRowId(course)]: { kind: 'ilog', log: mergeImprovLog([], log) } });
 /** SKILLS-FIX §1.6 the round records of one instrument or voice area, as a row (the store merges it into what is there). */
@@ -271,6 +276,10 @@ export function axisReaders(rows: Record<string, AxisRow> | undefined): AxisRead
       const r = rows?.[levelLogRowId(c)];
       return r && r.kind === 'levels' ? r.ups : [];
     },
+    subUps: (c) => {
+      const r = rows?.[subLogRowId(c)];
+      return r && r.kind === 'subs' ? r.ups : null;
+    },
     improvLog: (c) => {
       const r = rows?.[improvLogRowId(c)];
       return r && r.kind === 'ilog' ? r.log : [];
@@ -337,6 +346,9 @@ export function cleanAxisRow(x: unknown): AxisRow | null {
     }
     case 'levels':
       r = { kind: 'levels', ups: Array.isArray(x.ups) ? (x.ups.filter((u) => isObj(u) && typeof u.id === 'string' && typeof u.at === 'string') as unknown as LevelUp[]) : [] };
+      break;
+    case 'subs':
+      r = { kind: 'subs', ups: Array.isArray(x.ups) ? (x.ups.filter((u) => isObj(u) && typeof u.id === 'string' && typeof u.at === 'string' && typeof u.sub === 'string' && typeof u.to === 'number') as unknown as LevelUp[]) : [] };
       break;
     case 'store': {
       const rankHW = numMap(x.rankHW);

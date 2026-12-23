@@ -112,6 +112,23 @@ export function buildKeyIndex(fams: FamilyDef[], order: Order): KeyIndex {
 }
 
 /**
+ * The first of `keys` whose page lists the level, from the level's own items alone (a level's entries never depend on another's): the
+ * whole index is 20–27 s of work on a cold device, and one level's place needs none of it. It stops at the first item that puts the
+ * level on the first key asked for. Null: the level is on no key's page.
+ */
+export function levelPageKey(f: FamilyDef, l: LevelDef, order: Order, keys: readonly number[]): number | null {
+  if (!keys.length || FAMILY_FACETS[f.id]?.scope === 'neutral') return null;
+  const pages = emptyPages();
+  const at = new Map<string, KeyEntry>();
+  const on = (k: number) => Object.values(pages[k]).some((g) => Object.values(g).some((es) => es?.length));
+  for (let k = 0; k < l.specs.length; k++) {
+    foldSpec(pages, at, f, l, k, order);
+    if (on(keys[0])) return keys[0];
+  }
+  return keys.find(on) ?? null;
+}
+
+/**
  * A learner's own tracks decide what a key page lists (owner 2026-12-19, tracks.ts stepInTracks, the rule By topic and the
  * skill map use): the built index with every entry whose step is tagged only for a track the learner did not pick left
  * out (a classical-only learner's key page holds no Barry Harris or ii–V row). The index itself stays whole and shared

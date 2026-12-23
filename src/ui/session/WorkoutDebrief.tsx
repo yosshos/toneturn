@@ -21,12 +21,11 @@ import { workoutFrame } from '../../engine/sessionFrame/summary';
 import { BadgeCard } from '../BadgeCard';
 import { useCourse } from '../courseContext';
 import { progressStores } from '../courseProgress';
-import { writeAxisSession } from '../axisWriters';
-import { axisReaders } from '../../storage/axisRows';
-import { LevelUpLines, LevelUpMoment, SharedTail, TrackLead, useSessionLevelUps } from '../LevelUp';
+import { sessionUpsOf, writeAxisSession } from '../axisWriters';
+import { LevelUpLines, LevelUpMoment, momentOrder, SharedTail, TrackLead, useSessionLevelUps } from '../LevelUp';
 import { LevelMark } from '../LevelMark';
 import { LevelText } from '../LevelText';
-import { AxisName } from '../AxisName';
+import { AxisName, SubPath } from '../AxisName';
 import { RoundEndRowSlot } from '../RoundBrief';
 import { graphTitle, headlineLine, hm, milestoneText, stretchText, tomorrowText, totalsCells, type GraphChoice, type Milestone, type MilestoneKind, type SessionReward } from '../../engine/sessionReward';
 import { countNoun } from '../../engine/plural';
@@ -161,14 +160,14 @@ export function WorkoutDebrief({ lang, reward: r, momentum, feedback, onShare, o
     if (levelUps) return;
     let live = true;
     void writeAxisSession(course)
-      .then(({ progress }) => live && setWritten(axisReaders(progress.axisRows).levelUps(course)))
+      .then(({ progress }) => live && setWritten(sessionUpsOf(progress, course)))
       .catch(() => {});
     return () => {
       live = false;
     };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const ups = useSessionLevelUps(levelUps ?? written ?? progressStores().levelUps?.levelUps(course) ?? [], since);
-  const top = ups.lines.filter((x) => x.area !== '*' && x.to >= 1).sort((a, b) => b.to - a.to)[0] ?? null;
+  const top = momentOrder(ups.lines.filter((x) => x.area !== '*' && x.to >= 1))[0] ?? null;
   // SPEC-BADGES §6.2 / §6.4: one moment. A level-up leads and the badges join its "Also" line; else the badge card; the
   // rest is the "+N badges on the shelf" line. Once a level-up led on this screen, no badge card follows it.
   const moments = levelUpRewards(ups.moment).moments.length;
@@ -233,7 +232,7 @@ export function WorkoutDebrief({ lang, reward: r, momentum, feedback, onShare, o
               </span>
               <p>
                 <TrackLead r={top} lang={lang} />
-                <AxisName course={top.course} axis={top.area} /> · <LevelText k="reached" lang={lang} vars={{ n: top.to }} />
+                {top.sub ? <SubPath course={top.course} area={top.area} sub={top.sub} /> : <AxisName course={top.course} axis={top.area} />} · <LevelText k={top.sub ? 'level' : 'reached'} lang={lang} vars={{ n: top.to }} />
                 <SharedTail r={top} lang={lang} />
               </p>
             </section>

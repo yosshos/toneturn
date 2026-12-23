@@ -4120,7 +4120,7 @@ function DrillRun({ onMode, subW, lang, ds, cal, queue, start, items, onTake, on
       const ml = dLine ? { he: dLine.he.replace(/[.]$/, ''), en: dLine.en.replace(/[.]$/, '') } : missLine(mLine);
       // one tempo rule (tempoRule.ts): the drop follows the size of the miss (§9.2a), never up after a miss; "almost" holds
       const almost = m.verdict === 'almost';
-      const gl = rg ? missGradeLine(rg, rr && askedBpm(drill, rr.bpm)) : null;
+      const gl = rg ? missGradeLine(rg, rr ? askedBpm(drill, rr.bpm) : undefined) : null;
       // a break suggested: the run pauses before the next count-in (Resume continues)
       if (!rr || rr.step !== 'next') return hfSchedule(retryLine(ml, { from: bpm, to: rr ? rr.bpm : bpm, grade: rg?.grade, almost, gl }), false, () => (setRes(null), setAgain(true), setBpm(rr ? rr.bpm : bpm), setTake((t) => t + 1)), { rest: !!rg?.rest, bpm: rr ? rr.bpm : bpm, ...(rg?.rest || rg?.spot !== undefined ? {} : { next: { again: true, ...(rr && rr.bpm !== bpm ? { bpm: askedBpm(drill, rr.bpm) } : {}) } }) });
       // (the same chart comes again: nothing to come back to)

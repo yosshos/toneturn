@@ -149,6 +149,9 @@ export interface ProgressSources {
    *  outside the majority) unless a MIDI level was earned before. */
   micOnly?: boolean;
   now?: number;
+  /** §2.8a the sub-area levels as the evidence stood before this time (ms): the pass records from it on are left out. Read by the
+   *  session-end write only, to tell a rise that is new from a level that was there (with a store of records only). */
+  evidenceBefore?: number;
   /** SPEC-STANDARDS-LIBRARY v1.8 §13.5 / §14.14: the tune take stores (Settings.tunes, by `course:track`): the `standards`
    *  sub-area ranks their counts (tunesRank). */
   tunes?: Readonly<Record<string, TuneStore>> | null;
@@ -161,6 +164,8 @@ export interface ProgressSources {
    *  steps this learner is offered (owner 2026-12-22: the jazz scales are jazz). */
   sole?: boolean;
 }
+
+const inTime = (src: Pick<ProgressSources, 'evidenceBefore'>, p: { at: number }): boolean => src.evidenceBefore === undefined || p.at < src.evidenceBefore;
 
 /** One row plus what the row screens need beyond `AreaLevel`. */
 export interface AreaRow extends AreaLevel {
@@ -511,7 +516,7 @@ function instrumentRows(course: CourseId, src: ProgressSources): AreaRow[] {
     const tier = contentTier(id);
     return tier === null ? [] : [{ ...p, exerciseId: id, tier }];
   })];
-  const coursePassesOf = (): AxisPass[] => (coursePasses ??= drillAxes.flatMap((a) => evidenceOf(a).all).flatMap(withTwins).filter((p) => inT(p.exerciseId)));
+  const coursePassesOf = (): AxisPass[] => (coursePasses ??= drillAxes.flatMap((a) => evidenceOf(a).all).flatMap(withTwins).filter((p) => inT(p.exerciseId) && inTime(src, p)));
   // R1: the Touch and Time cell records of the learner's combination takes (Touch not on the microphone, §2.8), and
   // SPEC-EVIDENCE-RULE §2 the direct-tier Touch cells of fully learned pieces (beside comboTier: a piece owns its marks)
   let cells: CellRecord[] | null = null;
@@ -1333,7 +1338,7 @@ function repertoireRow(course: CourseId, axis: AreaDef, src: ProgressSources, gi
   const repIn = (x: { src?: string; period?: string }): boolean => pieceInTrack(x, track);
   const repExercises = inp.exercises.filter(repIn);
   const derive = (recs: AxisPass[]) => {
-    const all = mergeRepPasses(storedPasses, recs).filter(repIn);
+    const all = mergeRepPasses(storedPasses, recs).filter((p) => repIn(p) && inTime(src, p));
     const ready = axisRankStageA({ exercises: all.length ? repExercises : [], passes: all, rankHW: hw, placedTier: stored?.placedTier(course, axis.id) ?? null, courseTop: top, started, barHW: stored?.barHW(course, axis.id) ?? null, conditions: ['character'], creditDown: true });
     // the Pieces sub-area alone (its line, its need) and the Repertoire level (Pieces and Études, the lower of the two)
     const piecesPr = promote({ ready: ready.rank, hw, readyAt: (t) => readyAtOf(all, t), tries: () => [], sessions: inp.sessions, noRound: true });
@@ -1436,7 +1441,7 @@ export function etudesCores(course: CourseId, src: ProgressSources): { inp: Etud
   // 0.232 Études area stored under its own id (read only; nothing writes there any more). No record is rewritten.
   const etudeRec = (p: AxisPass) => p.exerciseId.startsWith(REP_PREFIX) && p.src !== 'teacher' && !!inp.partOf(p.exerciseId);
   const storedPasses = mergeRepPasses((stored?.passes(course, 'repertoire') ?? []).filter(etudeRec), (stored?.passes(course, LEGACY_ETUDES_STORE) ?? []).filter(etudeRec));
-  const all = mergeRepPasses(storedPasses, inp.passes);
+  const all = mergeRepPasses(storedPasses, inp.passes).filter((p) => inTime(src, p));
   const started = inp.pieces.some((p) => p.state.bestU > 0) || all.length > 0;
   const tierParts: TierParts = { of: inp.partOf, requiredAt: etudeNeedAt };
   const area = axisRankStageA({ exercises: inp.exercises, passes: all, rankHW: null, placedTier: null, courseTop: top, started, barHW: null, conditions: ['parts'], tierChecks: { parts: tierParts }, creditDown: true });

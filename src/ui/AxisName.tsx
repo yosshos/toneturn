@@ -52,6 +52,20 @@ export function SubName({ sub, hand, lang = 'en' }: { sub: PianoSubId | string |
   return <bdi {...attrs}>{hand ? subWithHand(name, hand, 'en') : name}</bdi>;
 }
 
+/** "Repertoire › Études": a sub-area with its area before it (the level-up card and its lines); each name in its own isolate, the pair in
+ *  its English order inside a Hebrew line too (as AreaSubName). */
+export function SubPath({ course, area, sub }: { course: CourseId; area: string; sub: string }) {
+  return (
+    <span className="sub-path" data-sub-path={`${area}/${sub}`}>
+      {'\u200E'}
+      <AxisName course={course} axis={area} />
+      {' \u203A '}
+      <SubName sub={sub} />
+      {'\u200E'}
+    </span>
+  );
+}
+
 /** "Touch · Dynamics": an area and its sub-area, each English name in its own isolate and no isolate over the pair. The
  *  left-to-right marks (U+200E) at both ends keep the pair in its English order inside a Hebrew line (without them the
  *  right-to-left line showed "Dynamics · Touch"). */
