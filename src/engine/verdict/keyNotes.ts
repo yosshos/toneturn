@@ -314,6 +314,8 @@ export interface KeyRead extends KeySay {
   pairs?: readonly number[];
 }
 
+/** A triad-pair chord with its notes there and the wrong triad on top. */
+const upside = (n: Pick<ExpNote, 'keyNote' | 'chordId'>, o: Pick<KeyRead, 'pairs'>): boolean => n.keyNote?.k === 'pair' && !!o.pairs?.includes(n.chordId ?? NaN);
 /** THE reader: the key notes of a graded take (its written notes as found, each with its error). */
 export function keyFault(per: readonly Pick<NoteResult, 'exp' | 'played' | 'ok' | 'err'>[], o: KeyRead): KeyFault {
   const mine = per.flatMap((r, i) => (r.exp.keyNote ? [i] : []));
@@ -321,7 +323,7 @@ export function keyFault(per: readonly Pick<NoteResult, 'exp' | 'played' | 'ok' 
   const lost = mine.filter((i) => {
     const r = per[i];
     if (r.exp.keyNote!.k === 'grace') return !!o.graces?.includes(i);
-    if (r.exp.keyNote!.k === 'pair') return !!o.pairs?.includes(r.exp.chordId ?? NaN);
+    if (upside(r.exp, o)) return true;
     // (another octave is right wherever the exercise takes it as right; a tone the voicing may leave out is still missed here; the
     // right note at the wrong moment is an error of the take and of its time, not a missed note)
     return r.err === 'corrected' || !r.played || mod12(r.played.pitch) !== mod12(r.exp.pitch);
@@ -330,7 +332,7 @@ export function keyFault(per: readonly Pick<NoteResult, 'exp' | 'played' | 'ok' 
   return { of: mine.length, missed: lost.length, faults, ...(faults ? { line: keyLine(per[lost[0]].exp, lost.length, mine.length, o, per[lost[0]].err === 'corrected'), at: lost } : {}) };
 }
 /** THE words: the first key note missed, whose it is and where ("B♭ of F major missed, bar 3"; more than one: "2 of 7"). */
-export function keyLine(n: Pick<ExpNote, 'pitch' | 'beat' | 'keyNote' | 'spell'>, missed: number, of: number, o: KeySay, corrected = false): T2 {
+export function keyLine(n: Pick<ExpNote, 'pitch' | 'beat' | 'keyNote' | 'spell' | 'chordId'>, missed: number, of: number, o: KeyRead, corrected = false): T2 {
   const t = n.keyNote!;
   // (as the staff writes it: a mode's notes one letter a degree)
   const w = n.spell ?? o.name(n.pitch);
@@ -340,7 +342,7 @@ export function keyLine(n: Pick<ExpNote, 'pitch' | 'beat' | 'keyNote' | 'spell'>
   const whose = t.of && t.k !== 'borrowed' ? { en: ` of ${t.of.en}`, he: ` של ${t.of.he}` } : { en: '', he: '' };
   if (corrected) return put(`${t.deg ?? w}${whose.en} only after a wrong key`, `${iso(t.deg ?? w)}${whose.he} רק אחרי צליל שגוי`);
   if (t.k === 'grace') return put(`The grace note before ${w} was left out`, `צליל החן לפני ${iso(w)} חסר`);
-  if (t.k === 'pair') return put('The wrong triad on top', 'המשולש הלא נכון למעלה');
+  if (upside(n, o)) return put('The wrong triad on top', 'המשולש הלא נכון למעלה');
   if (t.k === 'colour') return put(`${t.deg}${whose.en} missing`, `${iso(t.deg!)}${whose.he} חסר`);
   if (t.k === 'borrowed') return put(`${t.of!.en[0].toUpperCase()}${t.of!.en.slice(1)} (${w}) missed`, `חסר: ${t.of!.he} (${iso(w)})`); // (the voice is the lesson: it leads)
   return put(`${w}${whose.en} missed`, `${iso(w)}${whose.he} חסר`);

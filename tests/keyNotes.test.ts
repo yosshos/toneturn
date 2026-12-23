@@ -6,12 +6,12 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { catalog, generate } from '../src/engine/drills/generate';
 import { guitarCatalog } from '../src/engine/drills/guitar';
-import { analyzeTake } from '../src/engine/drills/analyze';
+import { analyzeTake, pairVoicingMisses } from '../src/engine/drills/analyze';
 import { analyzeFree } from '../src/engine/drills/rubato';
 import type { Drill, DrillSpec, PlayedNote } from '../src/engine/drills/types';
 import { asksOf, KEY_MODULES, KEY_TABLE } from '../src/engine/verdict/keyTable';
 import { colourFault, coloursOfSym, keyFault, modeFault, modeHeard, scaleNamed, sungKeyFault, tellingInts, tellingPcs, type ModeSpan } from '../src/engine/verdict/keyNotes';
-import { errorsAllowed, verdictAgainstPass } from '../src/engine/verdict/bar';
+import { errorsAllowed, verdictAgainstPass, verdictOf } from '../src/engine/verdict/bar';
 import { MODE_STEPS } from '../src/engine/modes';
 import { MODE_LEVELS, sungScales, underPass } from '../src/engine/vocal';
 import { genImprovStage } from '../src/engine/improv/stageGen';
@@ -180,6 +180,19 @@ describe('the one reader: the same 95 %, "almost" at the most', () => {
     expect(m.why.en).toMatch(/^♯9 of G7♯9♭13 missing, bar \d+$/);
     expect(m.why.he).toContain(`${FSI}♯9${PDI} של ${FSI}G7♯9♭13${PDI} חסר`);
     expect(analyzeTake(d, 60, play(d, 60, (i, p) => (i === nine[0] ? p + 12 : p))).key?.missed).toBe(0);
+  });
+  it('a triad pair with the wrong triad on top and every note there is "almost", never "not"', () => {
+    const d = generate(spec('k-tpair', 'tpk-spread', { option: 0, hands: 'RL' }));
+    const one = d.goal.pairVoicing![0];
+    const id = one.chordId;
+    // the other triad two octaves up: the same notes, the wrong triad on top
+    const heard = (i: number) => d.notes[i].pitch + (d.notes[i].chordId === id && !one.top.includes(mod12(d.notes[i].pitch)) ? 24 : 0);
+    const pairs = pairVoicingMisses(d.notes, d.goal.pairVoicing!, heard);
+    expect(pairs).toEqual([id]);
+    const per = d.notes.map((exp, i) => ({ exp, ok: true, played: { pitch: heard(i), on: 0, off: null, vel: 70 } }));
+    const f = keyFault(per, { ...say, pairs });
+    expect([f.missed, f.faults, f.line!.en]).toEqual([1, 1, 'The wrong triad on top, bar 1']);
+    expect(verdictOf({ right: 1, faults: f.faults })).toBe('almost');
   });
   it('the right note at the wrong moment is an error of the take, not a missed key note; a wrong key put right at once is one', () => {
     const d = generate(spec('scales', 'scale', { scale: 'lydian', octaves: 2 }));

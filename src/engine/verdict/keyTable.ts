@@ -87,7 +87,7 @@ export const KEY_TABLE: Readonly<Record<string, KeyRow>> = {
   'k-mediant': b(CHORD_TONES),
   'k-organ': a('organ comping: touch; the one about grace notes asks for them', ['colour', 'grace']),
   'k-rbr': c(DECIDE),
-  'k-tpair': a('triad pairs over a named mode or colour, the named triad on top', ['colourLine', 'scale', 'pair']),
+  'k-tpair': a('triad pairs over a named mode or colour, the named triad on top', ['pair', 'colourLine', 'scale']),
   'k-dimcol': a('the colours of the diminished: the note raised', ['colour']),
   'k-keylick': a(SCALE, ['scale']),
   'k-keyx': a(SCALE, ['scale']),
