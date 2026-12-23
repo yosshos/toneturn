@@ -560,7 +560,7 @@ describe('SPEC-LH-FOUNDATIONS Q8 / Q9 (owner 2026-12-18): the instruction fades 
       const lo = Math.min(...lh);
       return ps.map((p) => (p === lo ? p + 12 : p));
     });
-    expect(flip.wrong).toBeGreaterThan(0);
+    expect(flip.errors!.n).toBeGreaterThan(0); // (the lowest note of each form is the error: SPEC-TAKE-VERDICT §1)
     void guideInts;
     // family (k-comp-17, Level 5): A and B both count — every chord graded as its written set, any position
     const fam = generate({ ...byId.get('k-comp-17')!.specs[0], key: 0 } as DrillSpec);

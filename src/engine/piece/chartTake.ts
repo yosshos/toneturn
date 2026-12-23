@@ -1,6 +1,6 @@
 // A chart take on the one piece coach (SPEC-CHART-PLAYER §1.6, §3): the chart analyser's faults written into the RepLog
 // fields troubleOf already reads (each fault adds 1 to `be[bar]`, the worst bar sets `bar`), the fault kinds kept in
-// `cf` for feedback and the shadow log, the take's own `timed` verdict carried as given (never the piece profile), and
+// `cf` for feedback and the shadow log, the take's own verdict (of its hits) carried as given, and
 // the one-line feedback (bar, measured against the target, next step). Pure.
 
 import type { Verdict } from '../drills/types';
@@ -11,6 +11,7 @@ import { qualityOf } from '../rotation';
 import { gradeHits, RHYTHMS, type CompAttack, type HitSpec, type RhythmId } from '../compCaller';
 import { noteIn, type Home } from '../stdKey';
 import { countNoun } from '../plural';
+import { decisionShare, notesClean, verdictOf } from '../verdict/bar';
 
 /** A fault on a chart bar (§1.6). */
 export type ChartFault = 'voicing' | 'late' | 'early' | 'missed-change' | 'rule';
@@ -46,9 +47,8 @@ export function chartFaults(changes: ChangeSeen[], o: { win: number; ruleBars?: 
 }
 
 /**
- * The coach's RepResult of a chart take: the take's own verdict (the `timed` profile, or the RBI stage grade for a free
- * part) carried as given — so routing a chart through the piece coach never loosens "clean" to the piece profile's 0.95
- * (§3.2, pass rules frozen) — and its faults as the per-bar errors the trouble memory reads.
+ * The coach's RepResult of a chart take: the take's own verdict (THE bar of its hits, or the RBI stage grade for a free part)
+ * carried as given, and its faults as the per-bar errors the trouble memory reads.
  */
 export function chartRepResult(o: { verdict: Verdict; acc: number; timingOk: boolean; faults: ReturnType<typeof chartFaults>; from: number; to: number; key?: number; step?: string; seed?: number; mic?: boolean }): RepResult {
   const barNotes: Record<number, number> = {};
@@ -245,7 +245,9 @@ export interface ChartCompTake {
   barMarks: Record<number, 'ok' | 'bad'>;
   changes: ChangeSeen[];
   faults: ReturnType<typeof chartFaults>;
-  /** All hits ok and no extra attack: the `timed` profile's clean (accuracy 1.0, timing kept). */
+  /** docs/SPEC-TAKE-VERDICT.md §5: the unit is a decision (the voicing struck at each hit, nobody wrote its notes): THE bar, of
+   *  the hits; an extra attack is one too many. */
+  verdict: Verdict;
   clean: boolean;
   acc: number;
   extras: number;
@@ -285,7 +287,8 @@ export function gradeChartComp(p: Piece, from: number, to: number, rhythm: Rhyth
       if (miss) worst.missing = { tone: miss.tone, name: noteIn(miss.pc, o.key).replace('#', '♯').replace(/([A-G])b/, '$1♭') };
     }
   }
-  return { hits, marks: g.marks, barMarks, changes, faults, clean: ok === hits.length && g.extras === 0, acc: hits.length ? ok / hits.length : 1, extras: g.extras, worst };
+  const acc = decisionShare(ok, hits.length, g.extras);
+  return { hits, marks: g.marks, barMarks, changes, faults, verdict: verdictOf({ right: acc }), clean: notesClean(acc), acc, extras: g.extras, worst };
 }
 
 /**
@@ -309,5 +312,5 @@ export function gradeChartUntimed(p: Piece, from: number, to: number, attacks: C
       worst ??= { bar: h.pbar, sym: h.sym, ...(miss ? { missing: { tone: miss.tone, pc: miss.pc } } : {}) };
     }
   }
-  return { acc: changes.length ? ok / changes.length : 1, barMarks, worst };
+  return { acc: decisionShare(ok, changes.length), barMarks, worst };
 }

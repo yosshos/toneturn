@@ -110,7 +110,7 @@ export function lhStanding(logs: readonly ItemState['partLog'][], learner: LhLea
 /** The result's one left-hand row: counted (sessions so far), or why not, measured against what was asked. */
 export type LhResultCredit =
   | { state: 'counted'; sessions: number; of: number }
-  /** A written left hand: every one of its `of` chords must be played. */
+  /** A written left hand (its `of` chords): THE bar on its own notes (verdict/bar.ts, 95 %). */
   | { state: 'fit'; of: number }
   /** A free left hand under its accompaniment aim (lhAccomp). */
   | { state: 'acc'; acc: LhAccomp }
@@ -131,14 +131,14 @@ export interface LhTakeResult {
  */
 export function lhTakeResult(
   drill: Drill,
-  m: Pick<TakeMetrics, 'parts' | 'lhAcc' | 'lhMismatch' | 'perNote'>,
+  m: Pick<TakeMetrics, 'parts' | 'lhAcc' | 'lhMismatch' | 'perNote' | 'errors' | 'lhErrors'>,
   o: { wrote: boolean; log: ItemState['partLog']; others: readonly ItemState['partLog'][]; countFrom?: number },
   profile: LhCompProfile = PIANO_LH,
 ): LhTakeResult | null {
   const g = drill.goal.stage;
   if (!g) return null;
   if (g.lh?.mic) return { credit: { state: 'mic' } };
-  const hits = g.lh ? lhHitsRead(drill, m.perNote) : null;
+  const hits = g.lh ? lhHitsRead(drill, m.perNote, m.lhErrors ?? m.errors) : null;
   const say = (credit: LhResultCredit | null): LhTakeResult | null => (credit || hits ? { credit, ...(hits ? { fit: hits } : {}) } : null);
   if (!m.parts) return say(null);
   const clean = (Object.keys(m.parts) as TakePart[]).filter((p) => m.parts![p]);
@@ -152,6 +152,6 @@ export function lhTakeResult(
   }
   if (g.lhFree && (m.lhMismatch || !m.lhAcc)) return say(g.lh ? { state: 'asked', step: g.lh.v } : null);
   if (m.lhAcc) return say({ state: 'acc', acc: m.lhAcc });
-  const written = lhHitsRead(drill, m.perNote);
+  const written = lhHitsRead(drill, m.perNote, m.lhErrors ?? m.errors);
   return say(written ? { state: 'fit', of: written.of } : null);
 }

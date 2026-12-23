@@ -9,6 +9,7 @@
 
 import type { Drill, DrillCalibration, ExpNote, PlayedNote, TakeMetrics, TakeRules, Verdict } from './types';
 import { analyzeTake, bassThresholds, expTimeMs, median, npsOf, tempoBand } from './analyze';
+import { recount, withErr } from '../verdict/take';
 import { meanChroma, ringCheck } from '../chroma';
 import { recognizeFromChroma } from '../chordRecognize';
 import { chordSymbol as chordLabel } from '../chordFinder'; // a candidate's chord symbol (C, Am7, G/B): the one chord label
@@ -784,9 +785,6 @@ export function analyzeGuitarTake(drill: Drill, bpm: number, played: PlayedNote[
   const judged: Drill = hasLoudness ? base : { ...base, goal: base.goal.dynamics ? { ...base.goal, dynamics: undefined } : base.goal, notes: base.notes.map((n) => (n.accent ? { ...n, accent: undefined } : n)) };
   // Bass timing limits (A7): mic SD ≤ 28 / CV ≤ .06 at every tempo; MIDI never stricter than SD 20 / CV .06.
   const m = analyzeTake(judged, bpm, norm.played, cal, bassDrill ? { thresholds: bassThresholds(tempoBand(npsOf(drill, bpm)), mic), mic } : { mic });
-  // B5: a phrase (partial credit) keeps its own score; the guitar checks below scale it by the notes they take back.
-  const okBefore = m.perNote.filter((r) => r.ok).length;
-  const acc0 = m.accuracy;
   // The shared analysis saw the substituted pitches; give the model line back to the per-note results.
   if (ruled) m.perNote.forEach((r, i) => (r.exp = drill.notes[i]));
   const gs = groupsOf(drill, bpm);
@@ -824,9 +822,10 @@ export function analyzeGuitarTake(drill: Drill, bpm: number, played: PlayedNote[
     });
   }
   if (unclear || ruled || ccReport) {
-    const okAfter = m.perNote.filter((r) => r.ok).length;
-    // B5: a phrase's score is partial credit (notes found × in time − extras): scaled by what was taken back, not replaced.
-    m.accuracy = drill.phrase ? (okBefore ? (acc0 * okAfter) / okBefore : acc0) : m.perNote.length ? okAfter / m.perNote.length : 1;
+    // the notes taken back (or accepted by a rule) are counted again by the one count (docs/SPEC-TAKE-VERDICT.md §1)
+    m.errors = recount(m);
+    m.perNote = withErr(m.perNote, m.errors);
+    m.accuracy = m.errors.share;
   }
   {
     const pitchedExp = drill.notes.filter((n) => !isGhostTech(n)).length;

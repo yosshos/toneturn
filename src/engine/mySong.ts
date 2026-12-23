@@ -567,7 +567,9 @@ export function sessionResult(course: CourseId, takes: TakeLog[], sessionId: str
  * degrees step, transcribe.ts gradeDegrees) the stars are the coach's (3 = played back clean and written right) and the
  * score weighs the writing like the coach: 0.6 playback + 0.4 written.
  */
-export function phraseTake(section: number, phrase: Phrase, r: PhraseResult, speed: number, at: string, sessionId: string, written?: { ok: number; total: number }): TakeLog {
+export function phraseTake(section: number, phrase: Phrase, r0: PhraseResult, speed: number, at: string, sessionId: string, written?: { ok: number; total: number }): TakeLog {
+  // (My song is not in the round of docs/SPEC-TAKE-VERDICT.md §5: its phrases keep the line they had)
+  const r: PhraseResult = { ...r0, verdict: r0.inTime ? 'clean' : verdictOfScore(r0.score, 'song') === 'not' ? 'not' : 'almost' };
   const w = written && written.total > 0 ? written.ok / written.total : null;
   const stars = written ? phraseStars(r, written) : r.verdict === 'clean' ? 3 : { clean: 2, almost: 1, not: 0 }[verdictOfScore(r.score, 'song')];
   const slow = speed < 1 ? 0.85 : 1;

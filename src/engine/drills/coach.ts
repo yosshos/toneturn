@@ -2514,6 +2514,8 @@ function varyAfter(fam0: FamilyDef, c0: CoachState, take: CoachTake, m: TakeMetr
       return back({ en: say.en, he: say.he } as CoachLine);
     }
     mem.pending = { ...p, step: { ...p.step, s: e.s }, tries: p.tries + 1 };
+    // (a clean easier take with one more owed is clean: never a "not yet" with nothing wrong in it)
+    if (clean) return { state, line: line('clean', 'again', tempoPart(varyTake(mem.pending))), end: false };
     return { state, line: withDiag(line(m.verdict === 'almost' ? 'almost' : 'notYet', 'again', tempoPart(varyTake(mem.pending))), m), end: false };
   }
   // ── the full combination

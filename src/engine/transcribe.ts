@@ -8,7 +8,8 @@
 import { SONGBOOK, songNotes } from '../content/songbook';
 import { LICKS, lickPitches, type Lick, type LickChord } from './licks';
 import type { RatingEvent } from './rating';
-import { passesScore, verdictOf, verdictOfScore } from './drills/analyze';
+import { passesScore, TRIED_SCORE, verdictOf } from './verdict/bar';
+import { countErrors, type TakeErrors } from './verdict/count';
 
 type T2 = { en: string; he: string };
 export interface PNote {
@@ -204,6 +205,8 @@ export interface HeardNote {
   midi: number;
   start: number;
   end: number | null;
+  /** How hard (MIDI only): a soft brush of a neighbour key is no error. */
+  vel?: number;
 }
 export type NoteVerdict = 'ok' | 'pitch' | 'early' | 'late' | 'missing';
 export interface NoteCompare {
@@ -223,8 +226,13 @@ export interface PhraseResult {
   octave: number;
   pitchAcc: number;
   rhythmAcc: number;
+  /** Partial credit (pitch, rhythm, extra notes): the rating and the XP read it, never the verdict. */
   score: number;
+  /** THE error count (docs/SPEC-TAKE-VERDICT.md §1): the verdict's. */
+  errors: TakeErrors;
   verdict: 'clean' | 'almost' | 'not';
+  /** Every note right and in time, one extra in six allowed: what My song still reads (SPEC-TAKE-VERDICT §5: not in this round). */
+  inTime: boolean;
   /** Index of the first note that went wrong (−1 = none) and what went wrong there. */
   first: { i: number; what: NoteVerdict | 'extra' } | null;
   /** Played tempo relative to the phrase (1 = as given): rhythm is judged on the player's own pulse. */
@@ -290,7 +298,7 @@ export function comparePhrase(p: Phrase, heard0: HeardNote[], bpm = p.bpm, o: { 
       }
     }
   const pair: (number | null)[] = T.map(() => null);
-  let extra = 0;
+  const spare: number[] = [];
   for (let i = n, j = m; i > 0 || j > 0; ) {
     const b = B[i][j];
     if (b === 3) {
@@ -299,23 +307,27 @@ export function comparePhrase(p: Phrase, heard0: HeardNote[], bpm = p.bpm, o: { 
       j--;
     } else if (b === 1) i--;
     else {
-      extra++;
+      spare.push(j - 1);
       j--;
     }
   }
   // Fit start + beat × len to the matched onsets.
   const beatS = 60 / bpm;
-  const xs: number[] = [];
-  const ys: number[] = [];
-  pair.forEach((j, i) => {
-    if (j !== null) {
-      xs.push(T[i].beat);
-      ys.push(heard[j].start);
-    }
-  });
   let len = beatS;
-  let t0 = ys.length ? ys[0] - xs[0] * beatS : 0;
-  if (xs.length >= 3) {
+  let t0 = 0;
+  /** The player's own pulse from the matched onsets (`but`: without the notes already found off it). */
+  const fit = (but: ReadonlySet<number>): void => {
+    const xs: number[] = [];
+    const ys: number[] = [];
+    pair.forEach((j, i) => {
+      if (j !== null && !but.has(i)) {
+        xs.push(T[i].beat);
+        ys.push(heard[j].start);
+      }
+    });
+    len = beatS;
+    t0 = ys.length ? ys[0] - xs[0] * beatS : 0;
+    if (xs.length < 3) return;
     const mx = xs.reduce((a, b) => a + b, 0) / xs.length;
     const my = ys.reduce((a, b) => a + b, 0) / ys.length;
     let sxx = 0;
@@ -326,8 +338,8 @@ export function comparePhrase(p: Phrase, heard0: HeardNote[], bpm = p.bpm, o: { 
     }
     if (sxx > 1e-9) len = Math.max(0.6 * beatS, Math.min(1.7 * beatS, sxy / sxx));
     t0 = my - len * mx;
-  }
-  const notes: NoteCompare[] = T.map((t, i) => {
+  };
+  const read = (): NoteCompare[] => T.map((t, i) => {
     const j = pair[i];
     if (j === null) return { target: t, heard: null, verdict: 'missing', semis: null, beatErr: null };
     const h = heard[j];
@@ -336,21 +348,78 @@ export function comparePhrase(p: Phrase, heard0: HeardNote[], bpm = p.bpm, o: { 
     const verdict: NoteVerdict = Math.abs(semis) > pitchTol ? 'pitch' : beatErr > beatTol ? 'late' : beatErr < -beatTol ? 'early' : 'ok';
     return { target: t, heard: h, verdict, semis, beatErr };
   });
+  const offBeat = (ns: readonly NoteCompare[]): Set<number> => new Set(ns.flatMap((x, i) => (x.verdict === 'late' || x.verdict === 'early' ? [i] : [])));
+  fit(new Set());
+  let notes = read();
+  // one note at the wrong moment pulls the whole pulse toward it: the pulse is read again from the others (when they are most)
+  const out = offBeat(notes);
+  const kept = pair.filter((j) => j !== null).length - out.size;
+  if (out.size && kept >= 3 && kept > out.size) {
+    const was = { len, t0, notes };
+    fit(out);
+    notes = read();
+    if (offBeat(notes).size > out.size) ({ len, t0, notes } = was);
+  }
+  // two notes in the wrong order: the one whose own key sounds at its own place is right (the alignment set both against the
+  // other's key), so only the note that moved is an error
+  {
+    const taken = new Map(pair.flatMap((j, i) => (j === null ? [] : [[j, i] as const])));
+    let moved = false;
+    notes.forEach((x, i) => {
+      if (x.verdict !== 'pitch' && x.verdict !== 'missing') return;
+      const j = heard.findIndex((h, q) => Math.abs(off(h, T[i])) <= pitchTol && Math.abs((h.start - t0) / len - T[i].beat) <= beatTol && (!taken.has(q) || notes[taken.get(q)!].verdict === 'pitch'));
+      if (j < 0) return;
+      const was = taken.get(j);
+      if (was !== undefined) pair[was] = null;
+      if (pair[i] !== null) taken.delete(pair[i]!);
+      pair[i] = j;
+      taken.set(j, i);
+      moved = true;
+    });
+    if (moved) {
+      notes = read();
+      const used = new Set(pair.filter((j) => j !== null));
+      spare.splice(0, spare.length, ...heard.map((_, q) => q).filter((q) => !used.has(q)));
+    }
+  }
   const pitched = notes.filter((x) => x.verdict !== 'missing' && x.verdict !== 'pitch').length;
   const pitchAcc = n ? pitched / n : 0;
   const timed = notes.filter((x) => x.verdict === 'ok').length;
   const rhythmAcc = pitched ? timed / pitched : 0;
+  // THE count and THE bar of every module (docs/SPEC-TAKE-VERDICT.md), on the player's own pulse
+  // (a key the alignment set against another pitch is handed over free, beside the note it was set against: the count first asks
+  // whether it is a right note at the wrong moment, then pairs it)
+  const beatOf = (h: HeardNote): number => (h.start - t0) / len;
+  const keyOf = (h: HeardNote) => ({ pitch: Math.round(h.midi - 12 * octave), on: h.start * 1000, ...(h.vel !== undefined ? { vel: h.vel } : {}) });
+  const errors = countErrors(
+    notes.map((x, i) => {
+      const right = x.verdict !== 'missing' && x.verdict !== 'pitch';
+      const near = Math.min(i > 0 ? x.target.beat - T[i - 1].beat : Infinity, i < n - 1 ? T[i + 1].beat - x.target.beat : Infinity);
+      const half = Number.isFinite(near) ? near / 2 : 1;
+      const k = x.verdict === 'pitch' ? beatOf(x.heard!) : x.target.beat;
+      return {
+        beat: x.target.beat,
+        pitch: x.target.midi,
+        ok: right,
+        played: right ? keyOf(x.heard!) : null,
+        win: [Math.min(x.target.beat - half, k), Math.max(x.target.beat + half, k)] as [number, number],
+        ...(x.verdict === 'late' || x.verdict === 'early' ? { late: x.beatErr! * len * 1000 } : {}),
+      };
+    }),
+    [...spare.map((j) => heard[j]), ...notes.flatMap((x) => (x.verdict === 'pitch' ? [x.heard!] : []))].map((h) => ({ beat: beatOf(h), ...keyOf(h) })),
+  );
+  const extra = spare.length - errors.brushes.length;
   const score = Math.round(Math.max(0, pitchAcc * (0.6 + 0.4 * rhythmAcc) - Math.min(0.2, extra * 0.05)) * 1000) / 1000;
-  const allOk = timed === n && extra <= Math.floor(n / 6);
-  const verdict = verdictOf({ right: score, faults: allOk ? 0 : 1, profile: 'phrase' });
+  const inTime = timed === n && extra <= Math.floor(n / 6);
+  const verdict = verdictOf({ right: errors.share });
   const fi = notes.findIndex((x) => x.verdict !== 'ok');
-  const first = fi >= 0 ? { i: fi, what: notes[fi].verdict } : extra > Math.floor(n / 6) ? { i: -1, what: 'extra' as const } : null;
-  return { notes, extra, octave, pitchAcc, rhythmAcc, score, verdict, first, tempo: Math.round((beatS / len) * 100) / 100, why: whyOf(notes, first, extra) };
+  const first = fi >= 0 ? { i: fi, what: notes[fi].verdict } : extra > 0 ? { i: -1, what: 'extra' as const } : null;
+  return { notes, extra, octave, pitchAcc, rhythmAcc, score, errors, verdict, inTime, first, tempo: Math.round((beatS / len) * 100) / 100, why: whyOf(notes, first, extra) };
 }
 
 function whyOf(ns: NoteCompare[], first: PhraseResult['first'], extra: number): T2 {
   if (!first) return { en: 'Every note, in time.', he: 'כל הצלילים, בזמן.' };
-  if (first.what === 'extra') return { en: `${extra} extra notes — play only the phrase.`, he: `${extra} צלילים מיותרים — רק את המשפט.` };
+  if (first.what === 'extra') return { en: `${extra === 1 ? 'One extra note' : `${extra} extra notes`} — play only the phrase.`, he: `${extra === 1 ? 'צליל מיותר אחד' : `${extra} צלילים מיותרים`} — רק את המשפט.` };
   const k = first.i + 1;
   const x = ns[first.i];
   if (x.verdict === 'missing') return { en: `Note ${k} is missing.`, he: `צליל ${k} חסר.` };
@@ -363,7 +432,7 @@ function whyOf(ns: NoteCompare[], first: PhraseResult['first'], extra: number): 
 }
 
 /** Played notes from the drills engine (ms from beat 0) → heard notes in seconds. */
-export const heardOfPlayed = (ps: { pitch: number; on: number; off: number | null }[]): HeardNote[] => ps.map((p) => ({ midi: p.pitch, start: p.on / 1000, end: p.off === null ? null : p.off / 1000 }));
+export const heardOfPlayed = (ps: { pitch: number; on: number; off: number | null; vel?: number }[]): HeardNote[] => ps.map((p) => ({ midi: p.pitch, start: p.on / 1000, end: p.off === null ? null : p.off / 1000, ...(p.vel !== undefined ? { vel: p.vel } : {}) }));
 
 // ───────────────────────────── writing it down (degrees) ─────────────────────────────
 
@@ -384,7 +453,7 @@ export function phraseStars(play: PhraseResult | null, written: { ok: number; to
   const w = !!written && written.total > 0 && written.ok === written.total;
   if (p && w) return 3;
   if (p || w) return 2;
-  return verdictOfScore(play?.score ?? 0, 'phrase') === 'not' ? 0 : 1;
+  return (play?.score ?? 0) >= TRIED_SCORE ? 1 : 0;
 }
 
 /** Difficulty on the rating scale by level and length. */

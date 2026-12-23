@@ -4,6 +4,7 @@
 // open on the keyboard, and "To pass": every condition the take is really judged on (analyze.ts: the rule cards with their
 // share, stageMeasure stageFactors, the phrasing and the play / rest pattern). Pure.
 
+import { notesClean } from '../verdict/bar';
 import type { Drill, TakeMetrics } from '../drills/types';
 import { RULE_CARDS, cardNeed } from '../ruleCards';
 import { STAGE_LIMITS, constraintName, poolKindOf, stageFactors, type StageFactorId, type StageGoal } from './stageMeasure';
@@ -178,7 +179,7 @@ export function passLines(d: Drill): PassLine[] {
   return out;
 }
 /** The conditions of a take that was played: which it kept and which it did not (the grader's own results, by name). */
-export function passKept(d: Drill, m: Pick<TakeMetrics, 'stage' | 'improv' | 'phraseOrg' | 'playRest' | 'wrong' | 'missing' | 'bpm'>): { kept: PassLine[]; missed: PassLine[] } {
+export function passKept(d: Drill, m: Pick<TakeMetrics, 'stage' | 'improv' | 'phraseOrg' | 'playRest' | 'wrong' | 'missing' | 'bpm' | 'errors'>): { kept: PassLine[]; missed: PassLine[] } {
   const fails = failedIds(d, m);
   const kept: PassLine[] = [];
   const missed: PassLine[] = [];
@@ -188,7 +189,7 @@ export function passKept(d: Drill, m: Pick<TakeMetrics, 'stage' | 'improv' | 'ph
   return { kept, missed };
 }
 /** What kept the take from clean, by name: the stage's measures, the rule cards, the phrasing, the pattern, written notes. */
-export function failedIds(d: Drill, m: Pick<TakeMetrics, 'stage' | 'improv' | 'phraseOrg' | 'playRest' | 'wrong' | 'missing' | 'bpm'>): Set<string> {
+export function failedIds(d: Drill, m: Pick<TakeMetrics, 'stage' | 'improv' | 'phraseOrg' | 'playRest' | 'wrong' | 'missing' | 'bpm' | 'errors'>): Set<string> {
   const g = d.goal.stage;
   if (!g || !m.stage) return new Set();
   return new Set([
@@ -196,7 +197,8 @@ export function failedIds(d: Drill, m: Pick<TakeMetrics, 'stage' | 'improv' | 'p
     ...(m.improv ?? []).filter((c) => !c.pass).map((c) => c.card),
     ...(d.goal.phrase && m.phraseOrg && !d.goal.phrase.pass.includes(m.phraseOrg.band) ? ['phrase'] : []),
     ...(m.playRest && m.playRest.ok / Math.max(1, m.playRest.total) < 0.85 ? ['playRest'] : []),
-    ...(m.wrong || m.missing ? ['written'] : []),
+    // (the written notes on THE bar: verdict/bar.ts)
+    ...((m.errors ? !notesClean(m.errors.share) : m.wrong || m.missing) ? ['written'] : []),
   ]);
 }
 /** Every stage measure passLines must name when the take can fail on it (the sweep's list). */

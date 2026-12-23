@@ -1,5 +1,6 @@
 // AUDIT-SCALES (owner 2026-11-14): the 6th-diminished scale up and down, the scale matrix, contrary motion, fingering,
 // hand independence, the harmonization ladder and Barry Harris borrowing — notes, 12 keys, grading, wiring.
+import { errorsAllowed } from '../src/engine/verdict/bar';
 import { tierOfRating } from '../src/engine/drills/tiers';
 import { contentTier } from '../src/engine/contentTier';
 import { describe, expect, it } from 'vitest';
@@ -285,7 +286,10 @@ describe('Barry Harris borrowing (oblique motion)', () => {
     const d = generate({ family: 'k-sharm', kind: 'bw-one', key: 0, hands: 'R', option: 1 });
     expect(analyzeTake(d, d.startBpm, perfect(d)).verdict).toBe('clean');
     const firstRet = d.notes.find((n) => n.ret)!;
-    const take = perfect(d).filter((p) => !(p.pitch === firstRet.pitch && Math.abs(p.on - expTimeMs(d, firstRet.beat, d.startBpm)) < 1));
+    // one of them missed is one error, inside what a long line allows; more than the bar allows is not clean, and the voice is
+    // named (SPEC-TAKE-VERDICT §2, owner 2026-12-23)
+    const gone = d.notes.filter((n) => n.beat >= firstRet.beat).slice(0, errorsAllowed(d.notes.length) + 1);
+    const take = perfect(d).filter((p) => !gone.some((n) => n.pitch === p.pitch && Math.abs(p.on - (n.beat * 60000) / d.startBpm) < 1));
     expect(analyzeTake(d, d.startBpm, take).why.en).toBe("Alto didn't return");
   });
   it('the ear topic: which voice, from where, which pair', () => {

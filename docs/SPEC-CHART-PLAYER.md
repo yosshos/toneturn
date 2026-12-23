@@ -395,6 +395,8 @@ The ladder never stacks on a reharm input (**[I]**). The reharm take is a displa
 
 The verdict of a chart take is the one chart drills use today, the **`timed` profile** (`missGrade` on `TakeMetrics`). For `part:'free'` it is the RBI stage grade.
 
+> Since 2026-12-23 (SPEC-TAKE-VERDICT.md §5): a chart's comping take is an exercise whose unit is a decision, so it has the same 95 %, of its hits. The rest of this paragraph is history.
+
 The piece profile (`VERDICT_PROFILES.piece`, clean = 0.95) is never applied to a chart. The chart analyser computes the verdict, and `recordRep` stores it as given: `RepResult.verdict` is a new optional field, read before `repVerdict`. Without this, routing a chart through the piece coach would loosen "clean" from 1.0 to 0.95, a silent pass-rule change. Test T7 guards it.
 
 **Free improvisation on a chart.** A `free` take on any chart runs as the RBI stage of the learner's improvisation level on that tune's changes (`stageGen` builds stages on standards already), so it always has rules, a verdict and rule tabs. ChartPlayer's current improv score (`takeUses` → `onImprov`) becomes a shadow measure. Jam mode earns no credit, which is a change from today (§5).

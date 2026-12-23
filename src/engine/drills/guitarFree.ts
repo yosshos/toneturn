@@ -7,7 +7,10 @@
 // pitch, bends / vibrato / legato judged on their notes. Timing is not judged. Pure.
 
 import { expectedGroups } from './rubato';
-import { verdictOf } from './analyze';
+import { barWhere, noteName } from './analyze';
+import { verdictOf } from '../verdict/bar';
+import { recount, withErr } from '../verdict/take';
+import { errorsSay } from '../verdict/say';
 import { analyzeGuitarTake, UNPITCHED, type GFrame, type GuitarFactor, type GuitarTakeMetrics } from './guitarAnalyze';
 import type { Drill, ExpNote, NoteResult, PlayedNote, Verdict } from './types';
 
@@ -145,20 +148,17 @@ export function analyzeGuitarFree(drill: Drill, played: PlayedNote[], frames: GF
     freeFrom: undefined,
   };
   const g = analyzeGuitarTake(warped, FREE_BPM, kept, undefined, frames, o);
-  const perNote: NoteResult[] = g.perNote.map((r) => ({ ...r, exp: map.get(r.exp) ?? r.exp, dev: null }));
-  const total = perNote.length;
-  const okN = perNote.filter((r) => r.ok).length;
-  const accuracy = total ? okN / total : 1;
+  const perNote: NoteResult[] = g.perNote.map((r) => ({ ...r, exp: map.get(r.exp) ?? r.exp, dev: null, err: undefined }));
+  // the one count (docs/SPEC-TAKE-VERDICT.md §1), without a clock
+  const errors = recount({ perNote: g.perNote.map((r) => ({ ...r, err: undefined })), extras: g.extras });
+  const accuracy = errors.share;
   const wrong = g.wrong;
-  const missing = total - okN;
+  const missing = perNote.filter((r) => !r.ok).length;
   // analyzeFree's rule (every note in place, few wrong), then the guitar lines that make sense untimed.
-  let verdict: Verdict = verdictOf({ right: accuracy, wrong, n: total, profile: 'untimed' });
-  let why =
-    verdict === 'clean'
-      ? { en: 'Every note in place — time comes next.', he: 'כל הצלילים במקום — עכשיו מוסיפים זמן.' }
-      : missing >= wrong
-        ? { en: `${missing} notes missed — slowly, note by note.`, he: `${missing} צלילים חסרים — לאט, צליל אחרי צליל.` }
-        : { en: `${wrong} wrong notes — take your time, look ahead.`, he: `${wrong} צלילים שגויים — בלי למהר, להסתכל קדימה.` };
+  let verdict: Verdict = verdictOf({ right: accuracy });
+  const said = verdict === 'clean' ? null : errorsSay({ ...errors, list: errors.list.map((e) => (e.i === undefined ? e : { ...e, beat: perNote[e.i].exp.beat })) }, { name: (p) => noteName(drill, p), where: (b) => barWhere(drill, b) });
+  if (said) errors.say = said;
+  let why = said?.line ?? { en: 'Every note in place — time comes next.', he: 'כל הצלילים במקום — עכשיו מוסיפים זמן.' };
   const fs = (g.guitar.factors ?? []).filter((f) => FREE_FACTORS.includes(f.id));
   for (const f of fs)
     if (RANK[f.verdict] > RANK[verdict]) {
@@ -174,6 +174,7 @@ export function analyzeGuitarFree(drill: Drill, played: PlayedNote[], frames: GF
     bpm: 0,
     nps: 0,
     accuracy,
+    errors,
     wrong,
     missing,
     timingMean: null,
@@ -185,7 +186,7 @@ export function analyzeGuitarFree(drill: Drill, played: PlayedNote[], frames: GF
     chordSpread: null,
     hesitations: 0,
     glitches: [],
-    perNote,
+    perNote: withErr(perNote, errors),
     extras: undefined,
     verdict,
     why,

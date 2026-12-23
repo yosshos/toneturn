@@ -4,6 +4,8 @@
 
 import { missWhy } from './diagnose/missWhy';
 import type { TakeMetrics } from './drills/types';
+import { errorsAllowed } from './verdict/bar';
+import type { TakeErrors } from './verdict/count';
 
 export type T2 = { en: string; he: string };
 /** The four states of a result. 'void': nothing was judged (a take that does not count, a brief before the first take). */
@@ -14,15 +16,6 @@ export const VERDICT_WORDS: Record<Exclude<ResultVerdict, 'void'>, T2> = {
   almost: { en: 'Almost', he: 'כמעט' },
   not: { en: 'Not yet', he: 'עוד לא' },
 };
-
-/**
- * How many wrong notes a take of `total` notes may have and still be clean. The one place the strip reads it; 0 = the grader
- * allows none, and the strip says nothing about it (docs/SPEC-TAKE-VERDICT.md sets the number when it is built).
- */
-export function errorsAllowed(total: number): number {
-  void total;
-  return 0;
-}
 
 const s1 = (n: number, one: string, many: string) => (n === 1 ? one : many);
 
@@ -37,9 +30,23 @@ export function errorsLine(c: { wrong: number; missing?: number; extra?: number;
   }
   if (c.extra) parts.push(c.extra === 1 ? { en: 'one extra note', he: 'צליל מיותר אחד' } : { en: `${c.extra} extra notes`, he: `${c.extra} צלילים מיותרים` });
   if (!parts.length) return null;
-  const en = parts.map((p) => p.en).join(', ');
+  return withAllowed({ en: parts.map((p) => p.en).join(', '), he: parts.map((p) => p.he).join(', ') }, allowed);
+}
+
+function withAllowed(t: T2, allowed: number): T2 {
   const ok: T2 | null = allowed <= 0 ? null : allowed === 1 ? { en: 'One is allowed', he: 'מותר אחד' } : { en: `${allowed} are allowed`, he: `מותר ${allowed}` };
-  return { en: `${en.charAt(0).toUpperCase()}${en.slice(1)}${ok ? `. ${ok.en}` : ''}`, he: `${parts.map((p) => p.he).join(', ')}${ok ? `. ${ok.he}` : ''}` };
+  return { en: `${cap(t.en)}${ok ? `. ${ok.en}` : ''}`, he: `${t.he}${ok ? `. ${ok.he}` : ''}` };
+}
+
+/** The same from the take's own errors (verdict/count.ts, the one count): one kind by its name, several kinds as errors. */
+export function countedLine(e: Pick<TakeErrors, 'n' | 'of' | 'list'>, allowed = errorsAllowed(e.of)): T2 | null {
+  if (!e.n) return null;
+  const n = (...k: string[]) => e.list.filter((x) => k.includes(x.kind)).length;
+  const [wrong, missing, extra, time] = [n('replaced', 'corrected'), n('missing'), n('added'), n('time')];
+  if (wrong + missing === e.n) return errorsLine({ wrong, missing, total: e.of }, allowed);
+  if (extra === e.n) return errorsLine({ wrong: 0, extra, total: e.of }, allowed);
+  if (time === e.n) return withAllowed({ en: `${time} of ${e.of} notes off the beat`, he: `${time} מתוך ${e.of} צלילים לא בזמן` }, allowed);
+  return withAllowed({ en: `${e.n} errors in ${e.of} notes`, he: `${e.n} טעויות ב־${e.of} צלילים` }, allowed);
 }
 
 /** What was good in a clean take: every note, and the time where it was judged ("All 7 notes, steady in time"). */
@@ -55,6 +62,9 @@ const bare = (x: string) => x.trim().replace(/[.]$/, '');
 /** "Bar 1: F instead of E" as the first of several: "Start with bar 1: F instead of E". */
 export function firstOf(line: T2, several: boolean): T2 {
   if (!several) return { en: bare(line.en), he: bare(line.he) };
+  // ("F instead of E, bar 1": the place first)
+  const [en, he] = [/^(.+), (bar [^,]*\d[^,]*)$/.exec(bare(line.en)), /^(.+), (תיבה [^,]*\d[^,]*)$/.exec(bare(line.he))];
+  if (en && he) return { en: `Start with ${en[2]}: ${en[1]}`, he: `להתחיל ב${he[2]}: ${he[1]}` };
   return { en: bare(line.en).replace(/^Bar (?=[^ ]*\d)/, 'Start with bar '), he: bare(line.he).replace(/^תיבה (?=[^ ]*\d)/, 'להתחיל בתיבה ') };
 }
 
@@ -76,12 +86,15 @@ export function takeWords(m: TakeMetrics, o: { notes?: boolean; free?: boolean; 
   // (in free time the staff marks what was not played, and nothing in its place)
   const missing = o.free ? Math.min(m.missing ?? 0, total - right) : Math.max(0, total - right - (m.wrong ?? 0));
   const extra = o.notes === false ? 0 : right === total && total > 0 ? Math.max(m.extras?.length ?? 0, m.wrong ?? 0) : 0;
-  const count = errorsLine({ wrong: total - right - missing, missing, extra, total });
+  const own = o.notes === false ? undefined : m.errors;
+  const count = own ? countedLine(own, own.say?.most) : errorsLine({ wrong: total - right - missing, missing, extra, total });
   if (m.verdict === 'clean') {
     const timed = !o.free && m.timingSD !== null && m.timingSD !== undefined && !m.latUncal && !m.timingFail;
-    return { verdict: 'clean', line: o.line ?? goodLine({ right, total, timed }), count: null };
+    return { verdict: 'clean', line: o.line ?? goodLine({ right: own ? Math.max(0, own.of - own.n) : right, total: own ? own.of : total, timed }), count: null };
   }
   const miss = o.line ?? missWhy(m);
+  // (the errors of the one count: the first of them is the line, how many there are the small one)
+  if (!o.line && own?.say && 'src' in miss && miss.src === 'notes' && miss.en === own.say.line.en) return { verdict: m.verdict, line: firstOf(own.say.first, own.n > 1), count };
   // (nothing more exact than the count of the notes: said once, as the line)
   if (!o.line && 'src' in miss && miss.src === 'notes' && count) return { verdict: m.verdict, line: count, count: null };
   const line = firstOf(miss, total - right > 1);

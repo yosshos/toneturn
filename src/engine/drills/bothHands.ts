@@ -46,8 +46,7 @@ export function togetherOf(drill: Drill): Drill | null {
 }
 
 const missCount = (m: TakeMetrics): number => {
-  const bad = (m.perNote ?? []).filter((n) => !n.ok).length + (m.extras?.length ?? 0);
-  return Math.max(bad, m.verdict === 'clean' ? 0 : 1);
+  return Math.max(m.errors?.n ?? 0, m.verdict === 'clean' ? 0 : 1);
 };
 
 /** Was the other hand played too? Played notes the part filter dropped as the other hand's: at least half of its written notes (and two). */

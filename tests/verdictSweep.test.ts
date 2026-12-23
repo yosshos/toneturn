@@ -1,12 +1,12 @@
-// AUDIT-UNIFY step 2 (owner 2026-12-06): ONE verdict — clean / almost / not — from the take's continuous measures
-// (analyze.ts verdictOf; the tempo reads it through tempoRule stepVerdict; a piece rep through piece/coach repVerdict).
+// ONE verdict — clean / almost / not (docs/SPEC-TAKE-VERDICT.md, owner 2026-12-23; before it AUDIT-UNIFY step 2) — from the
+// take's errors and its other measures (engine/verdict/bar.ts verdictOf; the tempo reads it through tempoRule stepVerdict; a piece rep through piece/coach repVerdict).
 // A principle sweep: no module in scope (the keys drills, the key session, list runs, hands-free, the drill coach, the
 // piece coach, Encore / Licks, the daily workout) decides a verdict of its own. Out of scope (the audit's "later"): the
 // guitar / bass / drums / voice analysers, the games, My song, the transcribe coach.
 import { describe, expect, it } from 'vitest';
 import fs from 'fs';
 import path from 'path';
-import { ALMOST_SEV, verdictOf, verdictOfStars, VERDICT_PROFILES } from '../src/engine/drills/analyze';
+import { ALMOST_SEV, errorsAllowed, verdictOf, verdictOfStars, VERDICT_PROFILES } from '../src/engine/verdict/bar';
 import { floorOf, initPlan, nextTask, recordRep, repVerdict } from '../src/engine/piece/coach';
 import { stepVerdict, HOLDS_BACK } from '../src/engine/tempo/step';
 import type { Piece } from '../src/engine/piece/score';
@@ -42,25 +42,27 @@ function filesOf(rel: string): string[] {
   return fs.readdirSync(p).flatMap((f) => filesOf(path.join(rel, f))).filter((f) => /\.(ts|tsx)$/.test(f));
 }
 
-describe('the one verdict (analyze verdictOf)', () => {
-  it('timed: every note right and every factor within its limit is clean; 95 % and the almost edge is "almost"', () => {
-    expect(verdictOf({ right: 1, wrong: 0, n: 16, worst: 1 })).toBe('clean');
-    expect(verdictOf({ right: 1, wrong: 0, n: 16, worst: 1.2 })).toBe('almost');
-    expect(verdictOf({ right: 1, wrong: 0, n: 16, worst: ALMOST_SEV + 0.01 })).toBe('not');
-    expect(verdictOf({ right: 1, wrong: 0, n: 16, faults: 1 })).toBe('almost');
-    expect(verdictOf({ right: 1, wrong: 1, n: 16 })).toBe('almost');
-    expect(verdictOf({ right: 0.95, wrong: 1, n: 20 })).toBe('almost');
-    expect(verdictOf({ right: 0.94, wrong: 0, n: 20 })).toBe('not');
+describe('the one verdict (verdict/bar.ts verdictOf)', () => {
+  it('THE bar: 95 % of the notes and every other measure inside its limit is clean; 90 % and the almost edge is "almost"', () => {
+    expect(VERDICT_PROFILES.take).toEqual({ clean: 0.95, almost: 0.9 });
+    expect(verdictOf({ right: 1, worst: 1 })).toBe('clean');
+    expect(verdictOf({ right: 0.95, worst: 1 })).toBe('clean');
+    expect(verdictOf({ right: 0.94, worst: 1 })).toBe('almost');
+    expect(verdictOf({ right: 0.9 })).toBe('almost');
+    expect(verdictOf({ right: 0.89 })).toBe('not');
+    expect(verdictOf({ right: 1, worst: 1.2 })).toBe('almost');
+    expect(verdictOf({ right: 1, worst: ALMOST_SEV + 0.01 })).toBe('not');
+    expect(verdictOf({ right: 1, faults: 1 })).toBe('almost');
     expect(verdictOf({ right: 1, stopped: true })).toBe('not');
   });
-  it('untimed (the free stage, the untimed drill take): 95 % clean, 80 % "almost"', () => {
-    expect(verdictOf({ right: 0.95, profile: 'untimed' })).toBe('clean');
-    expect(verdictOf({ right: 0.95, faults: 1, profile: 'untimed' })).toBe('almost');
-    expect(verdictOf({ right: 0.8, profile: 'untimed' })).toBe('almost');
-    expect(verdictOf({ right: 0.79, profile: 'untimed' })).toBe('not');
+  it('the errors a clean take may hold (SPEC §2): 0 under 20 notes, 1 from 20, 2 from 40, 3 from 60, 11 in 232', () => {
+    expect([1, 8, 19, 20, 39, 40, 57, 60, 114, 232].map((n) => errorsAllowed(n))).toEqual([0, 0, 0, 1, 1, 2, 2, 3, 5, 11]);
+    for (let n = 1; n <= 300; n++) {
+      const k = errorsAllowed(n);
+      expect([n, verdictOf({ right: 1 - k / n }), verdictOf({ right: 1 - (k + 1) / n }) === 'clean']).toEqual([n, 'clean', false]);
+    }
   });
-  it('pieces gain "almost": 95 % clean, 90 % with the time within the almost edge "almost", stopping a miss', () => {
-    expect(VERDICT_PROFILES.piece.clean).toBe(0.95);
+  it('pieces: the same bar with the time within the almost edge "almost", stopping a miss', () => {
     expect(repVerdict({ acc: 0.96, timingOk: true })).toBe('clean');
     expect(repVerdict({ acc: 0.92, timingOk: true })).toBe('almost');
     expect(repVerdict({ acc: 1, timingOk: false, timeSev: 1.3 })).toBe('almost');
@@ -98,7 +100,7 @@ describe('the one verdict (analyze verdictOf)', () => {
   });
 });
 
-describe('sweep: no verdict of its own outside analyze.ts (keys / piano scope)', () => {
+describe('sweep: no verdict of its own outside engine/verdict (keys / piano scope)', () => {
   it('no hand-made clean / almost / not in the modules in scope', () => {
     const banned: [RegExp, string][] = [
       [/\?\s*'clean'\s*:[^;]*\?\s*'almost'/, 'a three-way verdict by hand'],

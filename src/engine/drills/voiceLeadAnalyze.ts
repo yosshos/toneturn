@@ -7,17 +7,14 @@
 
 import { tempoMark } from './isoLatin';
 import type { Drill, NoteResult, PlayedNote, TakeMetrics, Verdict } from './types';
-import { expTimeMs, npsOf, tempoBand, thresholds, ALMOST_SEV, VERDICT_PROFILES } from './analyze';
+import { expTimeMs, npsOf, tempoBand, thresholds, barWhere, noteName } from './analyze';
+import { notesClean, verdictOf } from '../verdict/bar';
+import { errorNotes, FAR_SDS, lateNotes, onsetSpread, takeErrors, withErr } from '../verdict/take';
+import { errorsSay } from '../verdict/say';
 import { gradeVoicings, stepLine, type VLGoal, type VLStep } from './voiceLead';
 
 const mod12 = (n: number): number => ((n % 12) + 12) % 12;
 const mean = (xs: number[]): number => xs.reduce((a, b) => a + b, 0) / xs.length;
-const sd = (xs: number[]): number => {
-  if (xs.length < 2) return 0;
-  const m = mean(xs);
-  return Math.sqrt(xs.reduce((a, b) => a + (b - m) ** 2, 0) / xs.length);
-};
-
 /** What a voice-leading take reports (TakeMetrics.vl): per chord, the voicing played and its grade. */
 export interface VLReport {
   steps: VLStep[];
@@ -44,13 +41,13 @@ function releaseOf(p: PlayedNote, all: PlayedNote[]): number {
 }
 
 /** The voicing at each chord of a take (and the onset clusters behind them; extra notes outside every chord). */
-export function voicingsOfTake(drill: Drill, bpm: number, played: PlayedNote[], rubato = false): { voicings: number[][]; clusters: (Cluster | null)[]; extra: number } {
+export function voicingsOfTake(drill: Drill, bpm: number, played: PlayedNote[], rubato = false): { voicings: number[][]; clusters: (Cluster | null)[]; extra: PlayedNote[] } {
   const g = drill.goal.vl!;
   const n = g.chords.length;
   const beatMs = 60000 / bpm;
   const ps = played.slice().sort((a, b) => a.on - b.on);
   const clusters: (Cluster | null)[] = Array.from({ length: n }, () => null);
-  let extra = 0;
+  const extra: PlayedNote[] = [];
   if (rubato) {
     const groups: Cluster[] = [];
     for (const p of ps) {
@@ -62,7 +59,7 @@ export function voicingsOfTake(drill: Drill, bpm: number, played: PlayedNote[], 
     }
     groups.forEach((gr, i) => {
       if (i < n) clusters[i] = gr;
-      else extra += gr.notes.length;
+      else extra.push(...gr.notes);
     });
   } else {
     const T = g.at.map((b) => expTimeMs(drill, b, bpm));
@@ -80,7 +77,7 @@ export function voicingsOfTake(drill: Drill, bpm: number, played: PlayedNote[], 
         }
       });
       if (k < 0) {
-        extra++;
+        extra.push(p);
         continue;
       }
       const c = clusters[k];
@@ -123,28 +120,63 @@ interface Factor {
 export function analyzeVoiceLeadTake(drill: Drill, bpm: number, played: PlayedNote[], opts: { rubato?: boolean } = {}): TakeMetrics {
   const g = drill.goal.vl as VLGoal;
   const rubato = !!opts.rubato;
-  const n = g.chords.length;
   const { voicings, clusters, extra } = voicingsOfTake(drill, bpm, played, rubato);
   const steps = gradeVoicings(voicings, g);
-  const okChords = steps.filter((s) => s.cls.ok).length;
-  const wrongNotes = steps.reduce((a, s) => a + (s.cls.kind === 'wrong' ? voicings[s.i].filter((p) => s.cls.wrongPcs.includes(mod12(p))).length : 0), 0) + extra;
+  const wrongNotes = steps.reduce((a, s) => a + (s.cls.kind === 'wrong' ? voicings[s.i].filter((p) => s.cls.wrongPcs.includes(mod12(p))).length : 0), 0) + extra.length;
   const missingChords = steps.filter((s) => s.cls.kind === 'empty').length;
-  const accuracy = n ? okChords / n : 1;
 
   // Timing (timed takes): a chord's onset = its first struck note.
   const T = g.at.map((b) => expTimeMs(drill, b, bpm));
   const devs: (number | null)[] = clusters.map((c, k) => (c && !rubato ? c.t0 - T[k] : null));
-  const dv = devs.filter((d): d is number => d !== null);
+  // SPEC-TAKE-VERDICT §1: the voicings are counted note by note, as every written take: a wrong key 1, a tone left out 1. (The
+  // voicing is the player's choice: a written note is right when the chord played there holds its tone.) What the item asks of
+  // the shape and the motion are measures of their own, below
+  const chordAtBeat = new Map<number, number>();
+  g.at.forEach((b, k) => chordAtBeat.set(Math.round(b * 1e4), k));
+  const chordOfNote = drill.notes.map((e) => chordAtBeat.get(Math.round(e.beat * 1e4)) ?? -1);
+  const badNotes = new Set<number>();
+  const wrongKeys: { beat: number; pitch: number; on: number }[] = extra.map((p) => ({ pitch: p.pitch, on: p.on, beat: rubato ? (g.at[g.at.length - 1] ?? 0) + 1 : (p.on * bpm) / 60000 }));
+  steps.forEach((s, k) => {
+    const mine = drill.notes.map((_, i) => i).filter((i) => chordOfNote[i] === k).sort((a, b) => drill.notes[a].pitch - drill.notes[b].pitch);
+    const v = voicings[k];
+    const key = (pitch: number | undefined) => pitch !== undefined && wrongKeys.push({ pitch, beat: g.at[k], on: clusters[k]?.t0 ?? 0 });
+    const without = (pcs: (p: number) => boolean) => mine.filter((i) => pcs(mod12(drill.notes[i].pitch)));
+    if (s.cls.kind === 'empty') mine.forEach((i) => badNotes.add(i));
+    else if (s.cls.kind === 'wrong') {
+      const bad = v.filter((p) => s.cls.wrongPcs.includes(mod12(p)));
+      bad.forEach(key);
+      without((pc) => !v.some((p) => mod12(p) === pc)).slice(0, Math.max(bad.length, mine.length - (v.length - bad.length))).forEach((i) => badNotes.add(i));
+    } else if (s.cls.kind === 'missing') {
+      const gone = without((pc) => s.cls.missingPcs.includes(pc));
+      (gone.length ? gone : mine.slice(0, s.cls.missingPcs.length)).forEach((i) => badNotes.add(i));
+    } else if (s.cls.kind === 'bass') (badNotes.add(mine[0] ?? -1), key(v[0]));
+    else if (s.cls.kind === 'melody') (badNotes.add(mine[mine.length - 1] ?? -1), key(v[v.length - 1]));
+  });
   const nps = npsOf(drill, bpm);
   const th = thresholds(tempoBand(nps));
+  const pn: NoteResult[] = drill.notes.map((e, i) => {
+    const k = chordOfNote[i];
+    const same = (k >= 0 ? voicings[k] : []).filter((p) => mod12(p) === mod12(e.pitch)).sort((a, b) => Math.abs(a - e.pitch) - Math.abs(b - e.pitch))[0];
+    const src = same !== undefined && !badNotes.has(i) ? played.find((p) => p.pitch === same && (clusters[k]?.notes.includes(p) ?? false)) ?? played.find((p) => p.pitch === same) ?? null : null;
+    return { exp: e, played: src, dev: k >= 0 ? devs[k] : null, ok: k >= 0 && !badNotes.has(i) };
+  });
+  const beatMs = 60000 / bpm;
+  // (a chord is one onset, whichever hands hold it)
+  const oneLine = pn.map((r) => ({ ...r, exp: { ...r.exp, hand: 'R' as const } }));
+  const late = rubato ? new Map<number, number>() : lateNotes(oneLine, FAR_SDS * th.sd, { sdLim: th.sd, beatMs });
+  const errors = takeErrors(pn, wrongKeys, { late });
+  const accuracy = errors.share;
+  const inError = errorNotes(errors);
+  const lateChord = new Set([...late.keys()].map((i) => chordOfNote[i]));
+  // (a chord at the wrong moment is counted in the errors: the time measures read the others)
+  const dv = devs.filter((d, k): d is number => d !== null && !lateChord.has(k));
   const timingMean = dv.length ? mean(dv) : null;
-  const timingSD = !rubato && dv.length >= 3 ? sd(dv) * Math.sqrt(dv.length / (dv.length - 1)) : null;
-  const worst = !rubato && dv.length >= 3 ? Math.max(...dv.map((x) => Math.abs(x - mean(dv)))) : null;
-  const spreads = clusters.filter((c): c is Cluster => !!c && c.notes.length > 1).map((c) => c.t1 - c.t0);
+  const timingSD = rubato ? null : onsetSpread(oneLine, (i) => inError.has(i)).sd;
+  const spreads = clusters.filter((c, k): c is Cluster => !!c && !lateChord.has(k) && c.notes.length > 1).map((c) => c.t1 - c.t0);
   const chordSpread = !rubato && spreads.length ? Math.max(...spreads) : null;
   let hesitations = 0;
   if (!rubato) {
-    const on = clusters.map((c, k) => (c ? { t: c.t0, w: T[k] } : null)).filter((x): x is { t: number; w: number } => !!x);
+    const on = clusters.map((c, k) => (c && !lateChord.has(k) ? { t: c.t0, w: T[k] } : null)).filter((x): x is { t: number; w: number } => !!x);
     const rs = on.slice(1).map((x, k) => (x.t - on[k].t) / Math.max(1, x.w - on[k].w));
     if (rs.length >= 2) {
       const med = rs.slice().sort((a, b) => a - b)[Math.floor(rs.length / 2)];
@@ -153,11 +185,15 @@ export function analyzeVoiceLeadTake(drill: Drill, bpm: number, played: PlayedNo
   }
 
   const F: Factor[] = [];
-  const bad = steps.filter((s) => !s.cls.ok);
-  if (bad.length || extra) {
-    const line = bad.length ? stepLine(bad[0], g)! : { en: `${extra} extra note${extra === 1 ? '' : 's'}`, he: `${extra} צלילים מיותרים` };
-    F.push({ sev: 1 + ((bad.length + extra / 4) / Math.max(1, n)) * 20, ...line, aim: { en: 'the written voicing', he: 'הקול הכתוב' } });
-  }
+  // the notes, in words (never a measure beside the count): the chord's own line when one chord holds them
+  const NOTE_KINDS = ['empty', 'wrong', 'missing', 'bass', 'melody'];
+  const said = errorsSay(errors, { name: (p) => noteName(drill, p), where: (b) => barWhere(drill, b) });
+  if (said) errors.say = said;
+  const badChord = steps.find((s) => NOTE_KINDS.includes(s.cls.kind));
+  const noteF: Factor | null = said ? { sev: 1 + (errors.n / Math.max(1, errors.of)) * 20, ...((badChord && stepLine(badChord, g)) ?? said.line), aim: said.aim } : null;
+  // the shape the item asks for (its type, its strings, no doubling)
+  const shape = steps.filter((s) => !s.cls.ok && !NOTE_KINDS.includes(s.cls.kind));
+  if (shape.length) F.push({ sev: 1 + (shape.length / Math.max(1, g.chords.length)) * 20, ...stepLine(shape[0], g)!, aim: { en: 'the written voicing', he: 'הקול הכתוב' } });
   // The worst change (motion, a dropped common tone, 7 → 3), then a start off the written voicing.
   const lead = steps.filter((s) => s.cls.ok && s.verdict !== 'clean').sort((a, b) => (a.verdict === 'not' ? 0 : 1) - (b.verdict === 'not' ? 0 : 1) || (b.excess ?? 0) - (a.excess ?? 0))[0];
   if (lead) {
@@ -166,7 +202,6 @@ export function analyzeVoiceLeadTake(drill: Drill, bpm: number, played: PlayedNo
   }
   if (timingSD !== null)
     F.push({ sev: timingSD / th.sd, en: `Timing unsteady (SD ${Math.round(timingSD)} ms)`, he: `תזמון לא יציב (סטיית תקן ${Math.round(timingSD)} ms)`, aim: { en: `under ${Math.round(th.sd)} ms`, he: `מתחת ל־${Math.round(th.sd)} ms` } });
-  if (worst !== null && worst > 2.5 * th.sd) F.push({ sev: worst / (2.5 * th.sd), en: `One chord far off the beat (${Math.round(worst)} ms)`, he: `אקורד אחד רחוק מהפעמה (${Math.round(worst)} ms)`, aim: { en: `under ${Math.round(2.5 * th.sd)} ms`, he: `מתחת ל־${Math.round(2.5 * th.sd)} ms` } });
   // Two hands and held tones: a chord's struck notes together within 40 ms.
   // Shared-hands voicings (Siskind): two hands, five to seven notes, the bass may come first ("not simultaneous" [PSJP-B]).
   const spreadLim = g.type === 'shared' ? 60 : 40;
@@ -174,30 +209,23 @@ export function analyzeVoiceLeadTake(drill: Drill, bpm: number, played: PlayedNo
   if (hesitations > 0) F.push({ sev: hesitations === 1 ? 1.4 : 2, en: `${hesitations} hesitation${hesitations === 1 ? '' : 's'}`, he: `${hesitations} היסוסים`, aim: { en: 'no stops', he: 'בלי עצירות' } });
 
   const worstF = F.reduce<Factor | null>((a, b) => (!a || b.sev > a.sev ? b : a), null);
-  let verdict: Verdict;
-  if (bad.length === 0 && !extra && F.every((f) => f.sev <= 1) && hesitations === 0) verdict = 'clean';
-  else if (accuracy >= VERDICT_PROFILES.voiceLead.almost && extra <= 1 && F.every((f) => f.sev <= ALMOST_SEV)) verdict = 'almost';
-  else verdict = 'not';
+  const saidF = noteF && !notesClean(accuracy) && !(worstF && worstF.sev > noteF.sev) ? noteF : worstF;
+  const verdict: Verdict = verdictOf({ right: accuracy, worst: worstF?.sev ?? 0, faults: hesitations });
   const why =
     verdict === 'clean'
       ? rubato
         ? { en: 'Smooth voice leading', he: 'הובלת קולות חלקה' }
         : { en: `Clean at ♩ = ${Math.round(bpm)}`, he: `נקי ב־${tempoMark(bpm, 'he', ' = ')}` }
-      : worstF && worstF.sev > 0
-        ? { en: worstF.en, he: worstF.he }
+      : saidF && saidF.sev > 0
+        ? { en: saidF.en, he: saidF.he }
         : { en: 'Almost — one more', he: 'כמעט — עוד אחד' };
   // owner rule 2026-12-11: the target of the measured line (engine/diagnose/missWhy.ts)
-  const whyAim = verdict !== 'clean' && worstF && worstF.sev > 0 ? worstF.aim : undefined;
+  const whyAim = verdict !== 'clean' && saidF && saidF.sev > 0 ? saidF.aim : undefined;
 
-  // Per written note: right when its chord was right; the played note of that pitch class nearest to it.
-  const chordOf = new Map<number, number>();
-  g.at.forEach((b, k) => chordOf.set(Math.round(b * 1e4), k));
-  const perNote: NoteResult[] = drill.notes.map((e) => {
-    const k = chordOf.get(Math.round(e.beat * 1e4)) ?? -1;
-    const v = k >= 0 ? voicings[k] : [];
-    const same = v.filter((p) => mod12(p) === mod12(e.pitch)).sort((a, b) => Math.abs(a - e.pitch) - Math.abs(b - e.pitch))[0];
-    const src = same !== undefined ? played.find((p) => p.pitch === same && (clusters[k]?.notes.includes(p) ?? false)) ?? played.find((p) => p.pitch === same) ?? null : null;
-    return { exp: e, played: src, dev: k >= 0 ? devs[k] : null, ok: k >= 0 && steps[k].cls.ok && steps[k].verdict !== 'not' };
+  // Per written note: right when its tone was played, in a chord of the right shape that moved as asked
+  const perNote: NoteResult[] = withErr(pn, errors).map((r, i) => {
+    const k = chordOfNote[i];
+    return { ...r, ok: r.ok && !(k >= 0 && (shape.includes(steps[k]) || steps[k].verdict === 'not')) };
   });
   const motions = steps.filter((s) => s.motion !== null);
   const report: VLReport = { steps, voicings, total: motions.reduce((a, s) => a + s.motion!, 0), best: motions.reduce((a, s) => a + s.best!, 0), rubato };
@@ -206,6 +234,7 @@ export function analyzeVoiceLeadTake(drill: Drill, bpm: number, played: PlayedNo
     bpm,
     nps,
     accuracy,
+    errors,
     wrong: wrongNotes,
     missing: missingChords,
     timingMean,

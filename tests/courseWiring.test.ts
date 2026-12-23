@@ -956,8 +956,6 @@ const STATIC_PINS: { file: string; what: string; text: string }[] = [
   { file: 'engine/analysis/keyMastery.ts', what: 'skillInstrument', text: "return phrase !== null ? (phrase as KeyInstrument) : instrumentOf(s.family);" },
   { file: 'engine/registry/owner.ts', what: 'phraseSkill (skillInstrument)', text: "(skill.startsWith('licks:phrase:') ? skill.split(':')[2] : null)" },
   { file: 'engine/sessionIds.ts', what: 'SESSION_COURSES', text: "export const SESSION_COURSES = ['keys', 'guitar', 'bass', 'drums', 'voice', 'ear'] as const;" },
-  // Harris lenience by literal family (SAX v9 leaves it; SAX Q24): no prefix and no list, so no ratchet sees it
-  { file: 'engine/drills/analyze.ts', what: 'Harris lenience', text: "const harris = (drill.spec.family === 'harris' || drill.spec.family === 'k-bebop')" },
 ];
 /** EVERY literal course / instrument list in src/ (the courseListLiteral hits; SPEC-COURSE-REGISTRY §2.2.3, review round 4
  *  B2): each hit is claimed by exactly one entry, so a new list fails until it is classified.

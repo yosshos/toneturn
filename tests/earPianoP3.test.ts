@@ -1,5 +1,6 @@
 // Leftovers (2026-11-12): EAR_THEORY_AUDIT §6 — upper structures and rootless voicings as their own topic, a whole
 // 32-bar AABA in jazz-form; PIANO_AUDIT §5 P3 — two-part playback, grand-staff two-hand reading, a solo phrase by ear.
+import { errorsAllowed } from '../src/engine/verdict/bar';
 import { describe, expect, it } from 'vitest';
 import '../src/engine/topics';
 import { asChoice, genTopic, TOPIC_GEN } from '../src/engine/topicKit';
@@ -100,8 +101,11 @@ describe("the pianist's ear 9: two parts, melody and bass", () => {
     const d = generate({ family: 'k-ear', kind: 'two-part', key: 0, hands: 'RL', option: 0, tempo: 72 });
     expect(analyzeTake(d, 72, humanTake(d, 72, 9, 3)).verdict).toBe('clean');
     const take = humanTake(d, 72, 6, 2);
+    // one wrong note is one error of the count; more than the bar allows is not clean (SPEC-TAKE-VERDICT §2)
     take[3] = { ...take[3], pitch: take[3].pitch + 1 };
-    expect(analyzeTake(d, 72, take).verdict).not.toBe('clean');
+    expect(analyzeTake(d, 72, take).errors!.n).toBe(1);
+    const most = errorsAllowed(d.notes.length);
+    expect(analyzeTake(d, 72, take.map((p, k) => (k >= 3 && k <= 3 + most ? { ...p, pitch: humanTake(d, 72, 6, 2)[k].pitch + 1 } : p))).verdict).not.toBe('clean');
     const evs = drillEvents(d, analyzeTake(d, 72, humanTake(d, 72, 9, 3)), new Date().toISOString(), 's', 0);
     expect(JSON.stringify(evs)).toContain('dictation/two-part');
   });

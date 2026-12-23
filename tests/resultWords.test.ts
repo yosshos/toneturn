@@ -1,7 +1,8 @@
 // The result strip's words (owner-approved 2026-12-23, docs/mockups/result-strip-2026-12-23), its countdown, and the finger numbers of
 // sight-reading. All pure: they repeat what the engines decided, in one form for every module.
 import { describe, expect, it } from 'vitest';
-import { askText, errorsAllowed, errorsLine, goodLine, leftOver, nextAsk, pieceWords, takeWords, type Ask } from '../src/engine/resultWords';
+import { askText, countedLine, errorsLine, goodLine, leftOver, nextAsk, pieceWords, takeWords, type Ask } from '../src/engine/resultWords';
+import { errorsAllowed } from '../src/engine/verdict/bar';
 import { StartClock } from '../src/engine/startClock';
 import { LINE_BREATH_MS } from '../src/engine/piece/between';
 import { readFingers } from '../src/engine/reading/readFingers';
@@ -18,7 +19,7 @@ describe('the verdict, one line, the count', () => {
   });
   it('many errors: the first thing to fix, and how many', () => {
     const w = takeWords(take({ verdict: 'not', of: 29, ok: 20, wrong: 9, mistake: { en: 'Bar 1: F instead of E.', he: 'תיבה 1: F במקום E.' } } as never));
-    expect(w).toEqual({ verdict: 'not', line: { en: 'Start with bar 1: F instead of E', he: 'להתחיל בתיבה 1: F במקום E' }, count: { en: '9 of 29 notes wrong', he: '9 מתוך 29 צלילים שגויים' } });
+    expect(w).toEqual({ verdict: 'not', line: { en: 'Start with bar 1: F instead of E', he: 'להתחיל בתיבה 1: F במקום E' }, count: { en: '9 of 29 notes wrong. One is allowed', he: '9 מתוך 29 צלילים שגויים. מותר אחד' } });
     const one = takeWords(take({ verdict: 'almost', of: 29, ok: 28, wrong: 1, mistake: { en: 'Bar 1: F instead of E.', he: 'תיבה 1: F במקום E.' } } as never));
     expect(one.line!.en).toBe('Bar 1: F instead of E');
   });
@@ -30,8 +31,9 @@ describe('the verdict, one line, the count', () => {
     expect(errorsLine({ wrong: 0, total: 9 })).toBeNull();
   });
   it('how many are allowed: one function, unsaid at 0, said when the grader allows some', () => {
-    expect(errorsAllowed(29)).toBe(0);
-    expect(errorsLine({ wrong: 9, total: 29 })!.en).not.toMatch(/allowed/);
+    expect(errorsAllowed(29)).toBe(1);
+    expect(errorsLine({ wrong: 9, total: 29 })!.en).toBe('9 of 29 notes wrong. One is allowed');
+    expect(errorsLine({ wrong: 1, total: 8 })!.en).not.toMatch(/allowed/);
     expect(errorsLine({ wrong: 9, total: 29 }, 1)!.en).toBe('9 of 29 notes wrong. One is allowed');
     expect(errorsLine({ wrong: 9, total: 29 }, 2)!.he).toBe('9 מתוך 29 צלילים שגויים. מותר 2');
   });
@@ -60,7 +62,7 @@ describe('what is asked next', () => {
     expect(askText(nextAsk(A({}), A({ id: 'g', title: { en: 'G major · 2 oct · RH', he: 'x' } })), 'en')).toBe('G major · 2 oct · RH · ♩ 41');
     expect(askText(nextAsk(A({ title: { en: 'C major · parallel · 1 oct', he: 'x' } }), A({ id: 'g', title: { en: 'C major · parallel · 2 oct', he: 'x' } })), 'en')).toBe('2 oct · ♩ 41');
     // (a wrong key in a note's place is a wrong note)
-    expect(takeWords(take({ verdict: 'not', of: 58, ok: 52, missing: 6, wrong: 6 })).line!.en).toBe('6 of 58 notes wrong');
+    expect(takeWords(take({ verdict: 'not', of: 58, ok: 52, missing: 6, wrong: 6 })).line!.en).toBe('6 of 58 notes wrong. 2 are allowed');
     expect(askText(nextAsk(A({}), A({}), { passage: true }), 'en')).toBe('Another passage · ♩ 41');
   });
   it('the coach\'s line keeps only what the strip does not say elsewhere', () => {
@@ -123,5 +125,22 @@ describe('what is next: the next number of the same set', () => {
   });
   it('another size or key still says what changes', () => {
     expect(nextAsk(ask('C major · 1 oct', 'C מז׳ור · 1 אוק׳', 'a'), ask('C major · 2 oct', 'C מז׳ור · 2 אוק׳', 'b')).what.en).toBe('2 oct');
+  });
+});
+
+describe('the take\'s own errors (verdict/count.ts)', () => {
+  const e = (kinds: string[], of: number) => ({ n: kinds.length, of, list: kinds.map((kind, i) => ({ kind, beat: i })) }) as never;
+  it('one kind by its name, several as errors', () => {
+    expect(countedLine(e(['replaced', 'corrected'], 8))!.en).toBe('2 of 8 notes wrong');
+    expect(countedLine(e(['time'], 8))!.en).toBe('1 of 8 notes off the beat');
+    expect(countedLine(e(['added', 'added'], 8))!.en).toBe('2 extra notes');
+    expect(countedLine(e(['replaced', 'time', 'added'], 40))!.en).toBe('3 errors in 40 notes. 2 are allowed');
+    expect(countedLine(e([], 8))).toBeNull();
+  });
+  it('the first error is the line, its bar first; the count stands under it', () => {
+    const errors = { ...(e(['replaced', 'missing', 'missing'], 40) as object), share: 0.925, brushes: [], say: { line: { en: '3 errors, 2 allowed: C instead of D, bar 2', he: 'x' }, aim: { en: 'a', he: 'a' }, first: { en: 'C instead of D, bar 2', he: 'C במקום D, תיבה 2' }, most: 2 } };
+    const w = takeWords(take({ verdict: 'almost', of: 40, ok: 37, wrong: 1, missing: 2, errors } as never));
+    expect(w.line).toEqual({ en: 'Start with bar 2: C instead of D', he: 'להתחיל בתיבה 2: C במקום D' });
+    expect(w.count!.en).toBe('3 of 40 notes wrong or missing. 2 are allowed');
   });
 });

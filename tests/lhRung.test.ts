@@ -254,7 +254,10 @@ describe('5. the shared chord-set check and the voicings', () => {
     const low = hitsOf(d).flatMap((h) => h.ps.map((p, k) => ({ pitch: k === h.ps.length - 1 ? p - 12 : p, on: expTimeMs(d, h.beat, bpm), off: expTimeMs(d, h.beat, bpm) + 500, vel: 60 })));
     const m = analyzeTake(d, bpm, sorted([...rhLine(d, bpm), ...low]));
     expect(m.parts).toEqual({ chord: false });
-    expect(m.perNote!.filter((r) => r.exp.hand === 'L').some((r) => r.ok)).toBe(false);
+    // (SPEC-TAKE-VERDICT §1: a chord is counted note by note: its top note is the one error of each)
+    const byChord = new Map<number, boolean[]>();
+    for (const r of m.perNote!) if (r.exp.hand === 'L') byChord.set(r.exp.chordId!, [...(byChord.get(r.exp.chordId!) ?? []), r.ok]);
+    expect([...byChord.values()].every((oks) => oks.filter((x) => !x).length === 1)).toBe(true);
     expect(m.verdict).toBe('clean');
   });
   it('V5 voices root, 7th and the 3rd an octave up, under middle C', () => {

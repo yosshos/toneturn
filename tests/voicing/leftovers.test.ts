@@ -1,6 +1,7 @@
 // SPEC-VOICING-ENGINE leftovers (2026-12-17): the melody add-ons go through the engine (ctx.melody), takeSpots reads the
 // engine's per-note classes and names them, an extra hit in a written rhythm is named, the first voicing fault's Why? is
 // built, and guitar strums are voicing events judged by the same engine.
+import { errorsAllowed } from '../../src/engine/verdict/bar';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { createElement as h } from 'react';
@@ -232,7 +233,12 @@ describe('the Why? sheet renders the voicing line and names the miss (review of 
       const mm = { ...m, mistake: spotLine(d, ts.spots, bpm)! };
       const t = strip(sheetTitle(mm, lang === 'en' ? 'Not yet' : 'עוד לא', false, lang));
       expect(t).not.toMatch(/^(Not yet|עוד לא)$/);
-      expect(t).toMatch(lang === 'en' ? /C instead of B$/ : /C במקום B$/);
+      // one wrong key of these is inside what the bar allows (SPEC-TAKE-VERDICT §2), so the header says what did miss: the accents
+      expect(m.errors!.n).toBeLessThanOrEqual(errorsAllowed(m.errors!.of));
+      expect(t).toMatch(lang === 'en' ? /Accents not louder; aim/ : /ההטעמות לא חזקות מהשאר; יעד/);
+      // a take with more of them is headed by the errors
+      const many = strip(sheetTitle({ ...mm, errors: { ...m.errors!, n: errorsAllowed(m.errors!.of) + 1, share: 0.5, say: { line: { en: '3 errors: C instead of B, bar 1', he: '3 טעויות: C במקום B, תיבה 1' }, aim: { en: 'no errors', he: 'בלי טעויות' }, first: { en: 'C instead of B, bar 1', he: 'C במקום B, תיבה 1' }, most: 0 } } }, 'Not yet', false, lang));
+      expect(many).toMatch(lang === 'en' ? /C instead of B/ : /C במקום B/);
       expect(t).not.toContain(' — ');
       expect(sheetTitle({ ...m, verdict: 'clean' }, 'Clean', false, lang)).toBe('Clean');
     });

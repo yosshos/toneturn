@@ -3,9 +3,11 @@
 // slow click (about one note a second); only then the item's own tempo and the tempo ladder. Free-time and quarter takes
 // are measured but never count toward stars or the level (only measured tempo does). Pure.
 
-import { notesPerBeat, otherHandsNote, verdictOf } from './analyze';
+import { barWhere, noteName, notesPerBeat, otherHandsNote } from './analyze';
+import { verdictOf } from '../verdict/bar';
+import { takeErrors, withErr } from '../verdict/take';
+import { errorsSay } from '../verdict/say';
 import { withOtherHand } from './otherHand';
-import { extrasLine } from '../diagnose/missWhy';
 import { isDrumDrill } from './events';
 import type { Drill, ItemState, NoteResult, PlayedNote, TakeMetrics } from './types';
 import { freeGraces } from './grace';
@@ -14,7 +16,7 @@ import { analyzeHeldChoiceTake } from './ctFreeAnalyze';
 import { analyzeRbrTake } from './rbrDrills';
 import { isEchoCall } from './echoFree';
 import { SLOW_START_BPM } from '../tempo/start';
-import { changeAcc, FREE_PAUSE, measureSwitches, stretchSwitches, switchAcc, SWITCH_ALMOST, switchWhy } from './switchMeasure';
+import { FREE_PAUSE, measureSwitches, stretchSwitches, switchWhy } from './switchMeasure';
 
 /** Clean free-time takes before the item moves into time. */
 export const RUBATO_CLEAN = 2;
@@ -189,6 +191,35 @@ export function analyzeFree(drill0: Drill, played: PlayedNote[]): TakeMetrics {
       perNote[k] = { exp: drill.notes[k], played: played[hit], dev: null, ok: true };
     }
   });
+  // the same key played twice where one note is still open (E played as F, then the F): the note after it takes the later key, the
+  // note before it the earlier one, so the key in the open note's place is free for it
+  {
+    const free = new Set(played.map((_, j) => j).filter((j) => !usedPlayed.has(j)));
+    const line = perNote.map((r, k) => ({ r, k })).filter((x) => x.r.played).sort((a, b) => a.r.played!.on - b.r.played!.on);
+    for (const open of perNote.filter((r) => !r.played)) {
+      // (a note with a free key in its place already has what stands for it)
+      const before = line.filter((x) => x.r.exp.beat < open.exp.beat - 1e-6).at(-1)?.r.played!.on ?? -Infinity;
+      const after = line.find((x) => x.r.exp.beat > open.exp.beat + 1e-6)?.r.played!.on ?? Infinity;
+      if ([...free].some((j) => played[j].on > before && played[j].on < after)) continue;
+      for (const dir of [1, -1] as const) {
+        const at = dir > 0 ? line.findIndex((x) => x.r.exp.beat > open.exp.beat + 1e-6) : line.filter((x) => x.r.exp.beat < open.exp.beat - 1e-6).length - 1;
+        if (at < 0) continue;
+        const { r, k } = line[at];
+        const on = r.played!.on;
+        const stop = line[at + dir]?.r.played!.on ?? dir * Infinity;
+        const q = [...free].filter((j) => played[j].pitch === r.exp.pitch && (dir > 0 ? played[j].on > on && played[j].on < stop : played[j].on < on && played[j].on > stop)).sort((a, b) => dir * (played[a].on - played[b].on))[0];
+        if (q === undefined) continue;
+        const was = played.indexOf(r.played!);
+        usedPlayed.delete(was);
+        free.add(was);
+        free.delete(q);
+        usedPlayed.add(q);
+        perNote[k] = { ...r, played: played[q] };
+        line[at] = { r: perNote[k], k };
+        break;
+      }
+    }
+  }
   // Grace notes (grace.ts): a leftover note just before its main note, of the grace's pitch, is the grace — not wrong.
   const hitIdx = new Map(perNote.map((r, k) => [k, r.played ? played.indexOf(r.played) : -1]));
   const unused = new Set(played.map((_, j) => j).filter((j) => !usedPlayed.has(j)));
@@ -203,33 +234,26 @@ export function analyzeFree(drill0: Drill, played: PlayedNote[]): TakeMetrics {
     const spare = heard >= Math.max(2, Math.ceil(alone / 2));
     for (const { j, b } of rest) if (spare || !own.has(played[j].pitch)) if (otherHandsNote(drill, b, played[j].pitch, spare)) others.add(j);
   }
-  const total = drill.notes.length;
-  const okN = perNote.filter((x) => x.ok).length;
-  const accuracy = total ? okN / total : 1;
-  const wrong = played.length - usedPlayed.size - fg.taken.size - others.size;
+  // THE error count (docs/SPEC-TAKE-VERDICT.md §1), without a clock: a note can be out of order, never late; a free key stands
+  // for a written note between the notes found around it
+  const keys = [...unused].filter((j) => !fg.taken.has(j) && !others.has(j)).sort((a, b) => played[a].on - played[b].on).map((j) => ({ pitch: played[j].pitch, on: played[j].on, vel: played[j].vel, beat: freeKeyBeat(perNote, played[j].on) }));
+  const errors = takeErrors(perNote, keys, { order: true });
+  const accuracy = errors.share;
+  const wrong = keys.length - errors.brushes.length;
+  const missing = perNote.filter((x) => !x.ok).length;
   const graceMiss = fg.graces.total - fg.graces.ok;
-  const missing = total - okN;
-  // the one verdict (analyze verdictOf), untimed: the notes only; a strict grace left out keeps it from clean
-  let verdict: TakeMetrics['verdict'] = verdictOf({ right: accuracy, wrong, n: total, faults: graceMiss > 0 && drill.goal.graces === 'strict' ? 1 : 0, profile: 'untimed' });
-  // SPEC-SCALE-SWITCHING §5.5: the free stage's switch accuracy gates "clean" (read from the order alignment); pauses at
-  // the bar line are information only
+  // THE verdict (verdict/bar.ts), untimed: the notes only; a strict grace left out keeps it from clean
+  const verdict: TakeMetrics['verdict'] = verdictOf({ right: accuracy, faults: graceMiss > 0 && drill.goal.graces === 'strict' ? 1 : 0 });
+  // SPEC-SCALE-SWITCHING §5.5: the free stage's switches (read from the order alignment) name a miss; its notes are counted
+  // once, in the errors above. Pauses at the bar line are information only
   const swm = drill.switches?.length ? measureSwitches(drill, freeReader(drill, played, perNote, others.size ? new Set([...usedPlayed, ...others]) : usedPlayed)) : null;
   if (swm) {
-    const pass = switchAcc(swm) >= SWITCH_ALMOST - 1e-9 && changeAcc(swm) >= SWITCH_ALMOST - 1e-9;
-    const all = switchAcc(swm) >= 1 - 1e-9 && changeAcc(swm) >= 1 - 1e-9;
-    if (verdict === 'clean' && !all) verdict = pass ? 'almost' : 'not';
-    else if (verdict === 'almost' && !pass) verdict = 'not';
     const paused = freePauses(drill, perNote);
     if (paused > 0) swm.paused = paused;
   }
-  let why =
-    verdict === 'clean'
-      ? { en: 'Every note in place — time comes next.', he: 'כל הצלילים במקום — עכשיו מוסיפים זמן.' }
-      : missing >= wrong
-        ? { en: `${missing} notes missed — slowly, note by note.`, he: `${missing} צלילים חסרים — לאט, צליל אחרי צליל.` }
-        : missing === 0
-          ? { en: `${extrasLine(wrong).got.en}: play only the written notes.`, he: `${extrasLine(wrong).got.he}: מנגנים רק את הצלילים הכתובים.` }
-          : { en: `${wrong} wrong notes — take your time, look ahead.`, he: `${wrong} צלילים שגויים — בלי למהר, להסתכל קדימה.` };
+  const said = verdict === 'clean' ? null : errorsSay(errors, { name: (p) => noteName(drill, p), where: (b) => barWhere(drill, b) });
+  if (said) errors.say = said;
+  let why = said?.line ?? { en: 'Every note in place — time comes next.', he: 'כל הצלילים במקום — עכשיו מוסיפים זמן.' };
   if (swm && verdict !== 'clean') why = switchWhy(drill, swm) ?? why;
   else if (swm?.paused) {
     const n = swm.total || drill.switches!.length;
@@ -260,12 +284,28 @@ export function analyzeFree(drill0: Drill, played: PlayedNote[]): TakeMetrics {
     glitches: [],
     chordToneOnBeats: null,
     voiceLeading: null,
-    perNote,
+    perNote: withErr(perNote, errors),
+    errors,
     ...(fg.graces.total ? { graces: fg.graces } : {}),
     ...(swm ? { switch: swm } : {}),
     verdict,
     why,
+    ...(said ? { whyAim: said.aim } : {}),
   };
+}
+
+/** Where a free key of a free-time take lies on the beat axis: between the notes found around it in time (outside them: half a
+ *  beat before the first or after the last). */
+function freeKeyBeat(perNote: NoteResult[], on: number): number {
+  let a: NoteResult | null = null;
+  let b: NoteResult | null = null;
+  for (const r of perNote) {
+    if (!r.played) continue;
+    if (r.played.on <= on && (!a || r.played.on > a.played!.on)) a = r;
+    if (r.played.on > on && (!b || r.played.on < b.played!.on)) b = r;
+  }
+  if (a && b) return a.exp.beat + ((on - a.played!.on) / (b.played!.on - a.played!.on)) * (b.exp.beat - a.exp.beat);
+  return a ? a.exp.beat + 0.5 : b ? b.exp.beat - 0.5 : (perNote[0]?.exp.beat ?? 0);
 }
 
 /** The written beat a free-time note was played at, read between the matched notes around it (before the first or after the

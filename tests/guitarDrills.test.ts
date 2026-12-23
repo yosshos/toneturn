@@ -1,3 +1,4 @@
+import { errorsAllowed } from '../src/engine/verdict/bar';
 import { describe, expect, it } from 'vitest';
 import { generate } from '../src/engine/drills/generate';
 import { expTimeMs } from '../src/engine/drills/analyze';
@@ -311,7 +312,10 @@ describe('guitar drills: analysis', () => {
     const played = perfect(d, bpm).map((p, i) => (i === 0 ? { ...p, pitch: p.pitch + 12 } : p));
     expect(analyzeGuitarTake(d, bpm, played).verdict).toBe('clean');
     const wrong = perfect(d, bpm).map((p, i) => (i === 3 ? { ...p, pitch: p.pitch + 1 } : p));
-    expect(analyzeGuitarTake(d, bpm, wrong).verdict).not.toBe('clean');
+    // (one error of the count, clean only inside the bar's allowance: SPEC-TAKE-VERDICT §2)
+    const w = analyzeGuitarTake(d, bpm, wrong);
+    expect(w.errors!.n).toBe(1);
+    expect(w.verdict === 'clean').toBe(errorsAllowed(d.notes.length) >= 1);
   });
 
   it('bend intonation from a pitch trace', () => {

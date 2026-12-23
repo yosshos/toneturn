@@ -75,16 +75,16 @@ const CONCERNS: Concern[] = [
   {
     id: 'verdict',
     item: 'W3',
-    rule: 'clean / almost / not comes from drills/analyze.ts (analyzeTake, VERDICT_PROFILES, verdictOf*, passesScore) and tempo/step.ts takeQuality; no own verdictOf, no inline score cut-off',
-    canonical: (f) => f === 'engine/drills/analyze.ts' || f === 'engine/tempo/step.ts',
+    rule: 'errors are counted and clean / almost / not decided in engine/verdict/ (count.ts, bar.ts: docs/SPEC-TAKE-VERDICT.md); drills/analyze.ts analyzeTake measures the take, tempo/step.ts takeQuality sizes the step; no own verdictOf, no inline score cut-off',
+    canonical: (f) => f.startsWith('engine/verdict/') || f === 'engine/drills/analyze.ts' || f === 'engine/tempo/step.ts',
     detect: (_f, t) => count(/(?:function|const)\s+\w*[vV]erdict(?:Of)?\s*[=(]|\b(?:score|acc|accuracy|quality|q)\s*>=\s*0\.[5-9]\d?\b|\bRC_CLEAN\b|\bREAD_CLEAN_ACC\b|\beasyTake\s*\(/, t),
     exempt: {
       'engine/takes/read.ts': 'read model: maps a stored verdict, decides none',
       'engine/measure/sim/repReadSim.ts': 'simulation harness',
     },
     debt: {
-      'engine/answerFormat.ts': 1, 'engine/challenge.ts': 3, 'engine/drills/axisGrade.ts': 1, 'engine/drills/chalDrill.ts': 1,
-      'engine/drills/coach.ts': 3, 'engine/drills/keyCoach.ts': 3, 'engine/drills/lhParts.ts': 1, 'engine/drills/offerLevel.ts': 1,
+      'engine/answerFormat.ts': 1, 'engine/challenge.ts': 3, 'engine/drills/axisGrade.ts': 1,
+      'engine/drills/coach.ts': 3, 'engine/drills/keyCoach.ts': 3, 'engine/drills/offerLevel.ts': 1,
       'engine/drumAcoustic.ts': 1, 'engine/gameTiers.ts': 2, 'engine/improvEvidence.ts': 1, 'engine/mySong.ts': 1,
       'engine/offer/subScan.ts': 1, 'engine/path.ts': 2, 'engine/perform.ts': 1, 'engine/piece/coach.ts': 1,
       'engine/piece/feedback.ts': 1, 'engine/piece/stages.ts': 3, 'engine/piece/touchLayer.ts': 1, 'engine/rotationSheet.ts': 1,

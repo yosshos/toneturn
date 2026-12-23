@@ -5,14 +5,20 @@
 // a broadening into a phrase end and a gentle push forward are accepted; uneven notes (jitter) and stops before a hard
 // spot (hesitations) are flagged. Pure.
 
+import type { ExpNote, NoteResult, TakeMetrics } from '../drills/types';
+import type { TakeErrors } from '../verdict/count';
+import { FAR_SDS, takeErrors, withErr } from '../verdict/take';
+
 export interface FlexNote {
   beat: number;
   pitch: number;
+  hand?: 'R' | 'L';
 }
 export interface FlexPlayed {
   pitch: number;
   /** ms from beat 0 of the take (after the count-in). */
   on: number;
+  vel?: number;
 }
 export interface FlexOpts {
   /** Beats where a phrase / section starts (a breath before them is not a hesitation). */
@@ -26,8 +32,12 @@ export interface FlexOpts {
   phraseEnds?: [number, number][];
 }
 export interface FlexResult {
-  /** Share of the written notes played (0..1); extra notes count against it. */
+  /** 1 - errors / written notes (docs/SPEC-TAKE-VERDICT.md §1: the one count, as every take). */
   acc: number;
+  errors: TakeErrors;
+  /** Each written note as found, and the free keys on the take's own beat axis: what accept.ts reads. */
+  per: NoteResult[];
+  keys: NonNullable<TakeMetrics['extras']>;
   /** Index of the played note matched to each written note (null = missed). */
   match: (number | null)[];
   /** Onset groups matched: their beat, the time played (ms) and the local tempo there (bpm). */
@@ -38,6 +48,9 @@ export interface FlexResult {
   jitterMax: number;
   /** Beats where the player stopped / waited, away from a phrase start or the end. */
   hesitations: number[];
+  /** Onsets at the wrong moment (beat -> ms off, + = late): one note late or early with the next back in place, an error of the
+   *  count, not a stop and not unevenness. */
+  late: Map<number, number>;
   /** The mean tempo of the take (bpm, quarter beats). */
   meanBpm: number;
   /** §2.8 the reached tempo of a flexible take: the median local tempo (not the mean, not the slowest bar), so a
@@ -74,32 +87,51 @@ export function flexAlign(exp: FlexNote[], played: FlexPlayed[], bpm: number, la
   });
   const keys = [...byOnset.keys()].sort((a, b) => a - b);
   const on = played.map((p) => p.on - latencyMs);
+  const places = new Map<number, number[]>();
+  for (const n of exp) places.set(n.pitch, [...(places.get(n.pitch) ?? []), n.beat]);
+  /** The next few places the same pitch is written after a beat. */
+  const laterOf = (pitch: number, beat: number): number[] => (places.get(pitch) ?? []).filter((b) => b > beat + 1e-6 && b < beat + 4);
   const used = new Set<number>();
   let spb = 60000 / bpm;
   let anchor: { beat: number; t: number } = { beat: 0, t: 0 };
+  // an onset far off its place is not followed at once: when the next one is back where the tempo before it says, that one note
+  // moved (an error of the count); when it is not, the player moved (a stop) and the follower goes with him
+  let suspect: { beat: number; t: number } | null = null;
   const groups: { beat: number; t: number }[] = [];
   for (const k of keys) {
     const idx = byOnset.get(k)!;
     const beat = exp[idx[0]].beat;
-    const dist = Math.max(0, beat - anchor.beat);
-    const T = anchor.t + dist * spb;
-    const w = Math.max(120, 0.35 * spb) + 0.15 * dist * spb;
-    const find = (lo: number, hi: number) => {
+    const from = (a: { beat: number; t: number }) => {
+      const dist = Math.max(0, beat - a.beat);
+      return { a, dist, T: a.t + dist * spb, w: Math.max(120, 0.35 * spb) + 0.15 * dist * spb };
+    };
+    const find = (p: ReturnType<typeof from>, hi: number) => {
       const got: [number, number][] = [];
       for (const i of idx) {
         let best = -1;
         for (let j = 0; j < played.length; j++) {
-          if (used.has(j) || played[j].pitch !== exp[i].pitch || on[j] < T - lo || on[j] > T + hi) continue;
-          if (best < 0 || Math.abs(on[j] - T) < Math.abs(on[best] - T)) best = j;
+          if (used.has(j) || played[j].pitch !== exp[i].pitch || on[j] < p.T - p.w || on[j] > p.T + hi) continue;
+          // the key of the same note written again further on (its own place is nearer) is never this note come late
+          if (on[j] > p.T && laterOf(exp[i].pitch, beat).some((b) => Math.abs(p.a.t + (b - p.a.beat) * spb - on[j]) < on[j] - p.T)) continue;
+          if (best < 0 || Math.abs(on[j] - p.T) < Math.abs(on[best] - p.T)) best = j;
         }
         if (best >= 0 && !got.some(([, j]) => j === best)) got.push([i, best]);
       }
       return got;
     };
-    let got = find(w, w);
+    let at = from(anchor);
+    let got = find(at, at.w);
+    if (suspect) {
+      const there = from(suspect);
+      const g2 = find(there, there.w);
+      if (g2.length > got.length) {
+        got = g2;
+        at = there;
+      }
+    }
     // a late group (the player waited): look further on, but only take it when most of the chord is there
     if (!got.length) {
-      const late = find(w, w + 1.5 * spb * Math.max(1, dist));
+      const late = find(at, at.w + 1.5 * spb * Math.max(1, at.dist));
       if (late.length * 2 >= idx.length) got = late;
     }
     if (!got.length) continue;
@@ -109,13 +141,18 @@ export function flexAlign(exp: FlexNote[], played: FlexPlayed[], bpm: number, la
     }
     const ts = got.map(([, j]) => on[j]).sort((a, b) => a - b);
     const t = ts[Math.floor(ts.length / 2)];
-    if (groups.length && beat > anchor.beat) {
-      const inst = (t - anchor.t) / (beat - anchor.beat);
+    groups.push({ beat, t });
+    if (at.a !== suspect && groups.length > 1 && Math.abs(t - at.T) > Math.max(FLEX_HESITATE_MS, 0.35 * spb)) {
+      suspect = { beat, t };
+      continue;
+    }
+    if (groups.length > 1 && beat > at.a.beat) {
+      const inst = (t - at.a.t) / (beat - at.a.beat);
       const clamped = Math.max(0.5 * spb, Math.min(2 * spb, inst));
       spb += 0.3 * (clamped - spb);
     }
     anchor = { beat, t };
-    groups.push({ beat, t });
+    suspect = null;
   }
   return { match, groups };
 }
@@ -144,8 +181,36 @@ function localFit(gs: { beat: number; t: number }[], i: number, seg: (b: number)
   return { t: sy / sw + slope * (gs[i].beat - mx), spb: slope };
 }
 
-/** Judge the timing of a flexible take from its matched onset groups. */
-export function flexTiming(groups: { beat: number; t: number }[], bpm: number, opts: FlexOpts = {}): Omit<FlexResult, 'acc' | 'match'> {
+type FlexTiming = Omit<FlexResult, 'acc' | 'match' | 'errors' | 'per' | 'keys'>;
+/**
+ * The onsets at the wrong moment: off the player's own tempo by more than FAR_SDS times the jitter tolerance (and
+ * FLEX_HESITATE_MS), while the onsets on both sides fit each other: the note moved, the music did not (a stop moves
+ * everything after it, and stays a stop).
+ */
+function strayOnsets(groups: { beat: number; t: number }[], spb0: number): Map<number, number> {
+  const out = new Map<number, number>();
+  const gap = (a: { beat: number; t: number }, b: { beat: number; t: number }) => (b.t - a.t) / Math.max(1e-6, b.beat - a.beat);
+  const far = Math.max(FLEX_HESITATE_MS, FAR_SDS * Math.max(FLEX_JITTER * spb0, FLEX_JITTER_MS));
+  for (let i = 1; i < groups.length - 1; i++) {
+    const [a, g, b] = [groups[i - 1], groups[i], groups[i + 1]];
+    if (out.has(a.beat)) continue;
+    const around: number[] = [];
+    for (let j = Math.max(1, i - 4); j <= Math.min(groups.length - 1, i + 5); j++) if (j !== i && j !== i + 1) around.push(gap(groups[j - 1], groups[j]));
+    if (!around.length) continue;
+    const spb = around.sort((x, y) => x - y)[Math.floor(around.length / 2)];
+    const off = g.t - (a.t + (g.beat - a.beat) * spb);
+    const over = b.t - a.t - (b.beat - a.beat) * spb;
+    if (Math.abs(off) > far && Math.abs(over) <= far / 2) out.set(g.beat, off);
+  }
+  return out;
+}
+
+/** Judge the timing of a flexible take from its matched onset groups (without the onsets at the wrong moment: they are errors). */
+export function flexTiming(all: { beat: number; t: number }[], bpm: number, opts: FlexOpts = {}): FlexTiming {
+  const late = strayOnsets(all, 60000 / bpm);
+  return { ...timingOf(all.filter((g) => !late.has(g.beat)), bpm, opts), late };
+}
+function timingOf(groups: { beat: number; t: number }[], bpm: number, opts: FlexOpts): Omit<FlexTiming, 'late'> {
   const spb0 = 60000 / bpm;
   const end = opts.end ?? (groups.length ? groups[groups.length - 1].beat : 0);
   const near = (b: number, xs: number[] | undefined) => (xs ?? []).some((x) => Math.abs(x - b) < 1e-3);
@@ -199,13 +264,33 @@ export function flexTiming(groups: { beat: number; t: number }[], bpm: number, o
   return { curve, jitter: Math.round(jitter * 1000) / 1000, jitterMax, hesitations: hes, meanBpm, reachedBpm, tempoOk, ok, ...(why ? { why } : {}) };
 }
 
-/** Follow and judge one flexible take: accuracy (order-following, not the grid), the tempo curve and the timing verdict. */
+/** ms → beat on the take's own tempo curve (linear between the matched onsets, extrapolated at the ends). */
+function beatOnCurve(curve: readonly { beat: number; t: number }[], t: number): number {
+  if (!curve.length) return 0;
+  if (curve.length === 1) return curve[0].beat;
+  let k = 1;
+  while (k < curve.length - 1 && curve[k].t < t) k++;
+  const a = curve[k - 1];
+  const b = curve[k];
+  return a.beat + ((t - a.t) / (b.t - a.t || 1)) * (b.beat - a.beat);
+}
+
+/** Follow and judge one flexible take: the errors (order-following, not the grid; the one count of every take), the tempo
+ *  curve and the timing verdict. */
 export function flexJudge(exp: FlexNote[], played: FlexPlayed[], bpm: number, opts: FlexOpts = {}): FlexResult {
-  const { match, groups } = flexAlign(exp, played, bpm, opts.latencyMs ?? 0);
-  const hit = match.filter((x) => x !== null).length;
+  const lat = opts.latencyMs ?? 0;
+  const { match, groups } = flexAlign(exp, played, bpm, lat);
+  const timing = flexTiming(groups, bpm, opts);
   const used = new Set(match.filter((x): x is number => x !== null));
   const lastT = groups.length ? groups[groups.length - 1].t + 60000 / bpm : 0;
-  const extra = played.filter((p, j) => !used.has(j) && p.on - (opts.latencyMs ?? 0) <= lastT).length;
-  const acc = exp.length ? hit / (exp.length + extra) : 1;
-  return { acc: Math.round(acc * 1000) / 1000, match, ...flexTiming(groups, bpm, opts) };
+  const per0: NoteResult[] = exp.map((e, i) => {
+    const p = match[i] === null ? null : played[match[i]!];
+    return { exp: { dur: 0, hand: 'R', ...e } as ExpNote, played: p ? { pitch: p.pitch, on: p.on - lat, off: null, vel: p.vel ?? 64 } : null, dev: null, ok: !!p };
+  });
+  const keys = played.map((p, j) => ({ p, j })).filter(({ p, j }) => !used.has(j) && p.on - lat <= lastT).map(({ p }) => ({ pitch: p.pitch, on: p.on - lat, beat: beatOnCurve(timing.curve, p.on - lat), ...(p.vel !== undefined ? { vel: p.vel } : {}) }));
+  const late = new Map(per0.flatMap((r, i) => (r.ok && timing.late.has(groupBeat(groups, r.exp.beat)) ? [[i, timing.late.get(groupBeat(groups, r.exp.beat))!] as const] : [])));
+  const errors = takeErrors(per0, keys, { late });
+  return { acc: Math.round(errors.share * 1000) / 1000, errors, per: withErr(per0, errors), keys: keys.filter((_, j) => !errors.brushes.includes(j)), match, ...timing };
 }
+/** The onset group a written beat belongs to. */
+const groupBeat = (groups: readonly { beat: number }[], beat: number): number => groups.find((g) => Math.abs(g.beat - beat) < 1 / 48)?.beat ?? NaN;

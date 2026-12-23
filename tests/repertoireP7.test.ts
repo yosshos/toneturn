@@ -147,7 +147,7 @@ describe('rr-variants under the flexible judge (P7, carried from P6)', () => {
     const played = [...alt, ...exact(d, BPM).filter((n) => n.on >= 2 * beatMs - 1)].sort((a, b) => a.on - b.on);
     const fx = flexJudge(exp, played, BPM);
     expect(fx.acc).toBeLessThan(0.95);
-    const fa = acceptFlex(p, 0, d.notes, played, fx);
+    const fa = acceptFlex(p, 0, d.notes, fx);
     expect(fa.accepted).toBe(1);
     expect(fa.acc).toBe(1);
     expect(fa.ok.every(Boolean)).toBe(true);
@@ -157,7 +157,7 @@ describe('rr-variants under the flexible judge (P7, carried from P6)', () => {
     const bad = Array.from({ length: 8 }, (_, k) => ({ pitch: k % 2 ? 77 : 74, on: (k * (2 * beatMs)) / 8, off: ((k + 1) * (2 * beatMs)) / 8 - 5, vel: 70 }));
     const played = [...bad, ...exact(d, BPM).filter((n) => n.on >= 2 * beatMs - 1)].sort((a, b) => a.on - b.on);
     const fx = flexJudge(exp, played, BPM);
-    const fa = acceptFlex(p, 0, d.notes, played, fx);
+    const fa = acceptFlex(p, 0, d.notes, fx);
     expect(fa.accepted).toBe(0);
     expect(fa.acc).toBe(fx.acc);
   });
@@ -165,7 +165,7 @@ describe('rr-variants under the flexible judge (P7, carried from P6)', () => {
   it('as written: nothing to accept, the same result', () => {
     const played = exact(d, BPM);
     const fx = flexJudge(exp, played, BPM);
-    const fa = acceptFlex(p, 0, d.notes, played, fx);
+    const fa = acceptFlex(p, 0, d.notes, fx);
     expect(fa.accepted).toBe(0);
     expect(fa.acc).toBe(fx.acc);
   });

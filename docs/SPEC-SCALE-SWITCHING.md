@@ -407,6 +407,8 @@ The thresholds and floors are calibrated per input on the two calibration accoun
 
 ### 5.4 Pass and the coach line
 
+> Since 2026-12-23 the notes of a switch are counted once, on the one bar (SPEC-TAKE-VERDICT.md §2, no second lock): `acc` and `chg` name the miss and lead the line, they no longer pass or fail a take. `switch-wait` stays a measure of its own.
+
 | Verdict | Requires |
 |---|---|
 | clean | the base verdict clean (all notes right, which implies `acc` = 1 and `chg` = 1) and no `switch-wait` |

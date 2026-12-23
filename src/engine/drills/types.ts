@@ -1175,7 +1175,10 @@ export interface NoteResult {
   dev: number | null;
   /** IOI ratio to the hand's median IOI (glitch when > 1.15). */
   ioiRatio?: number;
+  /** The right key was played (whatever the moment). */
   ok: boolean;
+  /** SPEC-TAKE-VERDICT §1: this written note holds an error of the take, and which (verdict/count.ts). Absent: none. */
+  err?: import('../verdict/count').ErrorKind;
 }
 
 /** Everything measured in one take (spec AI §6). Missing metrics are null (not applicable to the drill). */
@@ -1215,7 +1218,15 @@ export interface TakeMetrics {
   unmeasured?: ('dynamics' | 'articulation' | 'pedal' | 'voicing')[];
   bpm: number;
   nps: number;
+  /** SPEC-TAKE-VERDICT §1 (owner 2026-12-23): 1 - errors / written notes (`errors.share`). A take whose unit is a decision, or
+   *  a rule kept, has no `errors`: then the share of those. */
   accuracy: number;
+  /** THE errors of the take, each by kind and place (verdict/count.ts). */
+  errors?: import('../verdict/count').TakeErrors;
+  /** A comping hand that never decides the take's verdict (SPEC-LH-COMP-AXIS §4): its own errors, for its part's credit. */
+  lhErrors?: import('../verdict/count').TakeErrors;
+  /** Keys played that nothing written took / written notes not found. Never add the two: a key played instead of a note is in
+   *  both and is one error (`errors.n` is the count). */
   wrong: number;
   missing: number;
   timingMean: number | null;
@@ -1286,7 +1297,10 @@ export interface TakeMetrics {
   vx?: import('../soloPiano').VxMarks;
   /** Played notes that are not in the score (matched to no written note): pitch, onset (ms) and drill beat — drawn as a
    *  small ✕ above the staff (drums: a pink ✕ in the lane of `voice`). Absent when there are none. */
-  extras?: { pitch: number; on: number; beat: number; voice?: DrumVoice }[];
+  extras?: { pitch: number; on: number; beat: number; voice?: DrumVoice; vel?: number }[];
+  /** SPEC-TAKE-VERDICT §1: the free keys that were a very soft brush of a neighbour key beside a right note: a remark, never an
+   *  error and never a mark. Absent when there are none. */
+  brushes?: { pitch: number; on: number; beat: number }[];
   /** Grace notes (engine/drills/grace.ts): played / written, and the indexes (into notes) of the main notes whose graces were left out. */
   graces?: { ok: number; total: number; missed: number[] };
   verdict: Verdict;

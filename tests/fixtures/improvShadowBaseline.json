@@ -132,7 +132,7 @@
  },
  "0b@0|rush": {
   "v": "not",
-  "why": "18 wrong",
+  "why": "Rushing: your line ran at ♩64, the click ♩60. Lock to the click",
   "f": [
    "Gaps: 1 bar under 1 note. Keep the line going in every bar",
    "Rushing: your line ran at ♩64, the click ♩60. Lock to the click"
@@ -163,7 +163,7 @@
  },
  "0b@7|rush": {
   "v": "not",
-  "why": "18 wrong",
+  "why": "Rushing: your line ran at ♩64, the click ♩60. Lock to the click",
   "f": [
    "Gaps: 1 bar under 1 note. Keep the line going in every bar",
    "Rushing: your line ran at ♩64, the click ♩60. Lock to the click"
@@ -194,7 +194,7 @@
  },
  "0bm@0|rush": {
   "v": "not",
-  "why": "18 wrong",
+  "why": "Rushing: your line ran at ♩64, the click ♩60. Lock to the click",
   "f": [
    "Gaps: 1 bar under 1 note. Keep the line going in every bar",
    "Rushing: your line ran at ♩64, the click ♩60. Lock to the click"
@@ -225,7 +225,7 @@
  },
  "0bm@7|rush": {
   "v": "not",
-  "why": "18 wrong",
+  "why": "Rushing: your line ran at ♩64, the click ♩60. Lock to the click",
   "f": [
    "Gaps: 1 bar under 1 note. Keep the line going in every bar",
    "Rushing: your line ran at ♩64, the click ♩60. Lock to the click"
@@ -449,7 +449,7 @@
  },
  "1b@0|rush": {
   "v": "not",
-  "why": "1 wrong",
+  "why": "1 error: an extra E, bar 2",
   "f": [
    "Rushing: your line ran at ♩75, the click ♩70. Lock to the click",
    "The line ended off the chord. End on a chord tone"
@@ -483,7 +483,7 @@
  },
  "1b@7|rush": {
   "v": "not",
-  "why": "1 wrong",
+  "why": "1 error: an extra B, bar 2",
   "f": [
    "Rushing: your line ran at ♩75, the click ♩70. Lock to the click",
    "The line ended off the chord. End on a chord tone"
@@ -517,7 +517,7 @@
  },
  "1bm@0|rush": {
   "v": "not",
-  "why": "1 wrong",
+  "why": "1 error: an extra E♭, bar 2",
   "f": [
    "Rushing: your line ran at ♩75, the click ♩70. Lock to the click",
    "The line ended off the chord. End on a chord tone"
@@ -551,7 +551,7 @@
  },
  "1bm@7|rush": {
   "v": "not",
-  "why": "1 wrong",
+  "why": "1 error: an extra B♭, bar 2",
   "f": [
    "Rushing: your line ran at ♩75, the click ♩70. Lock to the click",
    "The line ended off the chord. End on a chord tone"
@@ -582,7 +582,7 @@
  },
  "1c@0|rush": {
   "v": "not",
-  "why": "18 wrong",
+  "why": "Rushing: your line ran at ♩75, the click ♩70. Lock to the click",
   "f": [
    "Gaps: 1 bar under 1 note. Keep the line going in every bar",
    "Rushing: your line ran at ♩75, the click ♩70. Lock to the click"
@@ -613,7 +613,7 @@
  },
  "1c@7|rush": {
   "v": "not",
-  "why": "18 wrong",
+  "why": "Rushing: your line ran at ♩75, the click ♩70. Lock to the click",
   "f": [
    "Gaps: 1 bar under 1 note. Keep the line going in every bar",
    "Rushing: your line ran at ♩75, the click ♩70. Lock to the click"
@@ -644,7 +644,7 @@
  },
  "1cm@0|rush": {
   "v": "not",
-  "why": "18 wrong",
+  "why": "Rushing: your line ran at ♩75, the click ♩70. Lock to the click",
   "f": [
    "Gaps: 1 bar under 1 note. Keep the line going in every bar",
    "Rushing: your line ran at ♩75, the click ♩70. Lock to the click"
@@ -676,7 +676,7 @@
  },
  "1cm@7|rush": {
   "v": "not",
-  "why": "18 wrong",
+  "why": "Rushing: your line ran at ♩75, the click ♩70. Lock to the click",
   "f": [
    "Gaps: 1 bar under 1 note. Keep the line going in every bar",
    "Rushing: your line ran at ♩75, the click ♩70. Lock to the click"
@@ -961,7 +961,7 @@
  },
  "2c@0|rush": {
   "v": "not",
-  "why": "1 wrong",
+  "why": "Rule broken: Repeat, then vary (0/1)",
   "f": [
    "Rushing: your line ran at ♩86, the click ♩80. Lock to the click",
    "The motif came back 0 times, aim 2. Bring its shape or rhythm back, varied"
@@ -996,7 +996,7 @@
  },
  "2c@7|rush": {
   "v": "not",
-  "why": "1 wrong",
+  "why": "Rule broken: Repeat, then vary (0/1)",
   "f": [
    "Rushing: your line ran at ♩86, the click ♩80. Lock to the click",
    "The motif came back 0 times, aim 2. Bring its shape or rhythm back, varied"
@@ -1033,7 +1033,7 @@
  },
  "2cm@0|rush": {
   "v": "not",
-  "why": "1 wrong",
+  "why": "Rule broken: Repeat, then vary (0/1)",
   "f": [
    "Rushing: your line ran at ♩86, the click ♩80. Lock to the click",
    "The motif came back 0 times, aim 2. Bring its shape or rhythm back, varied"
@@ -1065,7 +1065,7 @@
  },
  "2cm@7|rush": {
   "v": "not",
-  "why": "1 wrong",
+  "why": "Rule broken: Repeat, then vary (0/1)",
   "f": [
    "Rushing: your line ran at ♩86, the click ♩80. Lock to the click"
   ]
@@ -1098,7 +1098,7 @@
  },
  "2q@0|rush": {
   "v": "not",
-  "why": "1 wrong",
+  "why": "1 error: an extra E, bar 2",
   "f": [
    "Rushing: your line ran at ♩86, the click ♩80. Lock to the click",
    "The line ended off the chord. End on a chord tone"
@@ -1132,7 +1132,7 @@
  },
  "2q@7|rush": {
   "v": "not",
-  "why": "1 wrong",
+  "why": "1 error: an extra B, bar 2",
   "f": [
    "Rushing: your line ran at ♩86, the click ♩80. Lock to the click",
    "The line ended off the chord. End on a chord tone"
@@ -1166,7 +1166,7 @@
  },
  "2qm@0|rush": {
   "v": "not",
-  "why": "1 wrong",
+  "why": "1 error: an extra E♭, bar 2",
   "f": [
    "Rushing: your line ran at ♩86, the click ♩80. Lock to the click",
    "The line ended off the chord. End on a chord tone"
@@ -1200,7 +1200,7 @@
  },
  "2qm@7|rush": {
   "v": "not",
-  "why": "1 wrong",
+  "why": "1 error: an extra B♭, bar 2",
   "f": [
    "Rushing: your line ran at ♩86, the click ♩80. Lock to the click",
    "The line ended off the chord. End on a chord tone"
@@ -1628,7 +1628,7 @@
  },
  "3q@0|rush": {
   "v": "not",
-  "why": "2 wrong",
+  "why": "2 errors: an extra E, bar 4",
   "f": [
    "Rushing: your line ran at ♩96, the click ♩90. Lock to the click",
    "The line ended off the chord. End on a chord tone"
@@ -1662,7 +1662,7 @@
  },
  "3q@7|rush": {
   "v": "not",
-  "why": "2 wrong",
+  "why": "2 errors: an extra B, bar 4",
   "f": [
    "Rushing: your line ran at ♩96, the click ♩90. Lock to the click",
    "The line ended off the chord. End on a chord tone"
@@ -1696,7 +1696,7 @@
  },
  "3qm@0|rush": {
   "v": "not",
-  "why": "2 wrong",
+  "why": "2 errors: an extra E♭, bar 4",
   "f": [
    "Rushing: your line ran at ♩96, the click ♩90. Lock to the click",
    "The line ended off the chord. End on a chord tone"
@@ -1730,7 +1730,7 @@
  },
  "3qm@7|rush": {
   "v": "not",
-  "why": "2 wrong",
+  "why": "2 errors: an extra B♭, bar 4",
   "f": [
    "Rushing: your line ran at ♩96, the click ♩90. Lock to the click",
    "The line ended off the chord. End on a chord tone"
@@ -2178,7 +2178,7 @@
  },
  "4q@0|rush": {
   "v": "not",
-  "why": "2 wrong",
+  "why": "2 errors: an extra E, bar 4",
   "f": [
    "Rushing: your line ran at ♩107, the click ♩100. Lock to the click",
    "The line ended off the chord. End on a chord tone"
@@ -2212,7 +2212,7 @@
  },
  "4q@7|rush": {
   "v": "not",
-  "why": "2 wrong",
+  "why": "2 errors: an extra B, bar 4",
   "f": [
    "Rushing: your line ran at ♩107, the click ♩100. Lock to the click",
    "The line ended off the chord. End on a chord tone"
@@ -2246,7 +2246,7 @@
  },
  "4qm@0|rush": {
   "v": "not",
-  "why": "2 wrong",
+  "why": "2 errors: an extra E♭, bar 4",
   "f": [
    "Rushing: your line ran at ♩107, the click ♩100. Lock to the click",
    "The line ended off the chord. End on a chord tone"
@@ -2280,7 +2280,7 @@
  },
  "4qm@7|rush": {
   "v": "not",
-  "why": "2 wrong",
+  "why": "2 errors: an extra B♭, bar 4",
   "f": [
    "Rushing: your line ran at ♩107, the click ♩100. Lock to the click",
    "The line ended off the chord. End on a chord tone"
@@ -2716,7 +2716,7 @@
  },
  "5q@0|rush": {
   "v": "not",
-  "why": "2 wrong",
+  "why": "2 errors, 1 allowed: an extra E, bar 4",
   "f": [
    "Rushing: your line ran at ♩118, the click ♩110. Lock to the click",
    "The line ended off the chord. End on a chord tone"
@@ -2750,7 +2750,7 @@
  },
  "5q@7|rush": {
   "v": "not",
-  "why": "2 wrong",
+  "why": "2 errors, 1 allowed: an extra B, bar 4",
   "f": [
    "Rushing: your line ran at ♩118, the click ♩110. Lock to the click",
    "The line ended off the chord. End on a chord tone"
@@ -2784,7 +2784,7 @@
  },
  "5qm@0|rush": {
   "v": "not",
-  "why": "2 wrong",
+  "why": "2 errors, 1 allowed: an extra E♭, bar 4",
   "f": [
    "Rushing: your line ran at ♩118, the click ♩110. Lock to the click",
    "The line ended off the chord. End on a chord tone"
@@ -2818,7 +2818,7 @@
  },
  "5qm@7|rush": {
   "v": "not",
-  "why": "2 wrong",
+  "why": "2 errors, 1 allowed: an extra B♭, bar 4",
   "f": [
    "Rushing: your line ran at ♩118, the click ♩110. Lock to the click",
    "The line ended off the chord. End on a chord tone"
@@ -3142,7 +3142,7 @@
  },
  "6c@0|rush": {
   "v": "not",
-  "why": "9 wrong",
+  "why": "Rule broken: Inside the changes (42/55)",
   "f": [
    "In the scales: 75% of your line (most over F7), aim 85%. Stay in the scale shown over each chord",
    "Strong beats: 6 of 8 chord tones, aim 7. Land a chord tone on each strong beat",
@@ -3174,7 +3174,7 @@
  },
  "6c@7|rush": {
   "v": "not",
-  "why": "9 wrong",
+  "why": "Strong beats: 1 of 8 chord tones, aim 7. Land a chord tone on each strong beat",
   "f": [
    "Strong beats: 1 of 8 chord tones, aim 7. Land a chord tone on each strong beat",
    "Gaps: 1 bar under 2 notes. Keep the line going in every bar",
@@ -3211,7 +3211,7 @@
  },
  "6d@0|rush": {
   "v": "not",
-  "why": "1 wrong",
+  "why": "Rule broken: Transform one motif (0/1)",
   "f": [
    "Gaps: 1 bar under 2 notes. Keep the line going in every bar",
    "Rushing: your line ran at ♩107, the click ♩100. Lock to the click",
@@ -3244,7 +3244,7 @@
  },
  "6d@7|rush": {
   "v": "not",
-  "why": "1 wrong",
+  "why": "Rule broken: Transform one motif (0/1)",
   "f": [
    "Gaps: 1 bar under 2 notes. Keep the line going in every bar",
    "Rushing: your line ran at ♩107, the click ♩100. Lock to the click"

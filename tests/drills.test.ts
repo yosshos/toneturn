@@ -388,7 +388,10 @@ describe('drills: analyzeTake', () => {
     const m = analyzeTake(d, bpm, take);
     expect(m.wrong).toBe(1);
     expect(m.missing).toBe(2);
-    expect(m.verdict).not.toBe('clean');
+    // a wrong key instead of a note and a note left out: two errors (docs/SPEC-TAKE-VERDICT.md §1), whatever the length allows
+    expect([m.errors!.n, m.errors!.list.map((e) => e.kind).sort()]).toEqual([2, ['missing', 'replaced']]);
+    expect(m.accuracy).toBeCloseTo(1 - 2 / d.notes.length, 9);
+    expect(m.verdict).toBe(d.notes.length >= 40 ? 'clean' : d.notes.length >= 20 ? 'almost' : 'not');
     expect(m.perNote.filter((p) => !p.ok).length).toBe(2);
   });
 

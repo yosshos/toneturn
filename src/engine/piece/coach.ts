@@ -77,6 +77,8 @@ export interface RepResult {
   /** Per bar (piece index): notes not right, and written notes, in the take (judge.ts barCounts) — the concentration
    *  rule of a multi-chunk task (2026-12-07). Absent: the take is judged as a whole, as before. */
   barErrors?: Record<number, number>;
+  /** The take's errors by kind and place (verdict/count.ts); absent on a take judged by its accuracy alone. */
+  errors?: import('../verdict/count').TakeErrors;
   barNotes?: Record<number, number>;
   /** SPEC-REPERTOIRE-READING §2.8 continuity, a signal of its own beside accuracy (piece/continuity.ts): stops, restarts
    *  and the mean beats back on track after a slip. Absent: from `stopped` (one stop or none), as before. */
@@ -316,14 +318,14 @@ export interface Task {
 // ---------------------------------------------------------------- the verdict
 
 
-export const CLEAN_ACC = VERDICT_PROFILES.piece.clean;
+export const CLEAN_ACC = VERDICT_PROFILES.take.clean;
 /**
- * AUDIT-UNIFY §2: a piece rep on THE verdict (analyze verdictOf, the piece profile: clean at CLEAN_ACC, "almost" from 90 %
+ * AUDIT-UNIFY §2: a piece rep on THE verdict (verdict/bar.ts, the bar of every module: clean at CLEAN_ACC, "almost" from 90 %
  * of the notes right with the time within the almost edge; stopping is a miss). Every piece screen and module reads this.
  */
 export function repVerdict(res: Pick<RepResult, 'acc' | 'timingOk' | 'stopped' | 'timeSev'>): Verdict {
   // (no measured severity: time in tolerance is 0, out of it a miss — past the almost edge)
-  return verdictOf({ right: res.acc, worst: res.timeSev ?? (res.timingOk ? 0 : ALMOST_SEV + 1), stopped: !!res.stopped, profile: 'piece' });
+  return verdictOf({ right: res.acc, worst: res.timeSev ?? (res.timingOk ? 0 : ALMOST_SEV + 1), stopped: !!res.stopped });
 }
 export const repClean = (res: Pick<RepResult, 'acc' | 'timingOk' | 'stopped' | 'timeSev'>): boolean => repVerdict(res) === 'clean';
 

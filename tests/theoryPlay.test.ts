@@ -2,6 +2,7 @@
 // named tone, pentatonic degrees, polychord labels from the notes, reharm validity), the topics generate and grade, the
 // keys family and the guitar levels generate in every key and pass a steady human take, and everything is wired
 // (path, symbols, badges, lessons, tags).
+import { errorsAllowed } from '../src/engine/verdict/bar';
 import { holds, vchord } from '../src/engine/voicing';
 import { describe, expect, it } from 'vitest';
 import {
@@ -248,8 +249,9 @@ describe('k-theory: theory you play on the keys', () => {
     for (const [kind, hands, swing] of [['tp-pent', 'R', true], ['tp-pairs', 'R', false], ['tp-ust', 'RL', false]] as const) {
       const d = generate({ family: 'k-theory', kind, key: 2, hands, option: 1, swing });
       const take = humanTake(d, 80, 6, 3);
+      // (one error more than the bar allows for its length: SPEC-TAKE-VERDICT §2, owner 2026-12-23)
       const i = Math.floor(take.length / 2);
-      const wrong = take.map((p, k) => (k === i ? { ...p, pitch: p.pitch + 1 } : p));
+      const wrong = take.map((p, k) => (k >= i && k <= i + errorsAllowed(d.notes.length) ? { ...p, pitch: p.pitch + 1 } : p));
       expect(analyzeTake(d, 80, wrong).verdict, kind).not.toBe('clean');
     }
   });
@@ -383,7 +385,9 @@ describe('g-theory: theory you play on guitar', () => {
           const g = gtake(d, bpm, jit, 'good');
           const mid = g[Math.floor(g.length / 2)].on;
           const wrong = g.map((p) => (Math.abs(p.on - mid) < 30 ? { ...p, pitch: p.pitch + 1 } : p));
-          if (analyzeGuitarTake(d, bpm, wrong).verdict === 'clean') fails.push(`${lv.id} ${d.itemId} wrong note clean`);
+          // (counted, and clean only inside the bar's allowance for the length: SPEC-TAKE-VERDICT §2)
+          const w = analyzeGuitarTake(d, bpm, wrong);
+          if (!w.errors?.n || (w.verdict === 'clean' && w.errors.n > errorsAllowed(d.notes.length))) fails.push(`${lv.id} ${d.itemId} wrong note clean`);
         }
     expect(fails).toEqual([]);
   }, 120_000);

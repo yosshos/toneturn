@@ -104,6 +104,8 @@ describe('L-127 / L-128: the key session line after every take is one short line
           // which never gives way — the diagnosis itself is held to one short line, and what comes next to 8 words more
           const dg = r.m.verdict === 'clean' ? null : missWhy(r.m).en;
           const rest = dg && r.line.startsWith(dg) ? r.line.slice(dg.length).replace(/^\.\s*/, '') : null;
+          // (a step-down's line is its own form, stepLine.ts: the share right against the bar, what comes off and the way back)
+          if (/^At ♩\d+: \d+% right \(clean is 95%\)\. /.test(r.line)) continue;
           const b = rest !== null ? bad(dg!) ?? (wordCount(rest) > 8 || RAW_TOKEN.test(rest) ? `next part ${wordCount(rest)} w: "${r.line}"` : null) : bad(r.line);
           if (b) over.push(`${r.t.stageInfo?.code} ${r.m.verdict}: ${b}`);
           if (RAW_TOKEN.test(r.he)) over.push(`he: ${r.he}`);

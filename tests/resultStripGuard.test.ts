@@ -24,7 +24,7 @@ describe('one result element', () => {
   it('one listener for "any key: now": the strip\'s own (the sung test has its own screens)', () => {
     expect(has(/\buseGoOn\(/).filter((f) => !/anyNote|Vocal|VoiceTimed/.test(f))).toEqual(['src/ui/kit/result.tsx']);
   });
-  it('how many errors are allowed is read from one function, and unsaid while it is 0', () => {
-    expect(has(/\berrorsAllowed\b/)).toEqual(['src/engine/resultWords.ts']);
+  it('how many errors are allowed is worked out in one function: the bar', () => {
+    expect(has(/(function|const) errorsAllowed\b/)).toEqual(['src/engine/verdict/bar.ts']);
   });
 });

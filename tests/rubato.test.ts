@@ -35,7 +35,8 @@ describe('rubato first', () => {
     const w = written();
     const oneWrong = [...w.slice(0, 3), w[3] + 1, ...w.slice(3)];
     const m1 = analyzeFree(scale, play(oneWrong));
-    expect(m1.accuracy).toBe(1);
+    // SPEC-TAKE-VERDICT §1 (owner 2026-12-23): a key added is one error of the count, in free time too
+    expect(m1.accuracy).toBeCloseTo(1 - 1 / scale.notes.length, 9);
     expect(m1.wrong).toBe(1);
     const missing = analyzeFree(scale, play(w.slice(0, Math.floor(w.length / 2))));
     expect(missing.verdict).toBe('not');
@@ -46,7 +47,9 @@ describe('rubato first', () => {
   it('a restart in the middle costs only the repeated notes', () => {
     const w = written();
     const m = analyzeFree(scale, play([...w.slice(0, 4), ...w]));
-    expect(m.accuracy).toBe(1);
+    // (every written note found; the four keys played again are four keys added)
+    expect(m.perNote.every((r) => r.ok)).toBe(true);
+    expect(m.accuracy).toBeCloseTo(1 - 4 / scale.notes.length, 9);
     expect(m.wrong).toBe(4);
   });
 

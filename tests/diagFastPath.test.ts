@@ -380,7 +380,8 @@ describe('diag-fast-path', () => {
     const Id = generate(A6);
     const C = candidates(A6, Id, { playedPcs: [] })[0];
     const same: Cand = { ...C, drill: Id, spec: A6, clusters: expClusters(Id), hash: 'same' };
-    expect(run(A6, takeOf(A6).slice(0, -3), { candidatesOf: () => [same] }).out.stop).toBe('F2-none');
+    // (missing enough of its notes to be a miss: 90 % of them is "almost", SPEC-TAKE-VERDICT §2)
+    expect(run(A6, takeOf(A6).slice(0, -Math.ceil(0.15 * Id.notes.length)), { candidatesOf: () => [same] }).out.stop).toBe('F2-none');
   });
 
   it('(ee) a clean R-only broken-thirds take on an RL scale credits nothing (the k-sharm id carries octaves)', () => {

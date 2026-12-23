@@ -8,6 +8,7 @@
 // draws the transcript's own marks over it through ScoreView's overlay (chord symbols, rings, approach arcs, a voicing's
 // tick or ringed cross, the selection). Kit controls only; tokens only; music runs left to right in both languages.
 
+import { VERDICT_PROFILES } from '../engine/verdict/bar';
 import { useEffect, useMemo, useRef, useState, type MutableRefObject, type ReactNode } from 'react';
 import { ScoreView, cursorPos, type ScoreOverlayCtx } from './ScoreView';
 import { useWide as useFills } from './pageRoom';
@@ -558,7 +559,7 @@ function CreditRow({ c, lang, every }: { c: LhResultCredit; lang: Lang; every?: 
           <>
             {not}:{' '}
             {c.state === 'fit' ? (
-              he ? <>צריך שכל ה־{bd(c.of)} יתאימו</> : <>all {bd(c.of)} must fit</>
+              he ? <>צריך {bd(`${Math.round(VERDICT_PROFILES.take.clean * 100)}%`)} מהצלילים</> : <>{bd(`${Math.round(VERDICT_PROFILES.take.clean * 100)}%`)} of its notes must fit</>
             ) : c.state === 'asked' ? (
               <>
                 {he ? 'צריך לנגן ' : 'play '}

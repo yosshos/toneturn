@@ -1,5 +1,6 @@
 // FIXES-FROM-PRACTICE-2026-12-02 items 1, 2, 14, 15: the piece coach's accuracy-adaptive ladder, the fair timing
 // tolerance, fatigue rotation, the one-line take feedback and the "Continue" list.
+import { errorsAllowed } from '../src/engine/verdict/bar';
 import { describe, expect, it } from 'vitest';
 import { floorOf, initPlan, nextTask, recordRep, recordSpotFree, writtenMap, type PlanState, type RepResult, type Task } from '../src/engine/piece/coach';
 import { BPS_TUNED } from '../src/engine/piece/bps';
@@ -164,7 +165,9 @@ describe('a fair judge: notes first, time against a tempo-relative tolerance, th
     // a real wobble near the target is still caught
     const j = judgeTake(p, 0, metrics(p, 0, 3, { sd: 60, dev: (i) => (i % 2 ? 60 : -60) }), 112, 112);
     expect(j.timingOk).toBe(false);
-    expect(j.issue).toBe('steady');
+    // (every other onset 60 ms early, the hands with it: the time, never the notes)
+    expect(['steady', 'hands']).toContain(j.issue);
+    expect(j.acc).toBe(1);
   });
 
   it("the analyser's verdict (dynamics, touch, lengths) does not decide a ladder take", () => {
@@ -179,18 +182,20 @@ describe('one clear line per take: what was played against what is written', () 
     const m = metrics(p, 0, 3);
     expect(takeLine(p, 0, m, judgeTake(p, 0, m, 70, 112), 'en')).toBeNull();
   });
-  it('a wrong note names the bar, the hand, the note played and the note written', () => {
+  it('wrong notes: how many, how many are allowed, and the first by kind and place (SPEC-TAKE-VERDICT §2)', () => {
     const d = chunkDrill(p, 'test', 0, 3, 60);
     const i = d.notes.findIndex((n) => n.beat >= 3 && n.beat < 6); // bar 2 (3/4)
+    const most = errorsAllowed(d.notes.length);
+    // one key instead of a written note, then more notes left out than the bar allows
+    const later = d.notes.map((n, k) => ({ n, k })).filter((x) => x.n.beat >= 6).slice(0, most + 1).map((x) => x.k);
     const e = d.notes[i];
-    const m = metrics(p, 0, 3, { miss: [i, i + 1].filter((k) => d.notes[k] && d.notes[k].beat < 6 && d.notes[k].hand === e.hand).slice(0, 1).concat([]), extras: [{ pitch: e.pitch + 1, beat: e.beat }] });
-    // two misses push the accuracy under the bar
-    const m2 = { ...m, accuracy: 0.8 } as TakeMetrics;
-    const j = judgeTake(p, 0, m2, 70, 112);
+    const m = metrics(p, 0, 3, { miss: [i, ...later], extras: [{ pitch: e.pitch + 1, beat: e.beat }] });
+    const j = judgeTake(p, 0, m, 70, 112);
     expect(j.issue).toBe('notes');
-    const en = takeLine(p, 0, m2, j, 'en')!;
-    expect(en).toMatch(/^Bar 2, (right|left) hand: you played [A-G][♯♭]?\d, the score has [A-G][♯♭]?\d\.$/);
-    expect(takeLine(p, 0, m2, j, 'he')).toMatch(/^תיבה 2, יד (ימין|שמאל): ניגנתם .+, כתוב .+\.$/);
+    expect(j.errors!.n).toBe(most + 2);
+    const en = takeLine(p, 0, m, j, 'en')!;
+    expect(en).toMatch(new RegExp(`^${most + 2} errors${most ? `, ${most} allowed` : ''}: [A-G][♯♭]? (?:instead of [A-G][♯♭]?|missing), bar 2\\.$`));
+    expect(takeLine(p, 0, m, j, 'he')).toMatch(/(?:במקום .+|חסר), תיבה 2\.$/);
   });
   it('hands apart names the hand that came in first', () => {
     const m = metrics(p, 0, 3, { hands: 90, dev: (_, h) => (h === 'L' ? -90 : 0) });

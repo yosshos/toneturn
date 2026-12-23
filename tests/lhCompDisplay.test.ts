@@ -1,6 +1,7 @@
 // SPEC-LH-COMP-AXIS B4 (approved mockup 2026-12-22): what the screens say of the comping hand — the short step names, the
 // take header (no brief row while the take runs), the result's one left-hand row in each of its states, and the Drills
 // row's standing (the current step, each step's sessions).
+import { errorsAllowed } from '../src/engine/verdict/bar';
 import { describe, expect, it } from 'vitest';
 import { createElement as h } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
@@ -22,9 +23,9 @@ const base = generate({ family: 'k-istage', kind: 'is-stage', hands: 'RL', optio
 const d: Drill = lhCompTake(base, LEARNER, { kind: 'take', solo: true });
 const BPM = 112;
 const ms = 60000 / BPM;
-/** The written left hand played as asked (`bend`: its first chord's lowest note a half step up), a right hand over it. */
-const take = (bend = false, rhOnly = false): PlayedNote[] => {
-  const lh = d.notes.filter((n) => n.hand === 'L').map((n, k) => ({ pitch: n.pitch + (bend && k === 0 ? 1 : 0), on: n.beat * ms, off: (n.beat + n.dur - 0.1) * ms, vel: 60 }));
+/** The written left hand played as asked (`bend`: this many of its first notes a half step up), a right hand over it. */
+const take = (bend = 0, rhOnly = false): PlayedNote[] => {
+  const lh = d.notes.filter((n) => n.hand === 'L').map((n, k) => ({ pitch: n.pitch + (k < bend ? 1 : 0), on: n.beat * ms, off: (n.beat + n.dur - 0.1) * ms, vel: 60 }));
   const rh = Array.from({ length: 64 }, (_, k) => ({ pitch: [72, 76, 79, 76][k % 4], on: (k / 2) * ms, off: (k / 2 + 0.4) * ms, vel: 70 }));
   return [...(rhOnly ? [] : lh), ...rh].sort((a, b) => a.on - b.on) as PlayedNote[];
 };
@@ -71,13 +72,21 @@ describe('the result’s one left-hand row', () => {
     expect(r.credit).toEqual({ state: 'counted', sessions: 1, of: 2 });
     expect(result(take(), { log: [entry(18, 'V5'), entry(20, 'V5')] })!.credit).toEqual({ state: 'counted', sessions: 2, of: 2 });
   });
-  it('one chord off: not counted, all of them must fit', () => {
-    const r = result(take(true))!;
+  it('one note off: the chord is named, the part keeps its credit inside THE bar (SPEC-TAKE-VERDICT §2)', () => {
+    const n = d.notes.filter((x) => x.hand === 'L').length;
+    expect(errorsAllowed(n)).toBeGreaterThan(0);
+    const r = result(take(1))!;
     expect(r.fit!.ok).toBe(r.fit!.of - 1);
+    expect(r.credit!.state).toBe('counted');
+  });
+  it('more errors than the bar allows: not counted, and what is asked', () => {
+    const n = d.notes.filter((x) => x.hand === 'L').length;
+    const r = result(take(3 * (errorsAllowed(n) + 1)))!; // (some of the bent notes are tones the step allows)
+    expect(r.fit!.ok).toBeLessThan(r.fit!.of);
     expect(r.credit).toEqual({ state: 'fit', of: r.fit!.of });
   });
   it('a silent left hand: the same target, never "counted"', () => {
-    const r = result(take(false, true))!;
+    const r = result(take(0, true))!;
     expect(r.credit).toEqual({ state: 'fit', of: r.fit!.of });
   });
   it('clean under the counting tempo: the tempo that counts; a warm-up says nothing of credit', () => {
