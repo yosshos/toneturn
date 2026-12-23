@@ -24,7 +24,7 @@ for (const [tag, minutes] of RUNS)
       const T = (s: string) => ([...document.querySelectorAll<HTMLElement>(s)].find((e) => e.getClientRects().length)?.innerText ?? '').replace(/[⁦-⁩]/g, '').replace(/\s+/g, ' ').trim();
       setInterval(() => {
         const t = w.__ttTake;
-        w.__marks.push({ t: performance.now(), clock: T('.wm-time'), over: !!document.querySelector('[data-wm-time="over"]'), strip: !!document.querySelector('.wm-bar'), take: t?.id ?? 0, live: !!t && !t.ended && t.zero !== null && performance.now() >= t.zero, armed: !!t && !t.ended, toast: T('[data-piece-toast] .k-toast-l'), between: document.querySelector('[data-between]')?.getAttribute('data-between') ?? '', used: Math.round(((JSON.parse(localStorage.getItem('toneturn.slots.v1') ?? '[]') as { key: string; data: { used?: Record<string, number> } }[]).find((x) => x.key.startsWith('workout:'))?.data.used?.[id] ?? 0) / 100) / 10 });
+        w.__marks.push({ t: performance.now(), clock: T('.wm-time'), over: !!document.querySelector('[data-wm-time="over"]'), strip: !!document.querySelector('.wm-bar'), take: t?.id ?? 0, live: !!t && !t.ended && t.zero !== null && performance.now() >= t.zero, armed: !!t && !t.ended, toast: T('.k-res-say'), between: document.querySelector('[data-between]')?.getAttribute('data-between') ?? '', used: Math.round(((JSON.parse(localStorage.getItem('toneturn.slots.v1') ?? '[]') as { key: string; data: { used?: Record<string, number> } }[]).find((x) => x.key.startsWith('workout:'))?.data.used?.[id] ?? 0) / 100) / 10 });
       }, 100);
     }, rep.id);
     // (the page is the same app until the next block's take: the trace lives with it)

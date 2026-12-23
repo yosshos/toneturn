@@ -126,6 +126,16 @@ describe('what is said means what is shown', () => {
       expect(v <= 0, `${JSON.stringify(p)} <- ${x.l}`).toBe(true);
     }
   });
+  it('played run 2026-12-24: "Nice" is no news of what comes next; a click that thins is said', () => {
+    const next = { again: true };
+    expect(spokenTake([PHRASES.nice.en, 'Now the click only on 2 and 4.'], has, { clean: true, next })).toEqual(['Passed.', 'Nice.', 'The click only on 2 and 4.']);
+    expect(spokenTake([PHRASES.great.en, 'Now something else.'], has, { clean: true, next })).toEqual(['Passed.', 'Great.', 'Again.']);
+    expect(spokenTake([PHRASES.great.en], has, { clean: true, next })).toEqual(['Passed.', 'Great.', 'Again.']);
+    expect(spokenTake([PHRASES.great.en, PHRASES.faster.en, PHRASES.nextOther.en], has, { clean: true, next: { again: false, bpm: null } })).toEqual(['Passed.', 'Great.', 'Next exercise.', 'In free time.']);
+    expect(spokenTake(['Clean.', 'Now at the target.'], has, { clean: true, next: { again: true, bpm: 110, from: 109 } })).toEqual(['Clean.', 'Faster.', 'One hundred and ten.']);
+    expect(spokenTake(['12 of 15 notes right.'], has, { clean: false, next: { again: true, bpm: 60, from: 66 } })).toEqual(['3 wrong notes.', 'A little slower.', 'Sixty.']);
+    expect(spokenTake(['Warm-up clean.', PHRASES.lastTempo.en], has, { clean: true, next: { again: true, bpm: 60 } })).toEqual(['Passed.', "Now at last time's tempo.", 'Sixty.']);
+  });
   it('played run 2026-12-23: the last take before a hand-over says only how it went', () => {
     const last = (l: string, clean: boolean) => spokenTake([l], has, { clean, last: true });
     expect(last('Passed — now bars 25–28, ♩ = 60.', true)).toEqual(['Passed.']);

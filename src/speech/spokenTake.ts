@@ -15,7 +15,7 @@ export interface TakeVerdict {
   again?: boolean;
   /** What comes next, from the coach itself (owner 2026-12-23: "he just says Passed and not what we play next"): said whatever the
    *  shown line's wording is. `bpm`: its tempo when it is news (another passage, another tempo); null: untimed. */
-  next?: { again: boolean; bpm?: number | null };
+  next?: { again: boolean; bpm?: number | null; /** The same take again: the tempo just played, so the move is named ("Faster."). */ from?: number | null };
   /** Nothing of this kind comes after it (the workout block is over, the session ends): only how it went is said — the hand-over says
    *  what follows (played run 2026-12-23: "the next one, sixty-one", then "Next exercise."). */
   last?: boolean;
@@ -63,8 +63,14 @@ const RULES: readonly Rule[] = [
   r(/\bquarters at\b/i, P('quarters')),
   r(/\bin time now\b/i, P('pulse')),
   r(/\bwarm-up done\b|\bnow at tempo\b|\bready for tempo\b/i, P('speed')),
-  r(/^(?!warm-up done)warm-up\b/i, P('warm')),
+  r(/^(?!warm-up (?:done|clean))warm-up\b/i, P('warm')),
   r(/\byour level (?:here )?now\b/i, P('newLevel')),
+  // the click of the next take
+  r(/\bclick only on 1 and 3\b/i, P('click13')),
+  r(/\bclick only on 2 and 4\b/i, P('click24')),
+  r(/\bclick only on 1, every 2 bars\b/i, P('clickBar2')),
+  r(/\bclick only on 1, every 4 bars\b/i, P('clickBar4')),
+  r(/\bclick only on 1\b(?!,? (?:and|every))/i, P('clickOne')),
   // where to
   r(/(?:^|[.:—,] ?)(?:once more|one more|again)\b/i, P('again')),
   r(/^not played\b/i, P('again')),
@@ -113,6 +119,9 @@ const TEMPI = new Set(Array.from({ length: TEMPO_MAX - TEMPO_MIN + 1 }, (_, i) =
 /** Said of the take that ended, beside its verdict: a level or a mark earned, the best so far. */
 const PAST: readonly string[] = [P('newLevel'), P('target'), P('limit'), P('nice'), P('great'), P('easy')];
 
+/** A move of the take just played: said only when it comes again. */
+const SAME_TAKE: readonly string[] = [P('faster'), P('slower'), P('sameTempo'), P('again'), P('backTo')];
+
 function read(piece: string, has: (s: string) => boolean, clean: boolean): Found[] {
   const whole = forms(piece).find(has);
   if (whole !== undefined) return [{ at: 0, say: [whole], ...(isTempo(whole) ? { tempo: true } : /clean(?! tempo)|passed|not yet|almost|wrong/i.test(piece) ? { verdict: true } : {}) }];
@@ -152,17 +161,22 @@ export function spokenTake(pieces: readonly string[], has: (s: string) => boolea
   // (a take that did not count has no verdict: what the line says of it is said)
   if (o.last) found = typeof o.clean !== 'boolean' ? found : found.filter((f) => f.verdict || f.say.every((s) => PAST.includes(s)));
   else if (o.next) {
-    const { again, bpm } = o.next;
+    const { again, bpm, from } = o.next;
+    const move: PhraseId = again && typeof bpm === 'number' && from && Math.round(bpm) !== Math.round(from) ? (bpm > from ? 'faster' : 'slower') : again ? 'again' : 'nextOne';
     // the coach's number is the next take's tempo: a number read from the words never stands against it
     const num = typeof bpm === 'number' ? tempoPhrase(Math.round(bpm)) : null;
     if (num) found = found.filter((f) => !f.tempo || f.say[0] === num);
+    // (the same take again is never "Next one", whatever a "now" in the line means)
+    if (again) found = found.filter((f) => !(f.weak && f.say[0] === P('nextOne')));
+    // (and another take is no "Faster": the tempo of a new passage or exercise is its own)
+    else found = found.filter((f) => f.verdict || !SAME_TAKE.includes(f.say[0]));
     // (a level or a mark earned is how it went, not what follows; "3 wrong notes, again." says both)
-    if (!found.some((f) => (!f.verdict && !f.tempo && !f.say.every((s) => PAST.includes(s))) || (f.verdict && f.say.some((s) => /\bagain\b/i.test(s))))) found.push({ at: 0, say: [P(again ? 'again' : 'nextOne')] });
+    if (!found.some((f) => (!f.verdict && !f.tempo && !f.say.every((s) => PAST.includes(s))) || (f.verdict && f.say.some((s) => /\bagain\b/i.test(s))))) found.push({ at: 0, say: [P(move)] });
     if (bpm === null && !found.some((f) => f.say.includes(P('free')))) found.push({ at: 0, say: [P('free')] });
     if (num && !found.some((f) => f.tempo)) found.push({ at: 0, say: [num], tempo: true });
   }
   // one verdict: the first; "Next one." only when nothing more exact says where to
-  const exact = found.some((f) => !f.verdict && !f.weak && !f.tempo);
+  const exact = found.some((f) => !f.verdict && !f.weak && !f.tempo && !f.say.every((s) => PAST.includes(s)));
   let said = found.some((f) => f.verdict);
   if (!said && typeof o.clean === 'boolean') {
     found.unshift({ at: 0, say: [o.clean ? PASSED.en : P('notYet')], verdict: true });

@@ -4107,7 +4107,7 @@ function DrillRun({ onMode, subW, lang, ds, cal, queue, start, items, onTake, on
         }
         if (to !== null) {
           const next = to;
-          return hfSchedule(raised || next > bpm ? RUN_LINES.faster(askedBpm(drill, next)) : RUN_LINES.onceMore(), true, () => (setRes(null), setBpm(next), setAgain(true), setTake((t) => t + 1)), { bpm: next, next: { again: true, ...(next !== bpm ? { bpm: askedBpm(drill, next) } : {}) } });
+          return hfSchedule(raised || next > bpm ? RUN_LINES.faster(askedBpm(drill, next)) : RUN_LINES.onceMore(), true, () => (setRes(null), setBpm(next), setAgain(true), setTake((t) => t + 1)), { bpm: next, next: { again: true, ...(next !== bpm ? { bpm: askedBpm(drill, next), from: askedBpm(drill, bpm) } : {}) } });
         }
         return hfSchedule(RUN_LINES.clean(nextTx), true, goNext, { ...(passage ? { bpm } : {}), ...saidGoOn(nextD, passage, same) });
       }
@@ -4122,7 +4122,7 @@ function DrillRun({ onMode, subW, lang, ds, cal, queue, start, items, onTake, on
       const almost = m.verdict === 'almost';
       const gl = rg ? missGradeLine(rg, rr ? askedBpm(drill, rr.bpm) : undefined) : null;
       // a break suggested: the run pauses before the next count-in (Resume continues)
-      if (!rr || rr.step !== 'next') return hfSchedule(retryLine(ml, { from: bpm, to: rr ? rr.bpm : bpm, grade: rg?.grade, almost, gl }), false, () => (setRes(null), setAgain(true), setBpm(rr ? rr.bpm : bpm), setTake((t) => t + 1)), { rest: !!rg?.rest, bpm: rr ? rr.bpm : bpm, ...(rg?.rest || rg?.spot !== undefined ? {} : { next: { again: true, ...(rr && rr.bpm !== bpm ? { bpm: askedBpm(drill, rr.bpm) } : {}) } }) });
+      if (!rr || rr.step !== 'next') return hfSchedule(retryLine(ml, { from: bpm, to: rr ? rr.bpm : bpm, grade: rg?.grade, almost, gl }), false, () => (setRes(null), setAgain(true), setBpm(rr ? rr.bpm : bpm), setTake((t) => t + 1)), { rest: !!rg?.rest, bpm: rr ? rr.bpm : bpm, ...(rg?.rest || rg?.spot !== undefined ? {} : { next: { again: true, ...(rr && rr.bpm !== bpm ? { bpm: askedBpm(drill, rr.bpm), from: askedBpm(drill, bpm) } : {}) } }) });
       // (the same chart comes again: nothing to come back to)
       return hfSchedule(same ? retryLine(ml, { from: bpm, to: bpm, grade: rg?.grade, almost, gl }) : RUN_LINES.comeBack(nextTx), false, goNext, { ...(passage ? { bpm } : {}), ...saidGoOn(nextD, passage, same) });
     }
@@ -4248,7 +4248,8 @@ function DrillRun({ onMode, subW, lang, ds, cal, queue, start, items, onTake, on
       local.current[ns.itemId] = ns;
       onItem?.(ns);
     }
-    const read = lineOnScreen(nx.line[lang]);
+    // (the last take's strip shows how it went only: read as long as that takes, not the session's sum)
+    const read = lineOnScreen(nx.end && !dl?.voidLine && m.verdict === 'clean' ? RUN_LINES.onceMore()[lang] : nx.end && !dl?.voidLine ? missLine(mk)[lang] : nx.line[lang]);
     // (the session's last take too is seen and heard before the end: played run 2026-12-23, the end came at once and Toni was silent)
     setCLine({ line: nx.line, end: false, read, clean: dl?.voidLine ? null : m.verdict === 'clean', ...(nx.end ? { last: true } : {}), ...(nx.showMe ? { showMe: true } : {}), ...(nx.spot !== undefined ? { spot: nx.spot } : {}) });
     if (nx.end) setLastCoachLine(nx.line);
@@ -4321,7 +4322,7 @@ function DrillRun({ onMode, subW, lang, ds, cal, queue, start, items, onTake, on
   const saidNextOf = (now: CoachTake, raw: CoachTake): Pick<TakeVerdict, 'next'> => {
     const [a, b] = [askOfTake({ ...now, stage }), askOfTake(withOwn(raw))];
     const again = a.id === b.id;
-    return { next: { again, ...(again && a.bpm === b.bpm && a.pace === b.pace ? {} : { bpm: b.bpm }) } };
+    return { next: { again, ...(again && a.bpm === b.bpm && a.pace === b.pace ? {} : { bpm: b.bpm, ...(again && a.unit === b.unit ? { from: a.bpm } : {}) }) } };
   };
   /** S-100 / S-129: the coach steps aside into the loop (bars `from`…`to` of the take, about −10 %); its timer and voice
    *  stop until the loop ends (exitLoop resumes the session). */
