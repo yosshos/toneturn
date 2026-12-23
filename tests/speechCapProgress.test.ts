@@ -170,7 +170,8 @@ describe('every caller of the between-takes wait shares the cap and the breath',
   });
   it('the drills key-session coach counts its gap through afterLineGapMs (a cut line gets its breath)', () => {
     const d = read('src/ui/Drills.tsx');
-    expect(d.match(/afterLineGapMs\(/g)?.length).toBe(2);
+    // (the third: the block's last take, before the hand-over)
+    expect(d.match(/afterLineGapMs\(/g)?.length).toBe(3);
     expect(d).not.toMatch(/Math\.max\(0, HF_REVIEW_MS - \(performance\.now\(\) - t0\)\)/);
   });
 });
