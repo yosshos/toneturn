@@ -169,7 +169,7 @@ export function ImproTake({ drill, heard, beat, lang, colours, onColours, lickOn
         </div>
       {drill.goal.improv?.today && <LickCard drill={drill} lang={lang} once={lickOnce} taking={taking} />}
       </div>
-      <LiveLeadSheet src={src} heard={heard} beat={beat} lang={lang} colours={colours} onColours={onColours} roles={roles} given={given} />
+      <LiveLeadSheet src={src} heard={heard} beat={beat} lang={lang} colours={colours} onColours={onColours} roles={roles} given={given} bass={!!leftJob(drill)} />
       <div className="impro-foot">
         <HandsKeys drill={drill} beat={beat} lang={lang} />
         <div className="impro-pass" data-impro-pass={pass.length}>

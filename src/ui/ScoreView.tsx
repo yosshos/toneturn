@@ -181,9 +181,13 @@ function useTakePlan(o: {
   fifths: number;
   /** The music drawn, by its content (its notes, finger numbers, staves): what was measured of it is remembered. */
   id: string;
+  /** Written as it is played: its bars keep the room they began with, however many notes come. */
+  writing: boolean;
 }): {
   plan: LookPlan | null;
-  /** The spacing of the drawings of this music so far (a sheet written as it is played keeps its staves where they are). */
+  /** While the take frame is up: the settled room's height (the lines stand in the middle of it). */
+  mid: number | null;
+  /** The spacing of this music's first drawing (a sheet written as it is played keeps it: its staves never move). */
   fit: () => TightFit | undefined;
   /** What a drawing measured (its lines, their height, the least room of a bar): the layout that follows from it, at once. */
   measured: (k: number, bar: number, h: number, minBar: number, fit?: TightFit) => LookPlan | null;
@@ -206,11 +210,12 @@ function useTakePlan(o: {
   };
   return {
     plan: layOut(),
+    mid: room?.taking ? room.h : null,
     fit: () => m.fit,
     measured: (k, bar, h, minBar, fit) => {
-      const need = takeBarNeeds(minBar);
+      const need = o.writing ? 0 : takeBarNeeds(minBar);
       m.bar = Math.max(m.bar, need);
-      if (fit) m.fit = { above: Math.max(fit.above, m.fit?.above ?? 0), apart: Math.max(fit.apart, m.fit?.apart ?? 0), below: Math.max(fit.below, m.fit?.below ?? 0) };
+      if (fit) m.fit ??= fit;
       // (drawn too narrow: this height is of a crowded drawing — set again with the room the music needs)
       if (need > bar + 1) held.current.keep = null;
       // (the tallest page of the piece sets the size, so the pages of a review keep one size)
@@ -352,7 +357,8 @@ function StaffScore({
   look,
   fill = false,
   clef: staffClef,
-  labels,
+  labels: labelsProp,
+  labelsOff = false,
   perc,
   cue = false,
   chordRow = false,
@@ -403,6 +409,9 @@ function StaffScore({
   /** A one-line percussion staff (PercLook): a rhythm lesson's line. */
   perc?: PercLook;
   /** A label under a note's head, by Piece.notes index (a lesson's lookup names, a phrase's degrees): help, never graded. */
+  /** The labels are not shown now (a take's result: its marks take their place). A wide screen keeps their room, so the staff
+   *  stands as it did in the take. */
+  labelsOff?: boolean;
   labels?: ReadonlyMap<number, string>;
   /** The upper staff's clef where the line is not in the treble clef (a lesson's line in the bass, alto or tenor clef). */
   clef?: Clef2;
@@ -506,10 +515,11 @@ function StaffScore({
   }, [sizeNow]);
   useEffect(() => setCleared(null), [focusKey]);
   const marksShown = (marks?.size ?? 0) + (live?.size ?? 0) + (played?.size ?? 0) > 0;
-  const labelKey = labels ? [...labels.entries()].map(([k, v]) => `${k}:${v}`).join(',') : '';
   // owner 2026-12-22: a take on a wide screen fills its room (useTakePlan), its high and low stretches written without
   // piles of ledger lines (8va, a clef change)
   const wideOn = useWide() && !!fitNext && !sung && look !== 'card';
+  const labels = labelsOff && !wideOn ? undefined : labelsProp;
+  const labelKey = labels ? [...labels.entries()].map(([k, v]) => `${k}:${v}`).join(',') : '';
   const { piece: pieceSame, sig: pieceSig } = useSamePiece(pieceIn);
   const piece = useMemo(() => (wideOn && !perc && !staffClef ? relieveLedgers(pieceSame) : pieceSame), [pieceSame, wideOn, !!perc, staffClef]);
   const layout = useMemo(() => layoutPiece(piece), [piece]);
@@ -524,7 +534,7 @@ function StaffScore({
   // (what was played never changes the drawing: played heads and rings are a layer over it. A sheet written as it is played is
   // one sheet from its first bar to its last: its form, with room kept for eighths)
   const music = `${writing ? `w${piece.fifths}|${piece.bars.length}|${from}` : pieceSig}|${labelKey}|${grand}|${staffClef}|${perc}|${chordRow}|${octaveClef}`;
-  const { plan, fit: fitSoFar, measured, settled } = useTakePlan({ on: wideOn, box: wrap, whole: fitNext === 'whole', running: fadeAhead, bars: pageOf ?? last - from + 1, ...(part ? { part: { from: part.from - from, to: part.to - from } } : {}), barU: writing ? Math.max(barGuess, takeBarUnits(8)) : barGuess, fifths: perc ? 0 : piece.fifths, id: music });
+  const { plan, mid, fit: fitSoFar, measured, settled } = useTakePlan({ on: wideOn, writing, box: wrap, whole: fitNext === 'whole', running: fadeAhead, bars: pageOf ?? last - from + 1, ...(part ? { part: { from: part.from - from, to: part.to - from } } : {}), barU: writing ? Math.max(barGuess, takeBarUnits(8)) : barGuess, fifths: perc ? 0 : piece.fifths, id: music });
   const smallOf = (p: LookPlan | null) => !!p && p.scale * LABEL_WIDE_U.big >= 20;
   const smallFig = smallOf(plan);
   const planKey = plan ? `${plan.k}|${plan.lines}|${plan.shown}` : '';
@@ -567,7 +577,7 @@ function StaffScore({
         // drawn — it is searched here, before anything is painted, and what is painted is its end.
         for (let pass = 1; ; pass++) {
           el.innerHTML = '';
-          geo = drawScore(VF, el, piece, bars, k, octaveClef, u, repeats ? from : null, { timeSig, grand, clef: staffClef, labels, perc, chordRow, ...(p?.pad ? { pad: p.pad } : {}), ...(noRest?.size ? { noRest } : {}), ...(wideOn ? { tight: true, headroom: (overlay ? 12 : 0) + 10, labelU: smallOf(p) ? LABEL_WIDE_U.small : LABEL_WIDE_U.big, ...(writing ? { atLeast: { ...WRITING, ...fitSoFar() } } : {}) } : {}) });
+          geo = drawScore(VF, el, piece, bars, k, octaveClef, u, repeats ? from : null, { timeSig, grand, clef: staffClef, labels, perc, chordRow, ...(p?.pad ? { pad: p.pad } : {}), ...(noRest?.size ? { noRest } : {}), ...(wideOn ? { tight: (writing && fitSoFar()) || true, headroom: (overlay ? 12 : 0) + 10, labelU: smallOf(p) ? LABEL_WIDE_U.small : LABEL_WIDE_U.big, ...(writing ? { atLeast: WRITING } : {}) } : {}) });
           if (!wideOn || !p) break;
           const next = measured(k, p.bar ?? barGuess, geo.height / Math.max(1, Math.ceil((bars.length + (p.pad ?? 0)) / k)), geo.minBar ?? 0, writing ? geo.fit : undefined);
           if (!next || pass >= PASSES || (next.k === k && (next.pad ?? 0) === (p.pad ?? 0) && unitsOf(next) === u && smallOf(next) === smallOf(p))) break;
@@ -649,8 +659,10 @@ function StaffScore({
       // (nothing of the system under the last whole one: its bar number stands on its very top)
       box.style.maxHeight = `${Math.ceil(n * P + (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0)) + (n < total ? -8 : 1)}px`;
       box.style.minHeight = '0';
-      // (in a take frame as tall as the screen the lines stand in the middle of the room the controls leave)
-      box.style.marginBlock = 'auto';
+      // (the lines stand in the middle of the room the take was given — the settled one: a row that comes or goes under them
+      // between two takes does not move them)
+      const tall = n * P + (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0);
+      box.style.marginBlock = mid === null ? '' : `${Math.max(0, Math.floor((mid - tall) / 2))}px auto`;
       const first = () => Math.min(total - n, Math.max(0, Math.round(box.scrollTop / P)));
       setPage(n < total ? { first: first(), n, total, pitch: P } : null);
       // coordinator 2026-12-22: whole systems only, wherever the scroll stops — a new size, a follow cut short by the take's
@@ -787,7 +799,7 @@ function StaffScore({
       box.removeEventListener('scroll', onScroll);
       box.style.maxHeight = '';
     };
-  }, [geo, fitNext, !!sung, look, planKey, plan?.w, cardRoom]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [geo, fitNext, !!sung, look, planKey, plan?.w, mid, cardRoom]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // cursor position (percent of the drawn width / height)
   const cur = geo && cursorBeat !== null && cursorBeat !== undefined ? cursorPos(geo, bars, cursorBeat) : null;
@@ -989,7 +1001,7 @@ function StaffScore({
 
   return (
     <>
-    <div className={`score-view${hideNotes ? ' hide-notes' : ''}${sung ? ' sung' : ''}${look === 'card' ? ` score-card${grand ? ' grand' : ''}` : ''}`} ref={wrap} data-score="1" data-mid={plan ? '1' : undefined} data-part={part && plan ? `${part.from}-${part.to}` : undefined} data-hide-notes={hideNotes ? '1' : undefined} data-perc={perc ? '1' : undefined} data-fill={cardRoom ? '1' : undefined}>
+    <div className={`score-view${hideNotes ? ' hide-notes' : ''}${sung ? ' sung' : ''}${look === 'card' ? ` score-card${grand ? ' grand' : ''}` : ''}`} ref={wrap} data-score="1" data-labels-off={labelsOff && labels ? '1' : undefined} data-mid={plan ? '1' : undefined} data-part={part && plan ? `${part.from}-${part.to}` : undefined} data-hide-notes={hideNotes ? '1' : undefined} data-perc={perc ? '1' : undefined} data-fill={cardRoom ? '1' : undefined}>
       <div className="score-inner" style={fitW ? { width: fitW, marginInline: 'auto' } : undefined} data-score-fit={fitW ?? undefined}>
         {geo && sung && <SungLayer geo={geo} bars={bars} piece={piece} sung={sung} marks={marks} />}
         <div ref={ref} />
@@ -1519,8 +1531,9 @@ export function ottRoomOf(drawn: readonly { li: number; top: number; bottom: num
 /** A tight score's spacing (drawing units): the first line of a system's top staff under the system's top, the bass staff's
  *  first line under the treble's, and the room under the last staff. */
 export type TightFit = { above: number; apart: number; below: number };
-/** A sheet written as it is played: room for the lines over and under the staff a melody will need, from the first beat. */
-const WRITING: TightFit = { above: 34, apart: 0, below: 34 };
+/** A sheet written as it is played: the room a melody will need over the staff (two octaves over middle C, the chord names over
+ *  them) and under it, from the first beat. */
+const WRITING: TightFit = { above: 78, apart: 112, below: 44 };
 /** A finger number's size in a wide screen's take (drawing units): 15 px or more at every size a take is drawn at — bigger
  *  against the heads where the score is small. */
 const LABEL_WIDE_U = { big: 16, small: 13 };

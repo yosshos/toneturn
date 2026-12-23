@@ -325,10 +325,13 @@ export function LeadSheet({
   onBar,
   chords = true,
   fill = false,
+  bass,
   roles,
   say,
 }: {
   t: Transcript;
+  /** A bass staff all along, or none (LiveLeadSheet): a staff that came with the first low note set the whole sheet again. */
+  bass?: boolean;
   from: number;
   count: number;
   line: number;
@@ -351,11 +354,13 @@ export function LeadSheet({
   }, [roles, t]);
   const marks = useMemo(() => marksOf(t), [t]);
   const to = Math.min(t.bars - 1, from + count - 1);
-  const grand = t.piece.notes.some((n) => n.hand === 'L');
+  const grand = bass ?? t.piece.notes.some((n) => n.hand === 'L');
+  const piece = useMemo(() => (bass === false && t.piece.notes.some((n) => n.hand === 'L') ? { ...t.piece, notes: t.piece.notes.map((n) => ({ ...n, hand: 'R' as const })) } : t.piece), [t, bass]);
   return (
     <div className={`tx-sheet${grand ? ' grand' : ''}`} data-tx-sheet={`${from + 1}-${to + 1}`} data-tx-notes={t.piece.notes.length}>
       <ScoreView
-        piece={t.piece}
+        piece={piece}
+        grand={grand}
         from={from}
         to={to}
         barsPerLine={line}
@@ -1331,6 +1336,7 @@ export function LiveLeadSheet({
   onColours,
   roles,
   given,
+  bass,
 }: {
   /** The take's form (a stage drill's txSourceOf, or Play-along's open goal over its chart). */
   src: TxSource;
@@ -1345,6 +1351,8 @@ export function LiveLeadSheet({
   /** A stage's take (ui/ImproTake.tsx): what each bar is, and the notes of the bars that are given. */
   roles?: readonly BarRole[];
   given?: readonly { beat: number; dur: number; midi: number }[];
+  /** The take has a left-hand part: a bass staff from its first beat, or none to its end (absent: as the notes come). */
+  bass?: boolean;
 }) {
   const { g, meter, fifths } = src;
   const notes = useMemo(() => {
@@ -1384,7 +1392,7 @@ export function LiveLeadSheet({
             <small>{tx('written', lang)}</small>
           </h4>
         )}
-        <LeadSheet t={t} from={from} count={shape.per} line={shape.line} lang={lang} cursor={beat >= 0 ? beat : null} fill={fills} roles={roles} />
+        <LeadSheet t={t} from={from} count={shape.per} line={shape.line} lang={lang} cursor={beat >= 0 ? beat : null} fill={fills} roles={roles} bass={bass} />
         {/* (a stage's take keeps the switch by its "To pass") */}
         {!roles && (
           <div className="tx-hint">

@@ -1737,6 +1737,7 @@ button.chip.on {
 .score-view .score-inner { position: relative; }
 /* (a wide screen's take: the lines follow the player, or a hand's scroll; a scrollbar would take its width from the music) */
 .score-view[data-mid] { scrollbar-width: none; }
+.score-view[data-labels-off] .vf-annotation:not([data-chord]) { visibility: hidden; }
 /* one staff renderer: a short line in a question card (LineScore) — the card look the line staff had, no scroll box */
 .score-view:where(.score-card) { max-height: none; overflow: visible; width: 100%; max-width: 420px; box-sizing: border-box; padding: 4px 8px 4px 12px; border-radius: 14px; background: #fff6ea; }
 .score-view:where(.score-card) svg { max-width: 100%; height: auto; margin-inline: auto; }

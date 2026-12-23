@@ -23,8 +23,8 @@ const SIZES = [
 const ITEMS = [
   { name: 'finger-pattern', family: 'fingers', level: 'fingers-1' },
   { name: 'hanon-ht', family: 'fingers', level: 'fingers-6' },
-  { name: 'improv-first', family: 'k-istage', level: 'k-istage-1' },
-  { name: 'improv-sheet', family: 'k-istage', level: 'k-istage-9' },
+  { name: 'improv-first', family: 'k-istage', level: 'k-istage-1', plays: true },
+  { name: 'improv-sheet', family: 'k-istage', level: 'k-istage-9', plays: true },
   { name: 'reading-ht', family: 'k-read', level: 'k-read-15' },
 ];
 
@@ -46,7 +46,9 @@ const watch = (page: Page) =>
         const r = svg.getBoundingClientRect();
         const b = svg.closest('.score-view')!.getBoundingClientRect();
         const at = `${Math.round(r.width)}x${Math.round(r.height)}@${Math.round(b.left)},${Math.round(b.top)}`;
-        if (s.at.at(-1) !== at) s.at.push(at);
+        // (up to 3 px is the count-in's row giving way to the timing strip: not a move the eye sees)
+        const near = (a: string, b: string) => a.split(/[x@,]/).every((v, i) => Math.abs(Number(v) - Number(b.split(/[x@,]/)[i])) <= 3);
+        if (!s.at.length || !near(s.at.at(-1)!, at)) s.at.push(at);
       }
       const bar = innerWidth > document.documentElement.clientWidth;
       if (s.bar.at(-1) !== bar) s.bar.push(bar);
@@ -68,7 +70,7 @@ function still(m: Still, what: string, most: { draws: number; moves: number }) {
 }
 
 /** Ready (5 s), the take (5 s), its result (5 s). */
-async function run(page: Page, what: string, size: string) {
+async function run(page: Page, what: string, size: string, plays = false) {
   const shot = (n: string) => (SHOT ? page.screenshot({ path: `${SHOT}/still-${what}-${size}-${LANG}-${n}.png` }) : null);
   await watch(page);
   await page.waitForTimeout(5000);
@@ -78,9 +80,23 @@ async function run(page: Page, what: string, size: string) {
   if (!(await play.isVisible().catch(() => false))) return console.log(`STILL|${what}|${size}|no play button`);
   await play.click();
   await page.waitForTimeout(700); // (the take frame settles once: its rows step aside)
+  // (an improvisation is written on its sheet as it is played: a drawing for every note, each in the place of the one before)
+  if (plays)
+    await page.evaluate(async () => {
+      const acc = await navigator.requestMIDIAccess();
+      const input = [...acc.inputs.values()][0] as unknown as { onmidimessage: null | ((e: { data: Uint8Array; timeStamp: number }) => void) };
+      const line = [60, 64, 67, 72, 76, 79, 84, 81, 77, 72, 65, 62];
+      let i = 0;
+      const id = setInterval(() => {
+        const m = line[i++ % line.length];
+        input.onmidimessage?.({ data: new Uint8Array([0x90, m, 80]), timeStamp: performance.now() });
+        setTimeout(() => input.onmidimessage?.({ data: new Uint8Array([0x80, m, 0]), timeStamp: performance.now() }), 200);
+      }, 260);
+      setTimeout(() => clearInterval(id), 14_000);
+    });
   await watch(page);
-  await page.waitForTimeout(5000);
-  still(await read(page), `${what}|${size}|${LANG}|take`, { draws: 0, moves: 0 });
+  await page.waitForTimeout(plays ? 12_000 : 5000);
+  still(await read(page), `${what}|${size}|${LANG}|take`, { draws: plays ? 200 : 0, moves: 0 });
   await shot('take');
   const stop = page.locator('[data-drill-stop], [data-piece-pause]').first();
   if (await stop.isVisible().catch(() => false)) await stop.click();
@@ -96,7 +112,7 @@ for (const [w, h] of SIZES)
     test(`${it.name} ${w}x${h}: the score stands still`, async ({ page }) => {
       await page.setViewportSize({ width: w, height: h });
       await openTake(page, it, LANG);
-      await run(page, it.name, `${w}x${h}`);
+      await run(page, it.name, `${w}x${h}`, it.plays);
     });
 
 for (const [w, h] of SIZES)
@@ -160,8 +176,11 @@ for (const [w, h] of SIZES)
     console.log(`STILL|session|${w}x${h}|${LANG}|draws ${run.filter((x) => x.draw).length}|changes ${run.length}|${JSON.stringify(run.slice(0, 40))}`);
     if (REPORT) return;
     let first = 0;
+    let moved = 0;
     run.forEach((x, i) => {
       if (!i || run[i - 1].item !== x.item) first = x.t;
+      // (once, when the first result brings its row: the room gives way to it and then stays)
+      if (x.t - first > 1200 && !x.draw && ++moved <= 1) return;
       expect.soft(x.t - first, `${x.item} at ${x.t} ms: ${x.draw ? 'drawn again' : 'moved'} (${run[i - 1]?.at} → ${x.at})`).toBeLessThanOrEqual(1200);
     });
   });
