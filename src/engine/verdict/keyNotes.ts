@@ -392,22 +392,22 @@ type LineNote = { beat: number; dur: number; midi: number };
  * that moves a half step into the next note is an approach and is fine). Null: the mode asks nothing beyond its chord, or no
  * note of the line falls in the span.
  */
-export function modeHeard(notes: readonly LineNote[], s: ModeSpan): boolean | null {
+export function modeHeard(notes: readonly LineNote[], s: ModeSpan): { ok: boolean; /** The plain note used in its place, as an interval over the root. */ plain?: number } | null {
   const tell = tellingPcs(s.mode, s.root);
   // (all of them the chord's own notes: a Mixolydian over its dominant asks nothing beyond the chord)
   if (tell.every((p) => s.cts.includes(p))) return null;
   const plain = replacedInts(s.mode).map((x) => mod12(s.root + x)).filter((p) => !s.cts.includes(p));
   let any = false;
   let told = false;
-  let instead = false;
+  let instead: number | undefined;
   notes.forEach((n, i) => {
     if (n.beat < s.at - EPS || n.beat >= s.at + s.beats - EPS) return;
     any = true;
     if (tell.includes(mod12(n.midi))) told = true;
     const nx = notes[i + 1];
-    if (plain.includes(mod12(n.midi)) && !(nx && nx.beat - n.beat <= 1.05 && Math.abs(nx.midi - n.midi) === 1)) instead = true;
+    if (plain.includes(mod12(n.midi)) && !(nx && nx.beat - n.beat <= 1.05 && Math.abs(nx.midi - n.midi) === 1)) instead ??= mod12(n.midi - s.root);
   });
-  return any ? told && !instead : null;
+  return any ? { ok: told && instead === undefined, ...(told && instead !== undefined ? { plain: instead } : {}) } : null;
 }
 /** The share of the spans that must tell their mode (the measure that was shown and not judged until 2026-12-23). */
 export const MODE_SHARE = 0.75;
@@ -415,23 +415,33 @@ export const MODE_SHARE = 0.75;
 export function modeFault(notes: readonly LineNote[], spans: readonly ModeSpan[], meter: number): KeyFault {
   const seen = spans.flatMap((s) => {
     const h = modeHeard(notes, s);
-    return h === null ? [] : [{ s, h }];
+    return h ? [{ s, h }] : [];
   });
   if (!seen.length) return NO_KEY;
-  const lost = seen.filter((x) => !x.h).map((x) => x.s);
+  const lost = seen.filter((x) => !x.h.ok);
   const kept = (seen.length - lost.length) / seen.length;
   const base = { of: seen.length, missed: lost.length };
   if (kept >= MODE_SHARE - EPS) return { ...base, faults: 0 };
   // one mode is named: the first one missed, with the bars of every span of it
-  const f = lost[0];
-  const mine = lost.filter((x) => x.mode === f.mode && x.root === f.root);
+  const { s: f, h } = lost[0];
+  const mine = lost.filter((x) => x.s.mode === f.mode && x.s.root === f.root && (x.h.plain === undefined) === (h.plain === undefined)).map((x) => x.s);
   const bars = (x: ModeSpan) => Array.from({ length: Math.max(1, Math.ceil((x.at + x.beats - EPS) / meter) - Math.floor(x.at / meter + EPS)) }, (_, k) => Math.floor(x.at / meter + EPS) + k + 1);
   const at = [...new Set(mine.flatMap(bars))].sort((a, b) => a - b);
   const m = scaleNameOf(f.mode);
-  const t = tellingInts(f.mode).slice(0, 2).map((x) => ({ deg: modeDeg(f.mode, x), n: degreeName(/^[A-G][♭♯]?/u.exec(f.sym ?? '')?.[0] ?? noteOf(f.root), x, modeDeg(f.mode, x)) }));
+  const said = (x: number, deg: string) => ({ deg, n: degreeName(/^[A-G][♭♯]?/u.exec(f.sym ?? '')?.[0] ?? noteOf(f.root), x, deg) });
+  const t = tellingInts(f.mode).slice(0, 2).map((x) => said(x, modeDeg(f.mode, x)));
+  // (heard, and the plain note used as well: that is what to say)
+  const p = h.plain === undefined ? null : said(h.plain, PLAIN_DEG[h.plain] ?? '');
   const or = (xs: string[], w: string) => xs.join(` ${w} `);
   const b = barList(at);
   const cap = m.en[0].toUpperCase() + m.en.slice(1);
+  const near = p && tellingInts(f.mode).reduce((x, y) => (Math.abs(y - h.plain!) < Math.abs(x - h.plain!) ? y : x));
+  const its = near === null ? null : said(near, modeDeg(f.mode, near));
+  if (p && its)
+    return {
+      ...base, faults: 1, at,
+      line: { en: `${cap} asked: ${p.deg} (${p.n}) instead of ${its.deg} (${its.n}) in ${b.en}`, he: `מודוס ${iso(m.he)}: ${iso(p.deg)} (${iso(p.n)}) במקום ${iso(its.deg)} (${iso(its.n)}) ב${b.he}` },
+    };
   return {
     ...base, faults: 1, at,
     line: {
@@ -463,6 +473,8 @@ export function pooledModes(xs: readonly KeyFault[]): KeyFault {
 const FLAT5 = /^(locrian|altered|ultralocrian|blues)/;
 const modeDeg = (m: ScaleKey, x: number): string => (x === 6 && FLAT5.test(m) ? '♭5' : (MODE_DEG[x] ?? ''));
 const MODE_DEG: Record<number, string> = { 1: '♭2', 2: '2', 3: '♯9', 5: '4', 6: '♯4', 8: '♭6', 9: '6', 10: '♭7', 11: '7' };
+/** The plain degrees those stand in place of. */
+const PLAIN_DEG: Record<number, string> = { 1: '♭2', 2: '2', 3: '♭3', 4: '3', 5: '4', 7: '5', 8: '♭6', 9: '6', 10: '♭7', 11: '7' };
 /** A telling note by name, on its own letter (the ♯4 of F: B, of E♭: A). */
 function degreeName(root: string, x: number, deg: string): string {
   const L = 'CDEFGAB';

@@ -224,7 +224,7 @@ describe('improvisation: the mode asked or shown over a span', () => {
   });
   it('the plain note in its place does not count as the mode, unless it is an approach that resolves', () => {
     const one = [lyd(0)];
-    expect(grade([[0, 66], [2, 65], [3, 60]], one).faults).toBe(1);
+    expect(grade([[0, 66], [2, 65], [3, 60]], one)).toMatchObject({ faults: 1, line: { en: 'Lydian asked: 4 (F) instead of ♯4 (F♯) in bar 1' } });
     expect(grade([[0, 66], [2, 65], [2.5, 64]], one).faults).toBe(0);
   });
   it('one of several telling notes is enough (altered); a span with no notes and a plain mode are not counted', () => {

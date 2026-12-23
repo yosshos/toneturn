@@ -1656,7 +1656,7 @@ function analyzeTakeCore(drill: Drill, bpm: number, played0: PlayedNote[], cal: 
   if (ratioInfo?.only) ((why = ratioInfo.line), (whyAim = ratioInfo.aim));
   // owner 2026-12-22: an improvisation stage's take says what happened and what to do, with the bars (improv/stageSay.ts);
   // the verdict, its factors and `why` stay the grader's
-  const say = keyLed && goal.stage ? { line: key.line!, aim: { en: 'the note that tells the mode', he: 'הצליל שמייחד את המודוס' }, bars: key.at ?? [] } : goal.stage && !goal.stage.block && stageM && verdict !== 'clean' ? stageSay(drill, { bpm, played: played0, stage: stageM, worst: led && led.sev > 1 ? led : null, checks: improv, playRestMiss: !!po?.playRest && po.playRest.ok / Math.max(1, po.playRest.total) < 0.85 }) : null;
+  const say = keyLed && goal.stage ? { line: { en: `${key.line!.en}. Play it at least once over each of these chords`, he: `${key.line!.he}. נגנו אותו לפחות פעם אחת מעל כל אחד מהאקורדים האלה` }, aim: { en: 'the note that tells the mode', he: 'הצליל שמייחד את המודוס' }, bars: key.at ?? [] } : goal.stage && !goal.stage.block && stageM && verdict !== 'clean' ? stageSay(drill, { bpm, played: played0, stage: stageM, worst: led && led.sev > 1 ? led : null, checks: improv, playRestMiss: !!po?.playRest && po.playRest.ok / Math.max(1, po.playRest.total) < 0.85 }) : null;
   // SPEC-SCALE-SWITCHING §5.4: the coach line — the first named switch / change miss, else the wait, else the normal why
   let switchSaid: { en: string; he: string } | null = null;
   if (swm && verdict !== 'clean') {
