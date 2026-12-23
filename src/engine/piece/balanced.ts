@@ -469,7 +469,7 @@ function taskOf(s: PlanState, t0: BpsTake): Task {
   const tempo = t.bpm ?? pieceSlowStartBpm(s.target, floorOf(s, t));
   const ce = copyOfSpan(st, t0.from, t0.to);
   const copy = ce ? mspan(st, ce[0], ce[1]) : null;
-  const bps = { seg: t.seg, why: (t.why ?? 'weakest') as BpsWhy, zoom: t.zoom, ctx: t.ctx, ...(t.around ? { around: t.around } : {}), ...(t.chal ? { chal: { base: t.chal.base, ...(t.chal.follow ? { follow: t.chal.follow } : {}) } } : {}), ...(copy ? { copyOf: copy } : {}), ...(t.warmTo ? { warmTo: t.warmTo } : {}), ...(t.ownFrom ? { ownFrom: t.ownFrom } : {}), ...(t.orn ? { orn: true as const } : {}), ...(t.fix ? { fix: true as const } : {}) };
+  const bps = { seg: t.seg, why: (t.why ?? 'weakest') as BpsWhy, zoom: t.zoom, ctx: t.ctx, ...(t.around ? { around: t.around } : {}), ...(t.chal ? { chal: { base: t.chal.base, ...(t.chal.follow ? { follow: t.chal.follow } : {}) } } : {}), ...(copy ? { copyOf: copy } : {}), ...(t.warmTo ? { warmTo: t.warmTo } : {}), ...(t.ownFrom ? { ownFrom: t.ownFrom } : {}), ...(t.orn ? { orn: true as const } : {}), ...(t.fix ? { fix: true as const } : {}), ...(t.big ? { big: true as const } : {}) };
   if (t.bpm === null) return { chunk: c.id, kind: 'trouble', from: t.from, to: t.to, tempo, spot: 'free', bps };
   return { chunk: c.id, kind: c.kind, from: t.from, to: t.to, tempo, bps };
 }
@@ -549,7 +549,7 @@ function outcomeOf(st: Stored, task: Task, res: RepResult, clean: boolean, dur: 
     }
   }
   // (in the scheduler's bars)
-  return { barErrors: mrec(st, barErrors), barNotes: mrec(st, barNotes), acc: res.acc, clean, dur, timingOk: res.timingOk, ...(task.bps?.orn ? { ornTried: !!res.orn?.some((g) => g.mark !== 'skip') } : {}), ...(res.stopped ? { stopped: true } : {}), ...(res.stopBars?.length ? { stopBars: res.stopBars.map((b) => mir(st, b)) } : {}), ...(res.mic ? { mic: true } : {}), ...(res.notesOnly ? { notesOnly: true } : {}), ...(!clean && (res.verdict ?? repVerdict(res)) === 'almost' ? { almost: true } : {}) };
+  return { barErrors: mrec(st, barErrors), barNotes: mrec(st, barNotes), acc: res.acc, clean, dur, timingOk: res.timingOk, ...(task.bps?.orn ? { ornTried: !!res.orn?.some((g) => g.mark !== 'skip') } : {}), ...(res.q !== undefined ? { q: res.q } : {}), ...(res.stopped ? { stopped: true } : {}), ...(res.stopBars?.length ? { stopBars: res.stopBars.map((b) => mir(st, b)) } : {}), ...(res.mic ? { mic: true } : {}), ...(res.notesOnly ? { notesOnly: true } : {}), ...(!clean && (res.verdict ?? repVerdict(res)) === 'almost' ? { almost: true } : {}) };
 }
 
 /** The chunks follow the scheduler: opened units are open; a unit's working tempo shows its estimate (the screens read it). */
@@ -708,7 +708,8 @@ export function balancedRep(s: PlanState, task: Task, res: RepResult, clean: boo
   } else if (nx.bpm === null) ev.push({ k: 'spotFree', from: nx.from, to: nx.to, acc: Math.round(res.acc * 100) / 100 });
   // SPEC-WARMUP §2.7: the passage's warm-up take played clean — the hand-back to the visit's own ask says so
   else if (nt.tempo > task.tempo && task.bps?.warmTo && !task.bps.zoom && clean) ev.push({ k: 'warmDone', tempo: nt.tempo });
-  else if (nt.tempo > task.tempo) ev.push({ k: 'stepUp', chunk: nt.chunk, tempo: nt.tempo });
+  // (owner 2026-12-23: a step past what a typical clean take earns, because this one was very even, says so)
+  else if (nt.tempo > task.tempo) ev.push({ k: 'stepUp', chunk: nt.chunk, tempo: nt.tempo, ...(nt.bps?.big ? { big: true } : {}) });
   else if (nt.tempo < task.tempo) ev.push({ k: 'slower', chunk: nt.chunk, tempo: nt.tempo });
   else if (!clean) ev.push({ k: 'hold', chunk: nt.chunk, tempo: nt.tempo });
 }

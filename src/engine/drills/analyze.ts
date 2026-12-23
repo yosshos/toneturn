@@ -15,6 +15,7 @@ import { analyzeFreeCompTake } from './freeCompAnalyze';
 import { analyzePhraseTake } from './phraseGrade';
 import { RULE_CARDS, TARGET_CARDS, cardKept, cardNeed, changeLandings, checkCard, lickHits, targetPcs, type CNote } from '../ruleCards';
 import { phraseOrg, playRestCheck, PHRASE_BAND_NAME, type PhraseOrgReport } from '../phraseOrg';
+import { touchLine } from '../tempo/touchLine';
 import { analyzeTouch, dottedTarget, measureDotted, measureSwing, pianoTouch, RATIO_SD, RATIO_TOL, retimeDotted, swingBand } from './touch';
 import { gradeAxes, lineAim } from './axisGrade';
 import { micTouchGoal, type EnvFrame } from './micTouch';
@@ -957,6 +958,7 @@ function analyzeTakeCore(drill: Drill, bpm: number, played0: PlayedNote[], cal: 
   // the measures below read the right notes only (SPEC-TAKE-VERDICT §2): a note counted as an error is no stop, no uneven
   // finger and no torn chord on top of it
   const mGood = match.map((j, i) => (inError.has(i) ? null : j));
+  let ioiCv: number | null = null;
   const series: Record<Hand, Onset[]> = {
     R: onsetsOf(drill, bpm, 'R', mGood, played, expT),
     L: onsetsOf(drill, bpm, 'L', mGood, played, expT),
@@ -1001,12 +1003,14 @@ function analyzeTakeCore(drill: Drill, bpm: number, played0: PlayedNote[], cal: 
         if (thumb) glitches.push(x.o.idx[0]);
       }
     }
-    if (goal.evenness) {
+    {
       // The spread of the IOI errors in ms against the mean IOI (PIANO_AUDIT A1). For even notes this is the IOI CV;
       // in dotted / mixed rhythms a short note's error no longer weighs 3× (the old ratio CV failed a steady dotted take).
       const dts = rs.map((x) => x.o.t - x.prev.t);
       const errs = rs.map((x, k) => x.r * dts[k] - med * dts[k]);
-      cv[h] = sd(errs) / (med * mean(dts));
+      const c = sd(errs) / (med * mean(dts));
+      if (goal.evenness) cv[h] = c;
+      else if (rs.length >= 8) ioiCv = Math.max(ioiCv ?? 0, c);
     }
   }
 
@@ -1050,6 +1054,8 @@ function analyzeTakeCore(drill: Drill, bpm: number, played0: PlayedNote[], cal: 
     vel.push({ v: played[j].vel, accent: !!n.accent, i });
   });
   const velMean = vel.length ? mean(vel.map((x) => x.v)) : null;
+  // evenness of touch (SPEC-TAKE-VERDICT §3.3): each note against its voice's own line; what is written louder is no fault
+  const tl = pianoTouch(drill, opts.mic) && vel.some((x) => x.v !== vel[0].v) ? touchLine(exp.map((n, i) => ({ beat: n.beat, pitch: n.pitch, hand: n.hand, vel: match[i] === null ? null : played[match[i]!].vel, marked: !!n.accent || !!n.sub, zone: n.dynMark })), drill.meter || 4) : null;
   const plain = vel.filter((x) => !x.accent).map((x) => x.v);
   const shaped = goal.dynamics === 'cresc' || goal.dynamics === 'dim-cresc' || goal.dynamics === 'terraced' || goal.dynamics === 'voicing';
   const velSD = plain.length >= 3 && !shaped ? sd(plain) : null;
@@ -1799,6 +1805,8 @@ function analyzeTakeCore(drill: Drill, bpm: number, played0: PlayedNote[], cal: 
     timingSD,
     cvR: cv.R,
     cvL: cv.L,
+    ...(ioiCv !== null ? { ioiCv } : {}),
+    ...(tl ? { touchLine: { n: tl.n, dev: Math.round(tl.dev * 10) / 10, out: tl.out.length } } : {}),
     handsMean,
     handsAbs,
     chordSpread,

@@ -244,7 +244,7 @@ askOver(P, role) = min( cap(role), Q_q(role){ μ_u : u ∈ canon(P) } − w · l
 
 For a single-unit module, the span has one unit. Its **climb** stays `tempoRule.tempoStep` / `upNps` from the last ask (the drills' measured step: quality × stepCap). Its **safe** take is the warm-up at 80 % of the reached tempo (`warmUnder`).
 
-The owner declined to change the climb *rate* (2026-12-10). This spec only says which aim each role uses; how fast the climb moves stays as it is.
+The owner declined to change the climb *rate* on 2026-12-10, and decided on 2026-12-23 that the step after a clean take follows how clean it was: the ordinary step stays, a very clean take gets a bigger one, one only just clean a smaller one (SPEC-CLIMB-SYNC §9.2b). This spec says which aim each role uses.
 
 ### 3.2 The roles
 

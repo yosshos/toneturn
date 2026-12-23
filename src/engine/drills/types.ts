@@ -1269,6 +1269,12 @@ export interface TakeMetrics {
   /** IOI CV per hand (0..1). */
   cvR: number | null;
   cvL: number | null;
+  /** The same evenness where the exercise does not ask for it (a piece, a chord drill): the less even hand. It sizes the next step
+   *  (tempo/step.ts takeQuality), no verdict reads it. */
+  ioiCv?: number;
+  /** Evenness of touch (tempo/touchLine.ts; MIDI piano): the notes read against their line, their spread around it, how many broke
+   *  it. It sizes the next step, no verdict reads it. */
+  touchLine?: { n: number; dev: number; out: number };
   /** Hands together: mean signed Δ (RH − LH) and mean |Δ| in ms. */
   handsMean: number | null;
   handsAbs: number | null;

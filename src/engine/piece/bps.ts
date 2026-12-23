@@ -41,7 +41,7 @@
 
 import { nextVisit, type VisitCand } from '../drills/select';
 import { frustration, FRUSTRATION, missBpm, STEP_MAX, typicalUpNps } from '../tempo/step';
-import { PIECE_ASK_MIN_SHARE, pieceDropBpm, pieceRunUpBpm, pieceRunUpLn, PIECE_RUN_STEP, unitEntryLn } from '../tempo/pieceTempo';
+import { PIECE_ASK_MIN_SHARE, pieceDropBpm, pieceGradedLn, pieceNextBpm, pieceRunUpBpm, pieceRunUpLn, PIECE_RUN_STEP, unitEntryLn } from '../tempo/pieceTempo';
 import { warmOn, warmPlan } from '../tempo/warm';
 import { dayString, decayEst, EST_V0, gradeOf, logit, newEst, observeEst, type EstConfig, type TempoEst } from '../mastery/tempoEstimate';
 import { coldGainEvent, paceKnobs, type RateEvent } from '../mastery/learnerRate';
@@ -300,6 +300,8 @@ export interface BpsTake {
   nestFloor?: true;
   /** A visit on bars that broke in the last run (BpsConfig.fixBroken). */
   fix?: true;
+  /** The step up to this take is bigger than an ordinary one (the visit's last take was very clean). */
+  big?: true;
 }
 /** What came back: per-bar wrong and written notes (judge.ts barCounts), whole-take accuracy and the verdict. */
 export interface BpsOutcome {
@@ -324,6 +326,8 @@ export interface BpsOutcome {
   broke?: Record<number, number>;
   /** Not clean, "almost" (the one verdict): a hold — the same tempo again until FRUSTRATION.list.holdsBack in a row. */
   almost?: boolean;
+  /** How clean a clean take was (tempo/step.ts takeQuality): it scales the next step (pieceGradedLn). Absent: an ordinary clean take. */
+  q?: number;
 }
 
 /** What opens the next part or raises the run tempo (Bps.gate; the take screen's condition line). Tempos in ♩. */
@@ -395,6 +399,8 @@ export interface BpsVisit {
   /** The add-ornaments step (owner 2026-12-13): this visit's ask (♩) and the tempo it climbs to (the bars' own steady
    *  tempo); `key` the ornament span (`from-to`, BpsState.orn.at). */
   orn?: { bpm: number; top: number; key: string };
+  /** The visit's last take, when it was clean: its tempo and how clean it was (the next step is scaled by it). */
+  clean?: { bpm: number; q?: number };
   /** A visit on bars that broke in a run: the clean takes in a row that close it, and the run to play again after it. `at` (♩): the
    *  most it asks — the tempo of the run they broke in, then one run step over each clean take (owner 2026-12-23: a faster start is no
    *  repair and reads as faster after a miss). */
@@ -490,6 +496,8 @@ export interface RunLadder {
   /** Owner 2026-12-20: the lowest tempo this block missed at this session (sticky: a later clean run does not clear it).
    *  A clean run over a longer span at or over it is no floor for this block's runs (nestedFloor): the miss is the news. */
   missLow?: number;
+  /** How clean its last clean run was (BpsOutcome.q). */
+  q?: number;
 }
 /**
  * The weight (0..1) of a clean take the nested floor asked in the estimate's update (BpsTake.nestFloor): the containing run
@@ -1541,7 +1549,7 @@ export class Bps {
       // further clean run in a row doubles the step (4, 8, 16 %), still under the block's median bar and the goal; one
       // miss and the run is asked where it was last clean (runAfterMiss). A learner who plays everything clean was asked
       // whole runs ♩60, 65, 71, 74, 77, 80, 83 over 50 takes while every bar was already clean at ♩85
-      const lu = lad.streak >= this.cfg.runStreak ? pieceRunUpLn(last, lad.streak, this.cfg.runStreak) : last;
+      const lu = lad.streak >= this.cfg.runStreak ? last + pieceGradedLn(pieceRunUpLn(last, lad.streak, this.cfg.runStreak) - last, (lad.bpm * this.npbOf(lo, hi)) / 60, lad.q) : last;
       u = Math.max(u, Math.min(lu, this.ladderCap(lo, hi)));
     }
     // F6 (owner 2026-12-12, "80 % warm-up, then last tempo"): last session's whole run was clean at R — this session's first
@@ -1917,6 +1925,12 @@ export class Bps {
     const cannot = v.missBpm !== undefined && v.misses >= FRUSTRATION.segment.narrow && (v.narrowed || v.to === v.from) && !((v.holds ?? 0) > 0 && (v.holds ?? 0) < FRUSTRATION.list.holdsBack);
     const missCap = v.missBpm === undefined ? Infinity : cannot ? pieceDropBpm(v.missBpm, this.npbOf(v.from, v.to)) : v.missBpm;
     let bpm = v.missBpm !== undefined ? Math.min(this.bpm(u, v.from, v.to), Math.max(missCap, this.floorOf(v.from, v.to))) : this.bpm(u, v.from, v.to);
+    // owner 2026-12-23: the step from the visit's last clean take follows how clean it was (an ordinary one: as asked above)
+    let big = false;
+    if (v.clean && v.missBpm === undefined && bpm > v.clean.bpm) {
+      const top = Math.min(this.st.target, Math.round(this.st.target * Math.exp(this.goal() + 0.02)));
+      ({ bpm, big } = pieceNextBpm(v.clean.bpm, bpm, this.npbOf(v.from, v.to), v.clean.q, top));
+    }
     const missed = s.missAt?.[`${v.from}-${v.to}`];
     if (missed && v.missBpm === undefined) bpm = Math.max(this.floorOf(v.from, v.to), Math.min(bpm, missed.bpm));
     // owner 2026-12-13 (the Minuet: "Practise these bars" opened bars 11–12 at ♩84 while he played them clean at ♩140 and
@@ -1946,7 +1960,7 @@ export class Bps {
     const kept = v.missBpm === undefined && !v.fix && proved > bpm;
     if (kept) bpm = proved;
     if (v.fix) bpm = Math.max(Math.min(this.floorOf(v.from, v.to), v.fix.at), Math.min(bpm, v.fix.at));
-    return { from: v.from, to: v.to, bpm, ctx, zoom: false, seg: v.seg, why: v.why, ...(kept ? { nestFloor: true as const } : {}), ...(v.fix ? { fix: true as const } : {}) };
+    return { from: v.from, to: v.to, bpm, ctx, zoom: false, seg: v.seg, why: v.why, ...(kept ? { nestFloor: true as const } : {}), ...(big && !kept && !v.fix && chk === null ? { big: true as const } : {}), ...(v.fix ? { fix: true as const } : {}) };
   }
 
   /** "After one run" (owner default: one small choice): a run around the coming visit first, then the visit. */
@@ -2450,7 +2464,7 @@ export class Bps {
         const lad = s.ladder?.[lk];
         const miss = o.clean ? 0 : (lad?.miss ?? 0) + 1;
         const whole = lk === WHOLE ? { earn: o.clean ? (lad?.earn ?? 0) + 1 : 0, to: t.to } : {};
-        s.ladder = { ...(s.ladder ?? {}), [lk]: { bpm: t.bpm, streak: o.clean ? (lad?.streak ?? 0) + 1 : 0, miss, ...whole, ...stepDownOf(lad), ...(o.clean ? {} : { missLow: Math.min(lad?.missLow ?? Infinity, t.bpm) }) } };
+        s.ladder = { ...(s.ladder ?? {}), [lk]: { bpm: t.bpm, streak: o.clean ? (lad?.streak ?? 0) + 1 : 0, miss, ...(o.clean && o.q !== undefined ? { q: o.q } : {}), ...whole, ...stepDownOf(lad), ...(o.clean ? {} : { missLow: Math.min(lad?.missLow ?? Infinity, t.bpm) }) } };
         // the floor rule (owner 2026-12-11; the one ladder, tempoRule frustration): 2 misses in a row at the block's
         // musical floor → an untimed run of it next (once a session); after it, the next floor double-miss leaves the block
         if (!o.clean) {
@@ -2571,6 +2585,7 @@ export class Bps {
       v.misses = 0;
       delete v.missBpm;
       if (v.fix && t.bpm !== null) v.fix = { ...v.fix, at: pieceRunUpBpm(t.bpm) };
+      if (t.bpm !== null && !warmPass) v.clean = { bpm: t.bpm, ...(o.q !== undefined ? { q: o.q } : {}) };
       // (a clean warm-up take is the visit's start, not a step of its exit streak)
       v.streak = warmPass ? 0 : atGoal || this.cfg.streakAnyClean ? v.streak + 1 : 0;
       if (v.streak >= this.cfg.spotExit) end = true;
@@ -2598,6 +2613,7 @@ export class Bps {
       v.streak = 0;
       v.misses++;
       v.missBpm = Math.min(v.missBpm ?? Infinity, t.bpm);
+      delete v.clean;
       v.holds = o.almost ? (v.holds ?? 0) + 1 : 0;
       // far under "almost" → an untimed pass first (once per visit); and a miss AT the passage's musical floor (owner
       // 2026-12-09: no slower tempo below it — slower would be harder) → the untimed pass, not the same tempo again

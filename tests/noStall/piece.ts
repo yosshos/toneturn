@@ -144,7 +144,12 @@ function play(c: Ctx, t: Task): RepResult {
   for (const k of Object.keys(barErrors)) e += barErrors[+k];
   const acc = n ? 1 - e / n : 1;
   const wb = Object.keys(barErrors).map(Number).sort((a, b) => barErrors[b] - barErrors[a])[0];
-  return { acc, timingOk: true, barErrors, barNotes, errorBar: wb ?? null };
+  // how clean it was (tempo/step.ts takeQuality: it scales the next step): the expert plays perfectly, the struggling only just clean, a learner
+  // with a limit tighter the further under it; the clean one is an ordinary clean player (no quality). A perfect one passes every rule here
+  // but I10 on some seeds: 7 of 107 sessions without a challenge against 3 of 111 (Bach's Duetto: its whole runs take over three minutes)
+  const room = (limit: number) => Math.max(0.15, Math.min(1, 0.3 + Math.log(limit / t.tempo) / 0.16));
+  const q = c.profile === 'clean' ? undefined : c.profile === 'expert' ? 1 : c.profile === 'mostly' ? 0.7 : c.profile === 'returning' ? 0.5 : c.profile === 'ceiling' ? room(c.ceiling) : c.profile === 'beginner' ? room(c.target * Math.min(1.05, 0.55 + 0.1 * c.session)) : 0.15;
+  return { acc, timingOk: true, barErrors, barNotes, errorBar: wb ?? null, ...(q !== undefined ? { q } : {}) };
 }
 
 export interface Violation {

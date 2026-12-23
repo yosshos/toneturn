@@ -17,6 +17,7 @@ import { bandOfBpm, tempoBand, thresholds } from '../drills/analyze';
 import { reachedOf } from '../drills/reached';
 import { tempoMark } from '../drills/isoLatin';
 import { arcShareAt } from './arc';
+import { rightShareOf } from '../verdict/take';
 
 /** The traditional metronome (Maelzel) marks: the speed stage's tempi and the learner's own tempo (SPEC-PRACTICE-LOOP §3.7)
  *  sit on them (stages.ts re-exports it). */
@@ -589,37 +590,59 @@ export function missGradeLine(g: MissGrade, bpm?: number, short = false): { en: 
 const qScore = (x: number | null | undefined, lim: number): number | null => (x === null || x === undefined || !Number.isFinite(x) || !(lim > 0) ? null : Math.max(0.15, Math.min(1, 1 - ((x / lim - 0.4) / 0.6) * 0.85)));
 /** q = the worst factor × WORST_W + the mean of the factors × (1 − WORST_W): the worst one leads. */
 export const WORST_W = 0.6;
-/** A wrong note or a hesitation caps q here (as stepQuality did). */
-export const Q_CAP_FAULT = 0.3;
+/** A hesitation inside a clean take caps q here. */
+export const Q_CAP_STOP = 0.2;
+/** SPEC-TAKE-VERDICT §3.1 (owner 2026-12-23): the notes' quality falls evenly from 1 with every note right to Q_MIN at this share. */
+export const NOTES_JUST_CLEAN = 0.95;
+export const Q_MIN = 0.15;
+/** The share of a take's notes that broke their touch line: up to the first perfect, at the second Q_MIN (about 1 note in 25, 1 in 10;
+ *  the owner's own takes: 1 in 27 on average, `docs/SPEC-CLIMB-SYNC.md` §9.2b). */
+export const TOUCH_OUT_OK = 0.04;
+export const TOUCH_OUT_MAX = 0.1;
 
-export type QualityMetrics = Partial<Pick<TakeMetrics, 'verdict' | 'bpm' | 'nps' | 'timingSD' | 'handsAbs' | 'cvR' | 'cvL' | 'velSD' | 'vsdGraded' | 'src' | 'bandHit' | 'r2' | 'kdr' | 'hesitations' | 'wrong'>>;
+export type QualityMetrics = Partial<Pick<TakeMetrics, 'verdict' | 'bpm' | 'nps' | 'timingSD' | 'handsAbs' | 'cvR' | 'cvL' | 'ioiCv' | 'velSD' | 'vsdGraded' | 'touchLine' | 'src' | 'bandHit' | 'r2' | 'kdr' | 'hesitations' | 'accuracy' | 'errors'>> & { perNote?: readonly unknown[] };
 
 /**
- * §9.2b: how perfect a clean take was, 0.15…1 (0 for a take that wasn't clean). The factors the take measured, each
- * against its band threshold (analyze.ts `thresholds`): the timing spread, the hands together, the finger evenness (IOI
- * CV), the volume evenness (velocity SD, MIDI, when graded), the dynamics goal (in band, the crescendo's fit), the note
- * length against the articulation asked (MIDI) and, for pieces, the room above the clean bar (judge.ts margin, 0..1).
+ * The share of a take's written notes without an error: the ONE place the quality reads errors, from the take's own count
+ * (verdict/take.ts rightShareOf: every error once, a wrong key, a note left out, a key added and a note at the wrong moment alike).
+ * A take stored without its count reads its accuracy. Null when the take has no written notes.
  */
-export function takeQuality(m: QualityMetrics, drill?: Pick<Drill, 'startBpm' | 'goal' | 'notes' | 'beats'> | null, margin?: number): number {
+export const rightShare = (m: Pick<QualityMetrics, 'accuracy' | 'errors'>): number | null => rightShareOf(m);
+/** The notes' own quality (SPEC-TAKE-VERDICT §3.1). */
+export const notesQuality = (share: number): number => Q_MIN + (1 - Q_MIN) * Math.max(0, Math.min(1, (share - NOTES_JUST_CLEAN) / (1 - NOTES_JUST_CLEAN)));
+
+/**
+ * SPEC-TAKE-VERDICT §3, §9.2b: how clean a clean take was, 0.15…1 (0 for a take that wasn't clean), one function for every module.
+ * The notes come first: every note right 1, just clean (95 %) 0.15, and no other measure lifts the take above them. Then what the
+ * take measured, each against its band threshold (analyze.ts `thresholds`): the timing spread, the hands together, the evenness
+ * of the fingers (IOI CV), of touch (touchLine.ts, MIDI; the plain velocity spread where a level is asked and no line was read),
+ * the dynamics goal (in band, the crescendo's fit) and the note lengths against the articulation asked. What was not measured
+ * is left out.
+ */
+export function takeQuality(m: QualityMetrics, drill?: Pick<Drill, 'startBpm' | 'goal' | 'notes' | 'beats'> | null): number {
   if (m.verdict !== undefined && m.verdict !== 'clean') return 0;
   const band = drill ? bandOfBpm(drill as Drill, m.bpm || drill.startBpm) : tempoBand(m.nps ?? 0);
   const th = thresholds(band);
   const goal = drill?.goal;
   const midi = m.src !== 'mic';
-  const cv = Math.max(m.cvR ?? 0, m.cvL ?? 0);
+  const cv = Math.max(m.cvR ?? 0, m.cvL ?? 0, m.ioiCv ?? 0);
+  const share = rightShare(m);
+  const notes = share === null ? null : notesQuality(share);
+  const line = midi ? m.touchLine : undefined;
+  // (the notes are a ceiling, not one more voice in the mean: with every note right they would lift an uneven take)
   const fs = [
     qScore(m.timingSD, th.sd),
     qScore(m.handsAbs, th.hands),
     cv > 0 ? qScore(cv, th.cv) : null,
-    m.vsdGraded && midi ? qScore(m.velSD, th.vsd) : null,
+    line ? Math.min(qScore(line.dev, th.vsd) ?? 1, Math.max(Q_MIN, Math.min(1, 1 - ((line.out / line.n - TOUCH_OUT_OK) / (TOUCH_OUT_MAX - TOUCH_OUT_OK)) * (1 - Q_MIN)))) : m.vsdGraded && midi ? qScore(m.velSD, th.vsd) : null,
     m.bandHit !== null && m.bandHit !== undefined ? qScore(1 - m.bandHit, 0.15) : null,
     goal && (goal.dynamics === 'cresc' || goal.dynamics === 'dim-cresc') && m.r2 !== null && m.r2 !== undefined ? qScore(1 - m.r2, 0.2) : null,
     midi && m.kdr !== null && m.kdr !== undefined && goal?.articulation === 'staccato' ? qScore(m.kdr, 0.5) : null,
     midi && m.kdr !== null && m.kdr !== undefined && goal?.articulation === 'portato' ? qScore(m.kdr < 0.6 ? 0.6 - m.kdr : m.kdr > 0.8 ? m.kdr - 0.8 : 0, 0.1) : null,
-    margin !== undefined ? 0.15 + 0.85 * Math.max(0, Math.min(1, margin)) : null,
   ].filter((x): x is number => x !== null);
-  let q = fs.length ? WORST_W * Math.min(...fs) + (1 - WORST_W) * (fs.reduce((a, b) => a + b, 0) / fs.length) : 1;
-  if ((m.hesitations ?? 0) > 0 || (m.wrong ?? 0) > 0) q = Math.min(q, Q_CAP_FAULT);
+  let q = fs.length ? WORST_W * Math.min(...fs) + (1 - WORST_W) * (fs.reduce((a, b) => a + b, 0) / fs.length) : (notes ?? 1);
+  if (notes !== null) q = Math.min(q, notes);
+  if ((m.hesitations ?? 0) > 0) q = Math.min(q, Q_CAP_STOP);
   return Math.round(q * 100) / 100;
 }
 
@@ -636,12 +659,26 @@ export interface UpCtx {
   reliable?: number;
   /** The learner's pace on the climb (learnerRate drillKnobs.stepMul): 1 (absent) – 1.15. */
   stepMul?: number;
-  /** The quality does not measure precision (a piece's margin-only quality: timing assumed in tolerance) — no L-150
-   *  easing of the brakes (tempoStep sets it when the caller passes a margin). */
-  unmeasured?: boolean;
   /** The largest step share at a speed (default stepCap). SPEC-TEMPO-ARC Phase 2: only the arc's shadow passes another
    *  (tempoArc.ts arcShare on the take's material), to log what the arc would choose; no live caller sets it (Q1). */
   cap?: (nps: number) => number;
+}
+/** Owner 2026-12-23: the quality scales the step AROUND the ordinary one. A clean take of quality Q_PLAIN_FROM…Q_PLAIN_TO is an ordinary
+ *  clean take… */
+export const Q_PLAIN_FROM = 0.3;
+export const Q_PLAIN_TO = 0.5;
+/** …and one that was only just clean (Q_MIN) earns this share of the ordinary step. */
+export const Q_JUST_SHARE = 0.5;
+/**
+ * The step up (a share of the tempo) after a clean take of quality `q`, the one scale of every module: an ordinary clean take keeps
+ * `plain` (its module's ordinary step: a drill's expectedStep, a piece's run step), a cleaner one gets more, up to `cap` (the largest
+ * step at that speed, stepCap) for a perfect take, one that was only just clean gets less. (The first version, cap x q, cut every take
+ * under perfect: near a learner's edge an ordinary clean take shrank, and the piece took longer to learn at every level.)
+ */
+export function gradedShare(plain: number, cap: number, q: number): number {
+  if (q >= Q_PLAIN_TO) return plain + Math.max(0, cap - plain) * Math.min(1, (q - Q_PLAIN_TO) / (1 - Q_PLAIN_TO));
+  if (q >= Q_PLAIN_FROM) return plain;
+  return plain * (Q_JUST_SHARE + (1 - Q_JUST_SHARE) * Math.max(0, (q - Q_MIN) / (Q_PLAIN_FROM - Q_MIN)));
 }
 /** Within this share of the best, a ceiling or the target the step is halved (near the edge). */
 export const NEAR_EDGE = 0.1;
@@ -661,12 +698,12 @@ export const PRECISE_FULL = 0.95;
 export const PRECISE_EASE = 0.5;
 /** How precise a clean take was, 0..1 (0 at or under PRECISE_FROM, 1 at PRECISE_FULL and above). */
 export const precisionOf = (q: number): number => Math.max(0, Math.min(1, (q - PRECISE_FROM) / (PRECISE_FULL - PRECISE_FROM)));
-/** Owner Q12 (2026-12-09, default accepted): on the metronome marks a precise drill take — L-150's definition: its quality
- *  measures precision (not a piece's margin-only quality) and is PRECISE_FROM or above — rounds UP to the next mark within
+/** Owner Q12 (2026-12-09, default accepted): on the metronome marks a precise drill take — L-150's definition: its quality is
+ *  PRECISE_FROM or above — rounds UP to the next mark within
  *  the step cap; every other take rounds down (keyCoach gradedUp). (The question was worded "quality ≥ 0.95": with no
  *  brake a take at 0.95–1 already wants about the whole step cap, so the mark above lies past the cap at almost every
  *  tempo and that threshold changed next to nothing — 14 of 296 mark × note-value cases in tests/preciseRoundUp.) */
-export const isPreciseTake = (q: number, o: Pick<UpCtx, 'unmeasured'> = {}): boolean => !o.unmeasured && q >= PRECISE_FROM - 1e-9;
+export const isPreciseTake = (q: number): boolean => q >= PRECISE_FROM - 1e-9;
 
 /** An item's own ceiling estimate counts this long (SPEC-CLIMB-SYNC §2.4; the coach's and the key session's 30 days). */
 export const CEIL_FRESH_MS = 30 * 86_400_000;
@@ -714,7 +751,7 @@ export function stepCtx(item: Partial<Pick<ItemState, 'cleanBpm' | 'ceil' | 'his
 }
 
 /**
- * §9.2b: the next speed (nps, off any grid) after a clean take at `at` of quality `q`: stepCap(at) × q, halved near the
+ * §9.2b: the next speed (nps, off any grid) after a clean take at `at` of quality `q`: the ordinary step scaled by it (gradedShare), halved near the
  * best (never short of the item's own best it starts under) / a ceiling / the target, × 0.6 once today climbed 25 %, doubled (up to the reliable tempo) when catching up from
  * ≤ 85 % of it; never past the target. The caller snaps it to its grid (at least one mark up).
  * A target the take already played clean at (or past) is behind the learner: neither an edge nor a cap. (Owner 2026-12-22,
@@ -724,14 +761,13 @@ export function upNps(at: number, q: number, o: UpCtx = {}): number {
   // the learner's pace (learnerRate drillKnobs.stepMul, 1–1.15; 2026-12-08) scales the clean climb a little — never the
   // misses, the guards below, the target or the grid
   // (+22 % stays the hard ceiling of one step: stepCap's own top is 20 %)
-  const p0 = Math.min(0.22, (o.cap ?? stepCap)(at) * Math.max(0, Math.min(1, q)) * Math.max(1, Math.min(1.15, o.stepMul ?? 1)));
+  const cap = (o.cap ?? stepCap)(at);
+  const p0 = Math.min(0.22, gradedShare(expectedStep(at, o.cap), cap, q) * Math.max(1, Math.min(1.15, o.stepMul ?? 1)));
   let p = p0;
   const raw = at * (1 + p0);
   // L-150: at the same speed a precise take climbs more than a sloppy-clean one — the brakes below (near an edge, today's
   // climb) are eased by its precision; a sloppy-clean take feels them in full. Never above p0 (stepCap × q).
-  // (only a quality that measures precision eases them: a piece's margin-only quality does not — 2026-12-09, it made the
-  // classic piece coach overshoot its edges in the sim, 14 % slower for fast learners: tests/pieceBalanceSim)
-  const ease = o.unmeasured ? 1 : 1 - PRECISE_EASE * precisionOf(q);
+  const ease = 1 - PRECISE_EASE * precisionOf(q);
   const nearDamp = NEAR_DAMP ** ease;
   const todayDamp = TODAY_DAMP ** ease;
   const target = o.target && at < o.target - 1e-9 ? o.target : undefined;
@@ -755,11 +791,9 @@ export function upNps(at: number, q: number, o: UpCtx = {}): number {
 export const typicalUpNps = (at: number): number => upNps(at, 0.5);
 
 export interface StepCtx extends MissCtx, UpCtx {
-  /** The quality, when the caller measured it another way (else takeQuality(m, drill, margin)). */
+  /** The quality, when the caller has it already (else takeQuality(m, drill)). */
   q?: number;
   drill?: Pick<Drill, 'startBpm' | 'goal' | 'notes' | 'beats'> | null;
-  /** Pieces: the notes' room above the clean bar (judge.ts), 0..1. */
-  margin?: number;
 }
 export interface TempoStep {
   /** The next speed, nps, off any grid (the caller snaps it). */
@@ -778,10 +812,8 @@ export interface TempoStep {
 export function tempoStep(m: GradeMetrics & QualityMetrics, ctx: StepCtx = {}): TempoStep {
   const at = ctx.nps ?? m.nps ?? 0;
   if (m.verdict === 'clean') {
-    const q = ctx.q ?? takeQuality(m, ctx.drill, ctx.margin);
-    // a margin-only quality (pieces: the notes' room above the clean bar, timing assumed) is no precision measure (SPEC-CLIMB-SYNC
-    // L-150: every note right AND the timing spread well inside its limit)
-    return { nps: upNps(at, q, ctx.margin !== undefined && ctx.q === undefined && ctx.drill == null ? { ...ctx, unmeasured: true } : ctx), up: true, q, grade: null };
+    const q = ctx.q ?? takeQuality(m, ctx.drill);
+    return { nps: upNps(at, q, ctx), up: true, q, grade: null };
   }
   if (m.verdict === 'almost') return { nps: at, up: false, q: 0, grade: null };
   const g = missGrade(m, { ...ctx, nps: at });

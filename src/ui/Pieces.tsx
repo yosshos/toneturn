@@ -661,7 +661,7 @@ export function coachLine(evs: CoachEvent[], lang: 'en' | 'he', p: Piece, plan: 
       case 'hold': return he ? `כמעט. שוב באותו טמפו: ${tempoMark(e.tempo, 'he', ' = ')}.` : `Nearly. Again at the same tempo: ♩ = ${e.tempo}.`;
       // review 4 S1: a take that counts with a pink note is "passed", never "clean"
       case 'stepUp': if (wrong > 0) return he ? `עבר — עולים ל־${tempoMark(e.tempo, 'he', ' = ')}.` : `Passed — up to ♩ = ${e.tempo}.`;
-        return e.big ? (he ? `נקי ובביטחון — צעד גדול יותר: ${tempoMark(e.tempo, 'he', ' = ')}.` : `Clean, with room to spare — a bigger step: ♩ = ${e.tempo}.`) : he ? `נקי — עולים ל־${tempoMark(e.tempo, 'he', ' = ')}.` : `Clean — up to ♩ = ${e.tempo}.`;
+        return e.big ? (he ? `אחיד מאוד: צעד גדול יותר, ${tempoMark(e.tempo, 'he', ' = ')}.` : `Very even: a bigger step, ♩ = ${e.tempo}.`) : he ? `נקי — עולים ל־${tempoMark(e.tempo, 'he', ' = ')}.` : `Clean — up to ♩ = ${e.tempo}.`;
       // the untimed pass (coachPhrases SPOT_LINES)
       case 'spotFree': return SPOT_LINES.free(lbl(e.from, e.to), Math.floor(e.acc * 100 + 1e-9))[lang];
       case 'spotTimed': return SPOT_LINES.timed(e.tempo)[lang];

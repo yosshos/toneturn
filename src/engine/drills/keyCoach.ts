@@ -280,7 +280,7 @@ export function gradedUp(at: number, per: number, q: number, o: UpCtx): number {
   // owner Q12 (2026-12-09): a precise take (L-150: every note right, the timing well inside its limit; tempoRule isPreciseTake) rounds UP to the next mark
   // when that stays within the step cap (and under a known ceiling): at mid tempi a precise and a sloppy-clean take no
   // longer land on the same mark. Every other take keeps the mark at or below the wanted pulse.
-  if (isPreciseTake(q, o) && g !== undefined && g < top - 1e-9) {
+  if (isPreciseTake(q) && g !== undefined && g < top - 1e-9) {
     const upMark = MAELZEL.find((x) => x >= top - 1e-9);
     const ceilBpm = o.ceil && o.ceil > at ? (o.ceil * 60) / per : Infinity;
     if (upMark !== undefined && upMark <= cap + 1e-9 && upMark <= ceilBpm + 1e-9) g = upMark;

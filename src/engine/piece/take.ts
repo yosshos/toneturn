@@ -22,6 +22,7 @@ import { allOrnamentsClean, gradeOrnaments, ornLine, type OrnGrade } from './orn
 import { grossLine, phraseEndBars, phraseShape, touchFails, touchShadow, touchVerdict } from './touchLayer';
 import { MUSIC_FROM } from './stages';
 import { velSpan } from '../drills/touch';
+import { takeQuality } from '../tempo/step';
 
 type Lang = 'en' | 'he';
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
@@ -187,12 +188,14 @@ export function pieceTake(x: PieceTakeIn): PieceTakeOut {
     return { ...base, kind: 'pre', gross, plan: r.plan, flow: r.flow, events: withNextUp(r.plan, r.flow, p, r.events, task) as FlowEvent[], res: { acc: m.accuracy, timingOk: true, stopped, errorBar: null }, clean: repClean({ acc: m.accuracy, timingOk: true, stopped }), why: null, whyEn: m.why?.en ?? null };
   }
   // notes first, then time against a fair, tempo-relative tolerance; the music layer never blocks a ladder take (judge.ts)
-  // a performance-style take (a joined block, a review run): a slip recovered at once is credited (judge.ts)
-  const run = task.kind === 'join' || task.kind === 'review';
-  const j = judgeTake(p, task.from, m, task.tempo, plan.target, { mic: src === 'mic', run });
+  const j = judgeTake(p, task.from, m, task.tempo, plan.target, { mic: src === 'mic' });
   let recovery = recoveryLine(j.recovery);
   // §2.8 continuity, stored per take beside accuracy (continuity.ts)
-  let res: RepResult = { ...j, continuity: continuityOf(m, task.tempo, j.recovery) };
+  // how clean the take was: the one quality of every module (tempo/step.ts takeQuality); a flexible piece moves with its player, so
+  // nothing is read against the click there
+  // (the notes as the piece's judge counted them, on its own time limits; a flexible take's below, on its own count)
+  let q = takeQuality({ ...m, verdict: undefined, ...(j.errors ? { errors: j.errors, accuracy: j.acc } : {}), ...(x.flexible ? { timingSD: null, ioiCv: undefined, hesitations: 0 } : {}) }, drill);
+  let res: RepResult = { ...j, q, continuity: continuityOf(m, task.tempo, j.recovery) };
   let issue: PieceTakeOut['issue'] = j.issue;
   let why = takeLine(p, task.from, m, j, lang, inst.parts);
   let whyEn = lang === 'en' ? why : takeLine(p, task.from, m, j, 'en', inst.parts);
@@ -210,9 +213,10 @@ export function pieceTake(x: PieceTakeIn): PieceTakeOut {
     const hesBar = fx.hesitations.length ? barOf(fx.hesitations[0] + t0b) : -1;
     const errorBar = worstBar(barErrors) ?? (hesBar >= 0 ? hesBar : null);
     const ok = repClean({ acc: fx.errors.share, errors: fx.errors, timingOk: fx.ok });
+    q = takeQuality({ ...m, verdict: undefined, errors: fx.errors, accuracy: fx.errors.share, timingSD: null, ioiCv: undefined, hesitations: 0 }, drill);
     recovery = null; // the player's own tempo: no click to get back to (rubato.ts)
     // §2.8: the hesitations are the flexible take's stops; its u is read from the reached (median local) tempo
-    res = { acc: fx.errors.share, errors: fx.errors, timingOk: fx.ok, stopped: false, errorBar, ...(fx.hesitations.length ? { stopBars: [...new Set(fx.hesitations.map((h) => barOf(h + t0b)))].filter((b) => b >= 0) } : {}), barErrors, barNotes, margin: ok ? Math.min(Math.max(0, (fx.errors.share - CLEAN_ACC) / (1 - CLEAN_ACC)), fx.jitter <= fx.jitterMax / 2 ? 1 : 0.5) : 0, continuity: { stops: fx.hesitations.length, restarts: 0, rec: null }, reachedBpm: fx.reachedBpm, notesOnly: true, ...(src === 'mic' ? { mic: true } : {}) };
+    res = { acc: fx.errors.share, errors: fx.errors, timingOk: fx.ok, stopped: false, errorBar, ...(fx.hesitations.length ? { stopBars: [...new Set(fx.hesitations.map((h) => barOf(h + t0b)))].filter((b) => b >= 0) } : {}), barErrors, barNotes, q, continuity: { stops: fx.hesitations.length, restarts: 0, rec: null }, reachedBpm: fx.reachedBpm, notesOnly: true, ...(src === 'mic' ? { mic: true } : {}) };
     why = ok ? null : flexWhy(fx, errorBar, p, task.from, lang);
     whyEn = ok ? null : lang === 'en' ? why : flexWhy(fx, errorBar, p, task.from, 'en');
     issue = ok ? null : fx.errors.share < CLEAN_ACC - 1e-9 ? 'notes' : 'steady';

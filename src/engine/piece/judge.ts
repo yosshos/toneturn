@@ -19,7 +19,7 @@ import type { Piece } from './score';
 import type { TakeErrors } from '../verdict/count';
 import { errorNotes, handsApart, onsetSpread, takeErrors } from '../verdict/take';
 import { errorsSay } from '../verdict/say';
-import { recoveredWell, recoveryOf, RECOVERY_CREDIT, RECOVERY_CREDIT_MAX_SLIPS, type Recovery } from './recovery';
+import { recoveryOf, type Recovery } from './recovery';
 
 /** The timing tolerance (ms) of a take at `tempo` toward `target`. */
 export interface TimeTol {
@@ -45,8 +45,6 @@ export function timeTolerance(tempo: number, target: number): TimeTol {
 }
 
 export interface PieceJudgement extends RepResult {
-  /** How far inside the bar the take was (0 = just clean, 1 = near perfect); 0 when not clean. */
-  margin: number;
   /** The worst timing measure ÷ its tolerance (≤ 1 = fine). */
   timeSev: number;
   /** What kept the take from clean (null = clean). */
@@ -73,8 +71,6 @@ export const worstBar = (barErrors: Record<number, number>): number | null => {
   const es = Object.entries(barErrors).filter(([, e]) => e > 0);
   return es.length ? Number(es.sort((a, b) => b[1] - a[1] || Number(a[0]) - Number(b[0]))[0][0]) : null;
 };
-/** Errors this concentrated in one bar (share of the take's, with at least 3) are not a performance slip to credit. */
-const CREDIT_NO_CONC = 0.6;
 
 /** The bars (piece indexes) the player stopped in: a gap over 1.5 × the written one before a note (analyze's hesitations). */
 export function stopBarsOf(p: Piece, from: number, m: Pick<TakeMetrics, 'perNote'>): number[] {
@@ -86,10 +82,8 @@ const barAt = (p: Piece, abs: number) => p.bars.findIndex((b) => abs >= b.start 
 
 /**
  * Judge a timed take of bars from…: notes, then time with the fair tolerance. `mic`: the microphone's onsets are looser.
- * `run`: a performance-style take (a joined block, a full run): a slip recovered at once earns a small credit inside the
- * clean take's margin (never in a loop or spot drill, where stopping to fix is right; never on the microphone).
  */
-export function judgeTake(p: Piece, from: number, m: TakeMetrics, tempo: number, target: number, o: { mic?: boolean; run?: boolean } = {}): PieceJudgement {
+export function judgeTake(p: Piece, from: number, m: TakeMetrics, tempo: number, target: number, o: { mic?: boolean } = {}): PieceJudgement {
   const tol = timeTolerance(tempo, target);
   if (o.mic) {
     tol.sd = Math.max(tol.sd, 40);
@@ -117,21 +111,12 @@ export function judgeTake(p: Piece, from: number, m: TakeMetrics, tempo: number,
   const lateN = errors?.list.filter((e) => e.kind === 'time').length ?? 0;
   const waited = lateN * 2 > (errors?.n ?? 0) && new Set(m.perNote.filter((r) => (r.ioiRatio ?? 0) > 1.5).map((r) => r.exp.beat)).size > 1;
   const issue: PieceJudgement['issue'] = clean ? null : stopped || (!notesOk && waited) ? 'stopped' : !notesOk ? 'notes' : m.hesitations > 0 ? 'stopped' : sevs[1] >= sevs[0] ? 'hands' : 'steady';
-  // the margin: the notes' share above the bar and the time's room inside its tolerance, the smaller counts
-  const accRoom = Math.max(0, Math.min(1, (acc - CLEAN_ACC) / (1 - CLEAN_ACC)));
-  const timeRoom = Math.max(0, Math.min(1, 1 - timeSev)) * (m.hesitations ? 0.5 : 1);
   const recovery = o.mic || !m.perNote.length ? null : recoveryOf(m, tol);
-  // owner 2026-12-07: a clean run that got back on the beat after every slip at once — a little more room (the step up
-  // is a touch bigger); never with the errors piled in one bar, never more than a few slips
-  const errs = Object.values(barErrors).reduce((a, b) => a + b, 0);
-  const piled = errs >= 3 && errorBar !== null && barErrors[errorBar] / errs >= CREDIT_NO_CONC;
-  const credit = clean && o.run && recoveredWell(recovery) && recovery!.slips <= RECOVERY_CREDIT_MAX_SLIPS && !piled ? RECOVERY_CREDIT : 0;
-  const margin = clean ? Math.round(Math.min(1, Math.min(accRoom, Math.min(1, timeRoom * 1.6)) + credit) * 100) / 100 : 0;
   // SPEC-PRACTICE-LOOP §3.6.4: a challenge heard through the microphone subtracts the input's false wrong notes; on an
   // uncalibrated output route it is graded on its notes only
   // owner 2026-12-23: a stop is its own bar's, never every bar's of the run (the coach's evidence reads it, bps observe)
   const stopBars = m.hesitations > 0 ? stopBarsOf(p, from, m) : [];
-  return { acc, ...(errors ? { errors } : {}), timingOk, stopped, errorBar, ...(stopBars.length ? { stopBars } : {}), barErrors, barNotes, margin, timeSev: Math.round(timeSev * 100) / 100, issue, recovery, ...(o.mic || m.src === 'mic' ? { mic: true } : {}), ...(m.latUncal ? { notesOnly: true } : {}) };
+  return { acc, ...(errors ? { errors } : {}), timingOk, stopped, errorBar, ...(stopBars.length ? { stopBars } : {}), barErrors, barNotes, timeSev: Math.round(timeSev * 100) / 100, issue, recovery, ...(o.mic || m.src === 'mic' ? { mic: true } : {}), ...(m.latUncal ? { notesOnly: true } : {}) };
 }
 
 // ---------------------------------------------------------------- the one line
