@@ -129,9 +129,13 @@ const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 /** The errors of a piece take in one line: each by kind and place, and how many the bar allows (verdict/say.ts). */
 export function notesLine(p: Piece, from: number, errors: TakeErrors | undefined, lang: Lang): string | null {
-  const t0 = p.bars[from]?.start ?? 0;
-  const s = errors ? errorsSay(errors, { name: nm, where: (b) => { const bar = Math.max(from, barAt(p, b + t0)); return { en: barLabel(p, bar, bar, 'en'), he: barLabel(p, bar, bar, 'he') }; } }) : null;
+  const s = errors ? saidErrors(p, from, errors) : null;
   return s ? `${s.line[lang]}.` : null;
+}
+/** The same errors in words, whole (TakeErrors.say), with the piece's own bars. */
+export function saidErrors(p: Piece, from: number, errors: TakeErrors): ReturnType<typeof errorsSay> {
+  const t0 = p.bars[from]?.start ?? 0;
+  return errorsSay(errors, { name: nm, where: (b) => { const bar = Math.max(from, barAt(p, b + t0)); return { en: barLabel(p, bar, bar, 'en'), he: barLabel(p, bar, bar, 'he') }; } });
 }
 
 /**

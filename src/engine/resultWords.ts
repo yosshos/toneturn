@@ -93,6 +93,8 @@ export function takeWords(m: TakeMetrics, o: { notes?: boolean; free?: boolean; 
     const timed = !o.free && m.timingSD !== null && m.timingSD !== undefined && !m.latUncal && !m.timingFail;
     return { verdict: 'clean', line: o.line ?? goodLine({ right: own ? Math.max(0, own.of - own.n) : right, total: own ? own.of : total, timed }), count: null };
   }
+  // (SPEC-STOPPED-TAKES: a take made of stops says that first; its errors are those of all of them)
+  if (m.stopped) return { verdict: m.verdict, line: firstOf(missWhy(m), false), count: own ? countedLine(own) : null };
   const miss = o.line ?? missWhy(m);
   // (the errors of the one count: the first of them is the line, how many there are the small one)
   if (!o.line && own?.say && 'src' in miss && miss.src === 'notes' && miss.en === own.say.line.en) return { verdict: m.verdict, line: firstOf(own.say.first, own.n > 1), count };

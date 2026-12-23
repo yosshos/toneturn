@@ -310,6 +310,7 @@ function PhraseCoach({ lang, settings, level, items, onSettings, onKeys, onPhras
           {!play && <p className="field-hint">{inst === 'voice' ? tx.backVoice : tx.backHow}</p>}
           {!play && (
             <DrillTake hear={false}
+              stops={{ kind: 'free' }}
               key={`${phrase.id}:${take}`}
               autoStart={againTake}
               drill={drill}

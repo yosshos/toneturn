@@ -334,6 +334,7 @@ export function VariantTake({ lang, title, piece, drill, offer, cal = DEFAULT_CA
   const take = (
     <div className="pv-take-ctl">
       <DrillTake
+        stops={{ kind: 'practice' }}
         key={`${offer.recordId}-${offer.bpm}-${gen}`}
         drill={drill}
         bpm={offer.bpm}

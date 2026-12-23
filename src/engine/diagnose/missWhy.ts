@@ -53,6 +53,13 @@ const SAYS_TARGET = /instead of|missing|an octave|octaves?\b|במקום|חסר|�
  * (callers join them).
  */
 export function missWhy(m: TakeMetrics): MissWhy {
+  // SPEC-STOPPED-TAKES: a take made of stops says so, and the first error of the last of them (a place to look at)
+  if (m.stopped) {
+    const e = m.errors?.say?.first;
+    const w: T2 = m.why;
+    const l: T2 = e ? { en: `${w.en}: ${e.en}`, he: `${w.he}: ${e.he}` } : w;
+    return { ...l, got: l, aim: null, src: 'stops' };
+  }
   // owner 2026-12-18: a one-hand step played with both hands names the hand that missed and sends back to the asked hand
   if (m.both && !m.both.clean) return { ...m.both.line, got: m.both.got, aim: m.both.aim, src: 'hands' };
   // owner 2026-12-22: an improvisation take says what happened and what to do, with its bars

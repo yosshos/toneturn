@@ -6,13 +6,15 @@
 // this take with "Show base chords", the last take.
 
 import { notesClean, verdictOf } from '../engine/verdict/bar';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Settings } from '../storage/progress';
 import type { StandardEntry } from '../engine/standardsLib';
 import { pieceFromChart, pieceChartSlice } from '../engine/piece/fromChart';
 import { initPlan, nextTask, recordRep, recordSpotFree, startDay, type PlanState, type Task } from '../engine/piece/coach';
-import { adoptBalanced } from '../engine/piece/balanced';
-import { chartFeedback, chartRepResult, gradeChartComp, gradeChartUntimed, type ChartCompTake, type Seg } from '../engine/piece/chartTake';
+import { adoptBalanced, planStopBreak } from '../engine/piece/balanced';
+import { partOfOther } from '../engine/takes/stopped';
+import { useStops, type StopHost } from './useStops';
+import { chartCompHits, chartFeedback, chartRepResult, gradeChartComp, gradeChartUntimed, type ChartCompTake, type Seg } from '../engine/piece/chartTake';
 import { noteIn } from '../engine/stdKey';
 import { chartTakeKey, homeOfKey } from '../engine/piece/chartKeys';
 import { openSteps, pickStep, stepEvidence, STEP_NAME, STEP_SHORT, variantSeed, type VariantStep } from '../engine/harmony/variant';
@@ -191,6 +193,18 @@ export function ChartTake({ lang, entry, settings, learner, onBack, demo }: {
   }, [clockSource, takeAt]);
   const tempo = Math.round(task.tempo || plan.target);
 
+  // SPEC-STOPPED-TAKES: a comping take stopped before its end is judged on the bars it had finished (its unit: a chord struck)
+  const chartPart = useMemo(() => partOfOther({ id: `chart:${entry.id}:${task.from}-${task.to}`, fam: 'charts', played: [] }), [entry.id, task.from, task.to]);
+  const stoppedAt = useRef<{ g: ChartCompTake; to: number } | null>(null);
+  const stopHost: StopHost = { kind: 'practice', onStop: (s) => s.effect === 'break' && setPlan((x) => planStopBreak(x, task.from, task.to, new Date().toISOString())) };
+  const stop = useStops(chartPart.drill, tempo, stopHost, (m) => {
+    // its third stop in a row: one take that was not clean, through the coach's own record
+    const s = stoppedAt.current;
+    if (!s) return;
+    setTake({ g: { ...s.g, clean: false, verdict: m.verdict }, from: task.from, to: s.to, tempo });
+    setPlan((x) => recordRep(x, task, { ...chartRepResult({ verdict: m.verdict, acc: m.accuracy, timingOk: true, faults: s.g.faults, from: task.from, to: s.to, key: key.key, step, seed, mic: !midi }), stopped: true, part: true }, new Date()).state);
+  });
+
   const start = async () => {
     setTake(null);
     setWhy(false);
@@ -206,10 +220,31 @@ export function ChartTake({ lang, entry, settings, learner, onBack, demo }: {
     const heard: Heard[] = [];
     const ac = new AbortController();
     void listenNotes(ac.signal, midi ? 'midi' : 'mic', settings, heard);
-    const zero = await clock.run({ bpm: free ? tempo / 2 : tempo, beats, meter, band, noClick: free });
+    const attacksOf = (zero: number) => groupAttacks(heard.map((h) => ({ ms: h.perf - h.lat - zero, midi: h.midi })), tempo).map((a) => (midi ? a : { beat: a.beat }));
+    let beat0: number | null = null;
+    stop.run((why) => {
+      ac.abort();
+      clock.stop();
+      if (beat0 === null) return;
+      const zero = beat0;
+      const played = heard.map((h) => ({ pitch: h.midi, on: h.perf - h.lat - zero, off: null, vel: 64 })).filter((n) => n.on > -250);
+      if (!played.length) return;
+      const attacks = attacksOf(zero);
+      const last = Math.max(...attacks.map((a) => a.beat));
+      const at = (b: number) => piece.bars[b].start + piece.bars[b].beats - piece.bars[from].start;
+      let done = from - 1;
+      while (done < to && at(done + 1) <= last + 1e-6) done++;
+      const kept = attacks.filter((a) => done >= from && a.beat < at(done) - 1e-6);
+      const g = free || done < from ? null : gradeChartComp(piece, from, done, RHYTHM, kept, { win: COMP_WIN, bpm: tempo, key });
+      stoppedAt.current = g ? { g, to: done } : null;
+      const of = g?.hits.length ?? 0;
+      stop.end(why, { played, src: midi ? 'midi' : 'mic', grade: () => null, part: partOfOther({ id: chartPart.drill.itemId, fam: 'charts', played, beat: last, total: chartCompHits(piece, from, to, RHYTHM).length, ...(g ? { errors: Math.round((1 - g.acc) * of), of } : {}) }) });
+    });
+    const zero = await clock.run({ bpm: free ? tempo / 2 : tempo, beats, meter, band, noClick: free, onZero: (perf) => (beat0 = perf) });
     ac.abort();
-    if (zero === null) return;
-    const attacks = groupAttacks(heard.map((h) => ({ ms: h.perf - h.lat - zero, midi: h.midi })), tempo).map((a) => (midi ? a : { beat: a.beat }));
+    if (zero === null) return stop.over();
+    stop.over();
+    const attacks = attacksOf(zero);
     setTakeNo((n) => n + 1);
     if (free) {
       const u = gradeChartUntimed(piece, from, to, attacks);
@@ -355,7 +390,7 @@ export function ChartTake({ lang, entry, settings, learner, onBack, demo }: {
   const cta = (
     <div className="ct-cta">
       {clock.running ? (
-        <TakeButton className="ct-sec" state={{ k: 'stop' }} lang={lang} icon={clock.counting ? null : undefined} label={clock.counting ? `${t.count} ${clock.counting}` : t.stop} onClick={clock.stop} />
+        <TakeButton className="ct-sec" state={{ k: 'stop' }} lang={lang} icon={clock.counting ? null : undefined} label={clock.counting ? `${t.count} ${clock.counting}` : t.stop} onClick={() => stop.stop('stop')} />
       ) : shown && sameNext ? (
         <>
           <Button size="lg" variant="tonal" className="ct-sec" onClick={() => setTake(null)}>

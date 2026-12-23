@@ -16,7 +16,7 @@ import { warmNext, warmOn, warmPlan, WARM_MAX, type WarmOn } from '../tempo/warm
 import { bandOfBpm, thresholds } from './analyze';
 import { hasQuarters, hasRubato, QUARTERS_BPM, QUARTERS_CLEAN, RUBATO_CLEAN, rubatoStage, type RubatoStage } from './rubato';
 import { isStaged, nextStretch, snapDown, STRETCH, STRETCH_RUN, takePlay, type StageInfo } from './stages';
-import { CHAL_CAP, CHAL_GAP, chalSessionNote, chalSessionStart, chalClose, chalDue, chalEnd, chalFollowLabel, chalGrade, chalOpen, chalOwnEnd, chalOwnLog, ownAfterLine, ownResolve, runClean, runNext, runVerdict, owedChanges, owedKey, owedOfItems, stepDue, stepEasy, stepOpen, stepOwe, stepPay, STEP_RUN_MISSES, type ChalEpisode, type ChalModule, type OwnHold, type OwnPlan, type PracticeRun, type StepOwed } from '../challenge';
+import { CHAL_CAP, CHAL_GAP, chalSessionNote, chalSessionStart, chalClose, chalDue, chalEnd, chalFollowLabel, chalGrade, chalOpen, chalOwnEnd, chalOwnLog, ownAfterLine, ownResolve, runClean, runCut, runNext, runVerdict, owedChanges, owedKey, owedOfItems, stepDue, stepEasy, stepOpen, stepOwe, stepPay, STEP_RUN_MISSES, type ChalEpisode, type ChalModule, type OwnHold, type OwnPlan, type PracticeRun, type StepOwed } from '../challenge';
 import { chalAreaOf, chalInstOf, chalTakeOf, drillChalSize, drillLambda, drillOwnEp } from './chalDrill';
 import { MIN_BPM as KS_MIN_BPM, ksAfter, missDrop, ksMoveOn, ksStart, ksSummary, ksTake, ksTargetNps, ksTimeUp, stepQuality, type KsState } from './keyCoach';
 import { notesPerBeat } from './analyze';
@@ -2708,6 +2708,24 @@ function ownGap(c0: CoachState, id: string, now: number): CoachState {
   const ch = { ...(c0.chal ?? { lastAt: -CHAL_GAP, eligible: 0, had: 0, fails: {} }) };
   chalOwnEnd(ch, c0.takes, id, mod, now);
   return { ...c0, chal: ch };
+}
+
+/**
+ * SPEC-STOPPED-TAKES rule 3: the session's take was stopped after errors. The runs of clean takes that ask more (the challenge's, the
+ * climb past the target, the visit's at this tempo) start again on its item; the take itself, its tempo and the session's place
+ * stay: the same take comes again.
+ */
+export function coachStopBreak(c: CoachState, take: Pick<CoachTake, 'drill' | 'stageInfo'>): CoachState {
+  const id = take.drill.itemId;
+  const unit = take.stageInfo?.rung ?? id;
+  return {
+    ...c,
+    run: 0,
+    ...(c.overN?.[id] ? { overN: { ...c.overN, [id]: 0 } } : {}),
+    ...(c.chal?.run ? { chal: { ...c.chal, run: runCut(c.chal.run, id) } } : {}),
+    ...(c.ks?.chal?.run ? { ks: { ...c.ks, chal: { ...c.ks.chal, run: runCut(c.ks.chal.run, unit) } } } : {}),
+    ...(c.vary?.run ? { vary: { ...c.vary, run: runCut(c.vary.run, unit) } } : {}),
+  };
 }
 
 /** §3.7: own slower takes in a row on one item before the line says how to move on. */

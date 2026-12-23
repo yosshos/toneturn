@@ -34,7 +34,7 @@ import type { ItemState } from '../engine/drills/types';
 import type { PianoSubId } from '../engine/subAreas';
 import { runOk, CLEAN_ACC } from '../engine/piece/coach';
 import { styleWeight } from '../engine/trackRecord';
-import { adoptBalanced, balancedDefer, balancedGate, drainRateEvents, isBalanced, pieceOwnTask, withPace } from '../engine/piece/balanced';
+import { adoptBalanced, balancedDefer, balancedGate, drainRateEvents, isBalanced, pieceOwnTask, planStopBreak, withPace } from '../engine/piece/balanced';
 import { OwnNote, OwnTempo, ownAnchor, useOwnSteps } from './OwnTempo';
 import type { BpsGate } from '../engine/piece/bps';
 import { libraryTarget } from '../engine/piece/libraryTarget';
@@ -46,7 +46,7 @@ import { readingTierOfDrill } from '../engine/measure/readingTier';
 import { hasJump, passOf, repeatStyleFor, withoutRepeats } from '../engine/piece/repeats';
 import { myPieces, standingOf, type ContinueRow, type MyPieceRow } from '../engine/piece/continue';
 import { compareStanding, sortByStanding, type PieceStanding } from '../engine/library/browse';
-import type { PlayedNote, TakeMetrics } from '../engine/drills/types';
+import type { Drill, PlayedNote, TakeMetrics } from '../engine/drills/types';
 import { shadowDiag } from './diagSite';
 import { emitDetail, pieceDetailOf, waitDetailOf, type PieceCtx, type WaitLog } from '../engine/takeDetail';
 import { repeatKey, untimedCapMs } from '../engine/xp';
@@ -68,6 +68,8 @@ import { endSitting, noteAudience, pieceTakeFact, recordTake } from './dayCredit
 import { SessionOffNote } from './CrossCredit';
 import { localDay, type Settings } from '../storage/progress';
 import { AlongLegend, DrillTake, MarkLegend } from './DrillTake';
+import { stopRunningTake, type StopHost } from './useStops';
+import { partOf } from '../engine/takes/stopped';
 import { useTakeFrame } from './takeFrame';
 import { TouchLines } from './TouchLines';
 import { ScoreView } from './ScoreView';
@@ -95,7 +97,7 @@ import { Icon } from './icons';
 import { recordHold } from '../speech/evidenceRing';
 import { HELD_EVIDENCE_MS, keepHeldEvidence, setPieceEvidence } from '../cloud/evidence';
 import { LineIcon } from './LineIcon';
-import { pieceTake, preferNoRepeats } from '../engine/piece/take';
+import { piecePartErrors, pieceTake, preferNoRepeats, type PieceTakeIn } from '../engine/piece/take';
 import { analyzeTake } from '../engine/drills/analyze';
 import { fadeTouch, grossLine, musicStageLine, secondMarkOpen, touchFeedback, touchVerdict, watchLine, type TouchSaid } from '../engine/piece/touchLayer';
 import { MUSIC_FROM } from '../engine/piece/stages';
@@ -112,7 +114,7 @@ import { timingOf } from '../engine/piece/teacherMarks';
 import { progressStores } from './courseProgress';
 import { isEtudeLib } from '../engine/etudes';
 import { Button, Chip, IconButton, Reason, ResultStrip, Row, Rows, TakeLine, TakeToggle, TF, TF_KEEP, Where, BetaPill } from './kit';
-import { leftOver, pieceWords, type NextAsk, type ResultWords } from '../engine/resultWords';
+import { leftOver, pieceWords, takeWords, type NextAsk, type ResultWords } from '../engine/resultWords';
 import { twoHandsOn } from '../engine/registry';
 import { StartClock } from '../engine/startClock';
 import { pieceInTrack } from '../engine/tracks';
@@ -483,6 +485,8 @@ export interface AfterTake {
   measure?: { total: number; acc: number; bar: number };
   /** The strip's own facts: the graded notes, the notes to fix by bar (0-based), the grader's word, and whether the time was judged. */
   strip?: { total: number; bars: Record<number, number>; graded?: TakeMetrics['verdict']; timed: boolean };
+  /** The strip's words, when they are not read from the bars (a take made of stops). */
+  words?: ResultWords;
   /** The passage the coach moved on from without a clean take (it comes back later). */
   back?: { from: number; to: number } | null;
   issue?: string | null;
@@ -1920,7 +1924,7 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
   const stripOf = (tin: TransitionIn, parts: readonly string[], nft: FlowTask, o: AfterTake) => {
     const bars = Object.entries(o.strip?.bars ?? {}).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1] || Number(a[0]) - Number(b[0]));
     const at = bars[0] ? { bar: { en: barLabel(p, Number(bars[0][0]), Number(bars[0][0]), 'en'), he: barLabel(p, Number(bars[0][0]), Number(bars[0][0]), 'he') }, n: bars[0][1] } : null;
-    const w = pieceWords({ clean: tin.clean, graded: o.strip?.graded, wrong: tin.wrong, total: o.strip?.total ?? 0, timed: !!o.strip?.timed, worst: at, issue: tin.issue, recovery: tin.recovery });
+    const w = o.words ?? pieceWords({ clean: tin.clean, graded: o.strip?.graded, wrong: tin.wrong, total: o.strip?.total ?? 0, timed: !!o.strip?.timed, worst: at, issue: tin.issue, recovery: tin.recovery });
     // (what the coach said beyond the strip's own words: its step, why the next take is slower)
     const why = tin.down && tin.down !== 'miss' && !tin.downNamed ? DOWN_LINES[tin.down][lang] : null;
     const more = [tin.coachLine && parts.includes(tin.coachLine) ? tin.coachLine : null, why].filter((x): x is string => !!x).map((x) => leftOver(x, lang, [w.line?.[lang]])).filter((x): x is string => !!x);
@@ -2011,10 +2015,12 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
     speech.current?.abort();
     between.current?.skip();
   };
-  /** Pause (owner 2026-12-05): at once, in every phase — the count-in, a take (it is dropped, not graded), Toni's line,
+  /** Pause (owner 2026-12-05): at once, in every phase — the count-in, a take (what it counts as: SPEC-STOPPED-TAKES), Toni's line,
    *  the gap before the next take. Resume starts the take again with its count-in (the wait stage waits for a note). */
   const pause = () => {
     if (paused || summary || entry || rest !== 'closed') return;
+    // SPEC-STOPPED-TAKES: a running take is judged up to here first (its third stop in a row is a take: its line waits for Resume)
+    stopRunningTake('pause');
     pausedAt.current = Date.now();
     between.current?.pause();
     speech.current?.abort();
@@ -2023,7 +2029,7 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
     // owner 2026-12-18: Pause shows the clean score, so the learner can look at it and fix
     clearMarksNow();
     // owner 2026-12-21: and Resume keeps it clean. The staff's own "cleared" set is only a view over what this screen holds, and
-    // it forgets on the take's restart (focusKey) — so the marks held here go too (the paused take is dropped, not graded)
+    // it forgets on the take's restart (focusKey) — so the marks held here go too
     setMarks(undefined);
     setPlayed(undefined);
     setLive(undefined);
@@ -2174,7 +2180,8 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
   };
   /** The take's detail row for the server (engine/takeDetail.ts): fire and forget. */
   const noteDetail = (m: TakeMetrics, played: PlayedNote[], res: PieceCtx['res'], clean: boolean, why: string | null, tempo: number, ax?: Record<string, unknown> | null) => {
-    if (!task) return;
+    // (a take made of stops: each stop has its own row, marked)
+    if (!task || m.stopped) return;
     try {
       const det = pieceDetailOf({ pieceId: sp.id, ...(sp.libId ? { libId: sp.libId } : {}), chunk: task.chunk, from: task.from, to: task.to, stage: ft.stage, task: task.kind, pre: ft.pre ?? null, memory: ft.memory ?? null, ...(hand ? { hand } : {}), tempo, target: plan.target, flexible, res, clean, why, ...(ax ? { ax } : {}) }, m, played, drill);
       // SPEC-XP §1.8 (shadow, Q6): the piece take through the one XP writer — piece × passage (Q2), the play length,
@@ -2190,19 +2197,35 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
       /* never in the way of the take */
     }
   };
-  const onTake = (m0: TakeMetrics, played0: PlayedNote[] = [], frames?: readonly unknown[]) => {
-    if (!task || !drill) return;
-    // ONE take path for every instrument (piece/take.ts): the adapter grades, the shared judge and coach decide
+  /** What one take of the task is judged on. */
+  const takeInOf = (d: Drill, m0: TakeMetrics, played0: PlayedNote[], frames?: readonly unknown[]): PieceTakeIn => {
     // SPEC-REPERTOIRE-READING §2.4: the piece's label (library) or model estimate (an upload); the music layer gates from
     // Level 4 only (W6) and the plan's repertoire cache follows every take
     const repCtx = repCtxOf({ ...sp, plan });
     // §2.8 the judge: the learner's hand span, the record's edition variants, voicing only where the piece is tagged
-    const takeIn = { p, plan, flow, ft, drill, m: m0, played: played0, frames, cal, inst, src, bpm, flexible, lang, now: new Date(), day: localDay(new Date()), level: repCtx.level, repCtx, handSpan: settings.handSpan ?? null, variants: lib?.variants ?? null, voicing: !!lib?.technique.includes('voicing'), noRep: nrOn ? { map: nr!.map, to: pFull.bars.length - 1 } : null };
+    return { p, plan, flow, ft, drill: d, m: m0, played: played0, frames, cal, inst, src, bpm, flexible, lang, now: new Date(), day: localDay(new Date()), level: repCtx.level, repCtx, handSpan: settings.handSpan ?? null, variants: lib?.variants ?? null, voicing: !!lib?.technique.includes('voicing'), noRep: nrOn ? { map: nr!.map, to: pFull.bars.length - 1 } : null };
+  };
+  /** SPEC-STOPPED-TAKES: a take stopped after errors ends the runs of clean takes over its bars; the same take comes again. */
+  const stops: StopHost = {
+    kind: 'practice',
+    judge: (m, d, pl) => (task ? piecePartErrors(takeInOf(d, m, pl)) : null),
+    onStop: (s) => {
+      if (s.effect !== 'break' || !task) return;
+      const pl = planStopBreak(plan, task.from, task.to, new Date().toISOString());
+      setPlan(pl);
+      save(pl, flow);
+    },
+  };
+  const onTake = (m0: TakeMetrics, played0: PlayedNote[] = [], frames?: readonly unknown[]) => {
+    if (!task || !drill) return;
+    // ONE take path for every instrument (piece/take.ts): the adapter grades, the shared judge and coach decide
+    const takeIn = takeInOf(partOf(drill, m0), m0, played0, frames);
+    const repCtx = takeIn.repCtx!;
     const out = pieceTake(takeIn);
     // owner 2026-12-18 (a whole run played without the repeats got no feedback): graded against the piece with its repeats played out
     // it is "not played" or very poor — read it against the version without them, and when that reads it better, the run is that
     // version's (the same path as the "without repeats" chip, take.ts preferNoRepeats). Pass rules untouched.
-    if (!nrOn && fullRun && nr && played0.length) {
+    if (!nrOn && fullRun && nr && played0.length && !m0.stopped) {
       const altDrill = inst.drill(chunkDrill(nr.piece, sp.id, 0, nr.piece.bars.length - 1, bpm, {}));
       const altM = { ...analyzeTake(altDrill, bpm, played0, cal, { mic: m0.src === 'mic' }), ...(m0.src ? { src: m0.src } : {}) };
       if (preferNoRepeats(out, altM)) {
@@ -2233,12 +2256,13 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
     setMissBar(!out.clean && out.kind !== 'pre' && worst ? { bar: typeof out.res.errorBar === 'number' && (be?.[out.res.errorBar] ?? 0) > 0 ? out.res.errorBar : Number(worst[0]), bpm: task.tempo } : null);
     setLast(m);
     setLastTask(task);
-    setTouchLn(touchLineOf(out, task));
+    setTouchLn(m0.stopped ? null : touchLineOf(out, task));
     const w = colour(m, task.from);
     record({ durMs: takeMs(task.from, task.to, bpm), kind: out.kind, chunk: task.chunk, from: task.from, to: task.to, tempo: out.kind === 'pre' ? 0 : task.tempo, clean: out.clean, acc: out.res.acc, wrongBars: w.wrongBars, issue: out.issue ?? null }, out.src);
     // owner 2026-12-21: the line after a take names what it measured against the bar (CLEAN_ACC: the one pass rule, read here)
     const nTot = Object.values(out.res.barNotes ?? {}).reduce((a, b) => a + b, 0);
-    const said = { take: true, wrong: out.res.errors?.n ?? w.wrong, clean: out.clean, strip: { total: nTot || drill.notes.length, bars: w.wrongBars, graded: m.verdict, timed: out.kind !== 'pre' && m.timingSD !== null && !m.latUncal }, ...(nTot > 0 ? { measure: { total: nTot, acc: out.res.acc, bar: CLEAN_ACC } } : {}) };
+    // (SPEC-STOPPED-TAKES: a take made of stops says that, in the drills' own words, and not a count of its last try's bars)
+    const said: AfterTake = m0.stopped ? { take: true, wrong: 0, clean: false, issue: out.why, words: takeWords(m) } : { take: true, wrong: out.res.errors?.n ?? w.wrong, clean: out.clean, strip: { total: nTot || drill.notes.length, bars: w.wrongBars, graded: m.verdict, timed: out.kind !== 'pre' && m.timingSD !== null && !m.latUncal }, ...(nTot > 0 ? { measure: { total: nTot, acc: out.res.acc, bar: CLEAN_ACC } } : {}) };
     if (out.kind === 'pre') {
       noteDetail(m, played, out.res, out.clean, out.whyEn, bpm);
       // review 3 N3: a counted pass with a pink note is not "clean" here either
@@ -2252,8 +2276,8 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
       return after(out.plan, out.flow, flowLine(out.events as FlowEvent[], lang, inst, w.wrong, p), { ...said, issue: out.why, recovery: out.recovery?.[lang] ?? null });
     }
     // SPEC-DIAGNOSTIC-FEEDBACK Phase 1a (shadow): the chunk take's diagnosis and a DiagTrace
-    shadowDiag({ site: 'piece', drill, m, played, clickBpm: task.tempo, timed: true, channel: defaultChannel(drill, undefined) });
-    void recordTakeAnalysis(drill, m, task.tempo).then(() => refreshProfile()).catch(() => {});
+    if (!m0.stopped) shadowDiag({ site: 'piece', drill, m, played, clickBpm: task.tempo, timed: true, channel: defaultChannel(drill, undefined) });
+    if (!m0.stopped) void recordTakeAnalysis(drill, m, task.tempo).then(() => refreshProfile()).catch(() => {});
     // SPEC-PIECE-TOUCH §4 / §7: the touch shadow (the staccato by both rules, the phrase shape) rides on the detail row
     noteDetail(m, played, out.res, out.clean, out.whyEn, task.tempo, out.shadow ? { m: out.shadow } : null);
     const isFlow = (e: CoachEvent | FlowEvent): e is FlowEvent => FLOW_KINDS.has(e.k);
@@ -2891,6 +2915,7 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
           ) : (
             <div className={`pc-take ${TF_KEEP}${waiting ? ' wait' : ''}`} aria-busy={waiting}>
               <DrillTake
+                stops={stops}
                 key={`${task.chunk}-${task.kind}-${bpm}-${ft.pre ?? ''}-${ft.memory ?? ''}-${gen}`}
                 drill={drill}
                 bpm={bpm}

@@ -22,6 +22,10 @@ import { InputCheck, InputWatchdog } from './InputCheck';
 import { GameDebrief } from './session/GameDebrief';
 import { activityInnerClock, clickNotice, type ActivityClick } from '../engine/drills/timeline';
 import { gameTierBpm } from '../engine/tempo/start';
+import type { PlayedNote } from '../engine/drills/types';
+import { partOfOther } from '../engine/takes/stopped';
+import { midi } from '../speech/midi';
+import { keepStop } from './recKeep';
 
 type Lang = 'he' | 'en';
 type Bi = { en: string; he: string };
@@ -173,6 +177,10 @@ export function TakeShell<I>({ cfg, lang, settings, saved, onSave, onExit, onRes
     acRef.current = ac;
     setOutcome(null);
     let res: TakeOutcome | 'mic-error' | null = null;
+    // SPEC-STOPPED-TAKES rule 1: a take left before its end keeps what was played (MIDI: the games' microphone keeps no notes)
+    const t0 = performance.now();
+    const heard: PlayedNote[] = [];
+    const offHeard = input === 'midi' ? midi.onNote((m, on, at, vel) => void (on && heard.push({ pitch: m, on: at - t0, off: null, vel })), { tag: 'game-stop' }) : null;
     try {
       const inst = cfg.keyOf?.(item, settings, run, run.takes.length)?.inst;
       res = await cfg.take({ item, save: run, input, signal: ac.signal, settings, lang, setPhase, setCell, ...(inst ? { inst } : {}) });
@@ -180,6 +188,11 @@ export function TakeShell<I>({ cfg, lang, settings, saved, onSave, onExit, onRes
       res = null;
     }
     setCell(-1);
+    offHeard?.();
+    if (ac.signal.aborted && !res && heard.length) {
+      const p = partOfOther({ id: `game:${cfg.game}`, fam: 'games', played: heard });
+      keepStop(p, { drill: p.drill, why: 'leave', kind: 'free', effect: 'none', bpm: run.bpm ?? 0, src: 'midi' });
+    }
     if (acRef.current !== ac) return;
     stop();
     if (res === 'mic-error') {
