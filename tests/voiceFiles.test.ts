@@ -32,8 +32,8 @@ function files(lines: string[], playOk = true) {
   const deps: FilesDeps = {
     base: '/',
     loadManifest: async () => manifestOf(lines),
-    play: async (url, rate) => {
-      played.push({ url, rate });
+    play: async (urls, rate) => {
+      played.push(...urls.map((url) => ({ url, rate })));
       if (!playOk) throw new Error('decode failed');
     },
     warm: vi.fn(),
@@ -142,7 +142,7 @@ describe('fallback order: recording → on-device voice → reading', () => {
       const deps: FilesDeps = {
         base: '/',
         loadManifest: async () => ({ v: 1, voice: 'ef_dora', model: VOICE_MODEL, files: { [voiceKey('Escucha el acorde.', 'ef_dora', 'es')]: 1200 } }),
-        play: async (url, rate) => void played.push({ url, rate }),
+        play: async (urls, rate) => void played.push(...urls.map((url) => ({ url, rate }))),
         warm: vi.fn(),
         stop: vi.fn(),
       };

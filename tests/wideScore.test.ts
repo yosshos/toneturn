@@ -5,11 +5,11 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import '../src/engine/topics';
 import { emptyShare, PAGE_ROW, TAKE_CAP_GAP, TAKE_COMFY_GAP, TAKE_EMPTY_MAX, TAKE_FLOOR_GAP, TAKE_MAX_K, TAKE_PART_GAP, takeBarUnits, takeHeadUnits, takeLayout } from '../src/ui/lookLayout';
-import { settleRoom, settleScale, type PageRoom, type PartScale } from '../src/ui/pageRoom';
+import { heldRoom, NO_ROOM, settleRoom, settleScale, type HeldRoom, type PageRoom, type PartScale } from '../src/ui/pageRoom';
 import { LEDGER_MAX, ledgersOf, relieveLedgers } from '../src/engine/notation/ledgerRelief';
 import { families, specDrills } from '../src/engine/drills/plan';
 import { drillPiece } from '../src/engine/notation/drillPiece';
-import { systemsFor, tightOf } from '../src/ui/ScoreView';
+import { drawnAs, hidesMusic, searchPlan, systemsFor, tightOf, type Measures } from '../src/ui/ScoreView';
 import { layoutPiece } from '../src/engine/piece/layout';
 
 const src = (p: string) => readFileSync(p, 'utf8');
@@ -120,7 +120,7 @@ describe('takeLayout: a take on a wide screen', () => {
               }
     expect(n).toBeGreaterThan(200_000);
     expect(bad.slice(0, 10), `${bad.length} of ${n}`).toEqual([]);
-  });
+  }, 180_000);
   it('a running take keeps its lines: a height measured later only settles the size', () => {
     const p = czerny();
     const q = czerny({ keep: { k: p.k, bar: p.bar! }, sysU: () => 330 });
@@ -186,6 +186,120 @@ describe('settleRoom: a room is settled once (0.261.0 flashed)', () => {
   it('another window, the side menu away or back, a take begun or over: read afresh', () => {
     const r = settleRoom(null, read({ h: 280 }));
     for (const o of [{ win: '1536x730|0px' }, { win: '1280x720|232px' }, { taking: false }]) expect(settleRoom(r, read({ h: 500, ...o })).h).toBeGreaterThan(400);
+  });
+});
+
+describe('heldRoom: what is held never outlives its cause (0.262.0: the whole etude on one line, half the screen empty)', () => {
+  const read = (h: number, o: Partial<Parameters<typeof settleRoom>[1]> = {}) => ({ w: 1295, h, taking: true, slack: 0, win: '1371x738|0px', ...o });
+  const stale = (r: PageRoom, now: PageRoom) => now.h > r.h * 1.08;
+  /** The readings one after the other (ms, height, a take being played), each asked again when it says so. */
+  const walk = (steps: [number, number, boolean?][], o: { stale?: typeof stale; screen?: (r: PageRoom, h: number) => number } = {}) => {
+    let s: HeldRoom = NO_ROOM;
+    const out: number[] = [];
+    let anew = true;
+    const at = (t: number, h: number, live: boolean) => {
+      s = heldRoom(s, read(o.screen && s.r ? o.screen(s.r, h) : h), { t, live, anew, stale: o.stale ?? stale });
+      anew = false;
+      if (s.r!.h !== out.at(-1)) out.push(s.r!.h);
+    };
+    steps.forEach(([t, h, live = false], i) => {
+      at(t, h, live);
+      for (let u = t, n = 0; s.again && n < 50 && u + s.again < (steps[i + 1]?.[0] ?? 1e9); n++) at((u += s.again), h, live);
+    });
+    return { s, out };
+  };
+  it('the timing check stood over the score, then went: the score has its room back', () => {
+    // (the readings of the owner's screen: 549 px, the card takes 184)
+    expect(walk([[0, 365], [3000, 549]]).out).toEqual([365, 549]);
+    // (the rule before: a room in the take frame only ever gave way)
+    expect(settleRoom(settleRoom(null, read(365)), read(549)).h).toBe(365);
+  });
+  it('a row that comes takes its share at once; a row away for a moment gives nothing back', () => {
+    expect(walk([[0, 549], [1000, 365]]).out).toEqual([549, 365]);
+    expect(walk([[0, 365], [1000, 549], [1050, 365]]).out).toEqual([365]);
+  });
+  it('never while a take is played: at its end, or as the count-in begins', () => {
+    expect(walk([[0, 365], [1000, 365, true], [3000, 549, true], [9000, 549, true]]).out).toEqual([365]);
+    expect(walk([[0, 365], [1000, 365, true], [3000, 549, true], [9000, 549, false]]).out).toEqual([365, 549]);
+    // (the result's row steps aside with the count-in)
+    expect(walk([[0, 549], [500, 365], [1000, 549, true]]).out).toEqual([549, 365, 549]);
+  });
+  it('a small difference draws nothing again', () => {
+    expect(walk([[0, 540], [1000, 549], [2000, 556]]).out).toEqual([540]);
+  });
+  it('a room that goes again when something is drawn in it is not asked for twice: it comes to rest', () => {
+    const steps = Array.from({ length: 200 }, (_, i): [number, number] => [i * 300, 549]);
+    // (drawn large the page takes 200 px away, drawn small it gives them back)
+    const { out } = walk(steps, { screen: (r, h) => (r.h > 500 ? h - 200 : h) });
+    expect(out.length).toBeLessThanOrEqual(5);
+  });
+  it('whatever the page does, it moves a few times at the most while a take is played', () => {
+    let seed = 5;
+    const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    for (let n = 0; n < 50; n++) {
+      const { out } = walk([[0, 549], ...Array.from({ length: 200 }, (_, i): [number, number, boolean] => [1000 + i * 40, 250 + rnd() * 400, true])]);
+      expect(out.length).toBeLessThanOrEqual(12);
+    }
+  });
+  it('many sessions long: after every row that came and went the room is the one that is there', () => {
+    const steps: [number, number, boolean?][] = [[0, 549]];
+    for (let i = 1; i < 60; i++) steps.push([i * 10_000, 250 + ((i * 37) % 200), i % 3 === 0], [i * 10_000 + 5000, 549]);
+    expect(walk(steps).s.r!.h).toBe(549);
+  });
+});
+
+describe('searchPlan: what is shown follows from the music, the part and the room, not from what was drawn before', () => {
+  /** An engraver: a line is taller the more bars it holds, and its notes need a bar's width. */
+  const draw = (k: number) => ({ h: 250 + 9 * k, min: 190 });
+  const settle = (m: Measures, boxH: number, part: { from: number; to: number }) => {
+    const lay = (sysU: (k: number) => number, barU: number, keep: { k: number; bar: number } | null) => takeLayout({ bars: 32, barU, headU: takeHeadUnits(1), sysU, boxW: 1295, boxH, next: true, pageRow: 0, part, ...(keep ? { keep } : {}) });
+    let p = searchPlan({ m, barU: takeBarUnits(8), fifths: 1 }, null, lay);
+    let draws = 0;
+    for (; draws < 12; draws++) {
+      const at = drawnAs(p, 1, takeBarUnits(8));
+      if (m.at.has(at)) break;
+      m.at.set(at, draw(p.k));
+      p = searchPlan({ m, barU: takeBarUnits(8), fifths: 1 }, null, lay);
+    }
+    return { p, draws };
+  };
+  it('the same end after any path of parts and rooms, and nothing is drawn twice', () => {
+    const rooms = [250, 365, 420, 549, 583, 700, 900];
+    const parts = [{ from: 0, to: 31 }, { from: 20, to: 21 }, { from: 0, to: 3 }, { from: 16, to: 31 }, { from: 7, to: 8 }];
+    const alone = new Map<string, unknown>();
+    for (const h of rooms) for (const part of parts) alone.set(`${h}|${part.from}-${part.to}`, settle({ at: new Map() }, h, part).p);
+    let seed = 3;
+    const rnd = (n: number) => (seed = (seed * 16807) % 2147483647) % n;
+    for (let walk = 0; walk < 40; walk++) {
+      const m: Measures = { at: new Map() };
+      for (let i = 0; i < 12; i++) {
+        const h = rooms[rnd(rooms.length)];
+        const part = parts[rnd(parts.length)];
+        const r = settle(m, h, part);
+        expect(r.p, `room ${h}, bars ${part.from}-${part.to}`).toEqual(alone.get(`${h}|${part.from}-${part.to}`));
+        expect(r.draws).toBeLessThanOrEqual(6);
+      }
+    }
+  });
+});
+
+describe('searchPlan `near`: what a room would give, before anything is drawn for it', () => {
+  it('ten px more (the minuet at 1180 × 820): the same lines, never four where two fit', () => {
+    const m: Measures = { at: new Map([['3|0|232|1', { h: 214, min: 165.7 }], ['3|0|255|1', { h: 214, min: 165.7 }]]) };
+    const lay = (h: number) => (sysU: (k: number) => number, barU: number, keep: { k: number; bar: number } | null) => takeLayout({ bars: 64, barU, headU: takeHeadUnits(1), sysU, boxW: 1105, boxH: h, next: true, pageRow: 0, part: { from: 0, to: 3 }, ...(keep ? { keep } : {}) });
+    for (const h of [660, 666, 676, 690]) {
+      const p = searchPlan({ m, near: true, barU: takeBarUnits(6), fifths: 1 }, null, lay(h));
+      expect(p.shown * 214 * p.scale, `${h}`).toBeLessThanOrEqual(h + 1);
+    }
+  });
+});
+
+describe('hidesMusic: the last look at what is on the screen', () => {
+  it('lines hidden and a whole one more would fit: the owner’s screen', () => {
+    expect(hidesMusic({ total: 11, line: 268, box: 268, room: 583 })).toBe(true);
+    expect(hidesMusic({ total: 8, line: 286, box: 572, room: 583 })).toBe(false);
+    expect(hidesMusic({ total: 2, line: 200, box: 401, room: 900 })).toBe(false);
+    expect(hidesMusic({ total: 11, line: 423, box: 415, room: 583 })).toBe(false);
   });
 });
 

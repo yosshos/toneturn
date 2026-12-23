@@ -158,13 +158,13 @@ describe('sweep: no hands-free loop outside handsFree.tsx', () => {
     for (const f of ['Drills.tsx']) expect(read(f), f).toMatch(/useHandsFree\(/);
   });
   it('the key session coach waits on its line through the capped helper', () => {
-    expect(read('Drills.tsx')).toMatch(/speechWithCap\(speakTake\(/);
+    expect(read('Drills.tsx')).toMatch(/void toniSays\('en', \{ feedback: says \}, stop\.signal/);
+    expect(read('takeVoice.ts')).toMatch(/speakTake\([\s\S]*speechWithCap\(/);
   });
   it('the hook speaks through the one take speaker and the capped between machine', () => {
     const src = read('handsFree.tsx');
-    expect(src).toMatch(/speakTake\(/);
+    expect(src).toMatch(/toniSays\(/);
     expect(src).toMatch(/BetweenTakes/);
-    expect(src).not.toMatch(/speakOne\(/);
     expect(src).not.toMatch(/setTimeout\(/);
   });
   it('no other screen carries a hands-free bar (data-hf-bar) except the dev gallery', () => {

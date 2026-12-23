@@ -88,7 +88,8 @@ export interface PageRoom {
   taking: boolean;
   /** The height of the row that says which lines are in view, where this screen shows it (absent: the usual one). */
   pageRow?: number;
-  /** The window it was read in and the side menu's width (away while a take plays): another one is read afresh. */
+  /** The window it was read in and the side menu's width (away while a take plays), and how often it was read afresh there
+   *  (heldRoom): another one is read afresh. */
   win?: string;
   /** How often it has grown and shrunk in this window and phase (settleRoom). */
   grew?: number;
@@ -126,6 +127,68 @@ export function settleRoom(r: PageRoom | null, now: { w: number; h: number; taki
   return { ...r, w, h: less, shrank: shrank + 1 };
 }
 
+/** What is held of a room between two readings (heldRoom). */
+export interface HeldRoom {
+  r: PageRoom | null;
+  /** How often a held room was let go for the one that is there. */
+  epoch: number;
+  live: boolean;
+  liveAt: number;
+  /** A better room that is there, and since when: it must stand a moment. */
+  wait: { sig: string; t: number } | null;
+  /** The last one taken, and those that went again as soon as something was drawn in them. */
+  took: { sig: string; t: number } | null;
+  failed: readonly string[];
+  /** Read again after so long (ms). */
+  again?: number;
+}
+export const NO_ROOM: HeldRoom = { r: null, epoch: 0, live: false, liveAt: -1e9, wait: null, took: null, failed: [] };
+/** A better room must stand this long (ms), … */
+const STAND = 120;
+/** …may still be taken this long after a count-in began (its rows step aside then), … */
+export const LIVE_OPEN = 600;
+/** …and is no room at all when it is gone this soon after it was drawn in. */
+const GONE = 1000;
+/**
+ * The room after a new reading: a held room only ever stops flicker, it never outlives its cause. Owner 2026-12-23 (the whole
+ * etude on one line, half the screen empty): in the piece coach the take frame is up for a whole session, a room there gave way
+ * to every row that came (the timing check's card, a credit) and was never given back — for hours. Now it is compared with the
+ * room as it is at every reading; where what would be drawn there is better (`stale`), it is let go: once that room has stood
+ * STAND ms, never while a take is played (then at its end, or as the next count-in begins), never twice for a room that goes
+ * again when something is drawn in it.
+ */
+export function heldRoom(was: HeldRoom, now: Parameters<typeof settleRoom>[1], at: { t: number; live: boolean; anew?: boolean; stale: (held: PageRoom, now: PageRoom) => boolean }): HeldRoom {
+  const s: HeldRoom = { ...was, ...(at.anew ? { r: null, epoch: was.r ? was.epoch + 1 : was.epoch, wait: null, took: null, failed: [] } : {}), again: undefined };
+  if (at.live && !s.live) {
+    s.liveAt = at.t;
+    s.took = null;
+    s.failed = [];
+    if (s.r && (s.r.grew || s.r.shrank)) s.r = { ...s.r, grew: 0, shrank: 0 };
+  }
+  s.live = at.live;
+  const read = (): Parameters<typeof settleRoom>[1] => (s.epoch ? { ...now, win: `${now.win}#${s.epoch}` } : now);
+  const r = settleRoom(s.r, read());
+  if (s.r && s.took && (r.h < s.r.h || r.w < s.r.w) && at.t - s.took.t < GONE) s.failed = [...s.failed, s.took.sig];
+  s.r = r;
+  const there = settleRoom(null, read());
+  const tooBig = now.h < r.h - 2 || now.w < r.w - 2;
+  if (!(tooBig || ((there.h !== r.h || there.w !== r.w) && at.stale(r, there)))) return { ...s, wait: null };
+  const sig = `${Math.round(now.w / 8)}x${Math.round(now.h / 8)}`;
+  // (while a take is played: its end is another reading)
+  if (s.failed.length > 3 || s.failed.includes(sig) || (at.live && at.t - s.liveAt > LIVE_OPEN)) return { ...s, wait: null };
+  const wait = s.wait?.sig === sig ? s.wait : { sig, t: at.t };
+  if (at.t - wait.t < STAND - 5) return { ...s, wait, again: STAND - (at.t - wait.t) };
+  s.epoch++;
+  return { ...s, r: settleRoom(null, read()), took: { sig, t: at.t }, wait: null };
+}
+/** Where nothing else says what is better there: a room a twelfth larger. */
+const larger = (held: PageRoom, now: PageRoom): boolean => now.h > held.h * 1.08 + 2 || now.w > held.w * 1.05 + 2;
+
+/** Asks a part's room to be read afresh (ScoreView's own look at what is really in view). */
+export const ROOM_AGAIN = 'room:again';
+/** Said by a part after every reading of its room. */
+export const ROOM_READ = 'room:read';
+
 /** While a take runs its rows change a little under the score (the timing strip in the count-in's place): this much room is
  *  left for them (px), so the music never changes its size under the player's eyes. */
 const TAKE_SLACK = 24;
@@ -135,13 +198,18 @@ const ONE_SCREEN = 200;
 
 /** An element's room, kept up to date: the page's rows fold, come and go (a brief, the take's chrome). Null when `on` is false.
  *  `passage`: what is drawn — another one is read afresh (a held room is one passage's).
- *  `least`: its height where the page leaves it none (a share of the screen's height; absent: 120 px). */
-export function usePageRoom(box: { current: HTMLElement | null }, on: boolean, least = 0, passage: unknown = null): PageRoom | null {
+ *  `least`: its height where the page leaves it none (a share of the screen's height; absent: 120 px).
+ *  `stale`: what is drawn for the held room is worse than what the room there now would give (heldRoom). */
+export function usePageRoom(box: { current: HTMLElement | null }, on: boolean, least = 0, passage: unknown = null, stale: (held: PageRoom, now: PageRoom) => boolean = larger): PageRoom | null {
   const [room, setRoom] = useState<PageRoom | null>(null);
+  const worse = useRef(stale);
+  worse.current = stale;
   useLayoutEffect(() => {
     const el = box.current;
     if (!on || !el) return setRoom(null);
     let fresh = true;
+    let held = NO_ROOM;
+    let timer = 0;
     const read = () => {
       const cs = getComputedStyle(el);
       const w = el.clientWidth - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0);
@@ -156,8 +224,14 @@ export function usePageRoom(box: { current: HTMLElement | null }, on: boolean, l
       if (!(w > 0)) return;
       const anew = fresh;
       fresh = false;
-      setRoom((r) => settleRoom(anew ? null : r, { w, h, taking, slack, win: `${innerWidth}x${innerHeight}|${cs.getPropertyValue('--side-w')}`, ...(Number.isFinite(row) ? { pageRow: row } : {}) }));
+      held = heldRoom(held, { w, h, taking, slack, win: `${innerWidth}x${innerHeight}|${cs.getPropertyValue('--side-w')}`, ...(Number.isFinite(row) ? { pageRow: row } : {}) }, { t: performance.now(), live: document.documentElement.hasAttribute('data-take-live'), anew, stale: worse.current });
+      setRoom(held.r);
+      window.clearTimeout(timer);
+      if (held.again) timer = window.setTimeout(read, held.again);
+      el.dispatchEvent(new Event(ROOM_READ));
     };
+    const again = () => ((fresh = true), read());
+    el.addEventListener(ROOM_AGAIN, again);
     read();
     // the element's width, and every row beside it up to the page
     const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(read);
@@ -169,9 +243,11 @@ export function usePageRoom(box: { current: HTMLElement | null }, on: boolean, l
     watch();
     // (a row that comes or goes, not only one that grows)
     for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) mo?.observe(p, { childList: true });
-    mo?.observe(document.documentElement, { attributes: true, attributeFilter: ['data-taking'] });
+    mo?.observe(document.documentElement, { attributes: true, attributeFilter: ['data-taking', 'data-take-live'] });
     window.addEventListener('resize', read);
     return () => {
+      window.clearTimeout(timer);
+      el.removeEventListener(ROOM_AGAIN, again);
       ro?.disconnect();
       mo?.disconnect();
       window.removeEventListener('resize', read);

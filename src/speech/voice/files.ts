@@ -3,6 +3,7 @@
 
 import { Cancelled } from '../../game/adapters';
 import { lookup, voiceUrl, type VoiceManifest } from './manifest';
+import { atSpeed, voiced } from './clip';
 import { KOKORO_VOICE } from '../kokoro/decide';
 import type { SpeechLang } from '../speakable';
 import type { SpeechProgress } from '../speechProgress';
@@ -10,10 +11,10 @@ import type { SpeechProgress } from '../speechProgress';
 export interface FilesDeps {
   /** Fetch public/voice/en/manifest.json (null when missing / offline). */
   loadManifest: () => Promise<VoiceManifest | null>;
-  /** Play a file at a speed (pitch kept); resolves when it ends; rejects on failure. Abort stops it. */
-  play: (url: string, rate: number, signal: AbortSignal, progress?: SpeechProgress) => Promise<void>;
-  /** Warm the cache for a file. */
-  warm: (url: string) => void;
+  /** Play these files one right after the other, at a speed (pitch kept); resolves when the last ends; rejects on failure. Abort stops them. */
+  play: (urls: readonly string[], rate: number, signal: AbortSignal, progress?: SpeechProgress) => Promise<void>;
+  /** Get a file ready to play at once at that speed. */
+  warm: (url: string, rate: number) => void;
   /** Stop whatever is playing. */
   stop: () => void;
   base: string;
@@ -67,10 +68,10 @@ export class VoiceFiles {
     return !!this.hit(raw);
   }
 
-  prefetch(raws: string[]) {
+  prefetch(raws: readonly string[], rate = 1) {
     for (const r of raws) {
       const hit = this.hit(r);
-      if (hit) this.deps.warm(this.url(hit.id));
+      if (hit) this.deps.warm(this.url(hit.id), rate);
     }
   }
 
@@ -78,14 +79,16 @@ export class VoiceFiles {
     this.deps.stop();
   }
 
-  /** Play the recording of a line. False when there is none (the caller falls back); throws Cancelled on abort. */
-  async speak(raw: string, rate: number, signal: AbortSignal, shownText = raw, progress?: SpeechProgress): Promise<boolean> {
+  /** Play the recordings of a line, joined (one line, or the phrases it is made of). False when one is missing or none can
+   *  play (the caller falls back); throws Cancelled on abort. */
+  async speak(raws: string | readonly string[], rate: number, signal: AbortSignal, shownText?: string, progress?: SpeechProgress): Promise<boolean> {
     if (signal.aborted) throw new Cancelled();
-    const hit = this.hit(raw);
-    if (!hit) return false;
-    this.lineListeners.forEach((l) => l({ text: shownText, ms: hit.ms / rate }));
+    const xs = typeof raws === 'string' ? [raws] : raws;
+    const hits = xs.map((x) => this.hit(x));
+    if (!hits.length || !hits.every((h) => h !== null)) return false;
+    this.lineListeners.forEach((l) => l({ text: shownText ?? xs.join(' '), ms: hits.reduce((n, h) => n + h!.ms, 0) / rate }));
     try {
-      await this.deps.play(this.url(hit.id), rate, signal, progress);
+      await this.deps.play(hits.map((h) => this.url(h!.id)), rate, signal, progress);
     } catch (e) {
       if (signal.aborted || e instanceof Cancelled) throw new Cancelled();
       return false;
@@ -96,11 +99,10 @@ export class VoiceFiles {
 }
 
 /** Which outputs to try for a recording, in order (pure; tested). The app's Web Audio context is the path the piano
- *  already sounds through, so where it runs a Normal-speed line plays there first; Slow / Fast prefer the <audio>
- *  element (it keeps the voice's pitch) and fall back to Web Audio. Without a running context <audio> goes first. */
-export function playOrder(rate: number, ctxRunning: boolean): ('webaudio' | 'element')[] {
-  if (!ctxRunning) return ['element', 'webaudio'];
-  return Math.abs(rate - 1) < 0.01 ? ['webaudio', 'element'] : ['element', 'webaudio'];
+ *  already sounds through, so once the sound was opened a line plays there first, at every speed (voice/clip.ts keeps the
+ *  pitch), a context still waking up included (viaWebAudio gives it a moment). With no context at all, <audio>. */
+export function playOrder(opened: boolean): ('webaudio' | 'element')[] {
+  return opened ? ['webaudio', 'element'] : ['element'];
 }
 
 /** Give up on an <audio> element that neither starts nor fails within this long (then the next output is tried). */
@@ -127,8 +129,31 @@ export function withDeadline<T>(p: Promise<T>, ms: number, what: string): Promis
   });
 }
 
+/** An output that is still opening gets this long before a line is given to the next output. */
+export const WAKE_MS = 600;
+/** The breath between two phrases of one line (s). */
+export const JOIN_S = 0.13;
+/** Recordings kept decoded, ready to start in the same tick (seconds of voice in all; about 0.1 MB a second at the recordings'
+ *  own rate). A session's phrases and the numbers its tempo passes through are about 100 s. */
+export const READY_S = 240;
+/** Recordings made ready at the same time. */
+const WARM_AT_ONCE = 4;
+/** The recordings' own sample rate: decoded at it (the output resamples as it plays), half the memory of the output's. */
+const CLIP_RATE = 24_000;
+
 /** The last reason a recording could not play (Diagnostics). */
 export let lastVoiceFailure: string | null = null;
+
+/** The clip without the silence around it, at the chosen speed (mono: a voice). A decoder's result with no samples to read is used as it is. */
+function trimmed(ctx: BaseAudioContext, b: AudioBuffer, rate: number): AudioBuffer {
+  if (typeof b.getChannelData !== 'function' || typeof ctx.createBuffer !== 'function') return b;
+  const x = b.getChannelData(0);
+  const [from, to] = voiced(x, b.sampleRate);
+  const y = atSpeed(x.subarray(from, to), b.sampleRate, rate);
+  const out = ctx.createBuffer(1, Math.max(1, y.length), b.sampleRate);
+  out.getChannelData(0).set(y);
+  return out;
+}
 
 /**
  * Browser playback (0.69, owner: no narration at all on an Android phone, while the piano sounds): a line plays
@@ -148,70 +173,115 @@ export function browserFilesDeps(base: string, webAudio: () => { ctx: AudioConte
     }
     return el;
   };
-  // The bytes of the next lines (prefetch) and of lines just played, so a line starts at once (a few, ~30 KB each).
-  const bytes = new Map<string, Promise<ArrayBuffer>>();
-  const getBytes = (url: string): Promise<ArrayBuffer> => {
-    let p = bytes.get(url);
-    if (!p) {
-      const ac = new AbortController();
-      const t = setTimeout(() => ac.abort(), FETCH_MS);
-      p = fetch(url, { signal: ac.signal })
-        .then((r) => {
-          if (!r.ok) throw new Error(`voice file ${r.status}`); // a manifest entry without a file (0.68): next output / read
-          return r.arrayBuffer();
-        })
-        .finally(() => clearTimeout(t));
-      p.catch(() => bytes.delete(url));
-      bytes.set(url, p);
-      while (bytes.size > 8) bytes.delete(bytes.keys().next().value!);
+  const getBytes = async (url: string): Promise<ArrayBuffer> => {
+    const ac = new AbortController();
+    const t = setTimeout(() => ac.abort(), FETCH_MS);
+    try {
+      const r = await fetch(url, { signal: ac.signal });
+      if (!r.ok) throw new Error(`voice file ${r.status}`); // a manifest entry without a file (0.68): next output / read
+      return await r.arrayBuffer();
+    } finally {
+      clearTimeout(t);
     }
-    return p;
   };
-  let src: AudioBufferSourceNode | null = null;
-  const viaWebAudio = async (url: string, rate: number, signal: AbortSignal, progress?: SpeechProgress) => {
+  // The next lines (prefetch) and the lines just played, decoded, without the silence around them: such a line starts in the
+  // tick it is asked for, whatever the page does next. The least used leave first.
+  type Ready = { buf: AudioBuffer | null; p: Promise<AudioBuffer> };
+  const ready = new Map<string, Ready>();
+  // (a decoder of its own: the lines of a session are made ready before its first tap opens the sound)
+  let own: BaseAudioContext | null = null;
+  const decoder = (): BaseAudioContext => (own ??= typeof OfflineAudioContext !== 'undefined' ? new OfflineAudioContext(1, 1, CLIP_RATE) : webAudio()!.ctx);
+  const clipOf = (url: string, rate: number): Ready => {
+    const key = `${rate}|${url}`;
+    const have = ready.get(key);
+    if (have) {
+      ready.delete(key);
+      ready.set(key, have);
+      return have;
+    }
+    const r: Ready = {
+      buf: null,
+      p: getBytes(url)
+        .then((b) => withDeadline(Promise.resolve(decoder().decodeAudioData(b)), DECODE_MS, 'decode'))
+        .then((b) => (r.buf = trimmed(decoder(), b, rate))),
+    };
+    ready.set(key, r);
+    r.p.then(
+      () => {
+        let s = 0;
+        for (const x of ready.values()) s += x.buf?.duration || 0;
+        for (const [k, x] of ready) {
+          if (s <= READY_S || k === key) break;
+          s -= x.buf?.duration || 0;
+          ready.delete(k);
+        }
+      },
+      () => ready.delete(key),
+    );
+    return r;
+  };
+  const queue = new Map<string, [string, number]>();
+  let loading = 0;
+  const next = () => {
+    const first = queue.entries().next();
+    if (first.done) return;
+    const [key, [url, rate]] = first.value;
+    queue.delete(key);
+    loading++;
+    void clipOf(url, rate)
+      .p.catch(() => {})
+      .then(() => {
+        loading--;
+        next();
+      });
+  };
+  let playing: { stop(): void } | null = null;
+  const viaWebAudio = async (urls: readonly string[], rate: number, signal: AbortSignal, progress?: SpeechProgress) => {
     const g = webAudio();
     if (!g) throw new Error('no audio context');
+    const clips = urls.map((u) => clipOf(u, rate));
     if (g.ctx.state !== 'running') {
-      await Promise.race([g.ctx.resume().catch(() => {}), new Promise((r) => setTimeout(r, 300))]);
+      clips.forEach((c) => c.p.catch(() => {}));
+      await Promise.race([g.ctx.resume().catch(() => {}), new Promise((r) => setTimeout(r, WAKE_MS))]);
       if ((g.ctx.state as string) !== 'running') throw new Error('audio locked'); // never wait on a line that can't sound
     }
-    const buf = await withDeadline(g.ctx.decodeAudioData((await getBytes(url)).slice(0)), DECODE_MS, 'decode');
+    if (!clips.every((c) => c.buf)) await Promise.all(clips.map((c) => c.p));
     if (signal.aborted) throw new Cancelled();
-    const node = g.ctx.createBufferSource();
-    node.buffer = buf;
-    node.playbackRate.value = rate; // (pitch moves a little at Slow / Fast on this path only)
-    node.connect(g.out);
-    src = node;
+    playing?.stop(); // one voice: never two lines at once
+    // every phrase is placed on the output's own clock now: a busy page can neither delay one nor open a hole between two
+    const secs = (b: AudioBuffer) => (Number.isFinite(b.duration) && b.duration > 0 ? b.duration : 12);
+    let t = (g.ctx.currentTime || 0) + 0.005;
+    const t0 = t;
+    const nodes = clips.map((c) => {
+      const node = g.ctx.createBufferSource();
+      node.buffer = c.buf!;
+      node.connect(g.out);
+      node.start(t);
+      t += secs(c.buf!) + JOIN_S;
+      return node;
+    });
+    const ms = 1000 * (t - JOIN_S - t0);
+    progress?.length(ms); // the audio began; its own length
     await new Promise<void>((res) => {
-      // a context that stalls (a Bluetooth sink) never fires onended: the line is over by its own length + a grace
-      const deadline = setTimeout(() => {
-        try {
-          node.stop();
-        } catch {
-          /* ended */
-        }
-        end();
-      }, (1000 * (Number.isFinite(buf.duration) && buf.duration > 0 ? buf.duration : 12)) / Math.max(0.1, rate) + END_GRACE_MS);
-      const end = () => {
-        clearTimeout(deadline);
-        if (src === node) src = null;
-        res();
-      };
-      node.onended = end;
-      signal.addEventListener(
-        'abort',
-        () => {
+      const stopAll = () =>
+        nodes.forEach((n) => {
           try {
-            node.stop();
+            n.stop();
           } catch {
             /* ended */
           }
-          end();
-        },
-        { once: true },
-      );
-      node.start();
-      progress?.length((1000 * buf.duration) / Math.max(0.1, rate)); // the audio began; its own length
+        });
+      const me = { stop: () => (stopAll(), end()) };
+      const end = () => {
+        clearTimeout(deadline);
+        if (playing === me) playing = null;
+        res();
+      };
+      // a context that stalls (a Bluetooth sink) never fires onended: the line is over by its own length + a grace
+      const deadline = setTimeout(me.stop, ms + END_GRACE_MS);
+      playing = me;
+      nodes[nodes.length - 1].onended = end;
+      signal.addEventListener('abort', me.stop, { once: true });
     });
   };
   const viaElement = async (url: string, rate: number, signal: AbortSignal, progress?: SpeechProgress) => {
@@ -275,20 +345,26 @@ export function browserFilesDeps(base: string, webAudio: () => { ctx: AudioConte
     },
     stop: () => {
       el?.pause();
-      try {
-        src?.stop();
-      } catch {
-        /* ended */
-      }
-      src = null;
+      playing?.stop();
     },
-    warm: (url) => void getBytes(url).catch(() => {}),
-    play: async (url, rate, signal, progress) => {
+    // a few at a time, in the order asked: all at once, the last ones waited in the browser's queue past their fetch deadline and
+    // were given up (measured 2026-12-23: a session's first lines late). A line that is due loads at once, past the queue.
+    warm: (url, rate) => {
+      if (ready.has(`${rate}|${url}`)) return void clipOf(url, rate);
+      queue.set(`${rate}|${url}`, [url, rate]);
+      while (loading < WARM_AT_ONCE && queue.size) next();
+    },
+    play: async (urls, rate, signal, progress) => {
       let last: unknown = null;
-      for (const way of playOrder(rate, webAudio()?.ctx.state === 'running')) {
+      for (const way of playOrder(!!webAudio())) {
         if (signal.aborted) throw new Cancelled();
         try {
-          return await (way === 'webaudio' ? viaWebAudio(url, rate, signal, progress) : viaElement(url, rate, signal, progress));
+          if (way === 'webaudio') return await viaWebAudio(urls, rate, signal, progress);
+          for (const u of urls) {
+            if (signal.aborted) throw new Cancelled();
+            await viaElement(u, rate, signal, progress);
+          }
+          return;
         } catch (e) {
           if (signal.aborted || e instanceof Cancelled) throw new Cancelled();
           last = e;

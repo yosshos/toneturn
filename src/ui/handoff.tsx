@@ -6,8 +6,7 @@
 // The block clock (minutes:seconds) lives here too; the workout map (WorkoutMap.tsx) shows it on every workout screen.
 
 import { useEffect, useRef, useState } from 'react';
-import { speakTake } from '../speech/takeSpeech';
-import { tts } from './services';
+import { toniSays } from './takeVoice';
 import { Icon } from './icons';
 import { Button } from './kit';
 
@@ -32,7 +31,7 @@ export function handoffLine(lang: HandoffLang, area: string, sub?: string | null
  * Toni; a line that is not wanted is simply read). Cut at once when `signal` aborts.
  */
 export function sayHandoff(line: string, lang: HandoffLang, signal: AbortSignal): Promise<void> {
-  return speakTake(tts, lang, signal, { next: [line] }, { quick: true }).done.catch(() => {});
+  return toniSays(lang, { next: [line] }, signal);
 }
 
 export interface HandoffProps {

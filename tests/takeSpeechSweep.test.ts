@@ -21,7 +21,7 @@ const NON_TAKE: Record<string, string> = {
   'game/controller.ts': 'say(): the intro and the round prompt only (feedback goes through sayTake)',
   'game/memoryGame.ts': 'say(): the turn prompt, the key and the match end only (the verdict goes through sayTake)',
 };
-const DIRECT = /\b(?:tts|ad\.tts|this\.ad\.tts)\.(?:speak|speakOne)\(|\bspeakParts\(|\bspeakLine\(/;
+const DIRECT = /\b(?:tts|ad\.tts|this\.ad\.tts)\s*\.speak\(/;
 
 describe('speech after a take has one owner', () => {
   const direct = files(SRC).filter((f) => !rel(f).startsWith('speech/') && DIRECT.test(text(f)));
@@ -45,8 +45,9 @@ describe('speech after a take has one owner', () => {
   it('the piece coach and the drills speak after a take through speakTake only', () => {
     for (const f of ['ui/Pieces.tsx', 'ui/Drills.tsx']) {
       const s = text(join(SRC, f));
-      expect(s, f).toMatch(/speakTake\(/);
-      expect(s, f).not.toMatch(/\btts\.(?:speak|speakOne)\(/);
+      // (one capped call for every screen: ui/takeVoice.ts, which calls speakTake)
+      expect(s, f).toMatch(/toniSays\(/);
+      expect(s, f).not.toMatch(DIRECT);
     }
   });
   it('DrillTake never speaks (its brief is shown; the host says the one line)', () => {

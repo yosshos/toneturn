@@ -109,11 +109,10 @@ import { lineOnScreen, usePainted } from './painted';
 import { namedOnce } from './coachBar';
 import { RESULT_READ_MIN_MS } from '../speech/talk';
 import { piano, store, tts } from './services';
-import { speakTake } from '../speech/takeSpeech';
+import { toniSays, useToniReady } from './takeVoice';
 import { HF_OFF, HF_REVIEW_MS, listTail, useHandsFree } from './handsFree';
 import { pauseActivity, resumeActivity } from './activity';
-import { afterLineGapMs, speechWithCap, untilRead, type LineOnScreen } from '../engine/piece/between';
-import { SpeechProgress } from '../speech/speechProgress';
+import { afterLineGapMs, untilRead, type LineOnScreen } from '../engine/piece/between';
 import { testFacts, writeLevelTest, placedRecsOf, retestAreasOf, type LevelTestResult } from './levelTestWrite';
 import { SELF_REPORT_WELL_TIER } from '../engine/testPlacement';
 import type { IconKey } from './icons';
@@ -2975,8 +2974,6 @@ function DrillRun({ onMode, subW, lang, ds, cal, queue, start, items, onTake, on
   const cTimer = useRef<number | null>(null);
   const cSpeech = useRef<AbortController | null>(null);
   useEffect(() => () => (cTimer.current && window.clearTimeout(cTimer.current), cSpeech.current?.abort()), []);
-  // fix list 2026-12-02 item 9: the voice gets ready while the intro is read (the session's first lines were silent)
-  useEffect(() => void (coach && tts.warm(lang)), [coach, lang]);
   // the dynamics lens (owner 2026-11-21) on the coach's takes too: the same exercise with a shape or touch, picked on the intro
   const [take, setTake] = useState(0);
   // SPEC-SCALE-SWITCHING §4.2: an item with a draw table plays the line drawn at the take's start (drawVary over its
@@ -3412,6 +3409,8 @@ function DrillRun({ onMode, subW, lang, ds, cal, queue, start, items, onTake, on
     return round ? (round.bpm ?? itemTargetBpm(d)) : atTarget ? itemTargetBpm(d) : startBpm({ ...items, ...local.current }, d, itemTargetBpm(d), undefined, learnerAt(subW ?? coachBg?.subW, d));
   };
   const [bpm, setBpm] = useState(() => devBpm() ?? (coach && cTake ? cTake.bpm : drill ? bpmOf(drill) : 60));
+  // Toni's phrases after a take are ready before it ends, the output awake (one way in every module: takeVoice.ts)
+  useToniReady('en', bpm);
   const [res, setRes] = useState<{ m: TakeMetrics; lad: LadderResult; voided?: boolean; played?: PlayedNote[]; /** SPEC-LH-COMP-AXIS B4: the take's left hand. */ lh?: LhTakeResult | null; /** Owner 2026-12-05: the result view's marks (takeSpots: where and what; the grade is `m`). */ shown?: TakeMetrics } | null>(null);
   // Design harvest item 5 (owner 2026-12-21, mockup frame 7): a hands-free list run between takes stays on the take screen —
   // the staff with its marks, the take's line with Pause, the result as a toast over the staff (Next beside it) — and the
@@ -4207,15 +4206,12 @@ function DrillRun({ onMode, subW, lang, ds, cal, queue, start, items, onTake, on
     cSpeech.current?.abort();
     const stop = new AbortController();
     cSpeech.current = stop;
-    const sp = new AbortController();
-    stop.signal.addEventListener('abort', () => sp.abort(), { once: true });
     const t0 = performance.now();
     // Owner 2026-12-06 (Q47): ONE spoken line after a take, in English (whatever the screen's language), never silent —
     // its fixed phrases played back to back inside that one utterance (speakTake), then the count-in
     const says = nx.line.say?.length ? nx.line.say : nx.line.en.split(/(?<=[.!?])\s+/).filter((x) => x.trim());
     // (ONE-ENGINE item 2: capped, as the shared hands-free loop — a speech that never settles cannot hold the count-in)
-    const progress = new SpeechProgress();
-    void speechWithCap(speakTake(tts, 'en', sp.signal, { feedback: says }, { recorded: true, progress }).done.catch(() => {}), sp, says, undefined, progress)
+    void toniSays('en', { feedback: says }, stop.signal, { clean: dl?.voidLine ? null : m.verdict === 'clean' })
       // owner 2026-12-23: the line stays until it can be read, from the moment it is painted (the voice's own cut aside)
       .then(() => untilRead(read, stop.signal))
       .then(() => {
@@ -4682,9 +4678,7 @@ function DrillRun({ onMode, subW, lang, ds, cal, queue, start, items, onTake, on
           sp.signal.addEventListener('abort', () => setCBriefing(false), { once: true });
           setCBriefing(true);
           // Q47: the brief is one English utterance too
-          void tts
-            .speakOne(startBrief(announce(cTake, 'en')), sp.signal)
-            .catch(() => {})
+          void toniSays('en', { next: startBrief(announce(cTake, 'en')) }, sp.signal)
             .then(() => {
               setCBriefing(false);
               // aborted = the take was started by hand (Play/Ready) or the run moved on: no second count-in

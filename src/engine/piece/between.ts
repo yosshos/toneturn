@@ -6,7 +6,7 @@
 // every phase — Toni's line, the gap, the rest question — and nothing starts while paused; Resume starts the next take
 // (with its count-in). A take that is running is the host's to stop (it unmounts it while paused).
 
-import { CLIP_GENERATION_MAX_MS, type SpeechProgress } from '../../speech/speechProgress';
+import type { SpeechProgress } from '../../speech/speechProgress';
 
 export type BetweenPhase = 'idle' | 'speaking' | 'gap' | 'rest' | 'paused';
 
@@ -16,11 +16,9 @@ export const SPEECH_CAP_MIN_MS = 8000;
 /** A rough spoken length (ms) of lines: about 14 characters a second. */
 export const estimateSpeechMs = (lines: readonly string[]): number => lines.join(' ').length * 70;
 /** Owner 2026-12-17: a line whose speech has not STARTED this long after the request is stuck (a voice that never loads, an output
- *  that never opens): cancelled, the take goes on. A voice that starts late is not cut: the cap below counts from its start. */
+ *  that never opens): cancelled, the take goes on. The backstop only: the speaker itself starts a line within 0.7 s or shows it
+ *  (speech/tts.ts, 2026-12-23), so a line is never cut here for being slow. */
 export const SPEECH_NEVER_STARTED_MS = 3000;
-/** An engine that is MAKING the line's audio (an on-device voice generates a whole clip before any of it plays) is not stuck:
- *  the line waits for the clip's own bound (CLIP_GENERATION_MAX_MS, after which the engine gives the line up and it is read) + this grace. */
-export const SPEECH_WORKING_GRACE_MS = 1500;
 /** The breath after a line that was spoken (or cut off): the next count-in never starts under or right on the end of Toni's
  *  line — the learner sees where to start first (owner 2026-12-18: silent line cut at 3 s, the next take began at once). */
 export const LINE_BREATH_MS = 1200;
@@ -70,15 +68,13 @@ export const speechCeilingMs = (lines: readonly string[]): number => Math.max(30
 
 /** When a line is cut: never started → SPEECH_NEVER_STARTED_MS after the request; started → from its start the longest of the
  *  cap (max(8 s, 2 x estimate)), its own reported length + a grace, and the last sign of life + a grace; never past the
- *  ceiling (max(30 s, 4 x estimate) from its start). An engine that reports it is making the clip (`working`) is waited for
- *  up to the clip's own bound + a grace, not cut at the never-started mark. A speaker that reports nothing (no `progress`) is judged from the request
+ *  ceiling (max(30 s, 4 x estimate) from its start). A speaker that reports nothing (no `progress`) is judged from the request
  *  by the cap alone. Pure (tested). */
 export function speechDeadline(o: { requestedAt: number; estimateMs: number; progress?: SpeechProgress | undefined }): number {
   const cap = Math.max(SPEECH_CAP_MIN_MS, SPEECH_CAP_FACTOR * o.estimateMs);
   const p = o.progress;
   if (!p) return o.requestedAt + cap;
   if (p.startedAt === null) {
-    if (p.workingSince !== null) return Math.max(o.requestedAt + SPEECH_NEVER_STARTED_MS, p.workingSince + CLIP_GENERATION_MAX_MS + SPEECH_WORKING_GRACE_MS);
     return o.requestedAt + SPEECH_NEVER_STARTED_MS;
   }
   const ceiling = p.startedAt + Math.max(30_000, 4 * o.estimateMs);
