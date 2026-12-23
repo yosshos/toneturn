@@ -169,6 +169,7 @@ import { watchDefaultOutput } from '../audio/outputDevice';
 import { setCaptureEnv, setPracticeCaptureOn } from '../speech/practiceCapture';
 import { setSpeechLog } from '../speech/tts';
 import { onVoiceFault } from '../speech/voiceLog';
+import { takeVocabulary } from '../speech/spokenTake';
 import { reportError } from '../cloud/errlog';
 import { CaptureIndicator } from './PracticeCaptureSettings';
 import { freshStartIfNeeded, PROGRESS_CUTOFF, PROGRESS_EPOCH, remoteSettingsForEpoch } from '../storage/freshStart';
@@ -1428,13 +1429,18 @@ export function App() {
     piano.setMixer(s.mixer);
     piano.cuesOn = s.cues ?? true;
     tts.rate = s.ttsRate ?? 1;
-    tts.warm(s.outputLang); // the list of recordings (small) is in before the first line, on every screen
     document.documentElement.dataset.haptics = s.haptics === false ? 'off' : 'on';
     setPreferredMic(s.micDeviceId);
     // 0.65: the drums course reads the e-kit in drum mode (raw notes, CC4 hi-hat, the learned kit map).
     midi.setOptions({ only: s.midiDevice ?? null, octave: s.midiOctave ?? 0, pedalInvert: !!s.midiPedalInvert, guitarChannels: s.midiGuitarChannels ?? 'auto', bendRange: s.midiBendRange ?? 2, drums: s.activeCourse === 'drums', ...(s.drumKit ? { kit: s.drumKit } : {}) });
     document.documentElement.style.fontSize = s.textScale && s.textScale !== 1 ? `${Math.round(s.textScale * 100)}%` : '';
   }, [s.mixer, s.textScale, s.volume, s.cues, s.ttsRate, s.haptics, s.micDeviceId, s.midiDevice, s.midiOctave, s.midiPedalInvert, s.midiGuitarChannels, s.midiBendRange, s.activeCourse, s.drumKit]);
+  // Toni's phrases (small recordings) are ready before the first practice screen opens, a moment after the app's own start
+  useEffect(() => {
+    tts.warm(s.outputLang);
+    const id = window.setTimeout(() => void tts.readyTake(takeVocabulary(), s.outputLang).catch(() => {}), 3000);
+    return () => window.clearTimeout(id);
+  }, [s.outputLang, s.ttsRate]);
   // Owner 2026-12-14: the count-in setting, applied to the one time engine (timeline.ts countInBarsFor reads it)
   useEffect(() => setCountInPref(s.countInBars ?? 'auto'), [s.countInBars]);
   // L-092 / S-072–S-078: the notation engine's cursor on/off and bar-highlight opacity, once on the document root (every

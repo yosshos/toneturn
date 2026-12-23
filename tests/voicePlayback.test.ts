@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { browserFilesDeps, ELEMENT_START_MS, playOrder, VoiceFiles } from '../src/speech/voice/files';
+import { browserFilesDeps, ELEMENT_START_MS, playOrder, VoiceFiles, WAKE_MS } from '../src/speech/voice/files';
 import { voiceKey, VOICE_MODEL } from '../src/speech/voice/manifest';
 
 // Playtest 0.68 (owner): no narration at all on an Android phone while the piano sounds. 0.66–0.68 played each
@@ -7,9 +7,9 @@ import { voiceKey, VOICE_MODEL } from '../src/speech/voice/manifest';
 // piano's path) first, and every output that fails or never starts hands over to the next, then to reading.
 
 describe('which output plays a recording', () => {
-  it('a running context → Web Audio first, at every speed (clip.ts keeps the pitch); else <audio> first', () => {
+  it('once the sound is open → Web Audio first, at every speed (clip.ts keeps the pitch); before that <audio>', () => {
     expect(playOrder(true)).toEqual(['webaudio', 'element']);
-    expect(playOrder(false)).toEqual(['element', 'webaudio']);
+    expect(playOrder(false)).toEqual(['element']);
   });
 });
 
@@ -101,19 +101,21 @@ describe('browser playback of a recording', () => {
     expect(a.started).toHaveLength(0);
   });
 
-  it('an <audio> element that never starts gives way to Web Audio after a few seconds', async () => {
+  it('a context that stays closed gives way to <audio>; an element that never starts fails after a few seconds', async () => {
     vi.useFakeTimers();
     vi.stubGlobal('fetch', vi.fn(async () => new Response(new Uint8Array(10), { status: 200 })));
     FakeAudio.behaviour = 'hang';
-    const a = fakeCtx('suspended'); // not running yet → <audio> is tried first
+    const a = fakeCtx('suspended');
+    a.ctx.resume = () => new Promise(() => {}); // no tap yet
     const d = browserFilesDeps('/', () => ({ ctx: a.ctx, out: a.out }), () => 0.9);
-    let done = false;
-    const p = d.play(['/voice/en/x.mp3'], 1, new AbortController().signal).then(() => (done = true));
-    await vi.advanceTimersByTimeAsync(ELEMENT_START_MS - 100);
-    expect(done).toBe(false);
-    await vi.advanceTimersByTimeAsync(500);
+    let done = '';
+    const p = d.play(['/voice/en/x.mp3'], 1, new AbortController().signal).then(() => (done = 'played'), () => (done = 'failed'));
+    await vi.advanceTimersByTimeAsync(WAKE_MS + ELEMENT_START_MS - 100);
+    expect(done).toBe('');
+    await vi.advanceTimersByTimeAsync(200);
     await p;
+    expect(done).toBe('failed');
     expect(FakeAudio.made).toBe(1);
-    expect(a.started).toHaveLength(1);
+    expect(a.started).toHaveLength(0);
   });
 });

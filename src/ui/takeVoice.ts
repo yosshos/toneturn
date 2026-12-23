@@ -3,7 +3,7 @@
 import { useEffect } from 'react';
 import { speechWithCap } from '../engine/piece/between';
 import { SpeechProgress } from '../speech/speechProgress';
-import { tempiAround, takeVocabulary, type TakeVerdict } from '../speech/spokenTake';
+import { takeVocabulary, type TakeVerdict } from '../speech/spokenTake';
 import { composeTake, speakTake, type TakeWords } from '../speech/takeSpeech';
 import { traceSpeech } from '../speech/tts';
 import { piano, tts } from './services';
@@ -14,6 +14,7 @@ export function toniSays(lang: 'he' | 'en', w: TakeWords, signal: AbortSignal, o
   const ac = new AbortController();
   if (signal.aborted) ac.abort();
   else signal.addEventListener('abort', () => ac.abort(), { once: true });
+  void piano.unlock().catch(() => {}); // a session's first line can be the first sound of all
   const progress = new SpeechProgress();
   const done = speakTake(tts, lang, ac.signal, w, { ...o, progress }).done.catch(() => {});
   return speechWithCap(done, ac, composeTake(w).pieces, () => traceSpeech('speech-cut'), progress);
@@ -22,12 +23,9 @@ export function toniSays(lang: 'he' | 'en', w: TakeWords, signal: AbortSignal, o
 /** A practice screen is open: Toni's phrases for the end of a take are ready before it ends (the tempi around `bpm` follow the
  *  take), and the output does not fall asleep between two takes. */
 export function useToniReady(lang: 'he' | 'en', bpm?: number | null, on = true): void {
+  useEffect(() => (on ? piano.holdAwake() : undefined), [on]);
+  // (the whole vocabulary each time the tempo moves: what is ready already costs nothing, and stays ready)
   useEffect(() => {
-    if (!on) return;
-    void tts.readyTake(takeVocabulary(), lang).catch(() => {});
-    return piano.holdAwake();
-  }, [lang, on]);
-  useEffect(() => {
-    if (on && bpm) void tts.readyTake(tempiAround(bpm), lang).catch(() => {});
+    if (on) void tts.readyTake(takeVocabulary(bpm), lang).catch(() => {});
   }, [lang, bpm, on]);
 }

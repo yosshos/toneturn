@@ -161,12 +161,13 @@ export const saidWhole = (piece: string, has: (s: string) => boolean): boolean =
 /** The lines worth having ready before a take ends: every verdict and move, the first counts of wrong notes, and the tempi
  *  around the one being played (a step up or down is said by its number). Most likely first. */
 export function takeVocabulary(bpm?: number | null): string[] {
-  const out: string[] = [PASSED.en, NOT_CLEAN.en.replace(/\s*—/g, ',')];
+  // (the line that opens a session is the pace and the number)
+  const out: string[] = [...(bpm ? [P('theSpeed'), ...tempiAround(bpm, 0)] : []), PASSED.en, NOT_CLEAN.en.replace(/\s*—/g, ',')];
   const ids: PhraseId[] = ['clean', 'notYet', 'almost', 'faster', 'slower', 'again', 'sameTempo', 'nextOne', 'nextOther', 'theSpeed', 'backTo', 'free', 'right', 'left', 'both', 'warm', 'speed', 'pulse', 'quarters', 'stage', 'handsSep', 'check', 'challenge', 'chalFollow', 'newLevel', 'target', 'nice', 'great', 'hold', 'done'];
   out.push(...ids.map(P));
   for (let n = 1; n <= 12; n++) out.push(countLine(n, 'en', true).replace(/\s*—/g, ','), countLine(n, 'en', false));
   if (bpm) out.push(...tempiAround(bpm));
-  return out;
+  return [...new Set(out)];
 }
 /** The numbers a next tempo may be, nearest first. */
 export function tempiAround(bpm: number, reach = 14): string[] {

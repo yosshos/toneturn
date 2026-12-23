@@ -126,6 +126,31 @@ describe('a take line starts at once', () => {
   });
 });
 
+describe('getting the phrases ready', () => {
+  it('a few at a time, so none waits past its deadline; a line that is due does not wait for the queue', async () => {
+    const o = output({ fetchMs: 1000 });
+    let open = 0;
+    let most = 0;
+    const slowNet = globalThis.fetch;
+    vi.stubGlobal('fetch', async (...a: Parameters<typeof fetch>) => {
+      most = Math.max(most, ++open);
+      return slowNet(...a).finally(() => open--);
+    });
+    const p = await player(o.deps);
+    void p.readyTake(LINES, 'en');
+    await go(10);
+    expect(most).toBe(4);
+    await go(2100); // seven files, four at a time, a second each: all here
+    for (const l of LINES) {
+      const n = o.starts.length;
+      const ac = new AbortController();
+      void speakTake(p, 'en', ac.signal, { feedback: [l] }).done.catch(() => {});
+      expect(o.starts.length, l).toBe(n + 1);
+      ac.abort();
+    }
+  });
+});
+
 describe('a slow engine (the on-device voice)', () => {
   const slow = (ms: number): Narrator => ({
     isReady: true,
@@ -175,10 +200,9 @@ describe('a wireless output that wakes up', () => {
     const p = await player(a.deps);
     void p.readyTake(['Passed.'], 'en');
     await go(50);
-    // (not running: the element is tried first and never starts here; Web Audio is next)
     void speakTake(p, 'en', sig(), { feedback: ['Passed.'] }, { clean: true }).done;
     await go(3000);
-    expect(voiceLog().at(-1)!.source).toBe('read');
+    expect(voiceLog().at(-1)).toMatchObject({ source: 'recorded', start: 200 });
     const b = output({ wakeMs: 2000 });
     const q = await player(b.deps);
     void speakTake(q, 'en', sig(), { feedback: ['Passed.'] }, { clean: true }).done;

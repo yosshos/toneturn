@@ -99,10 +99,10 @@ export class VoiceFiles {
 }
 
 /** Which outputs to try for a recording, in order (pure; tested). The app's Web Audio context is the path the piano
- *  already sounds through, so where it runs a line plays there first, at every speed (voice/clip.ts keeps the pitch).
- *  Without a running context <audio> goes first. */
-export function playOrder(ctxRunning: boolean): ('webaudio' | 'element')[] {
-  return ctxRunning ? ['webaudio', 'element'] : ['element', 'webaudio'];
+ *  already sounds through, so once the sound was opened a line plays there first, at every speed (voice/clip.ts keeps the
+ *  pitch), a context still waking up included (viaWebAudio gives it a moment). With no context at all, <audio>. */
+export function playOrder(opened: boolean): ('webaudio' | 'element')[] {
+  return opened ? ['webaudio', 'element'] : ['element'];
 }
 
 /** Give up on an <audio> element that neither starts nor fails within this long (then the next output is tried). */
@@ -129,10 +129,17 @@ export function withDeadline<T>(p: Promise<T>, ms: number, what: string): Promis
   });
 }
 
+/** An output that is still opening gets this long before a line is given to the next output. */
+export const WAKE_MS = 600;
 /** The breath between two phrases of one line (s). */
 export const JOIN_S = 0.13;
-/** Recordings kept decoded, ready to start in the same tick (seconds of audio in all; about 0.2 MB a second). */
-export const READY_S = 90;
+/** Recordings kept decoded, ready to start in the same tick (seconds of voice in all; about 0.1 MB a second at the recordings'
+ *  own rate). A session's phrases and the numbers its tempo passes through are about 100 s. */
+export const READY_S = 240;
+/** Recordings made ready at the same time. */
+const WARM_AT_ONCE = 4;
+/** The recordings' own sample rate: decoded at it (the output resamples as it plays), half the memory of the output's. */
+const CLIP_RATE = 24_000;
 
 /** The last reason a recording could not play (Diagnostics). */
 export let lastVoiceFailure: string | null = null;
@@ -181,7 +188,10 @@ export function browserFilesDeps(base: string, webAudio: () => { ctx: AudioConte
   // tick it is asked for, whatever the page does next. The least used leave first.
   type Ready = { buf: AudioBuffer | null; p: Promise<AudioBuffer> };
   const ready = new Map<string, Ready>();
-  const clipOf = (ctx: AudioContext, url: string, rate: number): Ready => {
+  // (a decoder of its own: the lines of a session are made ready before its first tap opens the sound)
+  let own: BaseAudioContext | null = null;
+  const decoder = (): BaseAudioContext => (own ??= typeof OfflineAudioContext !== 'undefined' ? new OfflineAudioContext(1, 1, CLIP_RATE) : webAudio()!.ctx);
+  const clipOf = (url: string, rate: number): Ready => {
     const key = `${rate}|${url}`;
     const have = ready.get(key);
     if (have) {
@@ -192,8 +202,8 @@ export function browserFilesDeps(base: string, webAudio: () => { ctx: AudioConte
     const r: Ready = {
       buf: null,
       p: getBytes(url)
-        .then((b) => withDeadline(ctx.decodeAudioData(b), DECODE_MS, 'decode'))
-        .then((b) => (r.buf = trimmed(ctx, b, rate))),
+        .then((b) => withDeadline(Promise.resolve(decoder().decodeAudioData(b)), DECODE_MS, 'decode'))
+        .then((b) => (r.buf = trimmed(decoder(), b, rate))),
     };
     ready.set(key, r);
     r.p.then(
@@ -210,15 +220,31 @@ export function browserFilesDeps(base: string, webAudio: () => { ctx: AudioConte
     );
     return r;
   };
+  const queue = new Map<string, [string, number]>();
+  let loading = 0;
+  const next = () => {
+    const first = queue.entries().next();
+    if (first.done) return;
+    const [key, [url, rate]] = first.value;
+    queue.delete(key);
+    loading++;
+    void clipOf(url, rate)
+      .p.catch(() => {})
+      .then(() => {
+        loading--;
+        next();
+      });
+  };
   let playing: { stop(): void } | null = null;
   const viaWebAudio = async (urls: readonly string[], rate: number, signal: AbortSignal, progress?: SpeechProgress) => {
     const g = webAudio();
     if (!g) throw new Error('no audio context');
+    const clips = urls.map((u) => clipOf(u, rate));
     if (g.ctx.state !== 'running') {
-      await Promise.race([g.ctx.resume().catch(() => {}), new Promise((r) => setTimeout(r, 300))]);
+      clips.forEach((c) => c.p.catch(() => {}));
+      await Promise.race([g.ctx.resume().catch(() => {}), new Promise((r) => setTimeout(r, WAKE_MS))]);
       if ((g.ctx.state as string) !== 'running') throw new Error('audio locked'); // never wait on a line that can't sound
     }
-    const clips = urls.map((u) => clipOf(g.ctx, u, rate));
     if (!clips.every((c) => c.buf)) await Promise.all(clips.map((c) => c.p));
     if (signal.aborted) throw new Cancelled();
     playing?.stop(); // one voice: never two lines at once
@@ -321,14 +347,16 @@ export function browserFilesDeps(base: string, webAudio: () => { ctx: AudioConte
       el?.pause();
       playing?.stop();
     },
-    // (decoding works before the sound is opened; with no context yet the file waits in the browser's cache)
+    // a few at a time, in the order asked: all at once, the last ones waited in the browser's queue past their fetch deadline and
+    // were given up (measured 2026-12-23: a session's first lines late). A line that is due loads at once, past the queue.
     warm: (url, rate) => {
-      const g = webAudio();
-      void (g ? clipOf(g.ctx, url, rate).p : getBytes(url)).catch(() => {});
+      if (ready.has(`${rate}|${url}`)) return void clipOf(url, rate);
+      queue.set(`${rate}|${url}`, [url, rate]);
+      while (loading < WARM_AT_ONCE && queue.size) next();
     },
     play: async (urls, rate, signal, progress) => {
       let last: unknown = null;
-      for (const way of playOrder(webAudio()?.ctx.state === 'running')) {
+      for (const way of playOrder(!!webAudio())) {
         if (signal.aborted) throw new Cancelled();
         try {
           if (way === 'webaudio') return await viaWebAudio(urls, rate, signal, progress);

@@ -388,11 +388,11 @@ export function DevicesPanel({ settings, mine }: { settings: Settings; mine?: Re
 /** Each line Toni was asked to say, newest first: when, the ms to its first sound, or why it was not heard (speech/voiceLog.ts). */
 function VoiceLines({ none }: { none: string }) {
   const s = voiceSummary();
-  const row = (l: VoiceLine) => `${new Date(l.at).toTimeString().slice(0, 8)}  ${(l.source === 'read' ? (l.why ?? 'read') : `${l.start} ms`).padStart(14)}  ${l.source.padEnd(8)}  ${l.cut ? '(cut) ' : ''}${l.said ?? l.line}${l.said ? `  <-  ${l.line}` : ''}`;
+  const row = (l: VoiceLine) => `${new Date(l.at).toTimeString().slice(0, 8)} · ${l.source === 'read' ? `not heard: ${l.why ?? 'read'}` : `${l.start} ms, ${l.source}`}${l.cut ? ', cut' : ''}\n${l.said ? `“${l.said}” ` : ''}${l.line}`;
   return (
     <pre className="log" dir="ltr" data-voice-log={s.wanted}>
-      {s.wanted ? `heard ${s.heard} of ${s.wanted} · first sound: median ${s.median ?? '-'} ms, 90 % within ${s.p90 ?? '-'} ms, worst ${s.worst ?? '-'} ms · late or silent ${s.faults}\n\n` : ''}
-      {voiceLog().slice(-40).reverse().map(row).join('\n') || none}
+      {s.wanted ? `heard ${s.heard} of ${s.wanted} · first sound: median ${s.median ?? '-'} ms, 90% within ${s.p90 ?? '-'} ms, worst ${s.worst ?? '-'} ms · late or silent ${s.faults}\n\n` : ''}
+      {voiceLog().slice(-40).reverse().map(row).join('\n\n') || none}
     </pre>
   );
 }

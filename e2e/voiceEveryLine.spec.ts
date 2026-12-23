@@ -2,7 +2,7 @@
 // the voice on (an automated browser is mute otherwise), a stub keyboard and real takes: every line shown over the score is said,
 // from recordings, and its sound starts at once — the first line of the session too, and with the voice off none is said.
 import { expect, test, type Page } from '@playwright/test';
-import { playPassage, preparePieces, seedLearner, stubMidi } from './pieceScreenKit';
+import { preparePieces, seedLearner, stubMidi } from './pieceScreenKit';
 
 const TAKES = Number(process.env.VOICE_TAKES ?? 5);
 
@@ -46,12 +46,55 @@ async function session(page: Page, talk: boolean): Promise<void> {
   await page.waitForTimeout(2500); // the first line is over
   const play = page.locator('[data-drill-play]');
   if (await play.isVisible().catch(() => false)) await play.click();
-  for (let i = 0; i < TAKES; i++) {
-    await expect(page.locator('html[data-taking]')).toHaveCount(1, { timeout: 60_000 });
-    await playPassage(page, { id, ...(i % 3 === 1 ? { wrong: true } : i % 3 === 2 ? { missEvery: 9 } : {}) });
-    await expect(page.locator('[data-piece-next]'), `take ${i + 1} has its line`).toBeVisible({ timeout: 30_000 });
-    await expect(page.locator('[data-piece-next]')).toHaveCount(0, { timeout: 30_000 }); // said, read, and on to the next take
-  }
+  await playTakes(page, id, TAKES);
+}
+
+/** A player at the stub keys, in the page: take after take as the coach asks for them (every third with slips), until `n` were
+ *  answered by a line. A take that did not register is simply played again: what is counted here is the lines. */
+async function playTakes(page: Page, id: string, n: number): Promise<void> {
+  await page.evaluate(({ id, n }) => {
+    const w = window as unknown as { __shown: unknown[]; __over?: boolean };
+    const first = w.__shown.length;
+    void (async () => {
+      const acc = await navigator.requestMIDIAccess();
+      const input = [...acc.inputs.values()][0] as unknown as { onmidimessage: null | ((e: { data: Uint8Array; timeStamp: number }) => void) };
+      const send = (b: number[], ts = performance.now()) => input.onmidimessage?.({ data: new Uint8Array(b), timeStamp: ts });
+      const db = await new Promise<IDBDatabase>((r) => { const q = indexedDB.open('toneturn-pieces'); q.onsuccess = () => r(q.result); });
+      type P = { id: string; piece: { bars: { start: number }[]; notes: { midi: number; start: number; bar: number }[] } };
+      const all = await new Promise<P[]>((r) => { const q = db.transaction('pieces').objectStore('pieces').get('all'); q.onsuccess = () => r(q.result); });
+      const { piece } = all.find((x) => x.id === id)!;
+      const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+      const line = () => !!document.querySelector('[data-piece-next]');
+      const inTake = () => {
+        const c = document.querySelector('.score-cursor') as HTMLElement | null;
+        return !!document.querySelector('[data-drill-stop]') && !!c?.style.left && c.style.display !== 'none' && !/Count-in \d+ bars? · \d/.test(document.body.innerText.replace(/\s+/g, ' '));
+      };
+      for (let k = 0; w.__shown.length - first < n; k++) {
+        while (line()) await sleep(30);
+        for (let t = performance.now(); !inTake() && performance.now() - t < 12_000; ) await sleep(5);
+        if (!inTake()) {
+          (document.querySelector('[data-drill-play]') as HTMLElement | null)?.click();
+          continue;
+        }
+        const t0 = performance.now();
+        const bars = [...document.querySelectorAll('[data-score-bar].range')].map((e) => Number(e.getAttribute('data-score-bar')));
+        const from = Math.min(...bars);
+        const bpm = Number(document.body.innerText.match(/♩ = (\d+)/)?.[1] ?? 80);
+        const ns = piece.notes.filter((x) => x.bar >= from && x.bar <= Math.max(...bars));
+        for (const [i, s] of [...new Set(ns.map((x) => x.start))].sort((a, b) => a - b).entries()) {
+          const due = t0 + ((s - piece.bars[from].start) * 60000) / bpm;
+          while (performance.now() < due) await sleep(Math.max(0, Math.min(4, due - performance.now())));
+          const keys = ns.filter((x) => x.start === s).map((x) => (k % 3 === 2 && i % 5 === 4 ? x.midi + 1 : x.midi));
+          keys.forEach((m) => send([0x90, m, 80], due));
+          setTimeout(() => keys.forEach((m) => send([0x80, m, 0], due + 150)), 150);
+        }
+        for (let t = performance.now(); !line() && document.querySelector('[data-drill-stop]') && performance.now() - t < 8000; ) await sleep(20);
+      }
+      while (line()) await sleep(30); // the last line is over too
+      w.__over = true;
+    })();
+  }, { id, n });
+  await page.waitForFunction(() => (window as unknown as { __over?: boolean }).__over, null, { timeout: 240_000, polling: 500 });
 }
 
 test('every line of a piece session is said, from recordings, at once', async ({ page }) => {

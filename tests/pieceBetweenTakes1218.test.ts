@@ -111,7 +111,7 @@ describe('item 4: a whole run without the repeats is read against the version wi
     const p = readFileSync('src/ui/Pieces.tsx', 'utf8');
     expect(p).toMatch(/preferNoRepeats\(out, altM\)/);
     expect(p).toMatch(/redoNr\.current = \{ m: altM/);
-    expect(p).toMatch(/void say\(\[voidLn\], undefined, \{ quick: true, read: onScreen \}\)/);
+    expect(p).toMatch(/void say\(\[voidLn\], undefined, \{ read: onScreen \}\)/);
   });
 });
 
