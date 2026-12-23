@@ -11,11 +11,10 @@ const npsOf = (bpm: number, per: number) => (bpm * per) / 60;
 const bpmOut = (nps: number, per: number) => Math.round((nps * 60) / per);
 
 describe('precise takes round up to the next metronome mark (owner Q12)', () => {
-  it('isPreciseTake: from PRECISE_FROM up, never for an unmeasured (piece) quality', () => {
+  it('isPreciseTake: from PRECISE_FROM up', () => {
     expect(isPreciseTake(PRECISE_FROM)).toBe(true);
     expect(isPreciseTake(1)).toBe(true);
     expect(isPreciseTake(PRECISE_FROM - 0.01)).toBe(false);
-    expect(isPreciseTake(1, { unmeasured: true })).toBe(false);
   });
 
   it('every mark and note value: precise → the mark at or above the wanted tempo (within the cap); otherwise the mark at or below', () => {
@@ -66,7 +65,6 @@ describe('precise takes round up to the next metronome mark (owner Q12)', () => 
       // a ceiling under the mark above: stays at the mark below
       expect(bpmOut(gradedUp(at, 2, 1, { ceil: npsOf(above - 0.5, 2) }), 2)).toBeLessThanOrEqual(below);
       // the margin-only quality of a piece: the old rule
-      expect(bpmOut(gradedUp(at, 2, 1, { unmeasured: true }), 2)).toBe(below > m ? below : MAELZEL.find((x) => x > m));
     }
   });
 });

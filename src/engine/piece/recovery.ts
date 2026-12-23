@@ -100,11 +100,6 @@ export function recoveryOf(m: TakeMetrics, tol: TimeTol): Recovery {
 /** Recovery good enough to say so and to credit: every slip back on the beat at once, kept going. */
 export const recoveredWell = (r: Recovery | null | undefined): boolean => !!r && r.slips > 0 && r.quick >= 1;
 
-/** The credit a well-recovered performance run gets inside the clean take's margin (never makes a take clean). */
-export const RECOVERY_CREDIT = 0.1;
-/** At most this many slips earn the credit (more slips is not a performance run to reward). */
-export const RECOVERY_CREDIT_MAX_SLIPS = 3;
-
 const EN_N = ['', 'One', 'Two', 'Three', 'Four', 'Five'];
 const HE_N = ['', 'מעידה אחת', 'שתי מעידות', 'שלוש מעידות', 'ארבע מעידות', 'חמש מעידות'];
 /**

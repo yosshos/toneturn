@@ -8,13 +8,13 @@
 //          (complexity.ts: the same κ the drills read), relative to the plain two-hand piece, PIECE_C_REF;
 //       3. the density frame: never under the piece's musical floor (the density floor, step.ts musicalFloor), never over
 //          PIECE_SHARE_BOUNDS.max of the target (there is always a climb).
-//  2. HOW A PIECE STEPS between takes: a clean run steps up the ladder's frozen step (PIECE_RUN_STEP, doubling while the runs
-//     stay clean), a miss drops by the one step rule's share at that speed and density (pieceDropBpm: step.ts missShare).
+//  2. HOW A PIECE STEPS between takes: a clean run steps up the ladder's ordinary step (PIECE_RUN_STEP, doubling while the runs
+//     stay clean), scaled by how clean it was (pieceGradedLn), a miss drops by the one step rule's share at that speed and density (pieceDropBpm: step.ts missShare).
 //
 // Pass rules are untouched: nothing here reads or sets a passing bar.
 
 import { frame, PIECE_START_SHARE, pieceStartBpm } from './start';
-import { MIN_BPM, missShare } from './step';
+import { gradedShare, MIN_BPM, missShare, stepCap } from './step';
 
 /** The complexity (complexity.ts score) of the plain two-hand piece: the median of the 356 library pieces (1.28, quartiles
  *  1.14–1.44; the owner's minuet 1.28). A piece at or under this complexity starts at the level's share exactly, a harder one lower (never under
@@ -72,6 +72,17 @@ export const pieceRunUpBpm = (bpm: number): number => Math.max(bpm + 1, Math.rou
  *  held (streak ≥ `need`), doubling for each further clean run in a row (4, 8, 16 % at the old rate; owner 2026-12-10,
  *  never hold back an advanced player), at most two doublings. */
 export const pieceRunUpLn = (lastLn: number, streak: number, need: number): number => lastLn + PIECE_RUN_STEP * 2 ** Math.min(2, streak - need);
+/** A piece's step up (ln) after a clean take of quality `q` at `nps` notes a second: `plainLn`, the step the scheduler takes after an
+ *  ordinary clean take, on the one scale (step.ts gradedShare): bigger after a very clean one, up to the largest step at that speed,
+ *  smaller after one that was only just clean. No quality known: the ordinary step. */
+export const pieceGradedLn = (plainLn: number, nps: number, q: number | undefined): number => (q === undefined || plainLn <= 0 ? plainLn : Math.log(1 + gradedShare(Math.exp(plainLn) - 1, stepCap(nps), q)));
+/** The next ask (♩) after a clean take at `last` when an ordinary clean take there brings `plain`: that step scaled (pieceGradedLn), at
+ *  least one mark up, never over `top` (the climb's own limit; `plain` when that is higher). `big`: clearly more than the ordinary step. */
+export function pieceNextBpm(last: number, plain: number, npb: number, q: number | undefined, top: number): { bpm: number; big: boolean } {
+  const ln = pieceGradedLn(Math.log(plain / last), (last * Math.max(0.25, npb)) / 60, q);
+  const bpm = Math.max(last + 1, Math.min(Math.max(plain, top), Math.round(last * Math.exp(ln))));
+  return { bpm, big: bpm >= plain + 2 };
+}
 /** The tempo (♩) one miss under `bpm`: the one step rule's drop at that speed and density (step.ts missShare: one expected
  *  step, a smaller share when the line is fast), at most the ladder's own step (PIECE_RUN_STEP); the steps in a row `n`
  *  (≥ 0) compound; never under `floor`, at least 1 under `bpm` while above it. */

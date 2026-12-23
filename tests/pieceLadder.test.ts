@@ -5,7 +5,7 @@ import { floorOf, initPlan, nextTask, recordRep, recordSpotFree, writtenMap, typ
 import { BPS_TUNED } from '../src/engine/piece/bps';
 import { judgeTake, takeLine, timeTolerance, TOL_FLOOR_MS } from '../src/engine/piece/judge';
 import { continuePieces } from '../src/engine/piece/continue';
-import { recoveredWell, recoveryLine, recoveryOf, RECOVERY_CREDIT } from '../src/engine/piece/recovery';
+import { recoveredWell, recoveryLine, recoveryOf } from '../src/engine/piece/recovery';
 import { takeFeedbackParts } from '../src/engine/piece/feedback';
 import { chunkDrill } from '../src/engine/piece/toDrill';
 import { pdPiece, pdToPiece } from '../src/content/classicalPD';
@@ -15,7 +15,7 @@ import type { TakeMetrics } from '../src/engine/drills/types';
 
 const piece = (): Piece => pdToPiece(pdPiece('minuet-g')!);
 const now = new Date('2026-12-02T10:00:00Z');
-const clean = (margin = 1): RepResult => ({ acc: 1, timingOk: true, margin });
+const clean = (margin = 1): RepResult => ({ acc: 1, timingOk: true, q: margin });
 
 /** A take's metrics: every written note of bars from…to played (dev ms per note from `dev`), with overrides. */
 function metrics(p: Piece, from: number, to: number, o: { dev?: (i: number, hand: 'R' | 'L') => number; miss?: number[]; extras?: { pitch: number; beat: number }[]; sd?: number; hands?: number; hes?: number; verdict?: TakeMetrics['verdict'] } = {}): TakeMetrics {
@@ -53,15 +53,22 @@ describe('the ladder: rise on every clean take (owner rule), the climb at the lo
     expect(ups).toBeGreaterThan(10);
   });
 
-  it('the step after a clean take is the loop\'s climb (its 70 % aim), not sized by the take\'s margin', () => {
-    // (stepUpBpm's margin-sized steps are retired: the scheduler's estimate decides the next ask)
+  it('the step after a clean take: the scheduler\'s own after an ordinary one, more after a very clean one, less after one only just clean', () => {
+    // (owner 2026-12-23: the quality scales AROUND the present step; it had been the same after every clean take)
     const s0 = initPlan(piece(), { target: 112 }, 'd1');
     const t = nextTask(s0)!;
-    const big = nextTask(recordRep(s0, t, clean(1), now).state)!.tempo;
-    const small = nextTask(recordRep(s0, t, clean(0.05), now).state)!.tempo;
-    expect(small).toBeGreaterThan(t.tempo);
-    expect(big).toBe(small);
-    expect(recordRep(s0, t, clean(1), now).events).toContainEqual(expect.objectContaining({ k: 'stepUp' }));
+    const next = (q?: number) => nextTask(recordRep(s0, t, { acc: 1, timingOk: true, ...(q === undefined ? {} : { q }) }, now).state)!;
+    const plain = next().tempo;
+    for (const q of [0.3, 0.4, 0.5]) expect(next(q).tempo, `ordinary, ${q}`).toBe(plain);
+    expect(next(1).tempo).toBeGreaterThan(plain);
+    expect(next(0.75).tempo).toBeGreaterThanOrEqual(plain);
+    expect(next(0.75).tempo).toBeLessThanOrEqual(next(1).tempo);
+    expect(next(0.15).tempo).toBeLessThan(plain);
+    expect(next(0.15).tempo).toBeGreaterThan(t.tempo);
+    // the line says "very even" only when the step really was bigger
+    const ev = (q: number) => recordRep(s0, t, { acc: 1, timingOk: true, q }, now).events.find((e) => e.k === 'stepUp');
+    expect(ev(1)).toMatchObject({ big: true });
+    expect(ev(0.4)).not.toHaveProperty('big');
   });
 
   it('weak takes: "almost" and a time-only miss slow the same passage; a real miss goes untimed on it first', () => {
@@ -153,7 +160,6 @@ describe('a fair judge: notes first, time against a tempo-relative tolerance, th
       const j = judgeTake(p, 0, m, tempo, 112);
       expect(j.issue, `♩ ${tempo}`).toBeNull();
       expect(j.timingOk).toBe(true);
-      expect(j.margin).toBeGreaterThan(0);
     }
     expect(timeTolerance(240, 240).sd).toBeGreaterThanOrEqual(TOL_FLOOR_MS);
   });
@@ -284,30 +290,6 @@ describe('recovery after a slip', () => {
   it('the line stands in for the wrong-note count; otherwise the count stays', () => {
     expect(takeFeedbackParts({ wrong: 2, clean: true, issue: null, result: 'Clean — up to ♩ = 70.', same: false, recovery: 'Two slips, back on the beat both times.' }, 'en')).toEqual(['Two slips, back on the beat both times.', 'Clean — up to ♩ = 70.']);
     expect(takeFeedbackParts({ wrong: 2, clean: true, issue: null, result: null, same: true, recovery: null }, 'en')).toEqual(['2 wrong notes — again.']);
-  });
-
-  it('the credit: only a clean performance run (join / review), MIDI, never with the errors piled in one bar', () => {
-    const p = piece();
-    const d = chunkDrill(p, 'test', 0, 3, 60);
-    const one = d.notes.findIndex((n) => n.beat >= 4);
-    const m = metrics(p, 0, 3, { miss: [one] });
-    const run = judgeTake(p, 0, m, 70, 112, { run: true });
-    const drill = judgeTake(p, 0, m, 70, 112);
-    expect(run.issue).toBeNull();
-    expect(recoveredWell(run.recovery)).toBe(true);
-    expect(run.margin).toBeCloseTo(drill.margin + RECOVERY_CREDIT, 5);
-    expect(judgeTake(p, 0, m, 70, 112, { run: true, mic: true }).margin).toBe(drill.margin);
-    expect(judgeTake(p, 0, m, 70, 112, { mic: true }).recovery).toBeNull();
-    // the credit never makes a take clean: a not-clean take keeps margin 0
-    const rough = metrics(p, 0, 3, { miss: [one, one + 2, one + 4] });
-    expect(judgeTake(p, 0, rough, 70, 112, { run: true }).margin).toBe(0);
-    // piled in one bar (bars 1–16, five misses all in one bar, clean by the share): no credit
-    const big = chunkDrill(p, 'test', 0, 15, 60);
-    const inBar = big.notes.map((n, i) => ({ n, i })).filter((x) => x.n.beat >= 12 && x.n.beat < 15).map((x) => x.i).slice(0, 4);
-    const piled = metrics(p, 0, 15, { miss: inBar });
-    const pj = judgeTake(p, 0, piled, 70, 112, { run: true });
-    expect(pj.issue).toBeNull();
-    expect(pj.margin).toBe(judgeTake(p, 0, piled, 70, 112).margin);
   });
 
   it('per-bar errors: the judge returns every bar’s errors and notes, not only the worst bar', () => {

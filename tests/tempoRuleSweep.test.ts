@@ -658,11 +658,18 @@ describe('one tempo step for every coach (§9.2b)', () => {
     expect(takeQuality({ ...base, velSD: th.vsd, vsdGraded: true }, d)).toBeLessThan(0.5);
     expect(takeQuality({ ...base, velSD: th.vsd, vsdGraded: true, src: 'mic' }, d)).toBe(1);
     expect(takeQuality({ ...base, bandHit: 0.85 }, d)).toBeLessThan(0.5);
-    expect(takeQuality({ ...base, wrong: 1 }, d)).toBe(0.3);
+    // the notes come first (SPEC-TAKE-VERDICT §3.1): 1 at 100 %, 0.15 at 95 %, evenly between; nothing lifts a take above them
+    const n = (k: number) => Array.from({ length: k }, () => ({}));
+    expect(takeQuality({ ...base, perNote: n(100), accuracy: 1, wrong: 0, missing: 0 }, d)).toBe(1);
+    expect(takeQuality({ ...base, perNote: n(100), accuracy: 0.98, wrong: 2, missing: 2 }, d)).toBeCloseTo(0.66, 2);
+    expect(takeQuality({ ...base, perNote: n(100), accuracy: 0.95, wrong: 0, missing: 5 }, d)).toBeCloseTo(0.15, 2);
+    expect(takeQuality({ ...base, perNote: n(100), accuracy: 1, wrong: 3, missing: 0 }, d)).toBeLessThan(0.55);
+    // touch (MIDI): even against its line, spread out, one note in ten broken
+    expect(takeQuality({ ...base, touchLine: { n: 60, dev: 4, out: 1 } }, d)).toBe(1);
+    expect(takeQuality({ ...base, touchLine: { n: 60, dev: th.vsd, out: 1 } }, d)).toBeLessThan(0.5);
+    expect(takeQuality({ ...base, touchLine: { n: 60, dev: 4, out: 6 } }, d)).toBeLessThan(0.5);
+    expect(takeQuality({ ...base, touchLine: { n: 60, dev: 30, out: 20 }, src: 'mic' }, d)).toBe(1);
     expect(takeQuality({ ...base, verdict: 'not' }, d)).toBe(0);
-    // pieces: the margin is a factor (1 at a perfect margin, 0.15 at the clean bar)
-    expect(takeQuality({}, null, 1)).toBe(1);
-    expect(takeQuality({}, null, 0)).toBe(0.15);
   });
 
   it('the up half: stepCap × q; halved near the edge; × 0.6 after +25 % today; catch-up from ≤ 85 % of the reliable tempo; never past the target', () => {

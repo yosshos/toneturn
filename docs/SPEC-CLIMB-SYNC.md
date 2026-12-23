@@ -328,14 +328,28 @@ The owner: the climb must follow how perfect the take was, the same way the drop
 - timing SD;
 - hands together (`handsAbs`);
 - finger evenness (IOI CV);
-- volume evenness (`velSD` against `vsd`, MIDI only);
+- evenness of touch (`touchLine.ts`, MIDI only: each note against the line of its neighbours in its hand and voice; an arc, a crescendo, a marked accent or one that comes back at the same place in the bar is intention, a single note more than 15 off the line breaks it; its spread is read against `vsd`, and 4 % broken notes is even, 10 % just clean). Without a line, the plain `velSD` where a level is asked;
 - the take's dynamics goal when it has one (`bandHit`, crescendo slope);
-- note length against the articulation asked (`kdr`, MIDI only);
-- for pieces, the notes' room above the clean bar (judge.ts margin).
+- note length against the articulation asked (`kdr`, MIDI only).
 
-q = the worst factor × 0.6 + the mean of the factors × 0.4. The worst factor leads, so one sloppy factor cannot be hidden by the rest. A wrong note or a hesitation caps q at 0.3, as today.
+The notes come first (owner 2026-12-23, SPEC-TAKE-VERDICT §3): 1 with every note right, 0.15 at 95 %, evenly between, and no other factor lifts a take above that. The piece coach's own margin is gone: a piece reads the same factors.
 
-**The step.** `stepCap(nps) × q`, with stepCap as today: 20 % at slow speeds, falling to 3.5 % at fast. Then the context factors:
+q = the worst factor × 0.6 + the mean of the factors × 0.4. The worst factor leads, so one sloppy factor cannot be hidden by the rest. A hesitation caps q at 0.2.
+
+**The step (owner 2026-12-23; `gradedShare`).** The quality scales the step *around* the ordinary one, the same way in every module:
+- an ordinary clean take (q 0.3 to 0.5) keeps the ordinary step: half of stepCap in drills, the 4 % run step (and the scheduler's own next ask) in a piece;
+- a cleaner one gets more, evenly up to stepCap at q = 1 (20 % at slow speeds, falling to 3.5 % at fast);
+- one that was only just clean (q 0.15) gets half the ordinary step.
+
+| q | 0.15 | 0.25 | 0.3–0.5 | 0.7 | 0.85 | 1 |
+|---|---|---|---|---|---|---|
+| drills, 2 notes a second | +5 % | +8.3 % | +10 % | +14 % | +17 % | +20 % |
+| drills, 4 notes a second | +2.2 % | +3.7 % | +4.5 % | +6.3 % | +7.6 % | +9 % |
+| drills, 8 notes a second | +1 % | +1.7 % | +2 % | +2.8 % | +3.4 % | +4 % |
+| a piece in 16ths at ♩34 | 35 | 35 | 35 | 37 | 38 | 40 |
+| a piece in 16ths at ♩50 | 51 | 52 | 52 | 53 | 54 | 56 |
+
+(A first version, stepCap × q for pieces too, cut every take under perfect: near a learner's edge an ordinary clean take shrank, and the piece took 1 to 5 % longer to learn.) Then the context factors:
 - **near the edge:** halved within 10 % of the item's best, of a ceiling or of the target (as gradedUp). This is the owner's "smaller at higher tempo": the step shrinks with absolute speed and again near one's own limit;
 - **catch-up (new):** when the tempo is ≤ 85 % of the item's reliable tempo (after the warm-up, after a break, after a reset), the cap doubles, up to the reliable tempo. A known tempo is regained in 2–3 takes, not climbed again from scratch;
 - **today's climb:** × 0.6 once today has climbed 25 %;

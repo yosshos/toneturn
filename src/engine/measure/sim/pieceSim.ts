@@ -12,6 +12,7 @@ import type { Piece } from '../../piece/score';
 import { canonOf } from '../../practice/material';
 import { mulberry32, normal, type Rng } from './prng';
 import { chalMemSet } from '../../challenge';
+import { notesQuality, Q_MIN } from '../../tempo/step';
 import { Bps, type BpsConfig, type BpsTake } from './pieceBps';
 import { addRateEvent, stepPace, type RateRecord } from '../../mastery/learnerRate';
 import { dayString } from '../../mastery/tempoEstimate';
@@ -122,6 +123,8 @@ export interface PlayOut {
   dur: number;
   /** Every covered bar had ≥ 2 tempo steps of headroom (known material). */
   known: boolean;
+  /** How clean the playing was (tempo/step.ts takeQuality): tight well under the weakest bar's clean tempo, rough near it. */
+  q: number;
   /** Share of the covered bars already at mastery in context. */
   masteredShare: number;
 }
@@ -223,6 +226,7 @@ export class PieceLearner {
     let worst = -1;
     const u0 = bpm === null ? null : Math.log(bpm / this.shape.target);
     const cleanBar: boolean[] = [];
+    let room = Infinity;
     for (let b = from; b <= to; b++) {
       const k = sk[b];
       const cb = this.c[k] + this.g[k] * iso;
@@ -231,6 +235,7 @@ export class PieceLearner {
       if (u0 !== null && cb < u + 0.08) known = false;
       if (this.c[k] >= MASTERY) mast++;
       const p = sig((cb - u - this.I[k] + this.eps) / lp.w);
+      room = Math.min(room, cb - u - this.I[k] + this.eps);
       const ok = this.rng() < p;
       cleanBar.push(ok);
       const nb = this.shape.notes[b];
@@ -277,7 +282,7 @@ export class PieceLearner {
     for (let k = 0; k < this.shape.nSkills; k++) this.I[k] = covered.has(k) ? this.I[k] * lp.inhibLeak + lp.inhib : this.I[k] * lp.inhibDecay;
     const playBpm = bpm ?? Math.max(30, this.shape.target * Math.exp(minC - 0.2));
     const dur = (beats * 60) / playBpm + 10;
-    return { barErrors, barNotes, acc, clean, errorBar: worst < 0 ? null : worst, dur, known, masteredShare: mast / span };
+    return { barErrors, barNotes, acc, clean, errorBar: worst < 0 ? null : worst, dur, known, q: Math.round(100 * Math.min(notesQuality(acc), Math.max(Q_MIN, Math.min(1, 0.3 + room / 0.16)))) / 100, masteredShare: mast / span };
   }
 }
 
@@ -366,7 +371,7 @@ export function runPolicy(policy: Policy, shape: PieceShape, learner: PieceLearn
         to = Math.min(t.to, lastBarOf(plan));
         bpm = t.spot === 'free' ? null : t.tempo;
         out = learner.play(from, to, bpm);
-        const res: RepResult = { acc: out.acc, timingOk: true, errorBar: out.errorBar, barErrors: out.barErrors, barNotes: out.barNotes };
+        const res: RepResult = { acc: out.acc, timingOk: true, errorBar: out.errorBar, barErrors: out.barErrors, barNotes: out.barNotes, q: out.q };
         plan = recordRep(plan, t, res, new Date(Date.UTC(2026, 11, 1 + d, 17, 0, Math.round(el)))).state;
       } else {
         const t: BpsTake = bps!.next(budget - el);
@@ -375,7 +380,7 @@ export function runPolicy(policy: Policy, shape: PieceShape, learner: PieceLearn
         bpm = t.bpm;
         zoom = t.zoom;
         out = learner.play(from, to, bpm);
-        bps!.record(t, { barErrors: out.barErrors, barNotes: out.barNotes, acc: out.acc, clean: out.clean, dur: out.dur });
+        bps!.record(t, { barErrors: out.barErrors, barNotes: out.barNotes, acc: out.acc, clean: out.clean, dur: out.dur, q: out.q });
       }
       el += out.dur;
       n++;

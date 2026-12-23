@@ -70,8 +70,8 @@ export interface RepResult {
   /** The bars (piece indexes) the player stopped in (judge.ts stopBarsOf), when known: the stop counts against them and the
    *  bar before each, never against the rest of the take (owner 2026-12-23). */
   stopBars?: number[];
-  /** How far inside the clean bar the take was (0 = just clean … 1 = near perfect; judge.ts). Absent: from `acc`. */
-  margin?: number;
+  /** How clean the take was (tempo/step.ts takeQuality, the one function of every module: it sizes the next step). Absent: from `acc`. */
+  q?: number;
   /** The worst timing measure ÷ its tolerance (judge.ts; ≤ 1 = fine). Absent: from `timingOk` (fine, or past it). */
   timeSev?: number;
   /** Per bar (piece index): notes not right, and written notes, in the take (judge.ts barCounts) — the concentration
@@ -310,7 +310,7 @@ export interface Task {
   /** An untimed pass (no click). */
   spot?: SpotStage;
   /** The loop's take — its segment, why it was chosen, a zoom-out (around: the bars it widens). */
-  bps?: { seg: string; why: BpsWhy; zoom: boolean; ctx: boolean; around?: [number, number]; chal?: { base: number; follow?: number }; /** SPEC-PRACTICE-LOOP §5.3: every bar played is a copy of these bars (the originals), named once a session. */ copyOf?: [number, number]; /** SPEC-PRACTICE-LOOP P6: the §1.4 branch that decided it. */ branch?: import('../practice/loop').LoopBranch; /** SPEC-PRACTICE-LOOP §3.7: at the learner's own tempo (balanced.ts pieceOwnTask): the scheduler's ask and, faster, the self-announced challenge's episode. */ own?: { kind: 'fast' | 'slow'; ask: number; ep?: ChalEpisode }; /** F6 (owner 2026-12-12): the session's declared warm-up run — the tempo the next whole run goes back to. */ warmTo?: number; /** Owner 2026-12-13: asked from the learner's own clean tempo on these bars this session (♩). */ ownFrom?: number; /** Owner 2026-12-13: the add-ornaments step (bps.ts BpsTake.orn). */ orn?: true; /** Owner 2026-12-23: the bars that broke in the last run (bps.ts BpsTake.fix). */ fix?: true };
+  bps?: { /** The step to this take is bigger than an ordinary one: the take before it was very clean. */ big?: true; seg: string; why: BpsWhy; zoom: boolean; ctx: boolean; around?: [number, number]; chal?: { base: number; follow?: number }; /** SPEC-PRACTICE-LOOP §5.3: every bar played is a copy of these bars (the originals), named once a session. */ copyOf?: [number, number]; /** SPEC-PRACTICE-LOOP P6: the §1.4 branch that decided it. */ branch?: import('../practice/loop').LoopBranch; /** SPEC-PRACTICE-LOOP §3.7: at the learner's own tempo (balanced.ts pieceOwnTask): the scheduler's ask and, faster, the self-announced challenge's episode. */ own?: { kind: 'fast' | 'slow'; ask: number; ep?: ChalEpisode }; /** F6 (owner 2026-12-12): the session's declared warm-up run — the tempo the next whole run goes back to. */ warmTo?: number; /** Owner 2026-12-13: asked from the learner's own clean tempo on these bars this session (♩). */ ownFrom?: number; /** Owner 2026-12-13: the add-ornaments step (bps.ts BpsTake.orn). */ orn?: true; /** Owner 2026-12-23: the bars that broke in the last run (bps.ts BpsTake.fix). */ fix?: true };
 }
 
 // ---------------------------------------------------------------- the verdict
