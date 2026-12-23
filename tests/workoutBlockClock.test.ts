@@ -73,9 +73,39 @@ describe('finding 2: a block whose time is up starts no further take', () => {
     await advance(5000);
     expect(log).toEqual(['take', 'handover']);
   });
+  it('played run 2026-12-23: the last take of a block is said as it went, then the hand-over; a line that would end past the time is the last one too', async () => {
+    const said: unknown[] = [];
+    const log: string[] = [];
+    const within: (number | undefined)[] = [];
+    let last = false;
+    const timers: (() => void)[] = [];
+    const loop = new HandsFreeLoop({
+      speak: async (_l, _s, v) => void said.push(v),
+      onChange: () => {},
+      timeUp: (w) => (within.push(w), last && w !== undefined), // up by the end of the line, not yet now
+      onTimeUp: () => log.push('handover'),
+      setTimer: (fn) => timers.push(fn),
+      clearTimer: () => {},
+    });
+    const flush = async () => {
+      for (let i = 0; i < 12; i++) await Promise.resolve();
+      timers.splice(0).slice(-1).forEach((f) => f());
+    };
+    loop.schedule({ en: 'Clean. Faster: ♩69.', he: '' }, true, () => log.push('take'), { bpm: 69, next: { again: true, bpm: 69 } });
+    expect(loop.show?.last).toBeUndefined();
+    await flush();
+    last = true;
+    loop.schedule({ en: 'Clean. Faster: ♩74.', he: '' }, true, () => log.push('take'), { bpm: 74, next: { again: true, bpm: 74 } });
+    expect(loop.show).toMatchObject({ last: true, clean: true });
+    expect(loop.show?.bpm).toBeUndefined();
+    await flush();
+    expect(log).toEqual(['take', 'handover']);
+    expect(said).toEqual([{ clean: true, next: { again: true, bpm: 69 } }, { clean: true, last: true }]);
+    expect(within).toContain(5000);
+  });
   it('guard: every screen that starts takes by itself (each `new BetweenTakes`) asks the block clock before the next one', () => {
     // played run 2026-12-23: the piece coach never asked, and went on 4 to 8 minutes past its Repertoire block
-    expect(readFileSync('src/ui/Pieces.tsx', 'utf8')).toMatch(/go: \(\) => \(blockOver\(\) \? expireBlock\(\) : goRef\.current\(\)\)/);
+    expect(readFileSync('src/ui/Pieces.tsx', 'utf8')).toMatch(/go: \(\) => \(lastOfBlock\.current \|\| blockOver\(\) \? expireBlock\(\) : goRef\.current\(\)\)/);
     const hosts = readdirSync('src/ui', { recursive: true, encoding: 'utf8' }).filter((f) => /\.tsx?$/.test(f) && readFileSync(`src/ui/${f}`, 'utf8').includes('new BetweenTakes('));
     expect(hosts.sort()).toEqual(['Pieces.tsx', 'handsFree.tsx']);
     for (const f of hosts) expect(readFileSync(`src/ui/${f}`, 'utf8'), f).toMatch(/blockOver/);
@@ -84,8 +114,8 @@ describe('finding 2: a block whose time is up starts no further take', () => {
     const hf = readFileSync('src/ui/handsFree.tsx', 'utf8');
     expect(hf).toMatch(/timeUp: blockOver,\s+onTimeUp: expireBlock/);
     const app = readFileSync('src/ui/App.tsx', 'utf8');
-    expect(app).toMatch(/setBlockClock\(\{ over: \(\) => blockClockRef\.current\.over\(\)/);
-    expect(app).toMatch(/const blockClockExpire = \(\) => \{\s+flushLive\(\);\s+handOverLive\(\);/);
+    expect(app).toMatch(/setBlockClock\(\{ over: \(within\) => blockClockRef\.current\.over\(within\)/);
+    expect(app).toMatch(/const blockClockExpire = \(\) => \{\s+flushLive\(\);[\s\S]{0,700}?\s+handOverLive\(\);/);
   });
 });
 

@@ -771,6 +771,18 @@ export const LEVEL_WORDS = {
   - A course rise adds one line to the area moment that caused it. When that area rise is to Level 0, the course rise is a SessionEnd line too. A course rise earns no XP and counts **0** in Momentum.
 - **Jumps:** a measured jump (several levels at once from passes or a passed Ear round) gives one moment for the top level. SPEC-BADGES awards the level badges passed through. **Placement never awards** (SPEC-BADGES rule).
 
+### 2.8a A sub-area's level-up (owner 2026-12-23)
+
+The owner learned the one étude Level 2 asks. Repertoire › Études reached Level 2, Repertoire itself still waited for a piece, and nothing was shown. A finished sub-area is an achievement of its own.
+
+- **What:** a rise of a sub-area's level, as the row shows it (`AreaRow.subs`), in an area with two or more sub-areas. An area with one sub-area is said by its own level-up. Nothing here changes a level, a pass, a high-water or an area record.
+- **Record:** the same `LevelUp` shape with `sub`, in its own log **`ax:<course>:log:sub`** (kind `subs`), id `<course>:<area>/<sub>:<to>`: once per sub-area and level, ever. It is written by the ONE session-end write (`axisSessionWrite` → `engine/subRise.ts`), so area readers (badges L01–L03, Month in review) never see it. The row exists from the first write, empty too.
+- **Loud or quiet:** a level that was there is written with `quiet` and never shown.
+  - First write after the update: only a rise whose evidence is from **2026-12-23** or later is loud (his étude gets its moment, no flood of old ones).
+  - Later writes: a rise is loud when the evidence that made it is at most 14 days old and the write is not silent (a synced history, or content that moved, is no session's work). The level without that evidence comes from the same view over the records alone (`ProgressSources.evidenceBefore`).
+- **Shown** (§6.11): at the next session end that hosts the area moment, also when the record was written as the app opened. `shown` is stored with the record and merged by "or", so no other device shows it again.
+- **XP:** none. SPEC-XP X4 pays it once the XP switch is on.
+
 ### 2.9 Provisional
 
 - `provisional` is true while the basis is `warm` (Stage A). It shows only as a small mark in the expanded row (SM §4.7, A-SM-7).
@@ -1378,6 +1390,8 @@ Empty copy (:89): "After your first exercise, each area shows its level and the 
 | Part | Rule |
 |---|---|
 | Trigger | An **area** `LevelUp` (`area ≠ '*'`) to Level ≥ 1 (§2.8); a course record (`'*'`) never triggers a moment of its own, it adds the "Several" course line. Shown at the end of a block or session, after a lesson, or after a save outside a session. Never during a take, a count-in or a coach run (`useCoachQuiet`) |
+| Sub-area (§2.8a) | A sub-area's rise to Level ≥ 1 uses the same card. Kicker: the course. Title: "Repertoire › Études · Level 2" / "Repertoire › Études · רמה 2" (each name its own isolate, never one over the pair). In place of the standard and "Next" lines, one line with what the area still waits for, from the engine's own need (`subRise.ts` `areaLeft`: Repertoire's piece need, elsewhere the level bar's open cells): "One more Level 2 piece, and Repertoire is Level 2." / "עוד יצירה ברמה 2, ו־Repertoire ברמה 2." |
+| One card a session | An area's rise leads and names its own sub-areas ("Also: Études · Level 2"); other sub-area rises are "Also: Harmony › Connecting chords · Level 3" lines. With no area rise the highest sub-area leads. A Level 0 rise stays a SessionEnd line |
 | League move (SOCIAL §4.4) | A move up joins the shared host as a card or an "Also: {tier} league" line; a move down is never a card |
 | Several | The highest first; "Also: <AxisName> · Level 3" / "וגם: <AxisName> · רמה 3"; a course line "Piano course level is now Level 3" / "רמת קורס הפסנתר עכשיו רמה 3" |
 | Medal | `LevelMark` 168: paper sheets stack in, the numeral (lemon on a tangerine edge), a ring closes. ≤ 1.2 s; reduced motion is static. No confetti, no emoji |
