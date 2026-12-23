@@ -21,7 +21,7 @@ import { micTouchGoal, type EnvFrame } from './micTouch';
 import type { PedalEvent } from './pedal';
 import { steadyOffset } from '../latency';
 import { MT, longShort } from '../../i18n/measureText';
-import { ALMOST_SEV, notesClean, verdictOf } from '../verdict/bar';
+import { ALMOST_SEV, errorsAllowed, notesClean, verdictOf } from '../verdict/bar';
 import { driftOf, errorNotes, FAR_SDS, onsetSpread, takeErrors } from '../verdict/take';
 import { errorsSay } from '../verdict/say';
 import type { TakeErrors } from '../verdict/count';
@@ -1601,6 +1601,10 @@ function analyzeTakeCore(drill: Drill, bpm: number, played0: PlayedNote[], cal: 
       en: `Clean at ♩ = ${Math.round(bpm)}`,
       he: `נקי ב־${tempoMark(bpm, 'he', ' = ')}`,
     };
+  // (the tempo's own reading, step.ts missGrade: a take with more than a slip or two at the wrong moment ran loose as a whole; the
+  // spread of ALL its notes says how loose. Never part of the verdict, which counts those notes as errors)
+  const lateN = errors.list.filter((e) => e.kind === 'time').length;
+  const looseSev = lateN > Math.max(2, errorsAllowed(nExp)) ? (onsetSpread(per0, (i) => !inV(i)).sd ?? 0) / th.sd : 0;
   // owner 2026-12-11 (no bare "not yet"): every non-pass why names what was measured, and `whyAim` what it should have
   // been (missWhy composes the one line); an "almost" with nothing over its limit names its closest factor
   let whyAim: { en: string; he: string } | undefined;
@@ -1784,10 +1788,10 @@ function analyzeTakeCore(drill: Drill, bpm: number, played0: PlayedNote[], cal: 
     ...(slip ? { slip: true as const } : {}),
     ...(oneHand ? { oneHand } : {}),
     // SPEC-CLIMB-SYNC §9.2a: the worst non-note factor (tempoRule missGrade sizes the drop by it and by the notes right)
-    worst: Math.round((worst?.sev ?? 0) * 100) / 100,
+    worst: Math.round(Math.max(worst?.sev ?? 0, looseSev) * 100) / 100,
     ...(touch.marksSev !== undefined ? { marksSev: Math.round(touch.marksSev * 100) / 100 } : {}),
     sdLim: th.sd,
-    ...(timingFail ? { timingFail: true as const } : {}),
+    ...(timingFail || looseSev > 1 ? { timingFail: true as const } : {}),
     ...(drift ? { drift: { ms: Math.round(drift.ms), dir: drift.dir, only: driftOnly } } : {}),
     ...(ratioInfo ? { ratio: ratioInfo } : {}),
     ...(octOnly ? { octave: octOnly } : octave ? { octave: { shift: octave.shift, scope: octave.scope, hand: octave.hand, bar: octave.bar, line: octave.line } } : octaveShift !== undefined && verdict !== 'clean' ? { octave: { shift: octaveShift, scope: 'all' as const, hand: null, bar: 1, line: why } } : {}),
