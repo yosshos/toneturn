@@ -6,6 +6,30 @@
 import { composeTake } from '../../speech/takeSpeech';
 import { takeFeedbackParts } from './feedback';
 import { ltrRuns } from '../drills/isoLatin';
+import type { FlowTask } from './stages';
+
+/** Why the next take is slower than the one just played (owner 2026-12-23: "he said he is lowering the tempo and gave no
+ *  reason"): the take missed, a longer stretch, the hard bars of it alone, or another part with a tempo of its own. */
+export type DownWhy = 'miss' | 'run' | 'spot' | 'part';
+/** The reason in one short sentence. A miss is named by the take's own line (its count or its one issue). */
+export const DOWN_LINES: Record<Exclude<DownWhy, 'miss'>, { en: string; he: string }> = {
+  run: { en: 'A longer stretch, so slower.', he: 'קטע ארוך יותר, לכן לאט יותר.' },
+  spot: { en: 'The hard bars alone, slower.', he: 'רק התיבות הקשות, לאט יותר.' },
+  part: { en: 'Another part, its own tempo.', he: 'קטע אחר, בטמפו שלו.' },
+};
+/**
+ * Why the take of `next` is slower than the timed take of `prev` just played; null when it is not slower, when a side is
+ * untimed, or when the next take is declared by its own line (a warm-up, a challenge). The same bars after a clean take
+ * are never slower (bps.ts cleanAt), but for the way back from above the target, which its line names. Pure.
+ */
+export function downWhy(prev: Pick<FlowTask, 'task' | 'pre' | 'memory'>, next: Pick<FlowTask, 'task' | 'pre' | 'memory'>, clean: boolean): DownWhy | null {
+  const a = prev.task;
+  const b = next.task;
+  if (!a || !b || prev.pre || next.pre || prev.memory || next.memory || b.tempo >= a.tempo || b.bps?.warmTo || b.bps?.chal) return null;
+  if (a.from === b.from && a.to === b.to) return clean ? null : 'miss';
+  if (b.to - b.from > a.to - a.from) return 'run';
+  return !clean && b.from >= a.from && b.to <= a.to ? 'spot' : 'part';
+}
 
 export interface TransitionIn {
   lang: 'en' | 'he';
@@ -41,6 +65,9 @@ export interface TransitionIn {
   /** Owner 2026-12-21: what the take measured (total notes, accuracy, the pass bar) and the passage that comes back later. */
   measure?: { total: number; acc: number; bar: number };
   back?: string | null;
+  /** The next take is slower, and why (downWhy); `downNamed`: the coach's own line already says why. */
+  down?: DownWhy | null;
+  downNamed?: boolean;
 }
 export interface TransitionOut {
   /** What the take earned, in the line. */
@@ -54,7 +81,7 @@ export interface TransitionOut {
   /** The floating toast over the score (owner 2026-12-20): ONE short phrase — what the take earned (the count of wrong notes,
    *  "Passed.", the one issue); never the instruction for the next take (the task line and Toni say that). The coach's step
    *  ("A little slower: ♩ = 58.") rides in the toast when Toni does not say it (`voiced` false); a plan change with no take
-   *  shows its line. */
+   *  shows its line. Owner 2026-12-23: a slower next take always shows its reason here too, voice or not. */
   toast: string | null;
 }
 
@@ -66,10 +93,12 @@ export function takeTransition(i: TransitionIn): TransitionOut {
   const instr = i.rest ? null : i.take ? (next ?? ((!i.flowOn || i.ahead) && i.brief ? i.brief : null)) : i.brief;
   // the coach's own line is dropped when the instruction already says what it announces
   const result = i.rest || next || i.twice || (instr && i.stepLine) ? null : i.coachLine;
-  const parts = i.take ? takeFeedbackParts({ wrong: i.wrong, clean: i.clean, issue: i.issue, recovery: i.recovery, result, same: i.same, ...(i.measure ? { measure: i.measure } : {}), ...(i.back ? { back: i.back } : {}) }, i.lang) : i.coachLine ? [i.coachLine] : [];
-  const line = he(composeTake({ feedback: parts, next: instr ? [instr] : [] }, { sentence: true }).line, i.lang) || null;
+  const parts = i.take ? takeFeedbackParts({ wrong: i.wrong, clean: i.clean, issue: i.issue, recovery: i.recovery, result, same: i.same, ...(i.down === 'miss' ? { slower: true } : {}), ...(i.measure ? { measure: i.measure } : {}), ...(i.back ? { back: i.back } : {}) }, i.lang) : i.coachLine ? [i.coachLine] : [];
+  // a slower next take names its reason: beside the instruction, or beside the coach's own line when that is the instruction
+  const reason = i.take && !i.rest && i.down && i.down !== 'miss' && !(i.downNamed && result) ? DOWN_LINES[i.down][i.lang] : null;
+  const line = he(composeTake({ feedback: instr ? parts : [...parts, reason], next: instr ? [instr, reason] : [] }, { sentence: true }).line, i.lang) || null;
   const question = i.lang === 'he' ? 'הפסקה קצרה?' : 'Take a break?';
   const restLine = i.rest ? he(composeTake({ feedback: parts, question }).line, i.lang) : null;
-  const toast = i.take && parts.length ? he(composeTake({ feedback: i.voiced === false ? parts : [parts[0]] }, { sentence: true }).line, i.lang) || null : line;
+  const toast = i.take && parts.length ? he(composeTake({ feedback: [...(i.voiced === false || i.down === 'miss' ? parts : [parts[0]]), reason] }, { sentence: true }).line, i.lang) || null : line;
   return { parts, instr, line, restLine, toast };
 }
