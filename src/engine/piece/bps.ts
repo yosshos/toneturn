@@ -160,8 +160,8 @@ export interface BpsConfig {
    *  again. A bar broken once gets one visit (it closes on a clean take); broken again it stays until clean twice in a row. A
    *  visit keeps its limits; one that runs into them lets the plan go on, and the bar's segment keeps first need. */
   fixBroken: boolean;
-  /** The most spots worked on after one missed run (the worst first), and how often one run's misses send there in a session:
-   *  then the plan goes on (no stall); the bars keep first need (BpsState.trouble). */
+  /** The most spots worked on after one missed run (the worst first), and how often one bar is sent there in a session: then the
+   *  plan goes on (no stall); a bar broken again keeps first need (BpsState.trouble). */
   fixSpots: number;
   fixRounds: number;
   /** Owner 2026-12-23: a stop is evidence against its own bar and the join before it, not against every bar of the take. */
@@ -215,8 +215,8 @@ export const BPS_DOC: BpsConfig = {
   checkOver: 0,
   warmResume: false,
   fixBroken: false,
-  fixSpots: 2,
-  fixRounds: 2,
+  fixSpots: 1,
+  fixRounds: 1,
   stopLocal: false,
 };
 
@@ -258,7 +258,11 @@ export const BPS_TUNED: BpsConfig = {
   // owner 2026-12-12 (F6): the session's first whole run a warm-up, then straight back to last session's clean tempo
   warmResume: true,
   // owner 2026-12-08 / 2026-12-23: the broken bars right after the run they broke in; a stop is its own bar's
+  // (one spot after a run, each bar once a session: with two spots and two rounds a learner stuck at the floor of "In May" ran and
+  // broke all session, tests/pieceFloorSim: learned 46 % of the time against 79 % without the rule; so, 83 %)
   fixBroken: true,
+  fixSpots: 1,
+  fixRounds: 1,
   stopLocal: true,
 };
 /** The longest spot (bars, its lead-in bar included). */
@@ -395,8 +399,8 @@ export interface BpsVisit {
   fix?: { need: number; run: { from: number; to: number } };
 }
 interface BpsSession {
-  /** The broken spots still to visit (fixBroken), the worst first; `rounds`: how often each run (`from-to`) sent here. */
-  fix?: { from: number; to: number; need: number; run: { from: number; to: number } }[];
+  /** The broken spots still to visit (fixBroken), the worst first; `fixRounds`: how often each broken bar (written) was sent here. */
+  fix?: { from: number; to: number; need: number; run: { from: number; to: number }; bar: number }[];
   fixRounds?: Record<string, number>;
   budget: number;
   /** The takes of the visit that just ended (a challenge never stretches a visit past its cap). */
@@ -459,6 +463,9 @@ interface BpsSession {
    *  challenge included. The same part never comes back under it (visitAsk, runPlain) until a take breaks on its bars: a miss
    *  with wrong notes there, or a miss with none named (the time, a stop) over them. A missed challenge clears nothing. */
   cleanAt?: Record<string, number>;
+  /** Per span (`from-to`): the tempo it was last missed at this session and the written bars it broke on, until a clean take over
+   *  them: a later visit of it is never asked faster (a clean bar of a run missed elsewhere is no clean take of the passage). */
+  missAt?: Record<string, { bpm: number; bars: number[] }>;
   /** Owner 2026-12-13: the ornament spans whose add-ornaments visit started this session (once a session each). */
   ornToday?: string[];
   /** The last take was a challenge or the learner's own tempo: no add-ornaments visit opens with the next take. */
@@ -743,6 +750,7 @@ export function cloneBps(s: BpsState): BpsState {
       ...(s.sess.copyNoted ? { copyNoted: [...s.sess.copyNoted] } : {}),
       ...(s.sess.chosen ? { chosen: s.sess.chosen.map((c) => ({ ...c })) } : {}),
       ...(s.sess.fix ? { fix: s.sess.fix.map((f) => ({ ...f, run: { ...f.run } })) } : {}),
+      ...(s.sess.missAt ? { missAt: { ...s.sess.missAt } } : {}),
       ...(s.sess.fixRounds ? { fixRounds: { ...s.sess.fixRounds } } : {}),
     },
     stats: { ...s.stats, refreshBefore: [...s.stats.refreshBefore], refreshAfter: [...s.stats.refreshAfter] },
@@ -1907,6 +1915,8 @@ export class Bps {
     const cannot = v.missBpm !== undefined && v.misses >= FRUSTRATION.segment.narrow && (v.narrowed || v.to === v.from) && !((v.holds ?? 0) > 0 && (v.holds ?? 0) < FRUSTRATION.list.holdsBack);
     const missCap = v.missBpm === undefined ? Infinity : cannot ? pieceDropBpm(v.missBpm, this.npbOf(v.from, v.to)) : v.missBpm;
     let bpm = v.missBpm !== undefined ? Math.min(this.bpm(u, v.from, v.to), Math.max(missCap, this.floorOf(v.from, v.to))) : this.bpm(u, v.from, v.to);
+    const missed = s.missAt?.[`${v.from}-${v.to}`];
+    if (missed && v.missBpm === undefined) bpm = Math.max(this.floorOf(v.from, v.to), Math.min(bpm, missed.bpm));
     // owner 2026-12-13 (the Minuet: "Practise these bars" opened bars 11–12 at ♩84 while he played them clean at ♩140 and
     // ran the whole piece at ♩138 that session): a spot the learner chose is asked from the bars'
     // own recorded clean tempo — one tempo step under it (the miss rule's one step at that speed and density) — never
@@ -2038,6 +2048,16 @@ export class Bps {
     if (t.bpm === null) return;
     const s = this.s;
     const key = `${t.from}-${t.to}`;
+    if (o.clean && s.missAt) {
+      const over = new Set(this.writtenIn(t.from, t.to));
+      const left = Object.entries(s.missAt).filter(([k, m]) => k !== key && !m.bars.every((b) => over.has(b)));
+      if (left.length) s.missAt = Object.fromEntries(left);
+      else delete s.missAt;
+    } else if (!o.clean && !t.chal && !t.own && !t.zoom) {
+      const was = s.missAt?.[key];
+      const bars = this.writtenIn(t.from, t.to).filter((b) => Object.entries(o.barErrors).some(([x, n]) => n > 0 && this.c(Number(x)) === b));
+      s.missAt = { ...(s.missAt ?? {}), [key]: { bpm: Math.min(was?.bpm ?? Infinity, t.bpm), bars: [...new Set([...(was?.bars ?? []), ...(bars.length ? bars : this.writtenIn(t.from, t.to))])] } };
+    }
     if (o.clean) {
       s.cleanAt = { ...(s.cleanAt ?? {}), [key]: t.bpm };
       return;
@@ -2647,11 +2667,10 @@ export class Bps {
    *  visits (BpsConfig.fixBroken). In the bars as played: the second time of a repeat is practised from what comes before it. */
   private fixAfter(t: BpsTake, o: BpsOutcome): void {
     const s = this.s;
-    const key = `${t.from}-${t.to}`;
     const bars = Object.keys(o.broke ?? {}).map(Number).filter((b) => b >= t.from && b <= t.to).sort((a, b) => a - b);
-    if (!this.cfg.fixBroken || !bars.length || t.to - t.from < 4 || (s.fixRounds?.[key] ?? 0) >= this.cfg.fixRounds) return;
+    if (!this.cfg.fixBroken || !bars.length || t.to - t.from < 4) return;
     const slipped = (b: number) => bars.includes(b) || (o.barErrors[b] ?? 0) > 0;
-    const spots: { from: number; to: number; w: number; n: number }[] = [];
+    const spots: { from: number; to: number; w: number; n: number; /** its first broken bar */ bar: number }[] = [];
     for (const b of bars) {
       const last = spots[spots.length - 1];
       const n = o.broke![b];
@@ -2659,7 +2678,7 @@ export class Bps {
         last.to = b;
         last.n = Math.max(last.n, n);
         last.w += o.barErrors[b] ?? 0;
-      } else if (!last || b > last.to) spots.push({ from: b, to: b, w: o.barErrors[b] ?? 0, n });
+      } else if (!last || b > last.to) spots.push({ from: b, to: b, w: o.barErrors[b] ?? 0, n, bar: b });
     }
     for (const x of spots) {
       while (x.to - x.from < FIX_SPAN - 2 && x.to < t.to && slipped(x.to + 1)) x.to++;
@@ -2673,11 +2692,11 @@ export class Bps {
     // (a part never visited yet comes as new material, whole and announced as such: its first visit is the work)
     const met = spots.filter((x) => {
       const sg = this.segOver(this.c(x.to), this.c(x.to));
-      return sg.needs === 0 || this.st.segLastDay[sg.id] !== undefined;
+      return (sg.needs === 0 || this.st.segLastDay[sg.id] !== undefined) && (s.fixRounds?.[this.c(x.bar)] ?? 0) < this.cfg.fixRounds;
     });
     if (!met.length) return;
-    s.fixRounds = { ...(s.fixRounds ?? {}), [key]: (s.fixRounds?.[key] ?? 0) + 1 };
-    s.fix = met.sort((a, b) => b.n - a.n || b.w - a.w || a.from - b.from).slice(0, this.cfg.fixSpots).map((x) => ({ from: x.from, to: x.to, need: x.n >= 2 ? 2 : 1, run: { from: t.from, to: t.to } }));
+    s.fix = met.sort((a, b) => b.n - a.n || b.w - a.w || a.from - b.from).slice(0, this.cfg.fixSpots).map((x) => ({ from: x.from, to: x.to, need: x.n >= 2 ? 2 : 1, run: { from: t.from, to: t.to }, bar: this.c(x.bar) }));
+    s.fixRounds = { ...(s.fixRounds ?? {}), ...Object.fromEntries(s.fix.map((f) => [f.bar, (s.fixRounds?.[f.bar] ?? 0) + 1])) };
   }
   /** The visit is over (its cap, its exit streak, or the frustration ladder's leave: `zoomNow`, a run around it now). */
   private endVisit(v: BpsVisit, zoomNow: boolean): void {
