@@ -126,7 +126,7 @@ describe('drills: generate', () => {
               expect(n.dur).toBeGreaterThan(0);
               if (n.finger !== undefined) expect([1, 2, 3, 4, 5]).toContain(n.finger);
             }
-            expect(d.beats).toBeGreaterThan(d.notes[d.notes.length - 1].beat);
+            expect(d.beats).toBeGreaterThan(d.notes[d.notes.length - 1]?.beat ?? 0);
             expect(d.startBpm).toBeGreaterThanOrEqual(30);
             expect(d.startBpm).toBeLessThanOrEqual(220);
             expect(d.title.en.length).toBeGreaterThan(3);
