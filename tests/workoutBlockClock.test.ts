@@ -3,7 +3,7 @@
 //     block's time is up — the next take belongs to the next block — and the run hands over at once;
 //  4. Pause is no active time: the block's `used` does not grow during a pause (the 15 s input grace included), and the
 //     coach's own clock does not count it.
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { InputLog, activeSpan } from '../src/engine/activeTime';
 import { creditLive, liveLeftMs, startRun, type Block } from '../src/engine/workout2';
@@ -72,6 +72,13 @@ describe('finding 2: a block whose time is up starts no further take', () => {
     loop.schedule({ en: 'Clean. Another passage.', he: 'נקי. קטע נוסף.' }, true, () => log.push('take'));
     await advance(5000);
     expect(log).toEqual(['take', 'handover']);
+  });
+  it('guard: every screen that starts takes by itself (each `new BetweenTakes`) asks the block clock before the next one', () => {
+    // played run 2026-12-23: the piece coach never asked, and went on 4 to 8 minutes past its Repertoire block
+    expect(readFileSync('src/ui/Pieces.tsx', 'utf8')).toMatch(/go: \(\) => \(blockOver\(\) \? expireBlock\(\) : goRef\.current\(\)\)/);
+    const hosts = readdirSync('src/ui', { recursive: true, encoding: 'utf8' }).filter((f) => /\.tsx?$/.test(f) && readFileSync(`src/ui/${f}`, 'utf8').includes('new BetweenTakes('));
+    expect(hosts.sort()).toEqual(['Pieces.tsx', 'handsFree.tsx']);
+    for (const f of hosts) expect(readFileSync(`src/ui/${f}`, 'utf8'), f).toMatch(/blockOver/);
   });
   it('wired: the hook asks the workout clock, App registers it and hands over with the run screen', () => {
     const hf = readFileSync('src/ui/handsFree.tsx', 'utf8');

@@ -979,12 +979,19 @@ function planOf(c: Ctx, src: DaSource): DaPlan | null {
     const got: string[] = [];
     let left = Math.max(2, p.minutes);
     const from = (axis: string) => {
-      if (left <= 0) return;
-      const ks = pickOf(axis, left, 0);
-      claim(ks);
-      for (const k of ks) {
-        got.push(k);
-        left -= cands.find((x) => x.key === k)?.minutes ?? 1;
+      // (one exercise in seven keys is one exercise: each stands here once, in its first key; the claim closes the others)
+      while (left > 0) {
+        const ks = pickOf(axis, left, 0);
+        claim(ks);
+        const rungs = new Set<string>();
+        for (const k of ks) {
+          const x = cands.find((y) => y.key === k);
+          if (!x || rungs.has(x.rung)) continue;
+          rungs.add(x.rung);
+          got.push(k);
+          left -= x.minutes ?? 1;
+        }
+        if (!rungs.size) return;
       }
     };
     from(p.axis);

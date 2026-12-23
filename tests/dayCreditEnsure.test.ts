@@ -44,6 +44,23 @@ describe('ensureDayPlan / recordTake', () => {
     expect(seen).toEqual([0]);
     expect(dayProgressOf(P, 'keys', DAY)!.progress.blocks[0].credited).toBe(60000);
   });
+  it('inside a live block the take adds no minutes: the run books them (played run 2026-12-23, a 2 min block over after 78 s)', async () => {
+    let live = true;
+    const plan = (): DayPlan => ({ ...todayPlan(), blocks: [{ id: 'rep', target: { kind: 'improv', mode: 'repertoire', piece: 'lib:x' }, minutes: 2 }] });
+    setDayCreditHost({ buildPlan: plan, course: () => 'keys', inRun: () => live });
+    const take = { course: 'keys', module: 'piece', sitting: 'p1', piece: 'lib:x', activeMs: 30000, soundingMs: 20000 } as const;
+    const credited = () => dayProgressOf(P, 'keys', DAY)!.progress.blocks[0].credited;
+    // the run's own booking of the 30 s, and the coach's take of the same 30 s
+    await recordTake({ course: 'keys', module: 'workout', sitting: 'w1', block: 'rep', activeMs: 30000, soundingMs: 30000 }, NOW);
+    expect(await recordTake(take, NOW)).toEqual({ kind: 'block', blockKey: 'rep' });
+    expect(credited()).toBe(30000);
+    // what sounded is still in the log (the warm-up rule reads it)
+    expect(Object.values(dayCreditOf(P, DAY)!.log).some((r) => r.f.module === 'piece' && r.e === 20000)).toBe(true);
+    // outside the workout the same take fills the block
+    live = false;
+    await recordTake(take, NOW + 60000);
+    expect(credited()).toBe(60000);
+  });
   it('no daily length (the builder has no plan): logged with no match, no plan, no note', async () => {
     setDayCreditHost({ buildPlan: () => null, course: () => 'keys' });
     const m = await recordTake({ course: 'keys', module: 'drills-key', sitting: 's1', item: 'scales:scale:0:RL:o2', activeMs: 30000, soundingMs: 20000 }, NOW);
