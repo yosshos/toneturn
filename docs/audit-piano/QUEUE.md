@@ -83,3 +83,11 @@ Reports: beginner-he.md, intermediate-he.md, advanced-he.md (18 personas).
 - Left over from the display merge: LevelTestSummary.tsx uses two raw buttons over the design ceiling (5d1dca516); four pieceCursor e2e specs time out before the score, cause unknown; the improvisation sheet at 390 scrolls 18 px during a take.
 
 - Outside review (ChatGPT), owner reminded 2026-12-23: make the pack from the live app right AFTER the release that carries the morning fixes (score lines, piece tempo, Toni), and BEFORE the hostile review. About 30 wide screenshots (1371 x 738 at 140 %, the owner's own screen) with a few in Hebrew and at 390, in one file, plus a neutral prompt that states no opinion of ours and no known fault.
+
+## Outside review from 51 pictures, 2026-12-23 (docs/audit-piano/outside-review-2026-12-23.md)
+
+Not a blind test of the signs: the reviewer says it knew the project from before. "Continue where I stopped" and the First steps etude on Today came at least partly from the invented learners: check with a truly new and a true Level 3-4 learner before changing.
+- Accept: one result strip and one way to go on, the same words and place after every take, in every module (rank 1, 2, 5); the state and the timing of the take said once and never contradicted: no count-in choice when there is no click, no "Try freely" on a screen that starts by itself (3); the hand that is not asked drawn wholly pale, stems and beams too, and "Right hand only" by the score (4); one percentage for one take, 69 and 70 (8); "Sight-reading, Sight-reading", "Subdivision" twice; 12 and 10 exercises on By key (6); English area names in Hebrew stay (owner rule 2026-12-19), no change.
+- Design question for the owner: finger numbers in sight-reading: teaching steps yes, the level test and the look page no or only at a change of position (7).
+- Later, with a mockup: Today and Drills say one thing first, the rest folded (6, 10); the phone result uses the whole screen (9).
+- Already so, but not visible in a picture: the drills and the piece coach go on by themselves without a click. The reviewer could not know, which means a learner may not know either: say it.
