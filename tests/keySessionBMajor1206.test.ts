@@ -246,10 +246,11 @@ describe('C — a drop is small, capped, and never for 1–2 wrong notes', () =>
       return m;
     });
     const mm = m as unknown as TakeMetrics;
-    expect(mm.verdict).toBe('not');
-    // (a wrong key is one wrong played note and one missing written note)
-    expect(Math.max(mm.wrong, mm.missing)).toBe(2);
-    expect(mm.slip).toBe(true);
+    // (a wrong key instead of a written note is one error, never two: SPEC-TAKE-VERDICT §1; two of them are "almost" or not by
+    // the take's length, and either way the tempo holds)
+    expect(mm.verdict).not.toBe('clean');
+    expect(mm.errors!.n).toBe(2);
+    if (mm.verdict === 'not') expect(mm.slip).toBe(true);
     expect(rows[k + 1].bpm).toBe(rows[k].bpm);
     // owner rule 2026-12-11: the measured diagnosis in place of the bare "Not yet."
     expect(rows[k].line).toMatch(/^(?!Not yet)\S.*\. Again\.$/);

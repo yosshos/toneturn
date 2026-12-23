@@ -970,6 +970,20 @@ function analyzeTakeCore(drill: Drill, bpm: number, played0: PlayedNote[], cal: 
     const all = inError.size ? ioisOf(onsetsOf(drill, bpm, h, match, played, expT)) : ioisOf(os);
     const medAll = all.length >= 2 ? median(all.map((x) => x.r)) : 0;
     if (all.length >= 2) for (const x of all) for (const i of x.o.idx) ioiRatio[i] = medAll > 0 ? x.r / medAll : 1;
+    // a stop beside the errors: the wait moved everything after it (one note late, or early, with its neighbours in place is
+    // that note's error and no stop)
+    const slow = (opts.voice ? VOICE_TIMING.hesitation : 1.5) * Math.sqrt(tolK);
+    const isGood = (o: Onset) => !o.idx.some((i) => inError.has(i));
+    if (inError.size && medAll > 0)
+      all.forEach((x, k) => {
+        if (x.r / medAll <= slow || (isGood(x.o) && isGood(x.prev))) return;
+        const over = (y: Ioi | undefined, next: boolean) => (y && (next ? y.prev === x.o : y.o === x.prev) ? (y.r / medAll - 1) * (y.o.t - y.prev.t) : null);
+        const wait = (x.r / medAll - 1) * (x.o.t - x.prev.t);
+        const after = over(all[k + 1], true);
+        const before = over(all[k - 1], false);
+        if (after === null || after <= -wait / 2 || (before !== null && before <= -wait / 2)) return;
+        hesitations++;
+      });
     const rs = ioisOf(os);
     if (rs.length < 2) continue;
     const med = median(rs.map((x) => x.r));
@@ -977,7 +991,7 @@ function analyzeTakeCore(drill: Drill, bpm: number, played0: PlayedNote[], cal: 
     const fingered = os.some((o) => o.idx.some((i) => exp[i].finger !== undefined));
     for (const x of rs) {
       const rel = med > 0 ? x.r / med : 1;
-      if (rel > (opts.voice ? VOICE_TIMING.hesitation : 1.5) * Math.sqrt(tolK)) hesitations++;
+      if (rel > slow) hesitations++;
       // Thumb crossings are a keyboard idea: on fretted instruments finger 1 is the index (guitar audit 2026-11-17).
       // SPEC-SCALE-SWITCHING §5.3: never at a switch's bar note (no double counting with switch-wait).
       if (goal.evenness && rel > 1.15 && !isFretted(drill) && !(swBeats && swBeats.has(Math.round(x.o.beat * 1e4)))) {
