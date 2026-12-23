@@ -16,7 +16,7 @@ import { VF_ORNAMENT } from '../engine/ornaments';
 import { graceGroup, markVoice2, signAfterGrace } from './vfGrace';
 import type { SungFrame } from '../engine/sing';
 import { ARROW_MIN_SEC, LINE_BLIND_COLOR, LINE_COLOR, lineTier, lineWidth, rmsRange, sungLinePoints, timeToQ, blindTraceY, clampTraceY, type LineTier } from '../engine/sungLine';
-import { cursorPos, scoreFitWidth, sysScrollTop, type ScoreGeometry } from '../engine/piece/scoreCursor';
+import { cursorPos, followTop, scoreFitWidth, sysScrollTop, type ScoreGeometry } from '../engine/piece/scoreCursor';
 import { placeSign, type Box } from '../engine/notation/signPlace';
 import { ordEn, passOf, repeatBarlines, repeatCueAt, repeatJumps, type RepeatStyle } from '../engine/piece/repeats';
 import { ChartLegend, ChordChart } from './ChordChart';
@@ -894,18 +894,17 @@ function StaffScore({
 
   // cursor position (percent of the drawn width / height)
   const cur = geo && cursorBeat !== null && cursorBeat !== undefined ? cursorPos(geo, bars, cursorBeat) : null;
-  // keep the cursor's system in view
+  // keep what is still to be played in view (followTop: nothing moves while the rest of the part is in the box)
   const sysRef = useRef(-1);
-  const follow = (c: { top: number; sys: number }) => {
-    if (!wrap.current || c.sys === sysRef.current) return;
+  const partEnd = useRef(0);
+  partEnd.current = Math.min(last, part?.to ?? rangeTo ?? last) - from;
+  const follow = (c: { sys: number }) => {
+    if (!wrap.current || !geo || c.sys === sysRef.current) return;
     sysRef.current = c.sys;
     const box = wrap.current;
     const inner = box.firstElementChild as HTMLElement | null;
-    // (a sign over the system's top line stays in view: the scroll stops above it)
-    const g = geo ? geo.bars.find((b) => b.sys === c.sys) : undefined;
-    const t = g && geo ? (sysScrollTop(geo, c.sys, g.y0) / geo.height) * 100 : c.top;
-    const y = (t / 100) * (inner?.offsetHeight || box.scrollHeight);
-    scrollBox(box, Math.max(0, y - (plan ? 0 : 8)));
+    const y = followTop(geo, c.sys, partEnd.current, { top: box.scrollTop, h: box.clientHeight, pxPerUnit: (inner?.offsetHeight || box.scrollHeight) / geo.height });
+    if (y !== null) scrollBox(box, Math.max(0, y - (plan ? 0 : 8)));
   };
   useEffect(() => {
     if (cur && !cursorSource) follow(cur);
