@@ -49,6 +49,9 @@ export function afterMiss(bpm: number, npb: number, floor = 30): number {
   return Math.max(Math.min(floor, bpm), Math.round(bpm * (1 - missShare(nps))));
 }
 
+/** Just under a tempo (♩): what follows a missed challenge is never at or over it, and nothing more is taken off. */
+export const justUnder = (bpm: number): number => bpm - 1;
+
 /** The tempo after an "almost": held (never up, never down). */
 export const afterAlmost = (bpm: number): number => bpm;
 

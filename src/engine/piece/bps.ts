@@ -41,7 +41,7 @@
 
 import { nextVisit, type VisitCand } from '../drills/select';
 import { frustration, FRUSTRATION, missBpm, STEP_MAX, typicalUpNps } from '../tempo/step';
-import { PIECE_ASK_MIN_SHARE, pieceDropBpm, pieceRunUpLn, PIECE_RUN_STEP, unitEntryLn } from '../tempo/pieceTempo';
+import { PIECE_ASK_MIN_SHARE, pieceDropBpm, pieceRunUpBpm, pieceRunUpLn, PIECE_RUN_STEP, unitEntryLn } from '../tempo/pieceTempo';
 import { warmOn, warmPlan } from '../tempo/warm';
 import { dayString, decayEst, EST_V0, gradeOf, logit, newEst, observeEst, type EstConfig, type TempoEst } from '../mastery/tempoEstimate';
 import { coldGainEvent, paceKnobs, type RateEvent } from '../mastery/learnerRate';
@@ -2570,7 +2570,7 @@ export class Bps {
     } else if (o.clean) {
       v.misses = 0;
       delete v.missBpm;
-      if (v.fix && t.bpm !== null) v.fix = { ...v.fix, at: Math.max(t.bpm + 1, Math.round(t.bpm * Math.exp(PIECE_RUN_STEP))) };
+      if (v.fix && t.bpm !== null) v.fix = { ...v.fix, at: pieceRunUpBpm(t.bpm) };
       // (a clean warm-up take is the visit's start, not a step of its exit streak)
       v.streak = warmPass ? 0 : atGoal || this.cfg.streakAnyClean ? v.streak + 1 : 0;
       if (v.streak >= this.cfg.spotExit) end = true;
