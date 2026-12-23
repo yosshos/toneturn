@@ -281,6 +281,9 @@ export function runLearner(id: string, piece: Piece, target: number, profile: Pr
     let chals = 0;
     const learnedAtStart = !!plan.bps && Object.values(plan.bps.segDays).some((ds) => ds.some((d) => d < plan.bps!.day));
     const chalFloor = new Map<string, number>();
+    // I28 (owner 2026-12-23, Czerny Op. 599 No. 89: clean at ♩34 then ♩33): per span, its last clean tempo this session, until
+    // a take breaks on its bars
+    const cleanTop = new Map<string, number>();
     // I12 bookkeeping: the last whole run this session (its tempo, clean), and an opening waiting for its first whole run
     let lastWhole: { tempo: number; clean: boolean } | null = null;
     let afterOpen: { before: { tempo: number; clean: boolean } | null } | null = null;
@@ -456,6 +459,13 @@ export function runLearner(id: string, piece: Piece, target: number, profile: Pr
         const f = chalFloor.get(key);
         if (f !== undefined && t.tempo < f) bad('I9', take, `bars ${key}: a clean challenge rose from ♩${f}, asked at ♩${t.tempo} later`);
       }
+      // I28: a part played clean this session, alone or inside a longer clean take, is never asked slower until a miss on it
+      // (a run inside a longer clean run keeps its own older rules: a run missed in an earlier session starts from that miss, I7)
+      if (!untimed && !chal && !t.bps?.warmTo)
+        for (const [k, v] of cleanTop) {
+          const [a, z] = k.split('-').map(Number);
+          if ((k === key || (!t.bps?.zoom && a <= t.from && z >= t.to)) && t.tempo < Math.min(v, target)) bad('I28', take, `bars ${key}: bars ${k} were clean at ♩${v}, asked at ♩${t.tempo} (${t.bps?.why})`);
+        }
       // I4: the ask after a miss on this passage
       if (!untimed && !chal) {
         const m = missAt.get(key);
@@ -529,6 +539,14 @@ export function runLearner(id: string, piece: Piece, target: number, profile: Pr
               want26 = rescuesOf.get(`seg:${sg}`) ? { k: 'left', from: t.from, to: t.to, zoom: false, why: 'a floor double-miss after its rescue' } : { k: 'rescue', from: t.from, to: t.to, zoom: false, why: `${floorRow.n} misses in a row, the last at the floor ♩${t.tempo}`, seg: sg };
             }
           }
+        }
+      }
+      if (!untimed && clean) cleanTop.set(key, t.tempo);
+      else if (!untimed && !chal) {
+        const broke = Object.keys(res.barErrors ?? {}).map(Number);
+        for (const k of [...cleanTop.keys()]) {
+          const [a, z] = k.split('-').map(Number);
+          if (k === key || broke.some((b) => b >= a && b <= z)) cleanTop.delete(k);
         }
       }
       if (!untimed) {
@@ -883,6 +901,7 @@ SUITES.push(() =>
   it('I3: a clean player reaches the whole piece at the target within ⌈(U−1)/2⌉ + 4 sessions', () =>
     expect(reach.filter((r) => r.at === null || r.at > r.bound).map((r) => `${r.id}: ${r.units} units, bound ${r.bound}, reached ${r.at ?? 'never'}`)).toEqual([]));
   it('I4: misses never raise the tempo; a run of misses lowers it or narrows it', () => expect(of('I4')).toEqual([]));
+  it('I28: after a clean take the same part never comes back slower in the session, until a miss on its bars', () => expect(of('I28')).toEqual([]));
   it('I5: the condition line is the engine’s own condition and number', () => expect(of('I5')).toEqual([]));
   it('I14 (P6): the branch that decides each take is the first of §1.4 that applies (the sweep’s own predicates)', () => {
     expect(of('I14')).toEqual([]);
