@@ -84,13 +84,13 @@ describe('MT7: who leads', () => {
 describe('MT7: the ledger', () => {
   it('derived from the day credit log: V and O items by their track, S items in none', () => {
     const row = (level: string, ms: number) => ({ ms, e: ms, wall: ms, takes: 1, at: '2026-12-02T10:00:00Z', match: { kind: 'off' as const, reason: 'none' as const, planTarget: { kind: 'none' as const } }, f: { course: 'keys' as const, module: 'drills-key' as const, level } });
-    const days: Record<string, DayCreditDay> = { [day(2)]: { log: { a: row('cadences-1', 6 * 60000), b: row('scales-1', 5 * 60000) } } };
+    const days: Record<string, DayCreditDay> = { [day(2)]: { log: { a: row('cadences-2', 6 * 60000), b: row('scales-1', 5 * 60000) } } }; // (cadences-1 is shared since 2026-12-23)
     const l = ledgerFromDays(days, 'keys');
     expect(l).toEqual([{ c: 'keys', t: 'classical', s: day(2), d: day(2), m: 6 }]);
     expect(dayRowsOf({ [`ax:all:dayc:${day(2)}`]: { kind: 'dayc', day: days[day(2)] }, 'ax:keys:store': { kind: 'store' } })).toEqual(days);
   });
   it('minutes by track from takes; the week summary lists every track, with its minutes (information only)', () => {
-    expect(minutesByTrack([{ exerciseId: 'cadences-1', minutes: 3 }, { exerciseId: 'scales-1', minutes: 4 }])).toEqual({ classical: 3 });
+    expect(minutesByTrack([{ exerciseId: 'cadences-2', minutes: 3 }, { exerciseId: 'scales-1', minutes: 4 }])).toEqual({ classical: 3 });
     const w = weekTrackMinutes(played([], 3, 'jazz', 'classical'), 'keys', T2, day(1));
     expect(w).toEqual([{ track: 'jazz', minutes: 14 }, { track: 'classical', minutes: 6 }]);
   });

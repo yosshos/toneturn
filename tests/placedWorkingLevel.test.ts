@@ -241,19 +241,23 @@ describe('a learner with no placement gets exactly what they got before', () => 
   // the same dump: tests/placedLib.ts dumpOf. Taken at 861eb5c69 (before the placement change); re-taken 2026-12-22 for the
   // track rule: this learner is jazz only, and the one difference is that the classical cells (cadences-1 …) left the matrix
   // and the plan, and a gap opens a step of the learner's own track
+  // Re-taken 2026-12-23 (owner decisions of the day; the eight dumps compared with 0.263's): no area and no sub-area level fell in any of
+  // them, in either track's view. What moved: the arpeggiated triads k-sharm-7 / -8 stand in Technique's cells, the shared cadences-1 / -11
+  // open Harmony at Level 0, the approach licks are offered in Improvisation, comping steps of the tune and pop families count in Comping;
+  // Pedal, Subdivision and Vocabulary rise to 2 for the learner who earned all of Level 2 (a level of two exercises opens with both passed)
   it.each([
-    ['nothing played', () => dumpOf({ rows: {} }), '1b03446e761c871a446ef322d5c3ea4ae796b770'],
-    ['the self-report "well"', () => dumpOf({ rows: {} }, well), '145a165398980388fb007160920279c4fc5be6ae'],
-    ['an earned Level 2', () => dumpOf({ rows: HW(2), items: earnedAll(2) }), '386f92c1b4b888a7a382bb597a145bd8bce8e028'],
-    ['scales earned to 3, nothing else', () => dumpOf({ rows: {}, items: earnedItems('scales', 3) }), '6a69b997e511291a1eb8cb40a8146d80d946beea'],
-    ['scales to 4, comping to 2, Level 1', () => dumpOf({ rows: HW(1), items: { ...earnedItems('scales', 4), ...earnedItems('comping', 2) } }), '1feef26f9f906afb9fcdff18b4c5e8c4b2819a0f'],
+    ['nothing played', () => dumpOf({ rows: {} }), 'b401baec778a728d991981960991421c4ff8e0eb'],
+    ['the self-report "well"', () => dumpOf({ rows: {} }, well), '23681dbbbeaf5f83027813673b4ed1da89b756a0'],
+    ['an earned Level 2', () => dumpOf({ rows: HW(2), items: earnedAll(2) }), '11db185fd2534bd43e2014877724af19f0c72f78'],
+    ['scales earned to 3, nothing else', () => dumpOf({ rows: {}, items: earnedItems('scales', 3) }), 'f5b188a2ca9e2b79f117653fed34c26ca62c3b30'],
+    ['scales to 4, comping to 2, Level 1', () => dumpOf({ rows: HW(1), items: { ...earnedItems('scales', 4), ...earnedItems('comping', 2) } }), 'e83c8f0aac11239fb80bdfba06d2af99f0213865'],
   ])('%s', (_n, dump, hash) => expect(sha(dump())).toBe(hash));
   // Owner 2026-12-22 (piano audit #6, #17): a one-track learner's matrix and plan lost the other track's drills (the five above
   // are jazz only); with both tracks nothing changed (taken at 4970bf660, before it)
   it.each([
-    ['jazz + classical, nothing played', () => dumpOf({ rows: {}, tracks: ['jazz', 'classical'] }), '4b7a7fd214dfcef89b8bbddae66b3f8087ba809b'],
-    ['classical + jazz, an earned Level 2', () => dumpOf({ rows: HW(2), items: earnedAll(2), tracks: ['classical', 'jazz'] }), '7b2c5359bbb8d550588ced8f887829f6cc883e58'],
-    ['classical + jazz, scales to 4, comping to 2', () => dumpOf({ rows: HW(1), items: { ...earnedItems('scales', 4), ...earnedItems('comping', 2) }, tracks: ['classical', 'jazz'] }), '3359221aad8838b62e2fd7bb76fe62a8f636978a'],
+    ['jazz + classical, nothing played', () => dumpOf({ rows: {}, tracks: ['jazz', 'classical'] }), 'e26cf6a309afa9a60d46a2e15f850ca6855d2ec3'],
+    ['classical + jazz, an earned Level 2', () => dumpOf({ rows: HW(2), items: earnedAll(2), tracks: ['classical', 'jazz'] }), '1901d16f14f746eebb050f7ef4d49c7f4c2abc6f'],
+    ['classical + jazz, scales to 4, comping to 2', () => dumpOf({ rows: HW(1), items: { ...earnedItems('scales', 4), ...earnedItems('comping', 2) }, tracks: ['classical', 'jazz'] }), '9599c4b35acc4dce8a40caa53ae798528342fb3e'],
   ])('%s', (_n, dump, hash) => expect(sha(dump())).toBe(hash));
   it('no gate, floor or mark appears without a placement', () => {
     register({ rows: HW(3) });

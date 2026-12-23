@@ -1,6 +1,6 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`T2: SUB_AREA shape > first levels unchanged 1`] = `
+exports[`T2: SUB_AREA shape > first levels unchanged (Building chords from Level 1 since 2026-12-23: its Level 0 steps are Technique) 1`] = `
 [
   [
     "scales",
@@ -48,7 +48,7 @@ exports[`T2: SUB_AREA shape > first levels unchanged 1`] = `
   ],
   [
     "build",
-    0,
+    1,
   ],
   [
     "connect",
