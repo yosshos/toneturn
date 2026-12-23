@@ -82,7 +82,8 @@ describe('the hand the staff only shows', () => {
     const five = drills.find((d) => d.itemId === 'fingers:five:0:R')!;
     const p = both(five, 55, 0);
     const m = analyzeFree(five, [...p, ...[0, 1, 2].map((i) => ({ pitch: 90 + i, on: 400 + 900 * i, off: 500 + 900 * i, vel: 70 }))]);
-    expect(m.why.en).toMatch(/^3 extra notes/);
-    expect(missWhy(m).en).toBe('3 extra notes; aim only the written notes');
+    // (SPEC-TAKE-VERDICT §2: how many errors, and the first by kind and place)
+    expect(m.why.en).toMatch(/^3 errors: an extra \S+, bar 1$/);
+    expect(missWhy(m).en).toBe(m.why.en);
   });
 });

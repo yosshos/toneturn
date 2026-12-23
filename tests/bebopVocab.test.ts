@@ -3,6 +3,7 @@
 // forms), every new level spans the 12 keys on piano, guitar and bass, new items start in free time while the time items
 // keep their click, a steady take passes and a wrong note does not, and everything is wired (path, glyphs, badges,
 // lessons, ear level, coach tip, level test, tags).
+import { errorsAllowed } from '../src/engine/verdict/bar';
 import { describe, expect, it } from 'vitest';
 import {
   LEAD_ITEMS, LINE_FORMS, TIME_ITEMS, VQ_DEF, cell3b9, digitalLine, formLine, heldLine, leadIn, leadItemLine, makeItMinor, mod12, scaleAbove, targetLine, tripletLine, type VN,
@@ -259,7 +260,9 @@ describe('the levels', () => {
           if (m.verdict !== 'clean') bad.push(`steady ${lv.id} ${d.itemId}@${bpm}: ${m.why.en}`);
           const i = Math.floor(take.length / 2);
           const wrong = take.map((p, k) => (k === i ? { ...p, pitch: p.pitch + 1 } : p));
-          if (analyzeTake(d, bpm, wrong).verdict === 'clean') bad.push(`wrong ${lv.id} ${d.itemId}`);
+          // (one error, and clean only inside the bar's allowance for the length: SPEC-TAKE-VERDICT §2, owner 2026-12-23)
+          const w = analyzeTake(d, bpm, wrong);
+          if (w.errors?.n !== 1 || (w.verdict === 'clean' && errorsAllowed(d.notes.length) < 1)) bad.push(`wrong ${lv.id} ${d.itemId}`);
         }
     expect(bad).toEqual([]);
   }, 120_000);
@@ -291,7 +294,8 @@ describe('the levels', () => {
         const g = take(d, bpm, jit, 'good');
         const mid = g[Math.floor(g.length / 2)].on;
         const wrong = g.map((p) => (Math.abs(p.on - mid) < 30 ? { ...p, pitch: p.pitch + 1 } : p));
-        if (analyzeGuitarTake(d, bpm, wrong).verdict === 'clean') fails.push(`${lv.id} ${d.itemId} wrong note clean`);
+        const w = analyzeGuitarTake(d, bpm, wrong);
+        if (!w.errors?.n || (w.verdict === 'clean' && w.errors.n > errorsAllowed(d.notes.length))) fails.push(`${lv.id} ${d.itemId} wrong note clean`);
       }
     expect(fails).toEqual([]);
   }, 120_000);

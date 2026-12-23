@@ -1251,9 +1251,16 @@ function analyzeTakeCore(drill: Drill, bpm: number, played0: PlayedNote[], cal: 
   // SPEC-TAKE-VERDICT §2 (no second lock): a note error is counted in the accuracy and nowhere else. What names one more
   // closely (a voice that did not move, a chord tone missed on a beat, the section, the register, the switch) waits here: it may
   // be the line of a take whose notes are not clean, never a measure of its own.
-  const said = errorsSay(errors, { name: (p) => noteName(drill, p), where: (b) => barWhere(drill, b) });
+  // (a take with more than a slip or two at the wrong moment ran loose as a whole; the
+  // spread of ALL its notes says how loose. Never part of the verdict, which counts those notes as errors)
+  const lateN = errors.list.filter((e) => e.kind === 'time').length;
+  const rawSD = lateN > Math.max(2, errorsAllowed(nExp)) ? (onsetSpread(per0, (i) => !inV(i)).sd ?? 0) : 0;
+  const looseSev = rawSD / th.sd;
+  // a take that ran loose as a whole is named by its time, measured against the limit (owner 2026-12-11), not by one of its notes
+  const loose = looseSev > 1 && lateN * 2 > errors.n ? rawSD : null;
+  const said = loose !== null ? null : errorsSay(errors, { name: (p) => noteName(drill, p), where: (b) => barWhere(drill, b) });
   if (said) errors.say = said;
-  const noteF: Factor | null = said ? { sev: 1 + (errors.n / Math.max(1, nExp)) * 20, ...said.line, aim: said.aim } : null;
+  const noteF: Factor | null = loose !== null ? { sev: 1 + (errors.n / Math.max(1, nExp)) * 20, en: `Timing unsteady (SD ${Math.round(loose)} ms)`, he: `תזמון לא יציב (סטיית תקן ${Math.round(loose)} ms)`, aim: { en: `under ${Math.round(th.sd)} ms`, he: `מתחת ל־${Math.round(th.sd)} ms` } } : said ? { sev: 1 + (errors.n / Math.max(1, nExp)) * 20, ...said.line, aim: said.aim } : null;
   const noteLines: Factor[] = [];
   // the timing factors (IOI evenness, onset SD, hands together): F[timing0, timing1)
   const timing0 = F.length;
@@ -1628,10 +1635,6 @@ function analyzeTakeCore(drill: Drill, bpm: number, played0: PlayedNote[], cal: 
       en: `Clean at ♩ = ${Math.round(bpm)}`,
       he: `נקי ב־${tempoMark(bpm, 'he', ' = ')}`,
     };
-  // (the tempo's own reading, step.ts missGrade: a take with more than a slip or two at the wrong moment ran loose as a whole; the
-  // spread of ALL its notes says how loose. Never part of the verdict, which counts those notes as errors)
-  const lateN = errors.list.filter((e) => e.kind === 'time').length;
-  const looseSev = lateN > Math.max(2, errorsAllowed(nExp)) ? (onsetSpread(per0, (i) => !inV(i)).sd ?? 0) / th.sd : 0;
   // owner 2026-12-11 (no bare "not yet"): every non-pass why names what was measured, and `whyAim` what it should have
   // been (missWhy composes the one line); an "almost" with nothing over its limit names its closest factor
   let whyAim: { en: string; he: string } | undefined;
