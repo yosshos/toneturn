@@ -1,5 +1,5 @@
 // Standing rule (owner 2026-12-21): a unified engine assumes no instrument. The take frame (kit.css .k-tf), the take line,
-// the toast, the one-line legend and the debrief parts are shared by piano, guitar, bass, drums and voice: nothing in them
+// the result strip, the one-line legend and the debrief parts are shared by piano, guitar, bass, drums and voice: nothing in them
 // may assume a keyboard or a piano staff. Two guards: (1) every renderer a drill take can draw (DrillScore: the staff,
 // the tab, the drum score, the chord chart, the ear and name modes, the keys diagram, the live lead sheet …) stays on
 // screen while a take plays — its root is on the frame's allow-list; (2) a smoke render of the kit parts with a guitar,
@@ -8,7 +8,7 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { createElement as h } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { Legend, NextCard, Reason, TakeLine, TakeToggle, Toast, Where } from '../src/ui/kit';
+import { Legend, NextCard, Reason, ResultStrip, TakeLine, TakeToggle, Where } from '../src/ui/kit';
 import { MarkLegend } from '../src/ui/DrillTake';
 
 const src = (p: string) => readFileSync(p, 'utf8');
@@ -81,12 +81,12 @@ describe('smoke: the kit\'s take and debrief parts on a guitar, a drum and a voi
     { what: 'סולם מז׳ור בשירה', bpm: 60, target: null, unit: '♩' },
   ];
   for (const it2 of items)
-    it(`TakeLine, Toast, Reason, Where, NextCard and the marks legend: ${it2.what}`, () => {
+    it(`TakeLine, the result strip, Reason, Where, NextCard and the marks legend: ${it2.what}`, () => {
       for (const lang of ['he', 'en'] as const) {
         const html = renderToStaticMarkup(
           h('div', null, [
             h(TakeLine, { key: 1, what: it2.what, bpm: it2.bpm, target: it2.target, unit: it2.unit, toggle: h(TakeToggle, { paused: false, lang, onToggle: () => {} }) }),
-            h(Toast, { key: 2, action: h('button', null, 'Next'), children: 'Bar 2: one note early' }),
+            h(ResultStrip, { key: 2, lang, verdict: 'almost', line: 'Bar 2: one note early', next: { ask: { what: { en: it2.what, he: it2.what }, bpm: it2.bpm, unit: it2.unit as '♩' | '♪', noClick: false }, how: 'auto', input: 'drums', onGo: () => {} } }),
             h(Reason, { key: 3, children: 'Bar 2 again: the early note' }),
             h(Where, { key: 4, done: 0.4, now: { from: 0.4, to: 0.6 }, label: 'bars 5–8 of 16' }),
             h(NextCard, { key: 5, lang, items: [{ id: 'a', name: 'Bars 9–12', why: 'the next passage' }] }),
@@ -98,7 +98,7 @@ describe('smoke: the kit\'s take and debrief parts on a guitar, a drum and a voi
         expect(html).toContain(`${it2.unit} = ${it2.bpm}`);
         if (it2.target) expect(html).toContain(`/ ${it2.target}`);
         else expect(html).not.toMatch(/<small> \//);
-        expect(html.replace(it2.what, ''), lang).not.toMatch(PIANO);
+        expect(html.replaceAll(it2.what, ''), lang).not.toMatch(PIANO);
       }
     });
   it('a one-line legend of any marks (a drum kit\'s pieces) renders without a title row', () => {

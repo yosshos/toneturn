@@ -1,7 +1,7 @@
 // SPEC-VARIATIONS v2 §5 (mockup docs/mock-variation-axes.html): a combination take's one-line label (the header
 // subtitle, accent colour, each Latin term in its own <bdi>, never a list in one isolate) and its feedback — one line per
 // missed axis, worst first (at most 2), measured vs target, then one green line for the met axes. One component for every
-// module that shows a variation take (DrillTake, TakeResult).
+// module that shows a variation take (DrillTake, TakeReview).
 import { Fragment, useState } from 'react';
 import { exprLabelParts, type ExprCombo } from '../engine/drills/expr';
 import { axisFeedback, type AxisVerdict } from '../engine/drills/axisGrade';

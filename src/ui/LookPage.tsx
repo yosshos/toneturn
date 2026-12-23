@@ -10,6 +10,8 @@ import { handsServed } from '../engine/drills/handsServed';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import type { Drill } from '../engine/drills/types';
+import { READ_FAMILIES } from '../engine/drills/channel';
+import { readFingers } from '../engine/reading/readFingers';
 import { lookOf, passageKey, type LookStage } from '../engine/reading/preview';
 import { readingLevelOfKind } from '../engine/reading/ladder';
 import { isStagedReading, stageOfItemId } from '../engine/reading/stages';
@@ -42,7 +44,12 @@ export interface LookCtx {
   onBurn?: (burns: number, same: boolean) => void;
   /** "Too hard, next" (owner 2026-12-22): leaves this passage for the host's next item, so nobody waits out the time. */
   onSkip?: () => void;
+  /** The learner's finger numbers are on (the look shows what the take will: fingersShown). */
+  fingers?: boolean;
 }
+/** The finger numbers a staff shows, by note index: all of them, or in sight-reading the places of the hand (engine/reading/readFingers.ts). */
+export const fingersShown = (drill: Pick<Drill, 'notes' | 'spec'>): Map<number, number> =>
+  READ_FAMILIES.has(String(drill.spec.family)) ? readFingers(drill.notes) : new Map(drill.notes.flatMap((n, i) => (n.finger ? [[i, n.finger] as [number, number]] : [])));
 /** The one wording of that action (the look page, the level test). */
 export const TOO_HARD: Record<Lang, string> = { en: 'Too hard — next', he: 'קשה מדי — הלאה' };
 
@@ -209,8 +216,8 @@ export const lookTitle = (t: string): string => t.split(' · ').filter((p) => !/
 
 const HANDS: Record<'R' | 'L' | 'RL', Record<Lang, string>> = { R: { en: 'Right hand', he: 'יד ימין' }, L: { en: 'Left hand', he: 'יד שמאל' }, RL: { en: 'Both hands', he: 'שתי ידיים' } };
 
-/** The look page: the slim line, the start line, the whole passage, Start. */
-export function LookPage({ drill, bpm, lang, left, pedal, onStart, onSkip }: { drill: Drill; /** null: free time (stage a) — the line says so. */ bpm: number | null; lang: Lang; left: number; pedal: boolean; onStart: () => void; onSkip?: () => void }) {
+/** The look page: the slim line, the whole passage, how it starts (by itself, or now), Start. */
+export function LookPage({ drill, bpm, lang, left, pedal, onStart, onSkip, fingers = false }: { fingers?: boolean; drill: Drill; /** null: free time (stage a) — the line says so. */ bpm: number | null; lang: Lang; left: number; pedal: boolean; onStart: () => void; onSkip?: () => void }) {
   const he = lang === 'he';
   // (two hands on keys: the instrument profile says so, engine/registry twoHandsOn)
   const hands = twoHandsOn(drillInst(drill)) ? HANDS[handsServed(drill)]?.[lang] : null;
@@ -251,13 +258,13 @@ export function LookPage({ drill, bpm, lang, left, pedal, onStart, onSkip }: { d
           )}
         </span>
       </div>
-      <StartWay first pedal={pedal} lang={lang} />
-      <LookScore drill={drill} lang={lang} />
+      <LookScore drill={drill} lang={lang} fingers={fingers} />
       <div className="look-foot">
         <span className="look-legend">
           <Icon k="clock" size={14} />
           {/* (free time has no count-in: the take itself starts) */}
-          {bpm ? (he ? 'כשהזמן נגמר, הספירה מתחילה' : 'When the time ends, the count-in starts') : he ? 'כשהזמן נגמר, הנגינה מתחילה' : 'When the time ends, the take starts'}
+          {bpm ? (he ? 'כשהזמן נגמר, הספירה מתחילה לבד.' : 'When the time ends, the count-in starts by itself.') : he ? 'כשהזמן נגמר, הנגינה מתחילה לבד.' : 'When the time ends, the take starts by itself.'}
+          {pedal ? (he ? ' הדוושה או הכפתור: עכשיו' : ' The pedal or Start: now') : he ? ' הכפתור: עכשיו' : ' Start: now'}
         </span>
         {onSkip && (
           <Button size="md" variant="ghost" onClick={onSkip} data-glance-skip="1">
@@ -290,10 +297,11 @@ function LookAnnounce({ left, lang }: { left: number; lang: Lang }) {
 }
 
 /** The whole passage, engraved to fit the room (ui/lookLayout.ts); a passage too long for one screen shows whole lines and says which. */
-function LookScore({ drill, lang }: { drill: Drill; lang: Lang }) {
+function LookScore({ drill, lang, fingers }: { drill: Drill; lang: Lang; fingers: boolean }) {
   const bass = isBassDrill(drill);
   const clef = bass ? (drill.spec.kind === 'tenor' ? 'tenor' : drill.spec.kind === 'treble' ? 'treble' : 'bass') : undefined;
   const dp = useMemo(() => drillPiece(drill, bass ? 12 : 0), [drill, bass]);
+  const labels = useMemo(() => (fingers ? new Map([...fingersShown(drill)].map(([i, f]) => [dp.noteOf[i], String(f)])) : undefined), [fingers, drill, dp]);
   const layout = useMemo(() => layoutPiece(dp.piece), [dp]);
   const twoStaves = !!dp.greyHand || layout.some((b) => b.hands.L.some((e) => e.midis.length));
   const unitsPerBar = useMemo(() => {
@@ -340,7 +348,7 @@ function LookScore({ drill, lang }: { drill: Drill; lang: Lang }) {
   return (
     <>
       <div ref={boxRef} className="look-score" data-glance-fit={plan ? (plan.paged ? 'paged' : 'whole') : undefined} data-glance-k={plan?.k} data-glance-gap={plan ? (plan.scale * 10).toFixed(1) : undefined} style={plan ? ({ '--look-w': `${plan.w}px`, ...(plan.paged ? { '--look-h': `${Math.floor(plan.shown * sysU * plan.scale)}px` } : {}) } as React.CSSProperties) : undefined} onScrollCapture={onScroll}>
-        {plan && <ScoreView piece={dp.piece} barsPerLine={plan.k} units={unitsPerBar} cursorBeat={null} lang={he ? 'he' : 'en'} onStatus={(s) => s === 'drawn' && onDrawn()} {...(clef ? { clef } : {})} {...(dp.greyHand ? { greyHand: dp.greyHand } : {})} />}
+        {plan && <ScoreView piece={dp.piece} barsPerLine={plan.k} units={unitsPerBar} cursorBeat={null} lang={he ? 'he' : 'en'} onStatus={(s) => s === 'drawn' && onDrawn()} {...(clef ? { clef } : {})} {...(dp.greyHand ? { greyHand: dp.greyHand } : {})} {...(labels?.size ? { labels } : {})} />}
       </div>
       {plan?.paged ? (
         <p className="score-page look-pagemark" data-glance-page-mark={`${first + 1}-${first + plan.shown}/${plan.lines}`}>

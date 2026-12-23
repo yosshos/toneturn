@@ -19,6 +19,7 @@ import { markOf, markWin, type NoteMark } from '../engine/noteMarks';
 import { layoutPiece } from '../engine/piece/layout';
 import { CompactScore, ScoreView, systemsFor } from './ScoreView';
 import type { LookPlan } from './lookLayout';
+import { fingersShown } from './LookPage';
 import { AlongLegend, isBassDrill, OrnamentLegend, PlayProgress, useLineWindow, type MarkKind } from './DrillTake';
 import { ExprLabel } from './ExprTake';
 import { VelGraph } from './VelGraph';
@@ -107,7 +108,7 @@ export function TakeStaff({ drill: drill0, result, live, beat = -1, upTo, cue = 
   const labels = useMemo(() => {
     if (!fingering || rhythmOnly) return undefined;
     const m = new Map<number, string>();
-    drill.notes.forEach((n, i) => n.finger && m.set(dp.noteOf[i], String(n.finger)));
+    for (const [i, f] of fingersShown(drill)) m.set(dp.noteOf[i], String(f));
     return m.size ? m : undefined;
   }, [fingering, rhythmOnly, drill, dp]);
   // a rule-card take: the note-role dots of each bar's chord while it runs

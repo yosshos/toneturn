@@ -4,7 +4,6 @@
 import { useEffect, useRef } from 'react';
 import { midi } from '../speech/midi';
 import { isTypingTarget } from './typingTarget';
-import { Button } from './kit';
 
 /** Keys that never count (focus moves, modifiers, closing). */
 const IGNORED = new Set(['Tab', 'Escape', 'Shift', 'Control', 'Alt', 'Meta', 'CapsLock', 'AltGraph', 'ContextMenu', 'F5', 'F12']);
@@ -126,26 +125,6 @@ export function useGoOn(on: boolean, fire: () => void, instrument: boolean): voi
       window.removeEventListener('keydown', key);
     };
   }, [on, instrument]);
-}
-
-const GO_ON_TX = {
-  next: { en: 'Next', he: 'הבא' },
-  keys: { en: 'Go on: any key, the pedal or the button', he: 'להמשך: כל קליד, הדוושה או הכפתור' },
-  strings: { en: 'Go on: any note or the button', he: 'להמשך: כל צליל או הכפתור' },
-  drums: { en: 'Go on: any pad or the button', he: 'להמשך: כל פד או הכפתור' },
-  mic: { en: 'Take your time, then tap the button', he: 'קחו את הזמן, ואז הקישו על הכפתור' },
-} as const;
-/** How the waiting result goes on, in one line, with its Next button (the listener is its own: one place, one rule). */
-export function GoOnBar({ lang, input, onGo }: { lang: 'he' | 'en'; /** What the learner plays on; 'mic' = heard by the microphone. */ input: 'keys' | 'strings' | 'drums' | 'mic'; onGo: () => void }) {
-  useGoOn(true, onGo, input !== 'mic');
-  return (
-    <div className="go-on" data-go-on={input}>
-      <span>{GO_ON_TX[input][lang]}</span>
-      <Button size="md" variant="primary" onClick={onGo} data-go-on-next="1">
-        {GO_ON_TX.next[lang]}
-      </Button>
-    </div>
-  );
 }
 
 /** The small hint under the button. */

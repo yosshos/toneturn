@@ -8,7 +8,6 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { Button, ExerciseSignature, IconButton, Legend, TakeButton, TakeLine, TakeToggle, TF, TF_KEEP, type LegendItem, type TakeBtnState } from './kit';
 import { scoreInformedNotes } from '../engine/drills/pianoMic';
-import { AxisLines } from './ExprTake';
 import type { Drill, PlayedNote, TakeMetrics, DrillCalibration } from '../engine/drills/types';
 import { analyzeTake, improvNotes, micUnmeasurable, verdictOf, VERDICT_PROFILES } from '../engine/drills/analyze';
 import { earlyEndOk, tailPlayed } from '../engine/drills/earlyEnd';
@@ -49,7 +48,7 @@ import { cursorBeatAt, frameLead } from '../engine/playhead';
 import { withProg } from '../engine/drills/progAnalyze';
 import { withHarmony, type ChromaFrame } from '../engine/drills/harmonyGrade';
 import { isDrumDrill } from '../engine/drills/events';
-import { analyzeDrumTake, drumLimbLine, type DrumTakeHit } from '../engine/drills/drumAnalyze';
+import { analyzeDrumTake, type DrumTakeHit } from '../engine/drills/drumAnalyze';
 import { withChoke } from '../engine/drills/drumChoke';
 import { withSplash, type CcSample } from '../engine/drills/drumSplash';
 import { kitKind, openness, VOICE_NOTE, type KitProfile } from '../engine/drumKit';
@@ -64,8 +63,6 @@ import { liveGrade, liveMarkable, pocketRowKeys, type LiveTake } from '../engine
 import { PocketMeter } from './PocketMeter';
 import { CountInToggle, useCountInPref } from './CountInTag';
 import { VelocityBars } from './VelocityBars';
-import { missWhy } from '../engine/diagnose/missWhy';
-import { lineAim } from '../engine/drills/axisGrade';
 import { velBars, velBarsShown } from '../engine/drills/velBars';
 import { ChordChart } from './ChordChart';
 import { drillCells, type ChartCell, type NoteRole } from '../engine/drills/chartCells';
@@ -572,11 +569,9 @@ export function AlongLegend({ other, lang, graded = false, marks = [], touch = [
   const he = lang === 'he';
   const items: LegendItem[] = [];
   if (other) {
-    // one line under the staff (the approved harvest mockup, frame 6): the hand and its state in two or three words
-    const mine = other === 'R' ? (he ? 'שמאל' : 'Left') : he ? 'ימין' : 'Right';
-    const theirs = other === 'R' ? (he ? 'ימין' : 'Right') : he ? 'שמאל' : 'Left';
-    items.push({ id: 'mine', mark: <Head along={false} />, label: he ? `${mine}: נבדק` : `${mine}: graded` });
-    items.push({ id: 'along', mark: <Head along />, label: graded ? (he ? `${theirs}: גם נבדק` : `${theirs}: graded too`) : he ? `${theirs}: להצגה בלבד` : `${theirs}: shown only` });
+    // owner 2026-12-23: what to play, in words ("Right hand only"), not what the app does with it; the other hand is drawn pale
+    const mine = other === 'R' ? (he ? 'רק יד שמאל' : 'Left hand only') : he ? 'רק יד ימין' : 'Right hand only';
+    items.push({ id: 'mine', mark: <Head along={false} />, label: <b>{graded ? (he ? 'שתי הידיים נבדקו' : 'Both hands counted') : mine}</b> });
   }
   for (const k of marks) items.push({ id: k, mark: <MarkIcon k={k} />, label: MARK_WORDS[he ? 'he' : 'en'][k] });
   for (const k of touch) items.push({ id: `t-${k}`, mark: <TouchIcon k={k} />, label: TOUCH_WORDS[he ? 'he' : 'en'][k] });
@@ -1404,7 +1399,7 @@ export function DrillTake({ line, drill: drillIn, bpm, lang, onDone, onBeat, dru
         meter={drill.meter || 4}
         countIn={countInClicks}
         ciBars={ciBars}
-        ciCtl={phase === 'ready' ? <CountInToggle lang={lang} bars={ciBars} /> : null}
+        ciCtl={phase === 'ready' && !drill.untimed ? <CountInToggle lang={lang} bars={ciBars} /> : null}
         lang={lang}
         rows={markable ? rowKeys : []}
         idle={
@@ -1458,9 +1453,10 @@ export function DrillTake({ line, drill: drillIn, bpm, lang, onDone, onBeat, dru
       ) : phase === 'ready' ? (
         <>
           {/* SPEC-READ-PREVIEW: the look's own page over the take (the whole passage, the countdown, Start) */}
-          {look.on && <LookPage drill={drill} bpm={bpm} lang={lang === 'he' ? 'he' : 'en'} left={look.left} pedal={useMidi} onStart={() => (look.end(), void goRef.current())} onSkip={lookCtx?.onSkip && (() => (look.end(), lookCtx.onSkip!()))} />}
+          {look.on && <LookPage drill={drill} bpm={bpm} lang={lang === 'he' ? 'he' : 'en'} left={look.left} pedal={useMidi} onStart={() => (look.end(), void goRef.current())} fingers={!!lookCtx?.fingers} onSkip={lookCtx?.onSkip && (() => (look.end(), lookCtx.onSkip!()))} />}
           {/* owner 2026-12-22: how this take starts, in one line — the first meeting (the button or the pedal) or a repeat (any key) */}
-          {!autoGo && !lookHolds && !paused && !takeBlocked && <StartWay first={look.firstMeet} pedal={useMidi} lang={lang === 'he' ? 'he' : 'en'} passage={look.passage} />}
+          {/* (a screen that starts by itself says so on its button, never "start with the button") */}
+          {!autoGo && !lookHolds && !paused && !takeBlocked && !(autoLeft > 0) && <StartWay first={look.firstMeet} pedal={useMidi} lang={lang === 'he' ? 'he' : 'en'} passage={look.passage} />}
           {silent && (
             <p className="kit-warn" role="alert" data-take-silent="1">
               {lang === 'he' ? 'לא נקלט שום צליל, אז הניסיון לא נספר. בדקו את החיבור ונסו שוב.' : 'No input arrived, so this take did not count. Check the connection and try again.'}
@@ -1621,107 +1617,6 @@ export function withSource(m: TakeMetrics, src: 'midi' | 'mic', notComparable: b
 /** The line under a clean heading: the heading already says "Clean", so "Clean at ♩ = 72" shows only what it adds, the tempo
  *  (owner walk 2026-12-19: the banner, the heading and this line each said "clean"). Any other line is shown whole. */
 export const whyLine = (m: TakeMetrics, lang: Lang): string => (m.verdict === 'clean' ? m.why[lang].replace(/^(?:Clean at |נקי ב־)/, '') : m.why[lang]);
-
-/** The analysis shown after a take. */
-export function TakeResult({ m, lang, onAgain, onSlower, onNext, onFree, free = false, extra }: { /** A small extra action in the actions row (the share after a clean tempo, owner 2026-11-22). */ extra?: ReactNode; m: TakeMetrics; lang: Lang; onAgain: () => void; onSlower: () => void; onNext?: () => void; /** A badly missed timed take: one take in free time (rubato.ts). */ onFree?: () => void; /** A free-time take: notes only, no timing numbers. */ free?: boolean }) {
-  const tx = TX[lang];
-  /** Ahead of the click on average (played − expected < −30 ms): slowing down is not the fix, waiting for the beat is. */
-  const rushing = m.timingMean !== null && m.timingMean < -30;
-  const pct = (x: number | null) => (x === null ? '—' : `${(x * 100).toFixed(1)}%`);
-  const ms = (x: number | null) => (x === null ? '—' : `${Math.round(x)} ms`);
-  const verdictText = m.verdict === 'clean' ? `✓ ${tx.clean}` : m.verdict === 'almost' ? tx.almost : tx.not;
-  const hands = useMemo(() => m.handsAbs, [m]);
-  const why = m.verdict === 'clean' ? null : missWhy(m);
-  // a combination take whose diagnosis is one of its axes: the axis line says it (once, with its Why?), not the headline too
-  const axisSays = !!why && !!m.axes?.some((v) => v.n === 1 && !v.ok && lineAim(v.line).got.en === why.got.en);
-  return (
-    <section className={`drill-result v-${m.verdict}`} aria-live="polite">
-      <h2>{verdictText}</h2>
-      {/* owner rule 2026-12-11: a take that did not pass names what was measured and its target (the one diagnosis) */}
-      {axisSays ? null : <p className="drill-why" data-miss-why={why ? '1' : undefined} {...(m.both ? { 'data-both-hands': m.both.clean ? 'clean' : 'miss' } : {})}>{why ? why[lang] : m.both?.clean ? m.both.line[lang] : whyLine(m, lang)}</p>}
-      {/* SPEC-VARIATIONS v2 §5.3: a combination take — one line per missed axis, then the met ones */}
-      {m.axes?.length ? <AxisLines axes={m.axes} lang={lang} /> : null}
-      {m.drum && (
-        <p className="drum-limbs" dir="auto" data-drum-limbs="1">
-          {drumLimbLine(m.drum, m.wrong, lang)}
-        </p>
-      )}
-      {/* The chips run left to right; a chip with Hebrew words is its own direction (dir="auto"), so "83% תווים · 2
-          שגויים" keeps its order inside the LTR row (COURSE-FEEDBACK-UI slice 2, RTL). */}
-      <div className="drill-stats" dir="ltr">
-        <span dir="auto">
-          <b>{Math.round(m.accuracy * 100)}%</b> {tx.notes}
-          {m.wrong ? ` · ${m.wrong} ${tx.wrong}` : ''}
-          {m.missing ? ` · ${m.missing} ${tx.missing}` : ''}
-        </span>
-        {!free && (
-          <span>
-            CV R <b>{pct(m.cvR)}</b> · L <b>{pct(m.cvL)}</b>
-          </span>
-        )}
-        {!free && (
-          <span>
-            ± <b>{ms(m.timingSD)}</b>
-          </span>
-        )}
-        {hands !== null && (
-          <span>
-            ⇆ <b>{ms(hands)}</b>
-          </span>
-        )}
-        {m.pedal && (
-          <span>
-            𝆮 <b>{m.pedal.ok}/{m.pedal.total}</b>
-          </span>
-        )}
-        {m.velSD !== null && (
-          <span>
-            vel SD <b>{m.velSD.toFixed(1)}</b>
-          </span>
-        )}
-        {(m as TakeMetrics & { guitar?: { ring: { chords: number; full: number } | null } }).guitar?.ring && (
-          <span data-ring="1" dir="auto">
-            {lang === 'he' ? 'אקורדים מלאים' : 'full chords'}{' '}
-            <b>
-              {(m as TakeMetrics & { guitar: { ring: { chords: number; full: number } } }).guitar.ring.full}/{(m as TakeMetrics & { guitar: { ring: { chords: number; full: number } } }).guitar.ring.chords}
-            </b>
-          </span>
-        )}
-      </div>
-      <EvennessStrip m={m} lang={lang} />
-      <VelocityCurve m={m} lang={lang} />
-      {rushing && (
-        // Owner 2026-11-12: "Slower −10%" showed even when the player was clearly ahead of the click — say what happened.
-        <p className="field-hint" data-rushing="1">
-          {lang === 'he'
-            ? `הקדמתם את הפעמה בממוצע ב־${Math.round(-m.timingMean!)} מ״ש — אותו טמפו, לחכות לקליק.`
-            : `You were ahead of the beat by ${Math.round(-m.timingMean!)} ms on average — same tempo, wait for the click.`}
-        </p>
-      )}
-      <div className="drill-actions">
-        <Button size="md" variant="tonal" icon={<Icon k="again" />} onClick={onAgain}>
-          {tx.again}
-        </Button>
-        {m.verdict !== 'clean' && !rushing && !free && (
-          <Button size="md" variant="ghost" onClick={onSlower}>
-            {tx.slower}
-          </Button>
-        )}
-        {onFree && !free && (
-          <Button size="md" variant="ghost" onClick={onFree} data-to-rubato="1">
-            {lang === 'he' ? 'פעם אחת בלי קצב' : 'Once in free time'}
-          </Button>
-        )}
-        {onNext && (
-          <Button size="md" variant="primary" onClick={onNext}>
-            {tx.next} <Icon k="fwd" />
-          </Button>
-        )}
-        {extra}
-      </div>
-    </section>
-  );
-}
 
 /**
  * B10: untimed note finding (reading L1) — one note at a time on the bass clef; the player finds it on the bass and the

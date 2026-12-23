@@ -35,14 +35,16 @@ describe('the go-on gate: the tail of the take never turns the page', () => {
 });
 
 describe('every level-test result waits', () => {
-  it('the playing test: no timer, no ring, no Pause; the bar with Next', () => {
+  it('the playing test: no timer, no countdown, no Pause; the one result strip with Next', () => {
     const d = src('Drills.tsx');
     const t = d.slice(d.indexOf('function SectionLevelTest('), d.indexOf('function LevelTestResultView('));
     expect(t.length).toBeGreaterThan(1000);
     // the one timeout left hands the finished test over to its result screen
     expect(t.match(/setTimeout\([^\n]*/g)).toEqual([expect.stringContaining('finish(nx.state')]);
     expect(t).not.toMatch(/setInterval|lt2-auto|autoAt|data-lt-pause/);
-    expect(t).toMatch(/<GoOnBar [^\n]*input=\{byMic \? 'mic'/);
+    const r = t.slice(t.indexOf('{last && review && ('));
+    expect(r).toMatch(/^\{last && review && \(\s*<TakeReview[\s\S]*?input=\{byMic \? 'mic'[\s\S]*?onNext=\{\(\) => advanceTo\(review\)\}/);
+    expect(r.slice(0, r.indexOf('</TakeReview>'))).not.toMatch(/flow=|clock/);
   });
   it('the sung test: both take screens wait too, and a sung note never goes on', () => {
     for (const f of ['Vocal.tsx', 'VoiceTimed.tsx']) {
@@ -50,7 +52,7 @@ describe('every level-test result waits', () => {
       expect(src(f), f).not.toMatch(/setTimeout\(\(\) => test\.onTake/);
     }
   });
-  it('the old layer is gone from the styles', () => {
-    for (const f of ['../studio-rest.css', '../drills.css']) expect(src(f), f).not.toMatch(/lt2-auto|lt2-ring/);
+  it('the old layers are gone from the styles', () => {
+    for (const f of ['../studio-rest.css', '../drills.css']) expect(src(f), f).not.toMatch(/lt2-auto|lt2-ring|\.go-on|lt2-rev|lt2-next|lt2-areacard/);
   });
 });

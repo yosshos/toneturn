@@ -149,7 +149,7 @@ describe('speechWithCap (the key session coach: the count-in never waits on a st
 
 describe('sweep: no hands-free loop outside handsFree.tsx', () => {
   const read = (f: string) => readFileSync(new URL(`../src/ui/${f}`, import.meta.url), 'utf8');
-  it('Drills has no scheduler, timer, bar or pause of its own for the hands-free line', () => {
+  it('Drills has no scheduler, timer or pause of its own for the hands-free line', () => {
     const src = read('Drills.tsx');
     for (const re of [/\bhfTimer\b/, /\bhfSpeech\b/, /\bsetHfPaused\b/, /\bhfAction\b/, /data-hf-bar/, /data-hf-pause/, /const HF_OFF\b/, /COACH_REVIEW_MS\s*=\s*1800/])
       expect(re.test(src), String(re)).toBe(false);
@@ -167,7 +167,7 @@ describe('sweep: no hands-free loop outside handsFree.tsx', () => {
     expect(src).toMatch(/BetweenTakes/);
     expect(src).not.toMatch(/setTimeout\(/);
   });
-  it('no other screen carries a hands-free bar (data-hf-bar) except the dev gallery', () => {
-    for (const f of ['Pieces.tsx', 'DrillTake.tsx', 'App.tsx', 'PracticeKeys.tsx']) expect(read(f), f).not.toMatch(/data-hf-bar/);
+  it('no screen carries a hands-free bar: the result strip says the line (resultStripGuard)', () => {
+    for (const f of ['handsFree.tsx', 'Pieces.tsx', 'DrillTake.tsx', 'App.tsx', 'PracticeKeys.tsx']) expect(read(f), f).not.toMatch(/data-hf-bar|data-hf-toast/);
   });
 });

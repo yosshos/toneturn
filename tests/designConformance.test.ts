@@ -327,7 +327,7 @@ describe('design conformance (one design language from one source)', () => {
     expect(root).toBe(18);
     const tok = readFileSync(join(SRC, 'tokens.css'), 'utf8');
     const rows = [...tok.matchAll(/--fs-([\w]+):\s*([\d.]+)rem;\s*\/\*\s*([\d.]+)/g)];
-    expect(rows.length).toBe(12);
+    expect(rows.length).toBe(13);
     for (const [, name, rem, label] of rows) expect(Math.abs(Number(rem) * root - Number(label)), `--fs-${name}: ${rem}rem x ${root} = ${Number(rem) * root}, labeled ${label}`).toBeLessThanOrEqual(0.05 + 1e-9);
   });
   it('--radius and the --st-* names are aliases of the new tokens, defined only in tokens.css', () => {
