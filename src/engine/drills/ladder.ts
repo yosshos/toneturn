@@ -1,5 +1,6 @@
 // Technique drills: the tempo ladder per item, "what to work on today" and the family level (spec AI §7–§9). Pure.
 
+import { handsServed } from './handsServed';
 import { applyAxes, fullyMeasured } from './axisGrade';
 import type { Drill, DrillSettings, FamilyId, ItemState, TakeMetrics } from './types';
 import { DEFAULT_DRILL_SETTINGS } from './types';
@@ -454,7 +455,7 @@ export function newItem(drill: Drill): ItemState {
     itemId: drill.itemId,
     family: drill.spec.family,
     key: drillKeyOf(drill),
-    hands: drill.spec.hands,
+    hands: handsServed(drill),
     cleanBpm: 0,
     goalBpm: drill.startBpm,
     streak: 0,

@@ -9,6 +9,7 @@
 // the session closes on the scale. Its lines are fixed
 // phrases (coachPhrases.ts), spoken one by one. Pure: coach.ts hands a staged ladder (stages.ts) to these functions.
 
+import { handsServed } from './handsServed';
 import { sharedSig, type ExerciseSig } from './exerciseSig';
 import type { Drill, DrillSettings, ItemState, TakeMetrics } from './types';
 import type { FamilyDef, LevelDef } from './generate';
@@ -2053,7 +2054,7 @@ function ksAfterCore(fam: FamilyDef, c0: CoachState, take: CoachTake, m: TakeMet
     if (ks.bpm > MIN_BPM && !t2) return false;
     const run = ks.chal?.run;
     const due = stepDue(run, s.rung, { module: 'keySession', atFloor: ks.bpm <= MIN_BPM, open: !!ks.step, never: take.coldCheck ? 'cold' : take.warm ? 'warm' : null, rest: !!mg?.rest, mat: d.itemId });
-    const hands = d.spec.hands === 'RL' && (d.spec.instrument ?? 'piano') === 'piano';
+    const hands = handsServed(d) === 'RL' && (d.spec.instrument ?? 'piano') === 'piano';
     const fr = frustration('item', { misses: runNotClean(run, s.rung), atFloor: true, step: due, steps: ks.steps?.[s.rung] ?? 0, hands });
     if (!fr.ease && !fr.leave) {
       // (T2 above the floor, not due: the tempo rule's own drop goes on)

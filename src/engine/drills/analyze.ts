@@ -31,6 +31,8 @@ import { twoHandsOn } from '../registry';
 import { lickById } from '../licks';
 import { capturedNotes, measureStage, stageFactors, stageLine, type StageGoal } from '../improv/stageMeasure';
 import { lhAccomp } from '../improv/lhAccomp';
+import { ownComp } from '../improv/ownComp';
+import { servesLeftHand } from './handsServed';
 import { stageSay } from '../improv/stageSay';
 import { lhRungCredit, PIANO_LH } from '../improv/lhRung';
 import { placeRaws, tfBaseline, tfMean } from './placement';
@@ -510,6 +512,10 @@ export function freeStats(drill: Drill, bpm: number, played: PlayedNote[]): { n:
  * inside the free bars — as rule-card notes: beats on the drill's time map, swung 8ths straightened (2/3 → 1/2).
  */
 export function improvNotes(drill: Drill, bpm: number, played0: PlayedNote[]): CNote[] {
+  return improvNotesAt(drill, bpm, played0).map((x) => x.note);
+}
+/** The same notes, each with its beat as played (a swing item's off-beats not straightened). */
+function improvNotesAt(drill: Drill, bpm: number, played0: PlayedNote[]): { note: CNote; raw: number }[] {
   const beatMs = 60000 / bpm;
   const ns = drill.freeAbove !== undefined ? played0.filter((p) => p.pitch >= drill.freeAbove!) : drill.goal.free ? played0.filter((p) => inFreeBars(drill, bpm, p.on)) : played0;
   const map = hasTimeline(drill) ? timeMapOf(drill, bpm) : null;
@@ -523,9 +529,9 @@ export function improvNotes(drill: Drill, bpm: number, played0: PlayedNote[]): C
     .map((p) => {
       const beat = beatOf(p.on);
       const end = p.off !== null && p.off > p.on ? beatOf(p.off) : beat + 0.45;
-      return { beat, dur: Math.max(0.05, end - beat), midi: p.pitch, ...(p.vel !== undefined && p.vel !== 64 ? { vel: p.vel } : {}) };
+      return { note: { beat, dur: Math.max(0.05, end - beat), midi: p.pitch, ...(p.vel !== undefined && p.vel !== 64 ? { vel: p.vel } : {}) }, raw: map ? beat : p.on / beatMs };
     })
-    .sort((a, b) => a.beat - b.beat);
+    .sort((a, b) => a.note.beat - b.note.beat);
 }
 
 /** The improvised line of a rule-card take (goal.improv) for the lick search (vocab.bookTake): notes and the chart. */
@@ -537,9 +543,10 @@ export function improvLineOf(drill: Drill, bpm: number, played0: PlayedNote[]): 
 export function improvChecks(drill: Drill, bpm: number, played0: PlayedNote[]): NonNullable<TakeMetrics['improv']> {
   const g = drill.goal.improv;
   if (!g) return [];
-  const notes = improvNotes(drill, bpm, played0);
+  const at = improvNotesAt(drill, bpm, played0);
+  const notes = at.map((x) => x.note);
   const today = g.today ? lickById(g.today) : undefined;
-  const ctx = { notes, spans: g.spans, meter: drill.meter || 4, bpm, opt: { ...(today ? { today } : {}), ...(g.licks ? { lickIds: g.licks } : {}), ...(g.closed ? { closedKeys: g.closed } : {}), ...(drill.freeAbove !== undefined ? { split: drill.freeAbove } : {}), ...(g.melody?.length ? { melody: g.melody } : {}) } };
+  const ctx = { notes, spans: g.spans, meter: drill.meter || 4, bpm, opt: { played: at.map((x) => x.raw), ...(today ? { today } : {}), ...(g.licks ? { lickIds: g.licks } : {}), ...(g.closed ? { closedKeys: g.closed } : {}), ...(drill.freeAbove !== undefined ? { split: drill.freeAbove } : {}), ...(g.melody?.length ? { melody: g.melody } : {}) } };
   const out: NonNullable<TakeMetrics['improv']> = [];
   for (const card of g.cards) {
     const c = checkCard(card, ctx);
@@ -816,7 +823,7 @@ export function onsetDrift(exp: readonly ExpNote[], T: readonly number[], dev: r
   return { ms: move, dir: move < 0 ? 'rush' : 'drag' };
 }
 
-export type AnalyzeOpts = { thresholds?: { cv: number; sd: number }; mic?: boolean; voice?: boolean; /** Untimed take: notes only (voice leading: each voicing when ready). */ rubato?: boolean; /** MEASUREMENT-AUDIT G6: the take's CC64 events (any MIDI take); pedal drills are graded on them. */ pedal?: PedalEvent[]; /** G13: the take's CC67 (soft pedal) events. */ softPedal?: PedalEvent[]; /** The piano by microphone: the take's energy (micTouch.ts). */ frames?: EnvFrame[]; /** Internal: the octave-only re-grade (no second one inside it). */ octaveRegrade?: boolean; /** Internal (owner 2026-12-20): graded again with a dotted item's pairs as played (the share of the pair the second onset fell at): the ratio-only re-grade. */ pairRatio?: number; /** Internal: graded again with the take's steady offset removed (steadyOffset). */ offsetDone?: boolean; /** Internal (SPEC-VARIATION-STEPS §10.5 guard 1): the take's notes unshifted, the route's stored delay added back — the time-feel cards read only these. */ rawPlayed?: PlayedNote[]; /** SPEC-REPERTOIRE-READING §2.8: the keyboard's velocity map (velMap.ts); a score's dynamics by contrast on it. */ velMap?: readonly number[] | null; /** Owner 2026-12-21 (the cursor lagging on a long piece): the live marks' tick, which reads only the per-note results (liveGrade). The touch layer (dynamics, chords, pedal, lengths: 8 of 14 ms on a 76-bar run, every 120 ms) is not measured, so the metrics are NOT a verdict: never record or show them. */ live?: boolean };
+export type AnalyzeOpts = { thresholds?: { cv: number; sd: number }; mic?: boolean; voice?: boolean; /** Untimed take: notes only (voice leading: each voicing when ready). */ rubato?: boolean; /** MEASUREMENT-AUDIT G6: the take's CC64 events (any MIDI take); pedal drills are graded on them. */ pedal?: PedalEvent[]; /** G13: the take's CC67 (soft pedal) events. */ softPedal?: PedalEvent[]; /** The piano by microphone: the take's energy (micTouch.ts). */ frames?: EnvFrame[]; /** Internal (owner 2026-12-22): the learner's own comping has left the take. */ compOut?: boolean; /** Internal: the octave-only re-grade (no second one inside it). */ octaveRegrade?: boolean; /** Internal (owner 2026-12-20): graded again with a dotted item's pairs as played (the share of the pair the second onset fell at): the ratio-only re-grade. */ pairRatio?: number; /** Internal: graded again with the take's steady offset removed (steadyOffset). */ offsetDone?: boolean; /** Internal (SPEC-VARIATION-STEPS §10.5 guard 1): the take's notes unshifted, the route's stored delay added back — the time-feel cards read only these. */ rawPlayed?: PlayedNote[]; /** SPEC-REPERTOIRE-READING §2.8: the keyboard's velocity map (velMap.ts); a score's dynamics by contrast on it. */ velMap?: readonly number[] | null; /** Owner 2026-12-21 (the cursor lagging on a long piece): the live marks' tick, which reads only the per-note results (liveGrade). The touch layer (dynamics, chords, pedal, lengths: 8 of 14 ms on a 76-bar run, every 120 ms) is not measured, so the metrics are NOT a verdict: never record or show them. */ live?: boolean };
 
 /**
  * Grade one take (the one grader of drills, the piece coach, licks and guitar). Owner 2026-12-13 (G♭ session: every take a
@@ -829,6 +836,12 @@ export function analyzeTake(drill: Drill, bpm: number, played0: PlayedNote[], ca
   // 1); the take's own verdict is graded with the line's own placement removed, so an intended lay-back is never marked
   // late (guard 2); and it carries `feelRule`, so it never nudges the route's stored delay (guard 3)
   const g = drill.goal.stage;
+  // owner 2026-12-22: chords or a bass line the learner adds under an improvisation are not the line: they leave the take
+  // before it is graded (the line alone is judged, exactly as without them) and one neutral message says where they count
+  if (g && !opts.compOut && !opts.mic && !opts.voice && twoHandsOn(drillInst(drill)) && !servesLeftHand(drill.spec)) {
+    const comp = ownComp(g, bpm, played0, drill.notes);
+    if (comp) return { ...analyzeTake(drill, bpm, comp.line, cal, { ...opts, compOut: true, ...(opts.rawPlayed ? { rawPlayed: comp.rest(opts.rawPlayed) } : {}) }), compOut: true, captured: capturedNotes(g, bpm, played0, comp.comp) };
+  }
   if (g && isFeelTake(g) && !opts.offsetDone && !opts.rubato && !opts.voice && !drill.untimed) {
     const lat = cal?.latencyMs ?? 0;
     const raw = opts.rawPlayed ?? played0.map((p) => ({ ...p, on: p.on + lat, off: p.off === null || p.off === undefined ? p.off : p.off + lat }));
@@ -1820,7 +1833,8 @@ function analyzeTakeCore(drill: Drill, bpm: number, played0: PlayedNote[], cal: 
   // a bass line or voicings (lhAccomp), its verdict the take's LH part — the same solo-piano also-credit as a written LH
   const captured = goal.stage ? capturedNotes(goal.stage, bpm, played0) : null;
   // (SPEC-LH-COMP-AXIS §4, red team H4: walking in 4 is graded on every beat)
-  const lhAcc = goal.stage && captured && !written && !opts.voice && !micStage && twoHandsOn(drillInst(drill)) && !drill.notes.some((n) => n.hand === 'L') ? lhAccomp(goal.stage, captured, bpm, drill.meter || 4, { beats: goal.stage.lhFree === 'line4' ? 'all' : 'strong' }) : null;
+  // (owner 2026-12-22: only where the left hand has its role — Solo piano, a tune's role; never in Improvisation)
+  const lhAcc = goal.stage && servesLeftHand(drill.spec) && captured && !written && !opts.voice && !micStage && twoHandsOn(drillInst(drill)) && !drill.notes.some((n) => n.hand === 'L') ? lhAccomp(goal.stage, captured, bpm, drill.meter || 4, { beats: goal.stage.lhFree === 'line4' ? 'all' : 'strong' }) : null;
   // SPEC-LH-COMP-AXIS §4 (B2): a stage take that served a comping rung (or a stage-form voicing) credits that rung's one
   // part only, MIDI only: a written rung by its written notes (a silent hand: the part not clean), a walking rung by the
   // learner's own line — voicings played there are not the asked hand and credit nothing (red team H3)

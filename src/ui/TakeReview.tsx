@@ -2,6 +2,7 @@
 // line, three chips (Notes, Time, Even), Again / Loop / Next. The charts, the legend and the detail lines sit behind
 // "Why?" in a sheet. A weak take shows only the total and one suggestion. No jargon (no "CV", no "vel SD").
 
+import { lineOnly } from '../engine/drills/handsServed';
 import { Fragment, useState, type ReactNode } from 'react';
 import type { Drill, DrillCalibration, TakeMetrics, WhyLine } from '../engine/drills/types';
 import { MT } from '../i18n/measureText';
@@ -195,6 +196,9 @@ export function TakeReview({
   const r = reviewOf(m, { free, canFree: !!onFree });
   const [why, setWhy] = useState(false);
   const word = verdictWord(r.verdict, lang);
+  // an improvisation judges the line, not written notes: no note count anywhere, and what decided the take is its headline
+  const lineTake = !!drill && lineOnly(drill);
+  const said = lineTake && !voided && m.verdict !== 'clean';
   const tend = r.time ? (r.time.tendency === 'early' ? tx.early : r.time.tendency === 'late' ? tx.late : tx.ontime) : null;
   // §9.2b: the one rule's "Slower" (tempoRule slowerBpm), at the take's own notes per beat; S-100: at the item's start
   // tempo (nothing slower) one take in free time instead
@@ -224,11 +228,11 @@ export function TakeReview({
       {diagLine}
       <p className="tr-verdict" aria-live="polite" {...(diagLine ? { style: { display: 'none' } } : {})}>
         <span className={`tr-medal v-${m.verdict}`} aria-hidden="true" />
-        <b>{word}</b>
+        <b>{said ? isoTempo(missWhy(m)[lang]) : word}</b>
         {/* the count lives in the Notes chip below; repeated here it wrapped the verdict to a second line (a phone's
             review is one screen: the hands-together pieces had no row to spare). A soft review has no chips: keep it. */}
         {/* (an improvisation's written notes are the comping hand's alone: "0/12 notes" said nothing of the line) */}
-        {r.soft && !(drill?.goal.stage && !drill.notes.some((n) => n.hand === 'R')) && (
+        {r.soft && !lineTake && (
           <>
             <span className="tr-sep" aria-hidden="true">
               ·
@@ -253,7 +257,7 @@ export function TakeReview({
       {/* Owner 2026-12-05: the first fault named, where and what (takeSpots; the staff marks it) */}
       {/* Owner rule 2026-12-11: a take that did not pass says what was measured and what it should have been, in one
           line (engine/diagnose/missWhy.ts — the staff's first fault comes first there) */}
-      {!voided && m.verdict !== 'clean' ? (
+      {said ? null : !voided && m.verdict !== 'clean' ? (
         <p className="tr-why-line drill-why" dir={lang === 'he' ? 'rtl' : 'ltr'} data-miss-why="1" data-mistake-line={m.mistake ? '1' : undefined}>
           <bdi>{isoTempo(missWhy(m)[lang])}</bdi>
         </p>
@@ -268,14 +272,14 @@ export function TakeReview({
       {!voided && m.verdict !== 'clean' && cause}
       {!r.soft && !voided && (
         <ul className="tr-chips" aria-label={lang === 'he' ? 'תוצאות' : 'results'}>
-          <li data-chip="notes">
+          {!lineTake && <li data-chip="notes">
             <small>{tx.notes}</small>
             <b>
               <bdi dir="ltr">
                 {r.notes.ok}/{r.notes.total}
               </bdi>
             </b>
-          </li>
+          </li>}
           {r.time && (
             <li data-chip="time">
               <small>{tx.time}</small>
@@ -366,9 +370,11 @@ export function TakeReview({
                 {isoTempo(next)}
               </p>
             )}
-            <p className="sr-summary">
-              {notesSummary(r.notes.ok, r.notes.total, lang)}
-            </p>
+            {!lineTake && (
+              <p className="sr-summary">
+                {notesSummary(r.notes.ok, r.notes.total, lang)}
+              </p>
+            )}
             {/* SPEC-VOICING-ENGINE §8.2: the first voicing fault's Why? — the voicing by type and degree, the rule, the fix */}
             {!voided && m.verdict !== 'clean' && m.mistakeWhy?.length ? (
               <VxWhyList lines={m.mistakeWhy} lang={lang} />

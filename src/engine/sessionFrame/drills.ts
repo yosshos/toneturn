@@ -6,6 +6,7 @@
 // rule). Today's result comes from the session's summary takes (engine/drills/sessionEnd.ts). Words never show a zero.
 // Pure.
 
+import { handsServed } from '../drills/handsServed';
 import { stageDrill } from '../drills/stages';
 import { itemTargetBpm, specDrills } from '../drills/plan';
 import { bestBpmOf, reachedAt, tempoShare } from '../drills/itemStatus';
@@ -38,7 +39,10 @@ const HANDS: { k: 'R' | 'L' | 'RL'; label: Bi }[] = [
   { k: 'L', label: { en: 'L', he: 'שמאל' } },
   { k: 'RL', label: { en: 'Both', he: 'יחד' } },
 ];
-const handsOf = (d: Drill): 'R' | 'L' | 'RL' => (d.spec.hands === 'R' || d.spec.hands === 'L' ? d.spec.hands : 'RL');
+const handsOf = (d: Drill): 'R' | 'L' | 'RL' => {
+  const h = handsServed(d);
+  return h === 'R' || h === 'L' ? h : 'RL';
+};
 
 /** A key's name: "A major" / "A מז׳ור" (the letter stays Latin in Hebrew, as the app names keys). */
 export const keyTitle = (root: number, minor: boolean): Bi => {

@@ -1249,6 +1249,8 @@ export interface TakeMetrics {
   /** §14.4: the take was played with both hands — the right hand's line over a left-hand accompaniment that counted (a
    *  written left hand of the stage, or a free one graded clean): a harder improvisation take (drillDifficulty). */
   twoHand?: true;
+  /** Owner 2026-12-22: the learner comped under an improvisation; those notes are not the line (improv/ownComp.ts). */
+  compOut?: true;
   /** IOI CV per hand (0..1). */
   cvR: number | null;
   cvL: number | null;

@@ -17,6 +17,7 @@ import { families } from '../src/engine/drills/plan';
 import { openKeyRungs } from '../src/engine/drills/keyIndex';
 import { SUB_AREAS } from '../src/engine/subAreas';
 import type { SubGates } from '../src/engine/practice/subGate';
+import { soloSpec } from './helpers/stagePerfect';
 import { STAGE_PLACEMENT } from '../src/engine/improv/stageLadder';
 import { stageScaleLine } from '../src/engine/improv/stageGen';
 import { improvChecks } from '../src/engine/drills/analyze';
@@ -133,7 +134,11 @@ describe('the generator (every stage, every key, both modes)', () => {
       for (let key = 0; key < 12; key++)
         for (const minor of [false, true]) {
           if (!stageRunsIn(STAGES[i], minor)) continue;
-          const d = genImprovStage(spec(i, key, minor, 'abc'));
+          const d = genImprovStage(soloSpec(spec(i, key, minor, 'abc')));
+          // in Improvisation the same take without the comping hand: every note played is the line
+          const right = genImprovStage(spec(i, key, minor, 'abc'));
+          expect([right.notes.filter((n) => n.hand === 'L').length, right.goal.stage!.split, right.freeAbove], STAGES[i].code).toEqual([0, undefined, right.goal.free ? undefined : 0]);
+          expect([right.itemId, right.beats, right.startBpm, right.chart], STAGES[i].code).toEqual([d.itemId, d.beats, d.startBpm, d.chart]);
           expect(d.beats, STAGES[i].code).toBeGreaterThan(0);
           expect(d.chart?.length).toBe(Math.round(d.beats / (d.meter || 4)));
           expect(d.chart!.every((c) => c && !c.includes('undefined'))).toBe(true);

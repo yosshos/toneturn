@@ -35,7 +35,7 @@ export function ImprovFoldGallery() {
   const cons = q.get('cons') === 'none' ? [] : (q.get('cons')?.split(',') ?? ['steps', 'duty-lick']);
   const d0 = cons.reduce<Drill>((x, id) => axisDrill(x, { kind: 'con', id: id as 'steps' }) ?? x, base);
   const lh = q.get('lh');
-  const d = lh ? lhCompTake(d0, { level: () => (lh === 'stage' ? null : 4), known: () => true }, { kind: lh === 'frontier' || lh === 'mic' ? 'take' : 'round', ...(lh === 'mic' ? { mic: true } : {}) }) : d0;
+  const d = lh ? lhCompTake(d0, { level: () => (lh === 'stage' ? null : 4), known: () => true }, { solo: true, kind: lh === 'frontier' || lh === 'mic' ? 'take' : 'round', ...(lh === 'mic' ? { mic: true } : {}) }) : d0;
   const shown = withTodayLick(d);
   const [pick, setPick] = useState<RulePick | null>(v === 'picker' ? { ids: cons as 'steps'[], ...(cons.includes('duty-lick') ? { lick: q.get('licks') ? 'own-demo' : 'demo' } : {}) } : null);
   // SPEC-CONTENT-PREREQ A.3 (v=picker&licks=1): the lick list's states; &learn=<lick id>&take=clean|miss|later: the quick
@@ -67,18 +67,20 @@ export function ImprovFoldGallery() {
   }
   if (v === 'say') {
     // a line through every bar (a chord tone a beat), the left hand as written: what the take says, its bars outlined
+    // (&comp=1: the learner's own shells under it, a chord on each change)
     const ms = 60000 / shown.startBpm;
     const g = shown.goal.stage!;
     const line = Array.from({ length: shown.beats }, (_, b) => {
       const s = g.scales.find((x) => b >= x.at && b < x.at + x.beats)!;
       return { pitch: 60 + ((s.cts[b % 3] + 12) % 12), on: b * ms, off: (b + 0.9) * ms, vel: 70 };
     });
-    const m = analyzeTake(shown, shown.startBpm, [...shown.notes.map((n) => ({ pitch: n.pitch, on: n.beat * ms, off: (n.beat + n.dur) * ms, vel: 60 })), ...line].sort((a, b) => a.on - b.on));
+    const own = q.get('comp') ? g.scales.flatMap((s) => [s.cts[0], s.cts[1], s.cts[s.cts.length - 1]].map((pc) => ({ pitch: 48 + ((pc + 12) % 12), on: s.at * ms, off: (s.at + s.beats * 0.95) * ms, vel: 60 }))) : [];
+    const m = analyzeTake(shown, shown.startBpm, [...own, ...shown.notes.map((n) => ({ pitch: n.pitch, on: n.beat * ms, off: (n.beat + n.dur) * ms, vel: 60 })), ...line].sort((a, b) => a.on - b.on));
     return (
       <div dir={lang === 'he' ? 'rtl' : 'ltr'} lang={lang} className="drills">
         <section data-shot="say" className="drill-run">
           <p className="drill-why">{missWhy(m)[lang]}</p>
-          <TakeTranscript src={txSourceOf(shown)} notes={m.captured ?? []} bpm={shown.startBpm} lang={lang} say={m.say?.bars} />
+          <TakeTranscript src={txSourceOf(shown)} notes={m.captured ?? []} bpm={shown.startBpm} lang={lang} say={m.say?.bars} compOut={!!m.compOut} />
         </section>
       </div>
     );

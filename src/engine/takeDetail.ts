@@ -9,6 +9,7 @@
 //              to tell an octave-off take), the miss reason.
 // Queued on the device (storage/takeTraces.ts detail queue) and sent in batches by cloud/calibUpload.ts. Pure.
 
+import { lineOnly } from './drills/handsServed';
 import type { Drill, PlayedNote, TakeMetrics } from './drills/types';
 import { stageShadowRecord } from './improv/stageMeasure';
 import type { PlayingProfile } from './improv/profile';
@@ -255,13 +256,17 @@ export function drillDetailOf(drill: Drill, m: TakeMetrics, played: readonly Pla
     ...(m.nc ? { nc: true } : {}),
     ...(drill.sung ? { sung: true } : {}),
     played: num(m.bpm),
-    n: drill.notes?.length ?? 0,
+    // (an improvised line: the notes played, never the written comping hand's)
+    n: lineOnly(drill) ? (m.stage?.notes ?? 0) : (drill.notes?.length ?? 0),
     wrong: m.wrong,
     missing: m.missing,
     hes: m.hesitations,
     ...timing(m),
     dur: takeDurMs(played, drill.beats ?? 0, c.bpm),
     why: line(m.why?.en),
+    // what the screen said of it (improv/stageSay.ts), and that the learner's own comping was left out of the line
+    ...(m.say ? { say: line(m.say.line.en) } : {}),
+    ...(m.compOut ? { compOut: true } : {}),
     ...(m.octave ? { octLine: line(m.octave.line.en) } : {}),
     ...(m.diag ? { diag: m.diag.case } : {}),
     // B2 / B3 (shadow until the 2027-01-08 review): an improvisation stage's density / eighths / gap / bars / swing against
@@ -273,7 +278,7 @@ export function drillDetailOf(drill: Drill, m: TakeMetrics, played: readonly Pla
     ...pitchDetail(m),
     ...(rel ? { rel } : {}),
   };
-  return capDetail({ k: 'drill', id: drill.itemId, at: c.at ?? new Date().toISOString(), verdict: m.verdict, tempo: c.bpm > 0 ? r1(c.bpm) : null, acc: r3(m.accuracy), d });
+  return capDetail({ k: 'drill', id: drill.itemId, at: c.at ?? new Date().toISOString(), verdict: m.verdict, tempo: c.bpm > 0 ? r1(c.bpm) : null, acc: lineOnly(drill) ? null : r3(m.accuracy), d });
 }
 
 // ───────────────────────────── piece ─────────────────────────────

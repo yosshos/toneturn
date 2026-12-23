@@ -1359,7 +1359,7 @@ export function DrillTake({ line, drill: drillIn, bpm, lang, onDone, onBeat, dru
           repeated it, cut short ("יד ימין, אוקטבה אחת. • יד ימין • אוקטבה…"): one message per screen */}
       {/* (an improvisation stage's screen says its own task: ui/ImproTake.tsx — the brief only for its Pause or a reason) */}
       {brief && !ownTask && !ctlSlot && (phase !== 'ready' || !briefOpen || calNeeded) && <BriefLine brief={brief.brief} lang={lang} back={!!brief.compact} />}
-      {brief && phase === 'ready' && briefOpen && !askDrums && !calNeeded && (!ownTask || autoLeft > 0 || !!brief.brief.why || !!brief.brief.needs) && <BriefCard brief={brief.brief} lang={lang} oneLine={!!brief.oneLine} bare={look.firstMeet} auto={autoLeft > 0 ? autoLeft : undefined} onPause={autoLeft > 0 ? pauseAuto : undefined} waitNote={!!brief.noAuto || autoPaused}>{ctlSlot ? null : theory.link}</BriefCard>}
+      {brief && phase === 'ready' && briefOpen && !askDrums && !calNeeded && (!ownTask || autoLeft > 0 || !!brief.brief.why || !!brief.brief.needs) && <BriefCard brief={brief.brief} lang={lang} oneLine={!!brief.oneLine || ownTask} bare={look.firstMeet} auto={autoLeft > 0 ? autoLeft : undefined} onPause={autoLeft > 0 ? pauseAuto : undefined} waitNote={!!brief.noAuto || autoPaused}>{ctlSlot ? null : theory.link}</BriefCard>}
       {checkMode && phase !== 'ready' && <InputWatchdog lang={lang} mode={checkMode} arm={arm} />}
       {drumBlocked && (
         <p className="kit-warn" data-drum-needs-kit="1">
@@ -1600,8 +1600,9 @@ export function DrillTake({ line, drill: drillIn, bpm, lang, onDone, onBeat, dru
 }
 
 /** A take with no input at all (no note, no hit) on an item that expects notes: a technical failure, not a wrong take. */
-export function silentTake(drill: Pick<Drill, 'notes'>, played: readonly unknown[]): boolean {
-  return drill.notes.length > 0 && played.length === 0;
+export function silentTake(drill: Pick<Drill, 'notes'> & { goal?: Drill['goal'] }, played: readonly unknown[]): boolean {
+  // (an improvisation stage writes no notes and still expects a line)
+  return (drill.notes.length > 0 || !!drill.goal?.stage) && played.length === 0;
 }
 
 /**

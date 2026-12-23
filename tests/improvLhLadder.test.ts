@@ -59,9 +59,9 @@ describe('the ladder: the rungs rise, the stages hold no voicing of their own', 
     for (let k = 1; k < lv.length; k++) expect(lv[k], PIANO_LH.rungs[k].id).toBeGreaterThanOrEqual(lv[k - 1]);
     expect(PIANO_LH.rungs.map((r) => r.id)).toEqual(['V0', 'V1', 'V2', 'V3', 'V4', 'V5', 'W1', 'W2', 'M']);
   });
-  it('only the form fixes a stage’s LH (§3.2): none (1b, 2q, 3q), the written bass line (4q, 5q), quartal (8b); 7f is “Comp and solo”', () => {
+  it('only the form fixes a stage’s LH (§3.2): none (1b, 2q, 3q), the written bass line (4q, 5q), quartal (8b); no stage is named by it', () => {
     expect(STAGES.filter((s) => s.lh !== undefined).map((s) => `${s.code}:${s.lh}`)).toEqual(['1b:none', '2q:none', '3q:none', '4q:bassline', '5q:bassline', '8b:quartal']);
-    expect(STAGES[idx('7f')].name).toEqual({ en: 'Comp and solo', he: 'ליווי וסולו' });
+    expect(STAGES[idx('7f')].name).toEqual({ en: 'Major ii–V–I: pivots and approaches', he: 'ii–V–I במז׳ור: פיבוטים וגישות' });
   });
 });
 

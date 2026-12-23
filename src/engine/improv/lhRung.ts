@@ -145,6 +145,9 @@ export interface LhLearner {
 export const NO_LH_LEARNER: LhLearner = { level: () => null, known: () => false };
 export interface LhTakeCtx {
   kind: 'take' | 'round' | 'test';
+  /** The take lives in Solo piano (its own comping row in Drills): the left hand has its role. Absent: Improvisation, the
+   *  right hand's line over the band (owner 2026-12-22), and no comping hand is served. */
+  solo?: boolean;
   mic?: boolean;
   /** The session step-down is in force for this item (lhStepDown). */
   stepDown?: boolean;

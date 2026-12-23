@@ -2,6 +2,7 @@
 // hands an octave, a sixth or a tenth apart (note pairs: onsets together, the interval; the sixth and tenth counted inside
 // the chord's scale, never a fixed semitone count). Kept / broken / unscored, where each opens, never under a split, the
 // hands the transcript reads, and each card's two-bar example passing its own checker.
+import { soloSpec } from './helpers/stagePerfect';
 import { describe, expect, it } from 'vitest';
 import '../src/engine/topics';
 import { generate } from '../src/engine/drills/generate';
@@ -37,6 +38,9 @@ const stepsBelow = (p: number, steps: number, pcs: number[]) => {
   for (let k = 0; k < steps; ) if (pcs.includes((((--q % 12) + 12) % 12))) k++;
   return q;
 };
+
+/** The stage with its comping hand (Solo piano's row). */
+const soloDrill = (code: string): Drill => generate(soloSpec(stageDrill(code).spec));
 
 describe('the left-hand line (lh-line)', () => {
   const g = goal([DM7, G7]);
@@ -117,13 +121,14 @@ describe('where the hand rules open (spec §14.2)', () => {
     expect(at(6, ['given', 'contGap'])).toEqual([]);
   });
   it("a hand rule's take lays out the stage's written left hand (notes, chord sets, split): the left hand is free", () => {
-    const d = stageDrill('5a');
+    const d = soloDrill('5a');
     expect(d.goal.stage!.split).toBeDefined();
     expect(d.notes.some((n) => n.hand === 'L')).toBe(true);
     for (const id of HAND_CONS) {
       const x = axisDrill(d, { kind: 'con', id })!;
       expect(x.goal.stage!.split, id).toBeUndefined();
-      expect(x.freeAbove, id).toBeUndefined();
+      // (every note is the line: undefined graded each one as a wrong note of a written part that is not there)
+      expect(x.freeAbove, id).toBe(0);
       expect(x.goal.chordSets, id).toBeUndefined();
       expect(x.notes.some((n) => n.hand === 'L'), id).toBe(false);
       expect(x.itemId).toBe(`${d.itemId}:con-${id}`);

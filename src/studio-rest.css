@@ -920,6 +920,8 @@
   }
 }
 /* a score box that holds only some of its lines says which (ScoreView: whole systems only, coordinator 2026-12-22) */
+/* (a result's pager already says its lines) */
+:root:root .take-staff:has(> .tab-pager) .score-page { display: none; }
 :root:root .score-page {
   margin: var(--space-1) 0 0;
   text-align: center;

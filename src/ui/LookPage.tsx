@@ -6,6 +6,7 @@
 //
 // The same file holds the first-meeting rule of every passage (owner 2026-12-22, approved): at the first meeting a key
 // does not start the count-in (Start or the pedal does); a repeat starts on any key. One line says which.
+import { handsServed } from '../engine/drills/handsServed';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import type { Drill } from '../engine/drills/types';
@@ -212,7 +213,7 @@ const HANDS: Record<'R' | 'L' | 'RL', Record<Lang, string>> = { R: { en: 'Right 
 export function LookPage({ drill, bpm, lang, left, pedal, onStart, onSkip }: { drill: Drill; /** null: free time (stage a) — the line says so. */ bpm: number | null; lang: Lang; left: number; pedal: boolean; onStart: () => void; onSkip?: () => void }) {
   const he = lang === 'he';
   // (two hands on keys: the instrument profile says so, engine/registry twoHandsOn)
-  const hands = twoHandsOn(drillInst(drill)) ? HANDS[drill.spec.hands]?.[lang] : null;
+  const hands = twoHandsOn(drillInst(drill)) ? HANDS[handsServed(drill)]?.[lang] : null;
   // the page holds the screen while it runs (nothing behind it scrolls)
   useEffect(() => {
     document.documentElement.setAttribute('data-glance', '1');

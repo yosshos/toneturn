@@ -5,6 +5,7 @@
 // their pitch capture (`keepingPitch`); the games are tapped while on screen (`armGameTap` → `keepGameTake`).
 // Notes always (unless the player turned it off), audio of microphone takes by default.
 
+import { lineOnly } from '../engine/drills/handsServed';
 import { useEffect } from 'react';
 
 import type { Drill, PlayedNote, TakeMetrics } from '../engine/drills/types';
@@ -145,7 +146,7 @@ export function keepDrillTake(drill: Drill, m: TakeMetrics, played: PlayedNote[]
       played,
       ...(bpm > 0 ? { bpm: Math.round(bpm), meter: drill.meter, t0: 0 } : {}),
       ...(drill.chart?.length ? { chart: drill.chart.map((b) => (Array.isArray(b) ? b.join(' ') : String(b))).join(' | ') } : {}),
-      result: { verdict: m.verdict, acc: m.accuracy, ...(m.bpm || bpm ? { bpm: Math.round(m.bpm || bpm) } : {}) },
+      result: { verdict: m.verdict, ...(lineOnly(drill) ? {} : { acc: m.accuracy }), ...(m.bpm || bpm ? { bpm: Math.round(m.bpm || bpm) } : {}) },
     };
     const band = bpm > 0 ? drillBand(drill, bpm) : undefined;
     if (band) input.backing = { kind: 'drill', ref: drill.itemId, bpm: Math.round(bpm), notes: band };

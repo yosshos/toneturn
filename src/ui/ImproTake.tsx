@@ -28,6 +28,8 @@ const TX = {
   any: { en: 'any of these notes', he: 'כל אחד מהצלילים האלה' },
   play: { en: 'Play any of these notes', he: 'נגנו כל אחד מהצלילים האלה' },
   over: { en: 'over', he: 'מעל' },
+  // (the grader reads each note against the scale of the chord it is played over, so the keys follow the chord)
+  turns: { en: '; they change with the chord', he: '; הם מתחלפים עם האקורד' },
   target: { en: 'as the chord starts', he: 'כשהאקורד מתחיל' },
   fresh: { en: 'new', he: 'חדש' },
   colours: { en: 'Colors while playing', he: 'צבעים בזמן נגינה' },
@@ -130,6 +132,7 @@ function HandsKeys({ drill, beat, lang }: { drill: Drill; beat: number; lang: La
               {' '}
               {TX.over[lang]} <bdi dir="ltr">{now.sym}</bdi>
               {now.scale && ` (${now.scale[lang]})`}
+              {beat < 0 && TX.turns[lang]}
             </>
           )}
           {job && (he ? `, מ${/^[א-ת]/.test(start.he) ? 'ה' : '־'}${start.he} ומעלה` : `, from ${start.en} up`)}

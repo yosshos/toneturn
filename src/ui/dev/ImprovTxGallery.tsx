@@ -89,7 +89,7 @@ export function ImprovTxGallery() {
   const wide = typeof matchMedia !== 'undefined' && matchMedia('(min-width: 900px)').matches;
   if (v.startsWith('lh-')) {
     const base = generate({ ...stage('4a').spec, hands: 'RL', key: 0, tempo: 112 } as DrillSpec);
-    const d = lhCompTake(base, { level: () => 4, known: () => true }, { kind: 'take' });
+    const d = lhCompTake(base, { level: () => 4, known: () => true }, { kind: 'take', solo: true });
     const g2 = d.goal.stage!;
     const ms = 60000 / 112;
     // the written left hand as asked (lh-miss: two chords with one note a half step up), under the pattern's right hand
