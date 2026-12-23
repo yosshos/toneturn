@@ -10,9 +10,9 @@ import { STAGES } from '../src/engine/improv/stageLadder';
 import { lickPlaces, todayLickView, TODAY_CARD, TODAY_HOLD_MS, withTodayLick, type TodayHold } from '../src/engine/improv/todayLick';
 import { probeLickIds, stageProbeDrill } from '../src/engine/improv/testProbe';
 import { NO_LH_LEARNER } from '../src/engine/improv/lhRung';
-import { lickById, LICKS } from '../src/engine/licks';
+import { lickBeats, lickById, LICKS } from '../src/engine/licks';
 import { lickTierOf } from '../src/engine/known';
-import type { Drill } from '../src/engine/drills/types';
+import type { Drill, PlayedNote } from '../src/engine/drills/types';
 import { perfectLine, played } from './helpers/stagePerfect';
 
 const TODAY = STAGES.map((s, i) => ({ s, i })).filter(({ s }) => s.cards.includes(TODAY_CARD));
@@ -55,6 +55,55 @@ describe("Today's lick names one lick, and a take with it passes", () => {
         expect(`${m.verdict}: ${m.why.en}`, `${s.code} ${l.id}`).toMatch(/^clean/);
       }
     }
+  });
+});
+
+describe('the named lick played as it is written (played run, 2026-12-23)', () => {
+  /** The lick alone in its own bars, exactly as drawn, its long notes held; an ordinary line of chord tones in the other bars. */
+  const asWritten = (d: Drill, bar: number, feel: 'even' | 'swung'): PlayedNote[] => {
+    const v = todayLickView(d)!;
+    const meter = d.meter || 4;
+    const at = (bar - 1) * meter;
+    const line = [
+      ...perfectLine(d, { lick: false }).filter((n) => n.beat < at - 1e-6 || n.beat >= at + lickBeats(v.lick) - 1e-6),
+      ...v.drill.notes.map((n) => ({ beat: at + n.beat, dur: n.dur * 0.95, pitch: n.pitch })),
+    ].sort((a, b) => a.beat - b.beat);
+    return played({ ...d, spec: { ...d.spec, swing: feel === 'swung' } }, line);
+  };
+  for (const { s, i } of TODAY)
+    it(`${s.code}: every lick the stage can name, from every bar the brief names, even and swung, passes the take`, () => {
+      const bad: string[] = [];
+      let n = 0;
+      for (let key = 0; key < 12; key++) {
+        const d0 = stage(i, key);
+        for (const l of LICKS.filter((x) => !x.cell && (lickTierOf(x.id) ?? x.level) <= s.level && lickPlaces(x, d0).length)) {
+          const d = { ...d0, goal: { ...d0.goal, improv: { ...d0.goal.improv!, today: l.id } } };
+          for (const bar of todayLickView(d)!.bars)
+            for (const feel of ['even', 'swung'] as const) {
+              n++;
+              const m = analyzeTake(d, d.startBpm, asWritten(d, bar, feel));
+              if (m.verdict !== 'clean') bad.push(`${s.code} key ${key} ${l.id} bar ${bar} ${feel}: ${m.verdict}, ${m.why.en}`);
+            }
+        }
+      }
+      if (process.env.LICK_PRINT) console.log(`${s.code}: ${n} takes, ${bad.length} not clean\n${bad.slice(0, 25).join('\n')}`);
+      expect(n).toBeGreaterThan(100);
+      expect(bad).toEqual([]);
+    });
+  it('the rule holds everywhere else: a bar outside the lick with one note, or the lick stopped before its last bar', () => {
+    const { i } = TODAY[0];
+    const d = withTodayLick(stage(i, 0));
+    const v = todayLickView(d)!;
+    const at = (v.bars[0] - 1) * 4;
+    const notes = asWritten(d, v.bars[0], 'even');
+    const ms = 60000 / d.startBpm;
+    const outside = at >= 4 ? at - 4 : at + lickBeats(v.lick);
+    const thin = notes.filter((n) => !(n.on > outside * ms + 1 && n.on < (outside + 4) * ms - 1));
+    expect(analyzeTake(d, d.startBpm, thin).stage!.thinAt).toEqual([outside / 4 + 1]);
+    // the lick without its last bar: that bar is empty, and the rule says so
+    const last = at + (Math.ceil(lickBeats(v.lick) / 4) - 1) * 4;
+    const cut = notes.filter((n) => !(n.on > last * ms - 60 && n.on < (last + 4) * ms - 60));
+    expect(analyzeTake(d, d.startBpm, cut).stage!.thinAt).toContain(last / 4 + 1);
   });
 });
 

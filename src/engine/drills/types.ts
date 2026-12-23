@@ -1466,6 +1466,9 @@ export interface ItemState {
   /** §9.2a: the day and the tempo (♩) of those failed takes — a new day or another tempo starts the count over (the run
    *  semantics of tempoRule nextMissRun). */
   failsAt?: { day: string; bpm: number };
+  /** The lowest tempo (♩) of a counted miss with no clean take over it since (ladder.ts): the learner was taken down from
+   *  there, so a clean tempo under it is where they are, not only a lower bound (tempo/firstTempo.ts). Absent = none. */
+  missedAt?: number;
   /** Smoothed metrics. */
   ewma: { cv: number; sd: number; vsd: number; hands: number; acc: number; /** MEASUREMENT-AUDIT G8: control score 0..1 (touch goals only). */ ctl?: number };
   takes: number;

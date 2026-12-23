@@ -375,7 +375,7 @@ import { chunkedFor, isChunkTake } from '../engine/drills/earChunks';
 import { keyPreferOf } from './courseProgress';
 import { linkOpenSides } from '../engine/drills/switchFamily';
 import { KS_MINUTES, ksPlan, stageView, startLine } from '../engine/drills/keyCoach';
-import { RUN_LINES, UNIT } from '../engine/drills/coachPhrases';
+import { retryLine, RUN_LINES, UNIT } from '../engine/drills/coachPhrases';
 import { setCoachQuiet } from './coachQuiet';
 import { StageStrip } from './StageStrip';
 import { keySession, narrowKeyIndex, pickWeekKey, type KeyIndex, placedHidden } from '../engine/drills/keyIndex';
@@ -4088,12 +4088,9 @@ function DrillRun({ onMode, subW, lang, ds, cal, queue, start, items, onTake, on
       const ml = dLine ? { he: dLine.he.replace(/[.]$/, ''), en: dLine.en.replace(/[.]$/, '') } : missLine(mLine);
       // one tempo rule (tempoRule.ts): the drop follows the size of the miss (§9.2a), never up after a miss; "almost" holds
       const almost = m.verdict === 'almost';
-      // the same tempo after a "hold" (an octave, slips within the free ones, running away from the click, the same bar
-      // twice → its spot, a break)
-      const hold = rHold;
       const gl = rg ? missGradeLine(rg, rr?.bpm) : null;
       // a break suggested: the run pauses before the next count-in (Resume continues)
-      if (!rr || rr.step !== 'next') return hfSchedule(rr?.step === 'back' ? RUN_LINES.littleSlower(ml) : almost ? RUN_LINES.almostAgain(ml) : gl ? RUN_LINES.graded(ml, gl) : hold ? RUN_LINES.again(ml) : rg?.grade === 'one' ? RUN_LINES.littleSlower(ml) : RUN_LINES.slower(ml), false, () => (setRes(null), setAgain(true), setBpm(rr ? rr.bpm : bpm), setTake((t) => t + 1)), { rest: !!rg?.rest });
+      if (!rr || rr.step !== 'next') return hfSchedule(retryLine(ml, { from: bpm, to: rr ? rr.bpm : bpm, grade: rg?.grade, almost, gl }), false, () => (setRes(null), setAgain(true), setBpm(rr ? rr.bpm : bpm), setTake((t) => t + 1)), { rest: !!rg?.rest });
       return hfSchedule(RUN_LINES.comeBack(nextTx), false, goNext);
     }
     // (the same rule by hand: a clean take never lowers the tempo, a miss drops by the measured amount, "almost" holds)

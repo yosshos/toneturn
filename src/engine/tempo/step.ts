@@ -521,7 +521,8 @@ export interface RetryRun {
  * The one retry rule for list runs (§9.2a + owner "never the same take twice at one tempo indefinitely"): a clean take
  * clears it; a counted miss drops by its grade (missBpm); a hold plays again at the same tempo, and the HOLDS_BACK-th hold
  * at one tempo steps back one mark; the MOVE_ON-th not-clean take in a row moves on to the next item (unless `stay`). Every
- * drop floors at the item's start tempo (floorBpm). Pure.
+ * drop floors at the item's start tempo (floorBpm): there a counted miss is played again at the same tempo (`again`), and the
+ * line is said from this result (coachPhrases.ts retryLine). Pure.
  */
 export function retryStep(prev: RetryRun | null | undefined, itemId: string, bpm: number, verdict: TakeMetrics['verdict'], g: MissGrade | null, o: { npb: number; start?: number; stay?: boolean }): { run: RetryRun | null; step: 'clean' | 'again' | 'slower' | 'back' | 'next'; bpm: number } {
   if (verdict === 'clean') return { run: null, step: 'clean', bpm };
@@ -537,7 +538,7 @@ export function retryStep(prev: RetryRun | null | undefined, itemId: string, bpm
     return { run: { ...r, holds: 0, bpm: to }, step: to < bpm ? 'back' : 'again', bpm: to };
   }
   const to = Math.max(floorBpm(bpm, o.start), missBpm(bpm, o.npb, g));
-  return { run: { ...r, holds: 0, bpm: to }, step: 'slower', bpm: to };
+  return { run: { ...r, holds: 0, bpm: to }, step: to < bpm ? 'slower' : 'again', bpm: to };
 }
 
 /**

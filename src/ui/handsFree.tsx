@@ -9,7 +9,7 @@ import { SpeechProgress } from '../speech/speechProgress';
 import { speakTake } from '../speech/takeSpeech';
 import type { TakeMetrics } from '../engine/drills/types';
 import { missLine } from '../engine/drills/coach';
-import { nextTail, RUN_LINES } from '../engine/drills/coachPhrases';
+import { nextTail, retryLine, RUN_LINES } from '../engine/drills/coachPhrases';
 import { missGrade, nextMissRun, retryStep, type MissRun, type RetryRun } from '../engine/tempo/step';
 import { tts } from './services';
 import { Icon } from './icons';
@@ -70,9 +70,8 @@ export function hfStep(m: TakeMetrics, o: { raise: number | null; mem: { current
   }
   const ml = missLine(m);
   if (r.step === 'next') return { line: RUN_LINES.comeBack(nextTx), clean: false, step: 'next' };
-  if (r.step === 'again') return { line: RUN_LINES.again(ml), clean: false, step: 'again' };
-  if (r.step === 'back') return { line: RUN_LINES.littleSlower(ml), clean: false, step: 'slower', bpm: r.bpm };
-  return { line: RUN_LINES.slower(ml), clean: false, step: 'slower', bpm: r.bpm };
+  const line = retryLine(ml, { from: bpm0, to: r.bpm, grade: g?.grade });
+  return r.step === 'again' ? { line, clean: false, step: 'again' } : { line, clean: false, step: 'slower', bpm: r.bpm };
 }
 
 /**

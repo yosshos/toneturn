@@ -409,7 +409,7 @@ import type { ChartStyle } from '../engine/charts';
 import { isRepLesson, repGoal, repItem, repResult, repResults, type RepCourse, type RepItem, type RepWay } from '../engine/repertoire';
 import { repItemStyle } from '../engine/repStyleGoal';
 import { isDrillWay, repDrills } from '../engine/repertoireDrills';
-import { planRoleTake, type SoloSubId } from '../engine/tuneRoleTakes';
+import { planRoleTake, playableRoles, roleToStart, type SoloSubId } from '../engine/tuneRoleTakes';
 import { addTake, currentTuneOf, emptyTuneStore, makeTake, realisationResult, tunePage, tunesTrackOf, tunesTracks, tuneStoreKey, withCurrentTune, type RealisationAsk, type TakeComponents, type TakeVariant, type TunesTrack } from '../engine/tunes';
 /** SPEC-STANDARDS-LIBRARY v1.8: a tune page's Role take run (AppRun.tune). */
 const EMPTY_TUNES = emptyTuneStore();
@@ -3544,11 +3544,11 @@ export function App() {
   /** SPEC-STANDARDS-LIBRARY v1.8 §13.1 / §14.15: the tune page's "Practise <Role> in <key>": the Role's drill of the tune in
    *  that key through the shared session frame (Drills: count-in, click, cursor, hands-free takes, debrief); every take is
    *  saved to the tune take store (`noteTuneTake`), and the queue's end comes back to the page. */
-  const openTuneRole = (e: LibEntry, role: string, keyPc: number, level: number, sub?: string | null) => {
-    if (!settings || !progress) return;
+  const openTuneRole = (e: LibEntry, role: string, keyPc: number, level: number, sub?: string | null, onPlanned?: () => void): boolean => {
+    if (!settings || !progress) return false;
     const rec = standardById(e.ref.kind === 'std' ? e.ref.id : e.std);
     const tt = tuneTrackNow();
-    if (!rec || !tt || !(role === 'comp' || role === 'improvise' || role === 'solo')) return;
+    if (!rec || !tt || !(role === 'comp' || role === 'improvise' || role === 'solo')) return false;
     const interval = (((keyPc - rec.home.key) % 12) + 12) % 12;
     const way = e.item?.ways.find((w): w is Extract<RepWay, { k: 'chartDrill' }> => w.k === 'chartDrill');
     const areaOf = (r: string) => {
@@ -3559,10 +3559,12 @@ export function App() {
     // LH pattern + the RH by rights; the take count rotates the ways of one level
     const turn = (settings.tunes?.[tuneStoreKey(tt)]?.takes ?? []).filter((t) => t.tuneId === rec.id && t.role === role).length;
     const plan = planRoleTake({ rec, role, keyPc, W: level, improvLevel: areaOf(tt.improvRole ?? 'improvise'), sub: (sub as SoloSubId | null | undefined) ?? null, turn, ...(way ? { ownWay: { voicing: way.voicing, rhythm: way.rhythm } } : {}) });
-    if (!plan) return;
+    if (!plan) return false;
+    onPlanned?.();
     repReturn.current = location.hash;
     beginRun({ origin: 'drills', label: `repertoire-${role === 'comp' ? 'comping' : role === 'improvise' ? 'improv' : 'solo'}`, drillFrom: 'repertoire', chartQueue: [plan.drill], ...(e.item && e.ref.course ? { rep: { course: e.ref.course, id: e.item.id, after: lastSession(), at: Date.now() } } : {}), tune: { course: tt.course, track: tt.track, tuneId: rec.id, role, interval, variant: plan.variant, level: plan.level, itemId: plan.drill.itemId, ...(plan.ask ? { ask: plan.ask } : {}) } });
     go('drills');
+    return true;
   };
   /** v1.8 §13.2: the tune page's learner data on the piano Jazz track (null: another course, or no Jazz track). */
   /** The active course's tunes track among the learner's tracks (the registry's TunesTrack config; null: none). */
@@ -5123,19 +5125,29 @@ export function App() {
       return null;
     }
   }, [repPick, storedPieces, wCourse, suggestion.da, s.courseTracks]); // eslint-disable-line react-hooks/exhaustive-deps
-  /** §3.4: a Role take of a tune, set as the Repertoire tune in progress; the key and level the tune page suggests, through
-   *  the tune page's own starter (openTuneRole). */
-  const startRepTune = (tuneId: string, role: string, block?: string) => {
+  /** The Roles of a tune that can be played at the learner's level (tuneRoleTakes.ts playableRoles): the only ones offered or started. */
+  const repRolesOf = (tuneId: string): string[] => {
     const tc = tuneCtxOf();
     const rec = standardById(tuneId);
-    if (!tc || !rec || rec.kind !== 'tune') return;
+    if (!tc || !rec || rec.kind !== 'tune' || !progress) return [];
+    const improv = tc.tt.roles.find((r) => r.id === (tc.tt.improvRole ?? 'improvise'));
+    const improvLevel = trackLevelsOf(tc.tt.course, progress).tracks.find((x) => x.track === tc.tt.track)?.areas.find((a) => a.area === improv?.area)?.level ?? null;
+    return playableRoles(tc.tt.roles.map((r) => r.id), { rec, W: Math.max(0, tc.you ?? 0), improvLevel });
+  };
+  /** §3.4: a Role take of a tune, set as the Repertoire tune in progress; the key and level the tune page suggests, through
+   *  the tune page's own starter (openTuneRole). The block's clock starts only with a take that was planned (2026-12-23: it ran while
+   *  "Choose and start" led nowhere); a tune with none to play at this level opens the picker on its pieces. */
+  const startRepTune = (tuneId: string, asked: string, block?: string) => {
+    const tc = tuneCtxOf();
+    const rec = standardById(tuneId);
+    const pieceInstead = () => setRepPick({ sub: 'pieces', ...(block ? { block } : {}) });
+    const role = roleToStart(repRolesOf(tuneId), asked);
+    if (!tc || !rec || rec.kind !== 'tune' || !role) return pieceInstead();
     const key = tuneStoreKey(tc.tt);
     updateSettings((cur) => ({ tunes: { ...(cur.tunes ?? {}), [key]: withCurrentTune(cur.tunes?.[key], tuneId, role, Date.now()) } }));
     const v = tunePage({ tt: tc.tt, record: rec, store: tc.store, you: tc.you, role, soloLevel: tc.soloLevel, byId: standardById });
     const entry = libraryFor(wCourse, 'on').find((e) => (e.ref.kind === 'std' ? e.ref.id : e.std) === tuneId);
-    if (!v.sel || !entry) return;
-    if (block) startLive(block);
-    openTuneRole(entry, role, v.sel.pc, v.W, role === 'solo' ? v.suggestSub : null);
+    if (!v.sel || !entry || !openTuneRole(entry, role, v.sel.pc, v.W, role === 'solo' ? v.suggestSub : null, () => block && startLive(block))) pieceInstead();
   };
   /** §3.5: "Choose and start" — a piece or étude through the library's own start (stored with its first stage, then the
    *  piece coach), a tune through its Role take. Choosing is not a take (§7). */
@@ -5143,8 +5155,7 @@ export function App() {
     const from = repPick;
     setRepPick(null);
     if (p.ref.kind === 'tune') {
-      const r = role ?? repTunesTrack?.roles[0]?.id;
-      return r ? startRepTune(p.ref.tuneId, r, from?.block) : undefined;
+      return startRepTune(p.ref.tuneId, role ?? '', from?.block);
     }
     const libId = p.ref.libId;
     void import('./Pieces')
@@ -6270,7 +6281,7 @@ export function App() {
         <RepPicker
           lang={s.uiLang}
           view={repPickView}
-          roles={repTunesTrack?.roles.map((r) => r.id) ?? []}
+          roles={(repTunesTrack?.roles.map((r) => r.id) ?? []).filter((r) => repPickView.picks.every((p) => p.ref.kind !== 'tune' || repRolesOf(p.ref.tuneId).includes(r)))}
           realisation={repTunesTrack?.roles.find((r) => r.credit === 'realisation')?.id ?? null}
           current={repPick.change ? repCurrent : null}
           onTab={(sub) => setRepPick({ ...repPick, sub })}

@@ -25,7 +25,7 @@ import { warmNext, warmOn, warmPlan, WARM_MAX } from '../tempo/warm';
 import { itemTargetBpm } from './plan';
 import { comfortStart, freshFloorNps, freshRunNps, learnerAt, ownStartNps, runComfortNps, type StartWhy } from '../tempo/firstTempo';
 import { notchUnder } from '../tempo/start';
-import { STRETCH, STRETCH_RUN, bestCleanNps, CLOSING_MIN, comfortKey, FRESH_NPS, handPeers, kindClean, kindCleanInHand, kindOf, kindOrOwn, kindPlayed, lastCleanNps, MAELZEL, ownCleanNps, markStage, markUp, passedElsewhere, playOf, SHARE, snapDown, snapNear, stageDrill, stagePassed, stretchTarget, subDrill, targetNps, upLimit, withStage, type StageInfo } from './stages';
+import { STRETCH, STRETCH_RUN, bestCleanNps, CLOSING_MIN, comfortKey, FRESH_NPS, handPeers, kindClean, kindCleanInHand, kindOf, kindOrOwn, kindPlayed, kindCleanNps, MAELZEL, ownCleanNps, markStage, markUp, passedElsewhere, playOf, SHARE, snapDown, snapNear, stageDrill, stagePassed, stretchTarget, subDrill, targetNps, upLimit, withStage, type StageInfo } from './stages';
 import { fitLine, line, PHRASES, tempoText, type CoachLine, type FitPart, type LinePart, type PhraseId, type T2 } from './coachPhrases';
 import type { CoachBackground, CoachNext, CoachState, CoachTake, FreeOk, ThinClick } from './coach';
 import { easyTake, missLine, sessionStartOf } from './coach';
@@ -576,11 +576,11 @@ function comfortOf(c: CoachState, l: LevelDef, items: Record<string, ItemState>)
   const s = inf(l);
   const npb = notesPerBeat(d);
   // S9: a hand that played clean in eighths before stays in eighths
-  if (s.sub && npb >= 1.99 && !ks.eighths.includes(key) && lastCleanNps(items, key, npb, sessionStartOf(c)) >= 1.99) ks.eighths.push(key);
+  if (s.sub && npb >= 1.99 && !ks.eighths.includes(key) && kindCleanNps(items, key, npb, sessionStartOf(c)) >= 1.99) ks.eighths.push(key);
   if (ks.comfort[key] === undefined) {
     if (s.code === 'run') {
       const st = items[d.itemId];
-      const last = kindOrOwn(lastCleanNps(items, key, npb, sessionStartOf(c)), ownCleanNps(st, npb, sessionStartOf(c)));
+      const last = kindOrOwn(kindCleanNps(items, key, npb, sessionStartOf(c)), ownCleanNps(st, npb, sessionStartOf(c)));
       const own0 = ((st?.goalBpm ?? d.startBpm) * npb) / 60;
       const own = last > 0 ? own0 : freshRunNps(st, d, own0, targetNps(l, d), learnerAt(c.subW, d), items, sessionStartOf(c));
       const cap = Math.min(targetNps(l, d), ks.sessionBest > 0 ? Math.max(ks.sessionBest, own) : Infinity);

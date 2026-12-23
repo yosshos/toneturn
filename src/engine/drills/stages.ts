@@ -49,7 +49,7 @@ import { stretchSwitches } from './switchMeasure';
 
 import { stageKnown } from './achievement';
 
-import { cleanAt, reachedOf } from './reached';
+import { reachedOf } from './reached';
 
 import { MAELZEL, stepCap } from '../tempo/step';
 import { levelProbeNps } from '../tempo/start';
@@ -322,35 +322,23 @@ export const kindCleanInHand = (items: Record<string, ItemState>, kind: string, 
 
 /**
 
- * The last clean speed on this kind of exercise (notes per second), in any key: the most recent item's last clean tempo
+ * The clean speed reached on this kind of exercise (notes per second), in any key: the best of its items' reached tempos
 
- * (its history), at the item's own notes per beat (`pb4` in the id = 16ths), else `npb`. 0 = never clean.
+ * (reached.ts: time away steps it down, warm-ups and lead-ins are no evidence), each at the item's own notes per beat (`pb4`
+
+ * in the id = 16ths), else `npb`. Never the newest item's: that one had itself opened a notch under the one before, and clean
+
+ * short sessions key after key opened at 2.8, 2.4, 2.1, 1.9, 1.7, 1.5, 1.3 notes a second (2026-12-23). 0 = never clean.
 
  */
 
-export function lastCleanNps(items: Record<string, ItemState>, key: string, npb: number, now?: number): number {
+export function kindCleanNps(items: Record<string, ItemState>, key: string, npb: number, now?: number): number {
 
-  // the item played clean last (review N3), read at its reached tempo (reached.ts, review B1: never pulled down by easier
-
-  // takes; warm-ups and lead-ins are no evidence)
-
-  const xs = ofComfort(items, key).filter((x) => x.cleanBpm > 0).sort((a, b) => cleanAt(b).localeCompare(cleanAt(a)));
-
-  const x = xs[0];
-
-  if (!x) return 0;
-
-  const pb = /:pb(\d)/.exec(x.itemId);
-
-  const per = pb ? Number(pb[1]) : npb;
-
-  return (reachedOf(x, now) * per) / 60;
+  return Math.max(0, ...ofComfort(items, key).map((x) => ownCleanNps(x, npb, now)));
 
 }
 
-
-
-/** The item's own reached speed (notes per second; 0 = never clean), read as lastCleanNps reads an item. */
+/** The item's own reached speed (notes per second; 0 = never clean), read as kindCleanNps reads an item. */
 
 export function ownCleanNps(st: ItemState | undefined, npb: number, now?: number): number {
 
@@ -414,7 +402,7 @@ export function relatedCleanNps(items: Record<string, ItemState>, key: string, n
 
   for (const k of handPeers(key)) {
 
-    const v = lastCleanNps(items, k, npb, now);
+    const v = kindCleanNps(items, k, npb, now);
 
     if (v > out.nps + 1e-9) out = { nps: v, key: k };
 

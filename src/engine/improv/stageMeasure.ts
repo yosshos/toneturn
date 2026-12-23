@@ -142,6 +142,9 @@ export interface StageMeasureOpts {
   /** §10.5 guard 1: the take's notes unshifted, with the route's stored delay added back — the time-feel cards read only
    *  these, on the first grading and on a steadyOffset regrade alike. */
   rawPlayed?: readonly PlayedNote[];
+  /** The take's named lick where it was heard: its span and its written onsets (beats). A bar it fills asks for the lick's own
+   *  notes there, not for the stage's count (a whole note in the lick's last bar, 2026-12-23). */
+  lick?: readonly { from: number; to: number; on: readonly number[] }[];
 }
 
 export interface StageMeasure {
@@ -584,7 +587,9 @@ export function measureStage(g: StageGoal, bpm: number, played: readonly PlayedN
       const cnt = ns.filter((n) => n.beat >= b - 0.25 && n.beat < b + meter - 0.25).length;
       // a rest bar: fully silent, right after a phrase (a bar with notes), within the 1-in-4 allowance
       const rest = cnt === 0 && cnt < g.minPerBar && prevCnt > 0 && restLeft > 0;
-      if (cnt < g.minPerBar) {
+      const own = opts.lick?.find((l) => l.from <= b + EPS && l.to >= b + meter - EPS);
+      const min = own ? Math.min(g.minPerBar, own.on.filter((x) => x >= b - 0.25 && x < b + meter - 0.25).length) : g.minPerBar;
+      if (cnt < min) {
         if (rest) restLeft--;
         else (thinBars++, thinAt.push(Math.round(b / meter) + 1));
       }
