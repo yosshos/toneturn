@@ -258,9 +258,9 @@ describe('the roles a picker offers and starts (playableRoles, roleToStart)', ()
   it('the app starts the block clock only with a planned take, and never leaves the start without a screen', () => {
     const app = readFileSync('src/ui/App.tsx', 'utf8').replace(/\r\n/g, '\n');
     const start = app.slice(app.indexOf('const startRepTune ='), app.indexOf('const chooseRep ='));
-    expect(start).toContain('roleToStart(repRolesOf(tuneId), asked)');
+    expect(start).toContain('tuneStart({ ...tc, rec: standardById(tuneId), improvLevel: tuneImprovLevel(tc.tt), asked, byId: standardById })');
     expect(start).not.toMatch(/return;/);
-    expect(start).toMatch(/!openTuneRole\([\s\S]*\(\) => block && startLive\(block\)\)\) pieceInstead\(\);/);
+    expect(start).toMatch(/if \(block\) startLive\(block\);\n    \};\n    if \(!openTuneRole\([^\n]*, planned\)\) pieceInstead\(\);/);
     const open = app.slice(app.indexOf('const openTuneRole ='), app.indexOf('const tuneTrackNow ='));
     expect(open).toMatch(/if \(!plan\) return false;\n    onPlanned\?\.\(\);/);
     expect(app).toMatch(/roles=\{\(repTunesTrack[^\n]*repRolesOf\(p\.ref\.tuneId\)\.includes\(r\)/);

@@ -110,8 +110,9 @@ export interface TunePageView {
   /** Every count of the tune. */
   counts: TuneCount[];
   suggested: KeyRef | null;
-  /** The key the take will be played in (the learner's pick, else the suggestion, else the first open key). */
-  sel: KeyRef | null;
+  /** The key the take will be played in (the learner's pick, else the suggestion, else the first open key, else a free take's:
+   *  freePlayKey). */
+  sel: KeyRef;
   pick: PickLine;
   /** The tiles of the key choice (the tune's open set at W). */
   pickTiles: TileView[];
@@ -150,6 +151,19 @@ export interface TunePageInput {
 
 const same = (a: KeyRef, b: KeyRef) => keyId(a) === keyId(b);
 
+/**
+ * The key of a free take: no key of the tune's mode is open at W (a minor tune before the level that opens minor keys, standardsLib/
+ * keys.ts: played free, never required). The first key the next level opens for the tune; its home key only where no level opens one.
+ * Never null: a learner at Level 0 (or with no level yet) chose Impressions and "Choose and start" had no key to start in (2026-12-23).
+ */
+export function freePlayKey(tt: TunesTrack, rec: StandardEntry, W: number, kt: RoleKeyTarget = defaultKeyTarget): KeyRef {
+  for (let L = W + 1; L <= 8; L++) {
+    const k = openKeys(tt, rec, L, requiredRolesAt(tt, rec, L, kt), kt)[0];
+    if (k) return k;
+  }
+  return { pc: rec.home.key, minor: rec.home.minor };
+}
+
 /** The page's view. */
 export function tunePage(i: TunePageInput): TunePageView {
   const { tt, record: rec, store } = i;
@@ -170,7 +184,7 @@ export function tunePage(i: TunePageInput): TunePageView {
   const cleanIn = new Map(tt.roles.map((r) => [r.id, cleanKeysAt(r.id, all, rec, W)]));
   const nClean = (k: KeyRef) => required.filter((r) => cleanIn.get(r)!.has(keyId(k))).length;
   const suggested = suggestKey(fresh, nClean, i.lefts);
-  const sel = i.pick ?? suggested ?? (countedAt ? keyRefOf(countedAt.key) : (open[0] ?? null));
+  const sel = i.pick ?? suggested ?? (countedAt ? keyRefOf(countedAt.key) : (open[0] ?? freePlayKey(tt, rec, W, kt)));
   const chip = st?.chip ?? null;
   const melody = hasPdMelody(rec, i.now);
   const target = targetTempo(rec, W);
