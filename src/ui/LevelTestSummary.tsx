@@ -10,6 +10,7 @@ import { LEVEL_WORDS, placedLabel, stageLabel } from '../engine/levelLabel';
 import type { AreaLine } from '../engine/testPlacement';
 import { AxisName, SubName, subNameText } from './AxisName';
 import { STRINGS } from '../i18n/strings';
+import { Button } from './kit';
 import { testShortLine } from '../engine/levelTest/estimateText';
 import { isTested, TEST_SITTING_MIN, testEstimate, testEstimateOfSec, TAKES_PER_UNIT, TAKE_SEC, type TestState as LtState } from '../engine/levelTest/run';
 import type { TestUnit as LtUnit } from '../engine/levelTest/types';
@@ -308,12 +309,12 @@ export function TestResumeCard({ lang, course, st, units, onContinue, onLater }:
       )}
       <small>{f.placed ? tx.left(f.placed, f.toGo) : tx.leftFirst(f.toGo)}</small>
       <div className="row">
-        <button className="btn ghost small" onClick={onLater} data-lt-resume-later="1">
+        <Button size="sm" variant="ghost" onClick={onLater} data-lt-resume-later="1">
           {tx.later}
-        </button>
-        <button className="btn primary small" onClick={onContinue} data-lt-resume-go="1">
+        </Button>
+        <Button size="sm" variant="primary" onClick={onContinue} data-lt-resume-go="1">
           {tx.cont}
-        </button>
+        </Button>
       </div>
     </div>
   );

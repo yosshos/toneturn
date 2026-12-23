@@ -716,10 +716,8 @@ function SymbolsScore({ drill, ds, result, beat, lang, live, loop, cue, prior, h
           played ? (
             <TakeStaff drill={played} lang={lang} />
           ) : (
-            <>
-              <TakeStaff drill={drill} fingering={ds.showFingering} result={result} lang={lang} />
-              <MarkLegend lang={lang} />
-            </>
+            // (the staff of a result brings the legend of its own marks)
+            <TakeStaff drill={drill} fingering={ds.showFingering} result={result} lang={lang} />
           )
         ) : (
           <>
@@ -6396,8 +6394,8 @@ function LevelTestResultView({ lang, course, units, run, takes, xp, bonus, compl
   );
 }
 
-/** Is this drill's result the plain staff (TakeStaff, which brings the legend of its marks)? */
-const staffResult = (d: Drill): boolean => !isGuitarDrill(d) && !isDrumDrill(d) && !isFromSymbols(d) && !d.goal.vl && !d.goal.free?.model?.length;
+/** Does this drill's result bring the legend of its marks itself (TakeStaff; the chord symbols' view, with its chart's legend)? */
+const staffResult = (d: Drill): boolean => !isGuitarDrill(d) && !isDrumDrill(d) && !d.goal.vl && !d.goal.free?.model?.length;
 
 /** A placement probe's score and take, with the score's now-cue following the take. */
 function ProbeTake({ drill, ds, last, bpm, lang, cal, kit, onDone, autoStart = false, brief, mode, onPeek, onHeard, unitChannel, onTaking, look }: { /** SPEC-READ-PREVIEW: the probe's look (its level, its burn scope). */ look?: LookCtx; /** Owner 2026-12-22: the take runs (the probe screen gives the score its room). */ onTaking?: (on: boolean) => void; /** Owner 2026-12-22 (drills/takeAids.ts): Show notes opened in a view without the notation: the take is a staff take. */ onPeek?: () => void; /** Listen pressed before the take (a Reading probe then does not move its unit). */ onHeard?: () => void; /** What the probe's unit measures (TestUnit.channel). */ unitChannel?: 'reading' | 'byear' | null; /** SPEC-PRESENTATION-MODES §9: the probe's mode (levelTest/run.ts presentationFor: notes for a written item; a named item notes at or under the Reading level, else the keyboard picture, else its learned name). */ mode?: Mode; /** The step's brief (taskBrief.ts): open on a new kind — the count-in waits for Ready; a cold read hides the score until then. */ brief?: BriefProp; autoStart?: boolean; drill: Drill; ds: DrillSettings; last: TakeMetrics | null; bpm: number; lang: Lang; cal: DrillCalibration; kit?: Settings['drumKit']; onDone: (m: TakeMetrics, played: PlayedNote[]) => void }) {
