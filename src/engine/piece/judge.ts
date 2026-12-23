@@ -146,7 +146,7 @@ const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 export function notesLine(p: Piece, from: number, errors: TakeErrors | undefined, lang: Lang): string | null {
   const t0 = p.bars[from]?.start ?? 0;
   const s = errors ? errorsSay(errors, { name: nm, where: (b) => { const bar = Math.max(from, barAt(p, b + t0)); return { en: barLabel(p, bar, bar, 'en'), he: barLabel(p, bar, bar, 'he') }; } }) : null;
-  return s ? `${s.line[lang]} (${s.aim[lang]}).` : null;
+  return s ? `${s.line[lang]}.` : null;
 }
 
 /**

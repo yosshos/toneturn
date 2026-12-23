@@ -1,15 +1,13 @@
 // A take's errors in words (docs/SPEC-TAKE-VERDICT.md §2, owner 2026-12-23): each by its kind and place ("C instead of D,
-// bar 3"), and how many the bar allows. One builder for the drills, the untimed stage, by ear and the pieces. The errors past
-// SAY_MAX are counted, never listed (the rest is on the staff). Pure.
+// bar 3", errorSay), and the line after a take: the first of them, how many there are and how many the bar allows. One short
+// line, one fault named (owner L-127 / L-128); the others are the take's `errors.list`, for the staff, the strip and the Why?
+// sheet. One builder for the drills, the untimed stage, by ear and the pieces. Pure.
 
 import { FSI, PDI } from '../drills/isoLatin';
 import { errorsAllowed, type VerdictProfileName } from './bar';
 import type { TakeError, TakeErrors } from './count';
 
 type T2 = { en: string; he: string };
-/** The errors one line names. */
-export const SAY_MAX = 2;
-
 export interface SayOpts {
   /** A pitch as a note name, spelled as the staff spells it. */
   name: (midi: number) => string;
@@ -43,16 +41,17 @@ export function errorSay(e: TakeError, o: SayOpts): T2 {
   }
 }
 
-/** The line of a take whose notes are not clean: its first errors by kind and place, the count of the rest, and the most the
- *  bar allows. Null without an error. */
+/** The line of a take whose notes are not clean: how many errors, how many the bar allows, and the first of them by kind and
+ *  place ("5 errors, 1 allowed: C instead of D, bar 3"). `aim`: the allowance on its own. Null without an error. */
 export function errorsSay(t: Pick<TakeErrors, 'list' | 'n' | 'of'>, o: SayOpts): { line: T2; aim: T2 } | null {
   if (!t.n) return null;
-  const parts = t.list.slice(0, SAY_MAX).map((e) => errorSay(e, o));
-  const rest = t.n - parts.length;
-  const join = (k: 'en' | 'he') => parts.map((p) => p[k]).join('; ');
-  const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
-  const line: T2 = { en: `${cap(join('en'))}${rest > 0 ? `; ${rest} more` : ''}`, he: `${join('he')}${rest > 0 ? (rest === 1 ? '; ועוד אחד' : `; ועוד ${rest}`) : ''}` };
+  const first = errorSay(t.list[0], o);
   const most = errorsAllowed(t.of, o.profile);
-  const aim: T2 = most === 0 ? { en: 'no errors', he: 'בלי טעויות' } : most === 1 ? { en: 'at most 1 error', he: 'טעות אחת לכל היותר' } : { en: `at most ${most} errors`, he: `${most} טעויות לכל היותר` };
-  return { line, aim };
+  return {
+    line: {
+      en: `${t.n === 1 ? '1 error' : `${t.n} errors`}, ${most === 0 ? 'none' : most} allowed: ${first.en}`,
+      he: `${t.n === 1 ? 'טעות אחת' : `${t.n} טעויות`}, ${most === 0 ? 'היעד נקי' : most === 1 ? 'מותרת אחת' : `מותרות ${most}`}: ${first.he}`,
+    },
+    aim: most === 0 ? { en: 'no errors', he: 'בלי טעויות' } : { en: most === 1 ? 'at most 1 error' : `at most ${most} errors`, he: most === 1 ? 'טעות אחת לכל היותר' : `${most} טעויות לכל היותר` },
+  };
 }

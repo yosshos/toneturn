@@ -89,7 +89,7 @@ export function missWhy(m: TakeMetrics): MissWhy {
   const notesFail = !!counted0 && counted0.n > 0 && !notesClean(counted0.share);
   if (notesFail && counted0.say) {
     const { line, aim } = counted0.say;
-    return { ...withAim(line, aim), got: line, aim, src: 'notes' };
+    return { ...line, got: line, aim, src: 'notes' }; // (the line says how many are allowed itself)
   }
   // the staff's first fault: where and what against what ("Bar 3: G♭ instead of G", "Bar 2: E late")
   // (a take whose notes are clean failed on something else: an allowed slip on the staff is not its reason)

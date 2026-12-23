@@ -8,6 +8,7 @@
 // The verdict of a part: every written note of it was played in its window (NoteResult.ok). A failed part credits nothing to
 // its sub-area; an absent part is not in the result. Pure.
 import { notesClean } from '../verdict/bar';
+import { errorShare, type TakeErrors } from '../verdict/count';
 import type { Drill, ExpNote, NoteResult } from './types';
 import type { TakePart } from '../subAreas';
 
@@ -133,23 +134,44 @@ function playedOk(per: readonly NoteResult[]): (n: ExpNote) => boolean {
   return (n) => ok.get(key(n)) === true;
 }
 
-/** SPEC-LH-COMP-AXIS B4: the written LH hits of a take (its onset groups) and how many were played whole — the result's
- *  "N of M fit", the same per-note verdict the part is judged by. Null: no written LH. */
-export function lhHitsRead(drill: Pick<Drill, 'notes'>, per: readonly NoteResult[]): { ok: number; of: number } | null {
-  const hits = lhGroupParts(drill.notes);
-  if (!hits.length) return null;
-  const played = playedOk(per);
-  return { ok: hits.filter((h) => h.notes.every(played)).length, of: hits.length };
+type Errs = Pick<TakeErrors, 'list'>;
+/** The keys added in the left hand (the take's one count), each to the written hit it was played nearest to. */
+function addedTo<G extends { beat: number }>(hits: readonly G[], errors: Errs | undefined): Map<G, number> {
+  const out = new Map<G, number>();
+  if (!hits.length) return out;
+  for (const e of errors?.list ?? []) {
+    if (e.kind !== 'added' || e.hand !== 'L') continue;
+    const h = hits.reduce((a, b) => (Math.abs(b.beat - e.beat) < Math.abs(a.beat - e.beat) ? b : a));
+    out.set(h, (out.get(h) ?? 0) + 1);
+  }
+  return out;
 }
 
-/** §10.2 item 3: each LH component's own note verdict from the take's per-note results, on THE bar (docs/SPEC-TAKE-VERDICT.md
- *  §2: 95 % of the part's own notes without an error: under 20 notes, every one). Only the parts the drill holds are present; null when the drill has no LH part. */
-export function lhPartVerdicts(drill: Pick<Drill, 'notes'>, per: readonly NoteResult[]): Partial<Record<TakePart, boolean>> | null {
-  const parts = lhPartNotes(drill.notes);
-  if (!parts.bass.length && !parts.chord.length) return null;
+/** SPEC-LH-COMP-AXIS B4: the written LH hits of a take (its onset groups) and how many were played whole, without an error —
+ *  the result's "N of M fit", read from the same errors the part is judged by. Null: no written LH. */
+export function lhHitsRead(drill: Pick<Drill, 'notes'>, per: readonly NoteResult[], errors?: Errs): { ok: number; of: number } | null {
+  const hits = lhGroupParts(drill.notes);
+  if (!hits.length) return null;
   const right = playedOk(per);
-  const verdict = (xs: ExpNote[]) => notesClean(xs.filter(right).length / xs.length);
-  return { ...(parts.bass.length ? { bass: verdict(parts.bass) } : {}), ...(parts.chord.length ? { chord: verdict(parts.chord) } : {}) };
+  const added = addedTo(hits, errors);
+  return { ok: hits.filter((h) => h.notes.every(right) && !added.has(h)).length, of: hits.length };
+}
+
+/** §10.2 item 3: each LH component's own note verdict, on THE bar (docs/SPEC-TAKE-VERDICT.md §2: 95 % of the part's own notes
+ *  without an error, a key added at its hits counted with them; under 20 notes, every one). Only the parts the drill holds are
+ *  present; null when the drill has no LH part. */
+export function lhPartVerdicts(drill: Pick<Drill, 'notes'>, per: readonly NoteResult[], errors?: Errs): Partial<Record<TakePart, boolean>> | null {
+  const hits = lhGroupParts(drill.notes);
+  if (!hits.length) return null;
+  const right = playedOk(per);
+  const added = addedTo(hits, errors);
+  const out: Partial<Record<TakePart, boolean>> = {};
+  for (const part of [BASS, CHORD] as const) {
+    const mine = hits.filter((h) => h.part === part);
+    const notes = mine.flatMap((h) => h.notes);
+    if (notes.length) out[part] = notesClean(errorShare(notes.filter((n) => !right(n)).length + mine.reduce((a, h) => a + (added.get(h) ?? 0), 0), notes.length));
+  }
+  return out;
 }
 
 /**

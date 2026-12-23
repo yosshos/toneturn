@@ -319,7 +319,13 @@ function align(drill: Drill, bpm: number, played: PlayedNote[]): Align {
       const i = c.idx.find((x) => ok[x]);
       if (i !== undefined) ok[i] = false;
     }
-    for (const j of bad) if (!taken.has(j)) setWrong.push(j);
+    // a wrong key where a tone the player may leave out is written stands in its place (another key instead of it: one error)
+    for (const j of bad) {
+      if (taken.has(j)) continue;
+      setWrong.push(j);
+      const i = c.idx.filter((x) => ok[x] && match[x] === null).sort((a, b) => Math.abs(exp[a].pitch - played[j].pitch) - Math.abs(exp[b].pitch - played[j].pitch))[0];
+      if (i !== undefined && !c.idx.some((x) => !ok[x] && match[x] === null)) ok[i] = false;
+    }
   });
 
   // 2) Pitch mode: global greedy by |deviation| within ±½ beat.
@@ -914,6 +920,10 @@ function analyzeTakeCore(drill: Drill, bpm: number, played0: PlayedNote[], cal: 
   const freeKeys = lhOut ? allFree.filter((k) => k.pitch >= lhSplit) : allFree;
   const counted = takeErrors(vPer, freeKeys, { time: opts.rubato || !(beatMs > 0) ? null : { far: FAR_SDS * th.sd, sdLim: th.sd, beatMs } });
   const errors: TakeErrors = { ...counted, list: counted.list.map((e) => (e.i === undefined ? e : { ...e, i: vIdx[e.i] })) };
+  // (a comping hand that never decides the verdict is counted on its own: its part's credit reads it)
+  const lIdx = lhOut ? exp.map((_, i) => i).filter((i) => !inV(i)) : [];
+  const lhCount = lIdx.length ? takeErrors(lIdx.map((i) => per0[i]), allFree.filter((k) => k.pitch < lhSplit), { time: opts.rubato || !(beatMs > 0) ? null : { far: FAR_SDS * th.sd, sdLim: th.sd, beatMs } }) : null;
+  const lhErrors: TakeErrors | undefined = lhCount ? { ...lhCount, list: lhCount.list.map((e) => (e.i === undefined ? e : { ...e, i: lIdx[e.i] })) } : undefined;
   const inError = errorNotes(errors);
   const nExp = vIdx.length;
   const accuracy = errors.share;
@@ -1198,7 +1208,7 @@ function analyzeTakeCore(drill: Drill, bpm: number, played0: PlayedNote[], cal: 
     if (ioiRatio[i] !== undefined) r.ioiRatio = ioiRatio[i];
     return r;
   });
-  for (const e of errors.list) if (e.i !== undefined) perNote[e.i].err = e.kind;
+  for (const e of [...errors.list, ...(lhErrors?.list ?? [])]) if (e.i !== undefined) perNote[e.i].err = e.kind;
   // (the touch and the axes read what was right: an error is counted once)
   const perGood = inError.size ? perNote.map((r, i) => (inError.has(i) && r.played ? { ...r, played: null, dev: null } : r)) : perNote;
   // MEASUREMENT-AUDIT: the touch of the take (touch.ts): shapes, levels, fingers, lengths, drift, swing, pedal, chords.
@@ -1734,7 +1744,7 @@ function analyzeTakeCore(drill: Drill, bpm: number, played0: PlayedNote[], cal: 
   // (SPEC-LH-COMP-AXIS §4, red team H13: a stage take by microphone cannot tell the hands apart — the comping hand is not
   // measured and credits nothing)
   const micStage = !!opts.mic && !!goal.stage;
-  const written = !opts.voice && !drill.sung && !micStage && twoHandsOn(drillInst(drill)) ? lhPartVerdicts(drill, perNote) : null;
+  const written = !opts.voice && !drill.sung && !micStage && twoHandsOn(drillInst(drill)) ? lhPartVerdicts(drill, perNote, lhErrors ?? errors) : null;
   // SPEC-IMPROV-FOLD §14.3: an improvisation take's free left hand (no written LH, no hand rule) is accompaniment: graded as
   // a bass line or voicings (lhAccomp), its verdict the take's LH part — the same solo-piano also-credit as a written LH
   const captured = goal.stage ? capturedNotes(goal.stage, bpm, played0) : null;
@@ -1757,6 +1767,7 @@ function analyzeTakeCore(drill: Drill, bpm: number, played0: PlayedNote[], cal: 
     nps,
     accuracy: regrade ? regrade.accuracy : accuracy,
     errors: regrade?.errors ?? errors,
+    ...(lhErrors ? { lhErrors } : {}),
     wrong: regrade ? regrade.wrong : wrong,
     missing: regrade ? regrade.missing : missing,
     timingMean,

@@ -114,7 +114,7 @@ describe('a missed take says where and what, in every piano drill kind', () => {
           // the coach's miss line names the same fault (never the count alone): the errors by kind and place, with how many are
           // allowed (docs/SPEC-TAKE-VERDICT.md §2), when the notes are what kept the take from clean
           expect(m.errors!.n, `${name} ${f}`).toBe(f === 'late' ? m.errors!.list.filter((e) => e.kind === 'time').length : 1);
-          if (m.verdict !== 'clean' && m.errors!.n > errorsAllowed(d.notes.length)) expect(missLine({ ...m, mistake: line! }).en).toBe(m.octave || m.oneHand ? missLine({ ...m, mistake: line! }).en : `${m.errors!.say!.line.en}; aim ${m.errors!.say!.aim.en}`);
+          if (m.verdict !== 'clean' && m.errors!.n > errorsAllowed(d.notes.length)) expect(missLine({ ...m, mistake: line! }).en).toBe(m.octave || m.oneHand ? missLine({ ...m, mistake: line! }).en : m.errors!.say!.line.en);
           if (f === 'wrong') expect(line!.en).toMatch(/instead of|octave/);
           if (f === 'missing') expect(line!.en).toMatch(/missing/);
           if (f === 'late') expect(line!.en).toMatch(/late/);

@@ -1223,6 +1223,8 @@ export interface TakeMetrics {
   accuracy: number;
   /** THE errors of the take, each by kind and place (verdict/count.ts). */
   errors?: import('../verdict/count').TakeErrors;
+  /** A comping hand that never decides the take's verdict (SPEC-LH-COMP-AXIS §4): its own errors, for its part's credit. */
+  lhErrors?: import('../verdict/count').TakeErrors;
   /** Keys played that nothing written took / written notes not found. Never add the two: a key played instead of a note is in
    *  both and is one error (`errors.n` is the count). */
   wrong: number;

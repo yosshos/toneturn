@@ -6,6 +6,7 @@
 //      every comping record of a sub-area one source (H1) — legacy entries keep the per-step id;
 //   4. the rung opens from the records: the sub-area level the records build is the level lhRungFor reads;
 //   5. the spec-check §2 adversarial simulations with the real functions (analyzeTake → applyTake → alsoPasses → subCore).
+import { errorsAllowed } from '../src/engine/verdict/bar';
 import { describe, expect, it } from 'vitest';
 import '../src/engine/topics';
 import { STAGES } from '../src/engine/improv/stageLadder';
@@ -241,7 +242,7 @@ describe('5. adversarial simulations (spec-check §2), real analyzeTake → appl
   const bpm = d.startBpm;
   const L = writtenL(d, bpm);
   const clean = analyzeTake(d, bpm, sorted([...rhLine(d, bpm), ...L]));
-  const sloppy = analyzeTake(d, bpm, sorted([...rhLine(d, bpm), ...L.map((p, k) => (k === 3 ? { ...p, pitch: p.pitch + 1 } : p))]));
+  const sloppy = analyzeTake(d, bpm, sorted([...rhLine(d, bpm), ...L.map((p, k) => (k <= errorsAllowed(L.length) ? { ...p, pitch: p.pitch + 1 } : p))])); // one error more than the bar allows
   const lh4 = SOLO.filter((e) => subOf(e.id) === 'lhharmony' && e.tier === 4).map((e) => e.id);
   const step = stepAt(4, 1)[0];
   /** One learner: `sessions` sessions (a day apart), `per` takes each, each take's LH clean with p; returns the records. */
