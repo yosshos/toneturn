@@ -94,6 +94,27 @@ describe('what is said means what is shown', () => {
     expect(spokenTake(['12 of 15 notes right; aim: all 15.', PHRASES.slower.en, tempoPhrase(54)], has, { clean: false })).toEqual(['3 wrong notes.', 'A little slower.', 'Fifty-four.']);
     expect(spokenTake(['Timing spread 48 ms; aim: under 35 ms.', PHRASES.again.en], has, { clean: false })).toEqual(['Not yet.', 'Again.']);
   });
+  it('owner 2026-12-23, "he just says Passed": the piece coach always says what comes next, whatever the line’s wording', () => {
+    const next = (l: string, n: { again: boolean; bpm?: number | null }) => spokenTake([l], has, { clean: true, next: n });
+    for (const l of ['Passed — bars 5–8 at tempo 46.', 'Passed — the join: bars 8–9, at tempo 46.', 'Passed — put it together: bars 1–32 in one go, at tempo 46.', 'Passed — where it broke: bars 5–8, at tempo 46.', 'Passed.']) expect(next(l, { again: false, bpm: 46 }), l).toEqual(['Passed.', 'Next one.', 'Forty-six.']);
+    expect(next('Passed.', { again: true })).toEqual(['Passed.', 'Again.']);
+    expect(next("Challenge passed — clean at ♩ = 50. That's your level now.", { again: false, bpm: 43 })).toEqual(['Passed.', "That's your level now.", 'Next one.', 'Forty-three.']);
+    expect(spokenTake(['3 wrong notes — again.'], has, { clean: false, again: true, next: { again: true } })).toEqual(['3 wrong notes, again.']);
+    expect(next('Clean — up to ♩ = 46.', { again: true, bpm: 46 })).toEqual(['Clean.', 'Faster.', 'Forty-six.']);
+    expect(next('Passed — bars 5–8, no tempo.', { again: false, bpm: null })).toEqual(['Passed.', 'In free time.']);
+    // every line the piece coach can show: a verdict and what comes next, one tempo, the coach's
+    for (const x of pieceLines()) {
+      const p = spokenTake([x.l], has, { clean: x.clean, next: { again: false, bpm: 61 } });
+      expect(p.filter((s) => tempiAround(120, 100).includes(s)), x.l).toEqual(['Sixty-one.']);
+      expect(p.length, x.l).toBeGreaterThan(1);
+    }
+    expect(readFileSync('src/ui/Pieces.tsx', 'utf8')).toMatch(/next: \{ again: tin\.same/);
+  });
+  it('"Target reached." only for a piece that was learned, never for a sentence about what will count (Czerny 599 no. 89)', () => {
+    const l = 'Now the touch too. It counts for Fully learned, not for Learned.';
+    expect(say(l, true)).toEqual(['Passed.', 'Next stage.']);
+    expect(say('The whole piece clean at the ♩60 target, every ornament in. Fully learned.', true)).toContain('Target reached.');
+  });
   it('a tempo with no recording (under 30, over 240) is left to the screen, the rest is said', () => {
     expect(say('A little slower: ♩ = 24.', false)).toEqual(['Not yet.', 'A little slower.']);
   });
