@@ -59,6 +59,9 @@ describe('every take component reports its stops', () => {
     expect(text('ui/Pieces.tsx')).toMatch(/const pause = \(\) => \{\s*if \([^\n]*\) return;\s*pausing\.current = true;\s*stopRunningTake\('pause'\);/);
     // its third stop waits for Resume: the result is read before the next take (between.resume alone starts it at once)
     expect(text('ui/Pieces.tsx')).toMatch(/if \(heldTake\.current\) return takeHeld\(\);\s*between\.current\?\.resume\(\);/);
+    // …and no way out of the screen loses it
+    expect(text('ui/Pieces.tsx')).toMatch(/const closeOut = \(\) => \{\s*takeHeld\(\);/);
+    expect(text('ui/useStops.ts')).toMatch(/const leave = \(\) => void \(api\.resume\(\) \|\| api\.stop\('leave'\)\);/);
     expect(text('ui/App.tsx')).toMatch(/const roundLeave = \(\) => \{\s*stopRunningTake\('leave'\);\s*const h = roundHostRef\.current;/);
   });
 });

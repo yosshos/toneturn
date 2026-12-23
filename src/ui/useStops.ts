@@ -41,7 +41,7 @@ export const countKey = (d: Drill, bpm: number): string => passageOf(d, isReadin
 export interface StopEnd {
   played: readonly PlayedNote[];
   grade: (d: Drill) => TakeMetrics | null;
-  /** Free time: the beat of the next note waited for (stoppedPart). */
+  /** An untimed find: the beat of the last note asked (stoppedPart). */
   reach?: number;
   src: 'midi' | 'mic';
   /** The microphone where a keyboard was expected (TakeMetrics.nc). */
@@ -93,7 +93,7 @@ export function makeStops(now: () => StopScreen) {
       keepStop(part, { drill: d, why, kind: s.kind, effect: out.effect, bpm: b, src: x.src, ...(x.nc ? { nc: true } : {}) });
       if (out.effect === 'take' && out.m) {
         const m = { ...out.m, src: x.src, ...(x.nc ? { nc: true } : {}) };
-        // (paused: handed on with Resume; left before that, the count stands as it was before this stop)
+        // (paused: handed on with Resume, or as the screen goes away)
         if (x.hold && s.kind === 'practice') held = { m, played: part.played };
         else {
           setStopTally(key, null);
@@ -129,7 +129,8 @@ export function useStops(drill: Drill, bpm: number, stops: StopHost, onDone: (m:
   const api = useMemo(() => makeStops(() => now.current), []);
   // the screen goes away, or the page does (a reload in the middle of a check is no way out of it either)
   useLeaving(() => {
-    const leave = () => api.stop('leave');
+    // (on the Pause of a third stop: that take is made, leaving does not unmake it)
+    const leave = () => void (api.resume() || api.stop('leave'));
     if (typeof window !== 'undefined') window.addEventListener('pagehide', leave);
     return () => {
       if (typeof window !== 'undefined') window.removeEventListener('pagehide', leave);
