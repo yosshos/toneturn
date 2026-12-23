@@ -17,9 +17,9 @@
 // Why? sheet name it (spotLine, spotWhy). A note the engine accepts (a doubled tone, a tone the item allows) is no fault,
 // as in the grade. A written rhythm: a second voicing struck away from every written hit is one "extra hit".
 
-import { spellIn } from '../aids';
-import type { PitchClass } from '../pitch';
-import { beatAtMs, expTimeMs, gradedInput, isImprovised } from './analyze';
+import { beatAtMs, expTimeMs, gradedInput, isImprovised, keyPcOf, noteName } from './analyze';
+
+export { keyPcOf, noteName };
 import { markWin } from '../noteMarks';
 import { pairSecondKeys } from './touch';
 import type { Drill, ExpNote, Hand, NoteResult, PlayedNote, TakeMetrics, WhyLine } from './types';
@@ -78,17 +78,6 @@ const pcOf = (m: number): number => ((m % 12) + 12) % 12;
 /** A played note this close to a written note left unplayed at its time is that note played wrong (semitones). */
 const WRONG_SPAN = 12;
 const EPS = 1e-6;
-
-/** The drill's key for spelling (as the take's staff spells its heads). */
-export function keyPcOf(sig: string): PitchClass | null {
-  if (!sig || sig === 'C') return null;
-  return { letter: sig[0] as PitchClass['letter'], acc: sig.includes('b') ? -1 : sig.includes('#') ? 1 : 0 };
-}
-/** A note name spelled in the drill's key (E♭, F♯ …), no octave. */
-export function noteName(drill: Pick<Drill, 'keySig' | 'sharps'>, midi: number): string {
-  const s = spellIn(midi, keyPcOf(drill.keySig), drill.sharps);
-  return s.letter + (s.acc === 1 ? '♯' : s.acc === -1 ? '♭' : '');
-}
 
 interface Col {
   beat: number;

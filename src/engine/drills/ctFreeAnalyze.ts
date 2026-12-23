@@ -8,7 +8,8 @@
 
 import { holds, vchord, readChord } from '../voicing';
 import type { Drill, NoteResult, PlayedNote, TakeMetrics, Verdict } from './types';
-import { expTimeMs, npsOf, tempoBand, thresholds, VERDICT_PROFILES } from './analyze';
+import { expTimeMs, npsOf, tempoBand, thresholds } from './analyze';
+import { ALMOST_SEV, decisionShare, verdictOf } from '../verdict/bar';
 import { CT_Q, mod12, rootName } from '../commonTone';
 
 const mean = (xs: number[]): number => xs.reduce((a, b) => a + b, 0) / xs.length;
@@ -73,7 +74,7 @@ const KIND_LINE: Record<Exclude<HeldKind, 'ok'>, (n: number, held: string, s: He
 };
 
 /** The voicing of each chord slot: struck notes grouped by onset (and keys still held down from before). */
-function voicingsOf(drill: Drill, bpm: number, played: PlayedNote[], rubato: boolean): { voicings: number[][]; onsets: (number | null)[]; extra: number } {
+function voicingsOf(drill: Drill, bpm: number, played: PlayedNote[], rubato: boolean): { voicings: number[][]; onsets: (number | null)[]; extra: number; added: number } {
   const g = drill.goal.ct!;
   const ps = played.slice().sort((a, b) => a.on - b.on);
   const groups: { t: number; t1: number; notes: PlayedNote[] }[] = [];
@@ -87,7 +88,9 @@ function voicingsOf(drill: Drill, bpm: number, played: PlayedNote[], rubato: boo
   const n = g.count;
   const slots: ({ t: number; notes: PlayedNote[] } | null)[] = Array.from({ length: n }, () => null);
   let extra = 0;
-  if (rubato) groups.forEach((gr, i) => (i < n ? (slots[i] = gr) : (extra += gr.notes.length)));
+  // (chords struck beside the ones asked: each a decision too many)
+  let added = 0;
+  if (rubato) groups.forEach((gr, i) => (i < n ? (slots[i] = gr) : ((extra += gr.notes.length), added++)));
   else {
     const T = g.at.map((b) => expTimeMs(drill, b, bpm));
     const win = (60000 / bpm) * 1.5;
@@ -99,7 +102,7 @@ function voicingsOf(drill: Drill, bpm: number, played: PlayedNote[], rubato: boo
         if (d < best && d <= win && !slots[i]) (best = d), (k = i);
       });
       if (k >= 0) slots[k] = gr;
-      else extra += gr.notes.length;
+      else (extra += gr.notes.length), added++;
     }
   }
   const voicings = slots.map((sl) => {
@@ -107,17 +110,18 @@ function voicingsOf(drill: Drill, bpm: number, played: PlayedNote[], rubato: boo
     const held = g.loose ? [] : ps.filter((p) => !sl.notes.includes(p) && p.on < sl.t - 30 && (p.off === null || p.off > sl.t + 100));
     return [...new Set([...sl.notes, ...held].map((p) => p.pitch))].sort((a, b) => a - b);
   });
-  return { voicings, onsets: slots.map((sl) => (sl ? sl.t : null)), extra };
+  return { voicings, onsets: slots.map((sl) => (sl ? sl.t : null)), extra, added };
 }
 
 /** One take of the free held-note item. */
 export function analyzeHeldChoiceTake(drill: Drill, bpm: number, played: PlayedNote[], opts: { rubato?: boolean } = {}): TakeMetrics {
   const g = drill.goal.ct!;
   const rubato = !!opts.rubato;
-  const { voicings, onsets, extra } = voicingsOf(drill, bpm, played, rubato);
+  const { voicings, onsets, extra, added } = voicingsOf(drill, bpm, played, rubato);
   const steps = gradeHeldChoices(voicings, g.held, !!g.loose);
   const okN = steps.filter((s) => s.kind === 'ok').length;
-  const accuracy = g.count ? okN / g.count : 1;
+  // SPEC-TAKE-VERDICT §5: the unit is a decision (nobody wrote these notes): THE bar, of the chords chosen
+  const accuracy = decisionShare(okN, g.count, added);
   const heldName = rootName(g.held);
   const T = g.at.map((b) => expTimeMs(drill, b, bpm));
   const devs = onsets.map((o, k) => (o !== null && !rubato ? o - T[k] : null));
@@ -127,10 +131,7 @@ export function analyzeHeldChoiceTake(drill: Drill, bpm: number, played: PlayedN
   const timingSD = !rubato && dv.length >= 3 ? sd(dv) : null;
   const jumpy = steps.filter((s) => s.kind === 'ok' && s.motion !== null && s.motion > g.tol);
   const bad = steps.findIndex((s) => s.kind !== 'ok');
-  let verdict: Verdict;
-  if (bad < 0 && !jumpy.length && extra === 0 && (timingSD === null || timingSD <= th.sd)) verdict = 'clean';
-  else if (accuracy >= VERDICT_PROFILES.looseNotes.almost && extra <= 2) verdict = 'almost';
-  else verdict = 'not';
+  const verdict: Verdict = verdictOf({ right: accuracy, worst: Math.max(timingSD === null ? 0 : timingSD / th.sd, ...jumpy.map((s) => (g.tol > 0 ? s.motion! / g.tol : ALMOST_SEV))) });
   const why =
     bad >= 0
       ? KIND_LINE[steps[bad].kind as Exclude<HeldKind, 'ok'>](bad + 1, heldName, steps[bad])

@@ -5,6 +5,7 @@
 // their own words ("Bar 3: G♭ instead of G"). Pure.
 
 import type { TakeMetrics } from '../drills/types';
+import { notesClean } from '../verdict/bar';
 import { isoRanges } from '../drills/isoLatin';
 
 type T2 = { en: string; he: string };
@@ -83,13 +84,22 @@ export function missWhy(m: TakeMetrics): MissWhy {
     const w = T(m.octave.line);
     return { ...w, got: w, aim: { en: 'the written octave', he: 'האוקטבה הכתובה' }, src: 'octave' };
   }
+  // the errors of the one count (docs/SPEC-TAKE-VERDICT.md §2): each by its kind and place, and how many are allowed
+  const counted0 = m.errors && !m.oneHand ? m.errors : null;
+  const notesFail = !!counted0 && counted0.n > 0 && !notesClean(counted0.share);
+  if (notesFail && counted0.say) {
+    const { line, aim } = counted0.say;
+    return { ...withAim(line, aim), got: line, aim, src: 'notes' };
+  }
   // the staff's first fault: where and what against what ("Bar 3: G♭ instead of G", "Bar 2: E late")
-  if (m.mistake) {
+  // (a take whose notes are clean failed on something else: an allowed slip on the staff is not its reason)
+  const slipsOk = !!counted0 && counted0.n > 0 && !notesFail;
+  if (m.mistake && !slipsOk) {
     const w = T(m.mistake);
     return { ...w, got: w, aim: { en: 'the written note, on the beat', he: 'הצליל הכתוב, על הפעמה' }, src: 'spot' };
   }
   const bad = (m.wrong ?? 0) + (m.missing ?? 0);
-  if (bad > 0) {
+  if (bad > 0 && !slipsOk) {
     const f = factor();
     // a grader line that names the notes themselves (a voice that did not hold, a rule card) says more than a count
     if (f && f.src === 'factor' && f.got.en !== countsLine(m.wrong ?? 0, m.missing ?? 0).en) return f;

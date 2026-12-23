@@ -87,10 +87,11 @@ export function chalTakeOf(m: TakeMetrics, meter: number): ChalTakeIn {
     if (!r.ok) unitErrors[bar] = (unitErrors[bar] ?? 0) + 1;
   }
   const has = Object.keys(unitNotes).length > 0;
-  const timingBad = m.verdict !== 'clean' && m.accuracy >= 0.9 && m.wrong + m.missing === 0;
+  // (every key right: the time alone broke, whatever it cost in the count)
+  const timingBad = m.verdict !== 'clean' && m.wrong + m.missing === 0;
   return {
     clean: m.verdict === 'clean',
-    acc: m.accuracy,
+    acc: timingBad ? 1 : m.accuracy,
     timingOk: !timingBad,
     ...(has ? { unitErrors, unitNotes } : {}),
     ...(m.src === 'mic' ? { mic: true } : {}),

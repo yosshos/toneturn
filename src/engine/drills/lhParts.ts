@@ -7,6 +7,7 @@
 //
 // The verdict of a part: every written note of it was played in its window (NoteResult.ok). A failed part credits nothing to
 // its sub-area; an absent part is not in the result. Pure.
+import { notesClean } from '../verdict/bar';
 import type { Drill, ExpNote, NoteResult } from './types';
 import type { TakePart } from '../subAreas';
 
@@ -124,11 +125,11 @@ export function lhPartsOf(drill: Pick<Drill, 'notes'>): Partial<Record<TakePart,
   return { ...(p.bass.length ? { bass: true as const } : {}), ...(p.chord.length ? { chord: true as const } : {}) };
 }
 
-/** Was a written note played in its window (by onset, pitch and hand: the per-note results may hold copies of it). */
+/** Was a written note played without an error (by onset, pitch and hand: the per-note results may hold copies of it). */
 function playedOk(per: readonly NoteResult[]): (n: ExpNote) => boolean {
   const key = (n: ExpNote) => `${onsetKey(n.beat)}|${n.pitch}|${n.hand}`;
   const ok = new Map<string, boolean>();
-  for (const r of per) ok.set(key(r.exp), (ok.get(key(r.exp)) ?? true) && r.ok);
+  for (const r of per) ok.set(key(r.exp), (ok.get(key(r.exp)) ?? true) && r.ok && !r.err);
   return (n) => ok.get(key(n)) === true;
 }
 
@@ -141,13 +142,13 @@ export function lhHitsRead(drill: Pick<Drill, 'notes'>, per: readonly NoteResult
   return { ok: hits.filter((h) => h.notes.every(played)).length, of: hits.length };
 }
 
-/** §10.2 item 3: each LH component's own note verdict from the take's per-note results (true = every note of the part
- *  played in its window). Only the parts the drill holds are present; null when the drill has no LH part. */
+/** §10.2 item 3: each LH component's own note verdict from the take's per-note results, on THE bar (docs/SPEC-TAKE-VERDICT.md
+ *  §2: 95 % of the part's own notes without an error: under 20 notes, every one). Only the parts the drill holds are present; null when the drill has no LH part. */
 export function lhPartVerdicts(drill: Pick<Drill, 'notes'>, per: readonly NoteResult[]): Partial<Record<TakePart, boolean>> | null {
   const parts = lhPartNotes(drill.notes);
   if (!parts.bass.length && !parts.chord.length) return null;
-  const played = playedOk(per);
-  const verdict = (xs: ExpNote[]) => xs.every(played);
+  const right = playedOk(per);
+  const verdict = (xs: ExpNote[]) => notesClean(xs.filter(right).length / xs.length);
   return { ...(parts.bass.length ? { bass: verdict(parts.bass) } : {}), ...(parts.chord.length ? { chord: verdict(parts.chord) } : {}) };
 }
 

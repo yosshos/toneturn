@@ -31,7 +31,7 @@ export interface SummaryTake {
   wrongBars?: Record<number, number>;
   /** Bars (piece index) where an untimed pass stopped. */
   stopBars?: number[];
-  issue?: 'stopped' | 'notes' | 'hands' | 'steady' | 'far' | null;
+  issue?: 'stopped' | 'notes' | 'hands' | 'steady' | null;
 }
 
 /** L-144 (owner 2026-12-06: "4 clean" when one take had a wrong note): a take counts clean only with no wrong or missed
@@ -329,7 +329,7 @@ export function pieceSummary(x: SummaryInput): PieceSummaryData {
  *  part the plan unlocked but nobody played yet is not opened). */
 function pieceStrip(cores: readonly CoreTake[], takes: readonly SummaryTake[], before: readonly number[], wm: readonly number[]): FrameTake[] {
   const open = new Set<number>(before.map((m, i) => (m > 0 ? wm[i] ?? i : -1)).filter((i) => i >= 0));
-  const strip = takeStrip(cores, { almostAt: VERDICT_PROFILES.piece.almost });
+  const strip = takeStrip(cores, { almostAt: VERDICT_PROFILES.take.almost });
   return strip.map((s, k) => {
     const t = takes[k];
     for (let b = t.from; b <= t.to; b++) open.add(wm[b] ?? b);
@@ -360,7 +360,7 @@ export function weakSpots(takes: readonly SummaryTake[], end: PlanState): WeakSp
   // passages that failed twice or more on time alone (all notes right): the time is the passage's, never one bar's
   const time = new Map<string, { from: number; to: number; hands: number; steady: number }>();
   for (const t of takes) {
-    if (t.src !== 'midi' || (t.issue !== 'hands' && t.issue !== 'steady' && t.issue !== 'far')) continue;
+    if (t.src !== 'midi' || (t.issue !== 'hands' && t.issue !== 'steady')) continue;
     const k = `${t.from}-${t.to}`;
     const e = time.get(k) ?? { from: t.from, to: t.to, hands: 0, steady: 0 };
     if (t.issue === 'hands') e.hands++;

@@ -17,6 +17,7 @@
 //   9 review           — coach.ts maintenance (built)
 // Plans begun before the flow existed keep their progress: a chunk whose ladder has started skips stages 1–3. Pure.
 
+import { VERDICT_PROFILES } from '../verdict/bar';
 import { barKeys } from '../practice/material';
 import { floorOf, fullRunsOf, nextTask, recordRep, recordSpotFree, repClean, type CoachEvent, type PlanState, type RepResult, type Task } from './coach';
 import { balancedFirst, balancedStartAt, isBalanced } from './balanced';
@@ -353,7 +354,7 @@ export function heardPassage(plan: Pick<PlanState, 'reads'>, f: FlowState, from:
 }
 
 /** §3.4 clean for a first-contact take: notes ≥ 85 % (key-signature misses counted), no stop. */
-export const READ_CLEAN_ACC = 0.85;
+export const READ_CLEAN_ACC = VERDICT_PROFILES.sight.clean;
 
 /** One untimed pass (stages 1–3): accuracy and whether the player stopped. */
 /**

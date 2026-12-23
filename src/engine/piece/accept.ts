@@ -15,7 +15,10 @@
 // as measured except a spread wide chord's notes, which share their onset's mean deviation (a roll is one onset).
 
 import type { ExpNote, NoteResult, TakeMetrics } from '../drills/types';
+import { recount, withErr } from '../verdict/take';
+import type { TakeErrors } from '../verdict/count';
 import type { Piece } from './score';
+import type { FlexResult } from './rubato';
 
 /** Settings.handSpan values (semitones): octave, 9th, 10th. */
 export type HandSpan = 12 | 14 | 16;
@@ -75,15 +78,14 @@ export function ornamentOk(kind: 'prall' | 'mordent' | 'turn' | 'trill', main: n
   return played.includes(main) && played[n - 1] === main;
 }
 
-/** Notes accepted, extras dropped: accuracy, missing and wrong recomputed from the per-note results. */
+/** Notes accepted, extras dropped: the errors, accuracy, missing and wrong counted again by the one count (verdict/count.ts). */
 function rebuilt(m: TakeMetrics, per: NoteResult[], drop: Set<Extra>): TakeMetrics {
   const extras = (m.extras ?? []).filter((e) => !drop.has(e));
-  const ok = per.filter((r) => r.ok).length;
-  const n = per.length;
-  const out: TakeMetrics = { ...m, perNote: per, accuracy: n ? ok / n : m.accuracy, missing: n - ok, wrong: Math.max(0, m.wrong - drop.size) };
+  const out: TakeMetrics = { ...m, perNote: per, missing: per.filter((r) => !r.ok).length, wrong: Math.max(0, m.wrong - drop.size) };
   if (extras.length) out.extras = extras;
   else delete out.extras;
-  return out;
+  const errors = recount(out);
+  return { ...out, perNote: withErr(per, errors), errors, accuracy: errors.share };
 }
 
 /**
@@ -103,6 +105,7 @@ export function acceptWritten(p: Piece, from: number, m: TakeMetrics, o: AcceptO
   let spans = 0;
   const flip = (i: number) => {
     per[i].ok = true;
+    delete per[i].err;
   };
 
   // ornaments: the written-out notes of each sign in this chunk
@@ -200,49 +203,24 @@ export function acceptWritten(p: Piece, from: number, m: TakeMetrics, o: AcceptO
 
 /**
  * P7 (carried from P6): the flexible (rubato) judge accepts the same things as the strict one. rubato.ts follows the
- * score in order and matches written notes to played ones; this turns that match into the per-note results the strict
- * judge reads (each extra note placed on the beat axis by the take's own tempo curve) and runs `acceptWritten` on them,
- * so an ornament realisation, an edition variant or a wide chord spread or thinned is accepted under either judge.
- * Returns the accepted accuracy (written notes right ÷ (written + extra notes left), as flexJudge counts it) and the
- * per-note ok flags; the input accuracy and flags back when nothing applies.
+ * score in order and matches written notes to played ones; its per-note results and free keys (each placed on the beat axis
+ * by the take's own tempo curve) go through `acceptWritten`, so an ornament realisation, an edition variant or a wide chord
+ * spread or thinned is accepted under either judge. Returns the errors left (the one count) and the per-note results; the
+ * input's own back when nothing applies.
  */
 export function acceptFlex(
   p: Piece,
   from: number,
   exp: readonly ExpNote[],
-  played: readonly { pitch: number; on: number }[],
-  fx: { match: readonly (number | null)[]; curve: readonly { beat: number; t: number }[]; acc: number },
+  fx: Pick<FlexResult, 'acc' | 'errors' | 'per' | 'keys'>,
   o: AcceptOpts = {},
-): { acc: number; ok: boolean[]; accepted: number } {
-  const ok0 = fx.match.map((x) => x !== null);
-  if (!exp.length) return { acc: fx.acc, ok: ok0, accepted: 0 };
-  const used = new Set(fx.match.filter((x): x is number => x !== null));
-  const curve = fx.curve;
-  // ms → beat on the take's own tempo curve (linear between matched onsets, extrapolated at the ends)
-  const beatAt = (t: number): number => {
-    if (!curve.length) return 0;
-    if (curve.length === 1) return curve[0].beat;
-    let k = 1;
-    while (k < curve.length - 1 && curve[k].t < t) k++;
-    const a = curve[k - 1];
-    const b = curve[k];
-    const span = b.t - a.t || 1;
-    return a.beat + ((t - a.t) / span) * (b.beat - a.beat);
-  };
-  const lastT = curve.length ? curve[curve.length - 1].t + 1000 : 0;
-  const per: NoteResult[] = exp.map((e, i) => {
-    const j = fx.match[i];
-    const pl = j === null || j === undefined ? null : played[j];
-    return { exp: e, played: pl ? { pitch: pl.pitch, on: pl.on, off: null, vel: 64 } : null, dev: null, ok: !!pl };
-  });
-  const extras = played.map((x, j) => ({ x, j })).filter(({ x, j }) => !used.has(j) && x.on <= lastT).map(({ x }) => ({ pitch: x.pitch, on: x.on, beat: beatAt(x.on) }));
-  const n = per.length;
-  const right = per.filter((r) => r.ok).length;
-  const m = { perNote: per, extras, accuracy: n ? right / n : 1, missing: n - right, wrong: extras.length } as unknown as TakeMetrics;
+): { acc: number; errors: TakeErrors; ok: boolean[]; accepted: number } {
+  const same = { acc: fx.acc, errors: fx.errors, ok: fx.per.map((r) => r.ok), accepted: 0 };
+  if (!exp.length) return same;
+  const per: NoteResult[] = fx.per.map((r, i) => ({ ...r, exp: exp[i] }));
+  const m = { perNote: per, extras: fx.keys, errors: fx.errors, accuracy: fx.acc, missing: per.filter((r) => !r.ok).length, wrong: fx.keys.length } as unknown as TakeMetrics;
   const a = acceptWritten(p, from, m, o);
   const accepted = a.ornaments + a.variants + a.spans;
-  if (!accepted) return { acc: fx.acc, ok: ok0, accepted: 0 };
-  const okN = a.m.perNote!.filter((r) => r.ok).length;
-  const left = a.m.extras?.length ?? 0;
-  return { acc: Math.round((okN / (n + left)) * 1000) / 1000, ok: a.m.perNote!.map((r) => r.ok), accepted };
+  if (!accepted) return same;
+  return { acc: Math.round(a.m.accuracy * 1000) / 1000, errors: a.m.errors!, ok: a.m.perNote!.map((r) => r.ok), accepted };
 }

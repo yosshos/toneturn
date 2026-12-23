@@ -169,7 +169,7 @@ function rowTakes(r: LessonResult, course: CourseId, kind: PracticeKind, source:
   if (!(r.total > 0)) return [];
   // a row without items (an older round): one record, its first-try share
   const share = r.firstTry / r.total;
-  return [{ ...base, area: areaOfItem('round'), itemId: r.lessonId, verdict: share >= 1 ? 'clean' : share >= VERDICT_PROFILES.untimed.almost ? 'almost' : 'not', accuracy: share, timing: null }];
+  return [{ ...base, area: areaOfItem('round'), itemId: r.lessonId, verdict: verdictOfScore(share, 'quiz'), accuracy: share, timing: null }];
 }
 
 /** Ear: the history rows of kind `ear` (the last HISTORY_KEEP on the device), each in its row's course (badgeRows.ts
@@ -222,7 +222,7 @@ const PIECE_COURSE = new Map<PieceInstrumentId, CourseId>(COURSE_IDS.flatMap((c)
 export const courseOfPiece = (instrument: PieceInstrumentId | undefined | null): CourseId => PIECE_COURSE.get(pieceInstrument(instrument).id)!;
 
 /** The piece profile's verdict of a logged take: clean as logged; else "almost" at the piece profile's almost share. */
-const pieceVerdict = (clean: boolean, acc: number): Verdict => (clean ? 'clean' : acc >= VERDICT_PROFILES.piece.almost ? 'almost' : 'not');
+const pieceVerdict = (clean: boolean, acc: number): Verdict => (clean ? 'clean' : acc >= VERDICT_PROFILES.take.almost ? 'almost' : 'not');
 const LEVEL_KEPT = new WeakMap<object, number>();
 /** A stored piece's estimated level (piece/pieceDifficulty.ts) at its target; kept per score object. */
 export function pieceLevelOf(sp: Pick<StoredPiece, 'piece' | 'plan'> | PieceState): number | undefined {
@@ -280,7 +280,7 @@ export function pieceReadTakes(pieces: readonly Pick<StoredPiece, 'id' | 'libId'
     const course = courseOfPiece(sp.instrument);
     const itemId = pieceSyncKey(sp);
     for (const r of reads)
-      out.push({ at: r.at, course, kind: 'piece', area: `${course}:reading`, itemId, part: `${r.from}-${r.to}`, key: null, bpm: null, nps: null, verdict: r.clean ? 'clean' : r.acc >= VERDICT_PROFILES.piece.almost ? 'almost' : 'not', accuracy: r.acc, timing: null, cold: null, channel: 'page-sight', source: 'pieces', R: r.R });
+      out.push({ at: r.at, course, kind: 'piece', area: `${course}:reading`, itemId, part: `${r.from}-${r.to}`, key: null, bpm: null, nps: null, verdict: r.clean ? 'clean' : r.acc >= VERDICT_PROFILES.take.almost ? 'almost' : 'not', accuracy: r.acc, timing: null, cold: null, channel: 'page-sight', source: 'pieces', R: r.R });
   }
   return out;
 }

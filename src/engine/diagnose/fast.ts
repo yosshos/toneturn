@@ -230,7 +230,7 @@ function run(x: FastIn): FastOut {
     if (needsOpts(c.drill)) continue;
     const sd = subDrill(c.drill, per);
     const m = analyzeTake(sd, x.clickBpm, [...x.played], x.cal, mic ? { mic: true } : {});
-    if (m.verdict === 'clean') clean.push({ c, sd, e, D, m });
+    if (m.verdict === 'clean' && !m.errors?.n) clean.push({ c, sd, e, D, m });
   }
   // F2 exactly one; F6c two or more: the matcher path
   if (clean.length !== 1) return { stop: clean.length ? 'F2-multi' : 'F2-none', nClean: clean.length };
@@ -238,10 +238,8 @@ function run(x: FastIn): FastOut {
   const { c, sd, e, D, m } = clean[0];
   const cov = align(c.clusters, P, cost).coverage;
   const spec = c.spec!;
-  // F4 exactness, from the re-grade itself. It leans on analyzeTake: a `clean` verdict needs every expected note matched
-  // and `wrong === 0` (analyze.ts accClean, ~l.1158: `accuracy >= 1 - EPS && wrong === 0`), so extras inside the window
-  // already block it; the checks below make the "one played note per expected note, exact pitch" reading explicit, and
-  // must be revisited if that rule ever loosens (the Harris / k-bebop branch, chord sets, grace absorption).
+  // F4 exactness, from the re-grade itself: only a take without a single error is a candidate (a clean one may hold some, docs/
+  // SPEC-TAKE-VERDICT.md §2); the checks below make the "one played note per expected note, exact pitch" reading explicit.
   const use = new Map<PlayedNote, { pitch: number; beat: number }[]>();
   for (const r of m.perNote) {
     if (!r.played) continue;

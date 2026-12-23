@@ -1805,14 +1805,14 @@ function UntimedTake({ drill, lang, cal, onDone }: { drill: Drill; lang: Lang; c
       const slow = r.filter((x) => x.ok && (x.ms ?? Infinity) > maxMs).length;
       const acc = right / notes.length;
       // the one verdict (analyze verdictOf), untimed: a note found too slowly keeps the take from clean
-      const verdict = verdictOf({ right: acc, faults: slow, profile: 'untimed' });
+      const verdict = verdictOf({ right: acc, faults: slow });
       const rts = r.filter((x) => x.ms !== null).map((x) => x.ms!);
       const mean = rts.length ? rts.reduce((a, b) => a + b, 0) / rts.length : null;
       const perNote = notes.map((n, j) => ({ exp: n, played: r[j]?.played ?? null, dev: r[j]?.ms ?? null, ok: !!r[j]?.ok && (r[j].ms ?? Infinity) <= maxMs }));
       const why =
         verdict === 'clean'
           ? { en: `Every note found, ${mean ? (mean / 1000).toFixed(1) : '–'} s on average.`, he: `כל התווים נמצאו, ${mean ? (mean / 1000).toFixed(1) : '–'} ש׳ בממוצע.` }
-          : slow && acc >= VERDICT_PROFILES.untimed.clean
+          : slow && acc >= VERDICT_PROFILES.take.clean
             ? { en: `${slow} took longer than ${maxMs / 1000} s.`, he: `${slow} לקחו יותר מ-${maxMs / 1000} ש׳.` }
             : { en: `${notes.length - right} of ${notes.length} were another note.`, he: `${notes.length - right} מתוך ${notes.length} היו תו אחר.` };
       const m: TakeMetrics = { bpm: 0, nps: 0, accuracy: acc, wrong: r.filter((x) => x.played && !x.ok).length, missing: r.filter((x) => !x.played).length + Math.max(0, notes.length - r.length), timingMean: mean, timingSD: null, cvR: null, cvL: null, handsMean: null, handsAbs: null, chordSpread: null, velSD: null, velMean: null, bandHit: null, slope: null, r2: null, accentGap: null, kot: null, kdr: null, hesitations: slow, glitches: [], chordToneOnBeats: null, voiceLeading: null, perNote, verdict, why };

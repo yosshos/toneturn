@@ -30,7 +30,7 @@ export const lineNotes = (n: number): ExpNote[] => Array.from({ length: n }, (_,
 });
 export const drillOf = (notes: ExpNote[], over: Partial<Drill> = {}): Drill => ({
   itemId: 'k-scale-1', title: { en: 't', he: 't' }, tip: { en: '', he: '' }, startBpm: BPM, targetBpm: BPM, bpm: BPM,
-  spec: { itemId: 'k-scale-1', family: 'k-scale', key: 0, hands: 'R' }, notes, beats: Math.ceil(Math.max(...notes.map((n) => n.beat + n.dur))), meter: 4, goal: { evenness: true }, ...over,
+  spec: { itemId: 'k-scale-1', family: 'k-scale', key: 0, hands: 'R' }, notes, beats: Math.ceil(Math.max(...notes.map((n) => n.beat + n.dur))), meter: 4, goal: { hands: false, evenness: true }, ...over,
 } as unknown as Drill);
 export const perfect = (ns: readonly ExpNote[]): PlayedNote[] => ns.map((n) => ({ pitch: n.pitch, on: n.beat * BEAT, off: n.beat * BEAT + n.dur * BEAT * 0.95, vel: 70 }));
 
@@ -80,11 +80,11 @@ export const MODULES: Record<string, (ns: ExpNote[], played: PlayedNote[]) => Gr
   // the shared grader as each family of steps reaches it (the key session, by topic, the workout, a level test and a round
   // all read this one TakeMetrics.verdict: the guard below)
   'a scale (drills, By key, workout, level test, round)': (ns, pl) => of(analyzeTake(drillOf(ns), BPM, pl)),
-  'a lick (Licks, Encore)': (ns, pl) => of(analyzeTake(drillOf(ns, { ...spec('k-lick'), goal: { evenness: false } }), BPM, pl)),
-  'a Barry Harris line': (ns, pl) => of(analyzeTake(drillOf(ns.map((n) => ({ ...n, chordTone: true })), { ...spec('harris'), goal: { evenness: false, chordTonesOnBeats: true } }), BPM, pl)),
+  'a lick (Licks, Encore)': (ns, pl) => of(analyzeTake(drillOf(ns, { ...spec('k-lick'), goal: { hands: false, evenness: false } }), BPM, pl)),
+  'a Barry Harris line': (ns, pl) => of(analyzeTake(drillOf(ns.map((n) => ({ ...n, chordTone: true })), { ...spec('harris'), goal: { hands: false, evenness: false, chordTonesOnBeats: true } }), BPM, pl)),
   'by ear (an echo)': (ns, pl) => of(analyzeTake(drillOf(ns, spec('k-ear')), BPM, pl)),
   'by ear (a phrase)': (ns, pl) => { const d = drillOf(ns, { ...spec('k-phrase'), phrase: { at: 0 } as Drill['phrase'] }); return of(analyzeTake(d, BPM, pl)); },
-  'by ear (the transcription coach)': (ns, pl) => { const r = comparePhrase(phraseOfDrill(drillOf(ns), BPM), heardOfPlayed(pl), BPM); return { acc: (r as unknown as { accuracy?: number }).accuracy ?? r.score, verdict: r.verdict }; },
+  'by ear (the transcription coach)': (ns, pl) => { const r = comparePhrase(phraseOfDrill(drillOf(ns), BPM), heardOfPlayed(pl), BPM); return { acc: r.errors.share, verdict: r.verdict }; },
   'free time (the untimed stage)': (ns, pl) => of(analyzeFree(drillOf(ns), pl)),
   'a piece, strict time': piece(false),
   'a piece, free time': piece(true),
@@ -138,7 +138,7 @@ describe('§6.1 the chord case: chords are counted note by note', () => {
       ps.forEach((p) => notes.push({ beat: c * 2, dur: 2, pitch: p, hand: 'R', chordId: c }));
       chordSets.push({ chordId: c, required: ps.map((p) => p % 12), allowed: ps.map((p) => p % 12) });
     }
-    return drillOf(notes, { ...spec('k-voic'), goal: { evenness: false, chordSets } });
+    return drillOf(notes, { ...spec('k-voic'), goal: { hands: false, evenness: false, chordSets } });
   };
   it('one wrong key in one chord is one error, a chord left out is its notes', () => {
     for (const k of [3, 5, 10]) {
@@ -168,7 +168,7 @@ describe('§1 pairing: a free key stands for a missed note of its own hand only'
     const rh = lineNotes(28).map((n) => ({ ...n, pitch: n.pitch + 24 }));
     const lh: ExpNote[] = Array.from({ length: 7 }, (_, i) => ({ beat: i * 2, dur: 2, pitch: 36 + (i % 3), hand: 'L' as const }));
     const ns = [...rh, ...lh].sort((a, b) => a.beat - b.beat);
-    const d = drillOf(ns, { goal: { evenness: false } });
+    const d = drillOf(ns, { goal: { hands: false, evenness: false } });
     const gone = ns.findIndex((n) => n.hand === 'L' && n.beat === 6);
     const pl = perfect(ns).filter((_, i) => i !== gone);
     expect(analyzeTake(d, BPM, [...pl, { pitch: 95, on: 6 * BEAT, off: 6 * BEAT + 100, vel: 70 }]).accuracy).toBeCloseTo(1 - 2 / ns.length, 6);

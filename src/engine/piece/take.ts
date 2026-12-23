@@ -8,7 +8,7 @@
 import { tempoMark } from '../drills/isoLatin';
 import type { Drill, DrillCalibration, PlayedNote, TakeMetrics, TouchReport } from '../drills/types';
 import { CLEAN_ACC, repClean, type CoachEvent, type PlanState, type RepResult } from './coach';
-import { barCounts, judgeTake, takeLine, worstBar } from './judge';
+import { barCounts, judgeTake, notesLine, takeLine, worstBar } from './judge';
 import { recoveryLine } from './recovery';
 import { acceptFlex, acceptWritten, type BarVariant } from './accept';
 import { continuityOf } from './continuity';
@@ -27,10 +27,10 @@ type Lang = 'en' | 'he';
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 /** A flexible piece's take, in one line: where it stopped, unevenness, or the tempo against the task's. */
-export function flexWhy(fx: FlexResult, errorBar: number | null, p: Piece, lang: Lang): string {
+export function flexWhy(fx: Pick<FlexResult, 'acc' | 'errors' | 'why' | 'reachedBpm'>, errorBar: number | null, p: Piece, from: number, lang: Lang): string {
   const he = lang === 'he';
   const where = errorBar !== null ? cap(barLabel(p, errorBar, errorBar, lang)) : null;
-  if (fx.acc < CLEAN_ACC) return he ? `${where ? `${where}: ` : ''}חסרים צלילים — לאט יותר, כל צליל.` : `${where ? `${where}: ` : ''}notes were missing — slower, every note.`;
+  if (fx.errors.share < CLEAN_ACC - 1e-9) return notesLine(p, from, fx.errors, lang) ?? (he ? 'עוד לא נקי.' : 'Not clean yet.');
   switch (fx.why) {
     case 'hesitation': return he ? `${where ? `${where}: ` : ''}עצרתם — המשיכו לזרום, גם עם טעות.` : `${where ? `${where}: ` : ''}you stopped — keep it flowing, even through a slip.`;
     case 'jitter': return he ? 'הצלילים לא אחידים — תנו לפעמה לשאת אתכם.' : 'The notes were uneven — let the pulse carry you.';
@@ -142,7 +142,7 @@ export interface PieceTakeOut {
   /** The input the take listened to. */
   src: TakeSrc;
   /** What kept a timed take from clean (judge.ts; the end-of-session summary's time spots), or null. */
-  issue?: 'stopped' | 'notes' | 'hands' | 'steady' | 'far' | null;
+  issue?: 'stopped' | 'notes' | 'hands' | 'steady' | null;
   /** Owner 2026-12-07: slips recovered at once ("Two slips, back on the beat both times."), MIDI timed takes; or null. */
   recovery?: { en: string; he: string } | null;
   /** Owner 2026-12-13 (ornaments: two marks): every ornament sign in the take's bars, graded (ornTake.ts). */
@@ -200,22 +200,22 @@ export function pieceTake(x: PieceTakeIn): PieceTakeOut {
   if (x.flexible && played.length) {
     const t0b = p.bars[task.from]?.start ?? 0;
     const bounds = p.bars.map((b, i) => (b.boundary && i > task.from && i <= task.to ? b.start - t0b : -1)).filter((v) => v >= 0);
-    const fx0 = flexJudge(drill.notes.map((n) => ({ beat: n.beat, pitch: n.pitch })), played, task.tempo, { boundaries: bounds, end: drill.beats, phraseEnds: phraseEndWindows(p, plan, task.from, task.to) });
+    const fx0 = flexJudge(drill.notes.map((n) => ({ beat: n.beat, pitch: n.pitch, hand: n.hand })), played, task.tempo, { boundaries: bounds, end: drill.beats, phraseEnds: phraseEndWindows(p, plan, task.from, task.to) });
     // §2.8 the same acceptance as the strict judge: ornaments, edition variants, wide chords (accept.ts)
-    const fa = acceptFlex(p, task.from, drill.notes, played, fx0, { handSpan: x.handSpan, variants: x.variants });
-    const fx = fa.accepted ? { ...fx0, acc: fa.acc, match: fx0.match.map((v, i) => (fa.ok[i] ? (v ?? -1) : null)) } : fx0;
+    const fa = acceptFlex(p, task.from, drill.notes, fx0, { handSpan: x.handSpan, variants: x.variants });
+    const fx = { ...fx0, acc: fa.acc, errors: fa.errors };
     const barOf = (at: number) => p.bars.findIndex((b) => at >= b.start - 1e-6 && at < b.start + b.beats - 1e-6);
-    // per bar, the written notes and the ones not found (the coach's concentration rule, coach.ts)
-    const { barNotes, barErrors } = barCounts(p, task.from, drill.notes.map((n, i) => ({ beat: n.beat, ok: fx.match[i] !== null })));
+    // per bar, the written notes and the errors (the coach's concentration rule, coach.ts)
+    const { barNotes, barErrors } = barCounts(p, task.from, drill.notes, fx.errors.list);
     const hesBar = fx.hesitations.length ? barOf(fx.hesitations[0] + t0b) : -1;
     const errorBar = worstBar(barErrors) ?? (hesBar >= 0 ? hesBar : null);
-    const ok = repClean({ acc: fx.acc, timingOk: fx.ok });
+    const ok = repClean({ acc: fx.errors.share, timingOk: fx.ok });
     recovery = null; // the player's own tempo: no click to get back to (rubato.ts)
     // §2.8: the hesitations are the flexible take's stops; its u is read from the reached (median local) tempo
-    res = { acc: fx.acc, timingOk: fx.ok, stopped: false, errorBar, ...(fx.hesitations.length ? { stopBars: [...new Set(fx.hesitations.map((h) => barOf(h + t0b)))].filter((b) => b >= 0) } : {}), barErrors, barNotes, margin: ok ? Math.min(Math.max(0, (fx.acc - CLEAN_ACC) / (1 - CLEAN_ACC)), fx.jitter <= fx.jitterMax / 2 ? 1 : 0.5) : 0, continuity: { stops: fx.hesitations.length, restarts: 0, rec: null }, reachedBpm: fx.reachedBpm, notesOnly: true, ...(src === 'mic' ? { mic: true } : {}) };
-    why = ok ? null : flexWhy(fx, errorBar, p, lang);
-    whyEn = ok ? null : lang === 'en' ? why : flexWhy(fx, errorBar, p, 'en');
-    issue = ok ? null : fx.acc < CLEAN_ACC ? 'notes' : 'steady';
+    res = { acc: fx.errors.share, errors: fx.errors, timingOk: fx.ok, stopped: false, errorBar, ...(fx.hesitations.length ? { stopBars: [...new Set(fx.hesitations.map((h) => barOf(h + t0b)))].filter((b) => b >= 0) } : {}), barErrors, barNotes, margin: ok ? Math.min(Math.max(0, (fx.errors.share - CLEAN_ACC) / (1 - CLEAN_ACC)), fx.jitter <= fx.jitterMax / 2 ? 1 : 0.5) : 0, continuity: { stops: fx.hesitations.length, restarts: 0, rec: null }, reachedBpm: fx.reachedBpm, notesOnly: true, ...(src === 'mic' ? { mic: true } : {}) };
+    why = ok ? null : flexWhy(fx, errorBar, p, task.from, lang);
+    whyEn = ok ? null : lang === 'en' ? why : flexWhy(fx, errorBar, p, task.from, 'en');
+    issue = ok ? null : fx.errors.share < CLEAN_ACC - 1e-9 ? 'notes' : 'steady';
   }
   // §2.8 a run without the repeats is the whole piece: its bar results on the full piece's bars, logged as bars 0…to
   const nr = x.noRep;
