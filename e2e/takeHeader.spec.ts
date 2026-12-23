@@ -38,6 +38,8 @@ for (const lang of ['en', 'he'] as const)
       await page.goto(`/?unlock=all&lang=${lang}#/drills`);
       await page.locator('[data-family="k-arp"][data-family-direct], [data-family="scales"][data-family-direct]').first().click();
       await page.locator('[data-coach-start]').click();
+      // (owner: the screen stands still) the bar is as high with the longest name as with a short one
+      const seen: Record<string, Set<number>> = {};
       const check = async (at: string, long = true) => {
         const one = async (what: string) => {
           const m = await header(page);
@@ -47,7 +49,8 @@ for (const lang of ['en', 'he'] as const)
           expect.soft(m.gap, `${at}, ${what}: the score starts below it`).toBeGreaterThanOrEqual(0);
           expect.soft(m.sideways, `${at}, ${what}: no sideways scroll`).toBeLessThanOrEqual(0);
           expect.soft(m.named, `${at}, ${what}: the name once`).toBe(1);
-          expect.soft(m.nameLines, `${at}, ${what}: the name on one line, a long one small on two (a tall phone: three)`).toBeLessThanOrEqual(what === 'longest' ? (w < 1024 && h > 700 ? 3 : 2) : 2);
+          expect.soft(m.nameLines, `${at}, ${what}: the name on one line, a long one small on two`).toBeLessThanOrEqual(2);
+          (seen[at.replace(/\d+$/, '')] ??= new Set()).add(m.barH);
           if (w >= 1024) expect.soft(m.rows, `${at}, ${what}: one row`).toBeLessThanOrEqual(6);
           if (SHOT) await page.screenshot({ path: `${SHOT}/2-${lang}-${w}x${h}-${at}-${what}.png` });
         };
@@ -74,4 +77,5 @@ for (const lang of ['en', 'he'] as const)
         await page.locator('.coach-run[data-coach="result"]').waitFor({ state: 'detached', timeout: 30_000 }).catch(() => {});
         await pressReady(page);
       }
+      for (const [at, hs] of Object.entries(seen)) expect.soft([...hs].length, `${at}: one height of the bar (${[...hs].join(', ')})`).toBe(1);
     });
