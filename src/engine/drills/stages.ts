@@ -670,6 +670,9 @@ export function takePlay(drill: Drill, bpm: number): { per: number; bpm: number 
   const p = playOf(drill, (bpm * npb) / 60, true);
   return p.per === npb ? undefined : p;
 }
+/** The number a take of `drill` at `bpm` is asked at on screen: its tempo in the note value it is played in. A line that names the next
+ *  tempo says this one (played run 2026-12-23: "Now at tempo: ♩43", then the take asked at ♩54). */
+export const askedBpm = (drill: Drill, bpm: number): number => takePlay(drill, bpm)?.bpm ?? bpm;
 
 /** The traditional metronome (Maelzel) marks: the speed stage's tempi sit on them. */
 

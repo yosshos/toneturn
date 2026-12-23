@@ -4,7 +4,7 @@ import { useEffect } from 'react';
 import { estimateSpeechMs, speechWithCap } from '../engine/piece/between';
 import { readingMs } from '../speech/talk';
 import { SpeechProgress } from '../speech/speechProgress';
-import { takeVocabulary, type TakeVerdict } from '../speech/spokenTake';
+import { takeVocabulary, tempiAround, type TakeVerdict } from '../speech/spokenTake';
 import { composeTake, speakTake, type TakeWords } from '../speech/takeSpeech';
 import { traceSpeech } from '../speech/tts';
 import { piano, tts } from './services';
@@ -28,11 +28,11 @@ export function spokenMs(lang: 'he' | 'en', lines: readonly string[], o: TakeVer
 }
 
 /** A practice screen is open: Toni's phrases for the end of a take are ready before it ends (the tempi around `bpm` follow the
- *  take), and the output does not fall asleep between two takes. */
-export function useToniReady(lang: 'he' | 'en', bpm?: number | null, on = true): void {
+ *  take; `also`: a tempo known to come next, elsewhere on the scale), and the output does not fall asleep between two takes. */
+export function useToniReady(lang: 'he' | 'en', bpm?: number | null, on = true, also?: number | null): void {
   useEffect(() => (on ? piano.holdAwake() : undefined), [on]);
   // (the whole vocabulary each time the tempo moves: what is ready already costs nothing, and stays ready)
   useEffect(() => {
-    if (on) void tts.readyTake(takeVocabulary(bpm), lang).catch(() => {});
-  }, [lang, bpm, on]);
+    if (on) void tts.readyTake([...takeVocabulary(bpm), ...(also ? tempiAround(also, 0) : [])], lang).catch(() => {});
+  }, [lang, bpm, on, also]);
 }

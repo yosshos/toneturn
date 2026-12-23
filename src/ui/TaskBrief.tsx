@@ -30,7 +30,7 @@ export interface BriefProp {
 export const BRIEF_ARM_MS = 2500;
 
 /** The open brief: two short lines and when the count-in starts. */
-export function BriefCard({ brief, lang, free = false, auto, onPause, waitNote = false, bare = false, oneLine = false, children }: { /** BriefProp.oneLine: the one line, the rest behind "More". */ oneLine?: boolean; brief: TaskBrief; lang: Lang; free?: boolean; /** A page whose own Start button is the gate (a game's cover): the card has no "starts on Ready" line. */ bare?: boolean; /** Owner 2026-11-26: seconds until the count-in starts by itself (a flowing run). */ auto?: number; /** Q41 (2026-12-06): stops that countdown (then Ready or a note). */ onPause?: () => void; /** §5.3: reopened after a void — it waits for Ready. */ waitNote?: boolean; /** AUDIT-THEORY-HELP: the "About: <concept>" link (TheoryHelp.tsx), under the two lines. */ children?: ReactNode }) {
+export function BriefCard({ brief, lang, free = false, auto, onPause, waitNote = false, bare = false, noNote = false, oneLine = false, children }: { /** A note does not start this take (a first meeting: the learner may try the keys freely, owner 2026-12-22): only Ready is named. */ noNote?: boolean; /** BriefProp.oneLine: the one line, the rest behind "More". */ oneLine?: boolean; brief: TaskBrief; lang: Lang; free?: boolean; /** A page whose own Start button is the gate (a game's cover): the card has no "starts on Ready" line. */ bare?: boolean; /** Owner 2026-11-26: seconds until the count-in starts by itself (a flowing run). */ auto?: number; /** Q41 (2026-12-06): stops that countdown (then Ready or a note). */ onPause?: () => void; /** §5.3: reopened after a void — it waits for Ready. */ waitNote?: boolean; /** AUDIT-THEORY-HELP: the "About: <concept>" link (TheoryHelp.tsx), under the two lines. */ children?: ReactNode }) {
   const [more, setMore] = useState(false);
   if (oneLine) {
     const rest = brief.plays ?? brief.why ?? brief.needs ?? brief.legend;
@@ -96,6 +96,10 @@ export function BriefCard({ brief, lang, free = false, auto, onPause, waitNote =
           ? lang === 'he'
             ? 'שימו לב למה שהשתנה. מתחילים ב״מוכנים״ — או צליל'
             : 'Note what changed. Start on Ready — or a note'
+          : auto && noNote
+          ? lang === 'he'
+            ? `מתחיל מעצמו בעוד ${auto} — או "מוכנים"`
+            : `Starts by itself in ${auto} — or Ready`
           : auto && free
           ? lang === 'he'
             ? `מתחיל מעצמו בעוד ${auto} — או נגנו צליל`

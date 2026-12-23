@@ -32,7 +32,7 @@ import { piano } from './services';
 import { InputCheck, InputWatchdog } from './InputCheck';
 import { HearButton } from './HearDrill';
 import { useAnyNote, type FiringNote } from './anyNote';
-import { LookPage, useLook, usePedalStart, type LookCtx } from './LookPage';
+import { LookPage, StartWay, useLook, usePedalStart, type LookCtx } from './LookPage';
 import { BRIEF_ARM_MS, BriefCard, BriefLine, type BriefProp } from './TaskBrief';
 import { briefAutoArmed } from '../engine/drills/taskBrief';
 import { theoryForDrill, type TheoryTarget } from './TheoryHelp';
@@ -345,7 +345,7 @@ export function RubatoTake({ stops, drill, lang, cal, onDone, onBeat, autoStart 
       {line && on && <TakeLine sig={<ExerciseSignature sig={line.sig} lang={lang === 'he' ? 'he' : 'en'} size="take" />} what={line.what} data-take-line="drill" />}
       {!on && look.on && <LookPage drill={drill} bpm={null} lang={lang === 'he' ? 'he' : 'en'} left={look.left} pedal={byMidi} onStart={() => (look.end(), void goRef.current())} fingers={!!lookCtx?.fingers} onSkip={lookCtx?.onSkip && (() => (look.end(), lookCtx.onSkip!()))} />}
       {brief && (on || !briefOpen) && <BriefLine brief={brief.brief} lang={lang} back={!!brief.compact} />}
-      {brief && !on && briefOpen && <BriefCard brief={brief.brief} lang={lang} oneLine={!!brief.oneLine} free auto={autoLeft > 0 ? autoLeft : undefined} onPause={autoLeft > 0 ? () => setAutoPaused(true) : undefined} waitNote={!!brief.noAuto}>{theory.link}</BriefCard>}
+      {brief && !on && briefOpen && <BriefCard brief={brief.brief} lang={lang} oneLine={!!brief.oneLine} free bare={look.firstMeet && !(autoLeft > 0)} noNote={look.firstMeet} auto={autoLeft > 0 ? autoLeft : undefined} onPause={autoLeft > 0 ? () => setAutoPaused(true) : undefined} waitNote={!!brief.noAuto}>{theory.link}</BriefCard>}
       {/* (a level-test probe says "free time" in its brief: the hint before the take is not said twice) */}
       {(on || !(compact || brief?.oneLine)) && <p className={`field-hint ${TF_KEEP}`} data-echo-free={echo ? (calling ? 'call' : on ? 'answer' : 'ready') : undefined}>{echo ? (on ? (calling ? tx.calling : tx.turn) : tx.echoHint) : on ? (begun ? tx.listening : tx.begin) : tx.hint}</p>}
       {on && echo && roundRes && !calling && (
@@ -362,6 +362,8 @@ export function RubatoTake({ stops, drill, lang, cal, onDone, onBeat, autoStart 
       {/* 2026-12-09: the strip is the take's ONE input line (it names the source; the microphone's MIDI link asks for the
           keyboard at once where the browser could use one) — no second chip under it */}
       {!on && (midiMissing ? <MidiGuardLine lang={lang} expected={inputState().expected} lost={lostMidi} onMic={() => (setLostMidi(false), setMicPick((x) => x + 1))} /> : <InputCheck mode={checkMode} lang={lang} alsoMidi={checkMode === 'mic' && !isGuitarDrill(drill)} onConnect={input.src === 'mic' && input.reason === 'no-keyboard' && midi.supported && !midi.enabled ? () => void connectKeyboard() : undefined} />)}
+      {/* how it starts, as every take says it: at a first meeting the keys are free to try (a note starts nothing, owner 2026-12-22) */}
+      {!on && look.firstMeet && !look.on && !look.pending && !midiMissing && !(autoLeft > 0) && <StartWay first pedal={byMidi} lang={lang === 'he' ? 'he' : 'en'} passage={look.passage} />}
       {(() => {
         // the take's one start/stop control (TakeButton; owner 2026-12-11) — in the coach strip's row when it has one
         const L = lang === 'he' ? 'he' : 'en';

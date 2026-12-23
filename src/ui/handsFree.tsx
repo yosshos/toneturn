@@ -15,7 +15,7 @@ import { StartClock } from '../engine/startClock';
 import { spokenMs } from './takeVoice';
 import { clearMarksNow } from './MarksClear';
 import { lineOnScreen, usePainted } from './painted';
-import { blockOver, expireBlock, pauseActivity, resumeActivity } from './activity';
+import { BLOCK_LAST_MS, blockOver, expireBlock, holdTake, pauseActivity, resumeActivity } from './activity';
 
 type Lang = 'he' | 'en';
 type T2 = { en: string; he: string };
@@ -99,6 +99,8 @@ export interface HfShow {
   bpm?: number;
   /** The line's reading time, from its painting (owner 2026-12-23): the next take never starts before it. */
   read?: LineOnScreen;
+  /** The workout block's last take (its time is up): only how it went is shown and said, then the hand-over. */
+  last?: boolean;
 }
 
 export interface HfLoopDeps {
@@ -111,14 +113,15 @@ export interface HfLoopDeps {
   /**
    * The workout's block time is up (activity.ts blockOver): the next take belongs to the next block, so none starts and
    * `onTimeUp` hands over (walk 2026-12-20: a fresh reading item drew another passage for ~3 min after its block's time).
+   * `within`: up by then (ms), asked at a take's end: that take is the block's last one.
    */
-  timeUp?: () => boolean;
+  timeUp?: (within?: number) => boolean;
   onTimeUp?: () => void;
   gapMs?: number;
   /** The backstop cap of this class when `speak` already runs under speechWithCap (the hook below): the ceiling. */
   capMs?: (lines: string[]) => number;
   /** How long the line itself takes, said or read (ms): the countdown's estimate until it is over. */
-  lineMs?: (line: string, clean: boolean | null) => number;
+  lineMs?: (line: string, o: TakeVerdict) => number;
   setTimer?: (fn: () => void, ms: number) => unknown;
   clearTimer?: (id: unknown) => void;
   now?: () => number;
@@ -136,10 +139,11 @@ export class HandsFreeLoop {
   /** The result strip's countdown: when the next take really starts (engine/startClock.ts). */
   clock: StartClock | null = null;
   private act: (() => void) | null = null;
+  private said: TakeVerdict = {};
   private readonly between: BetweenTakes;
   constructor(private readonly d: HfLoopDeps) {
     this.between = new BetweenTakes({
-      speak: (lines, signal) => untilAbort(d.speak(lines.join(' '), signal, { clean: this.show?.clean ?? null }), signal),
+      speak: (lines, signal) => untilAbort(d.speak(lines.join(' '), signal, this.said), signal),
       go: () => this.fired(),
       ...(d.capMs ? { capMs: d.capMs } : {}),
       gapMs: d.gapMs ?? HF_REVIEW_MS + 300,
@@ -165,19 +169,24 @@ export class HandsFreeLoop {
   }
   private fired() {
     const a = this.act;
+    const last = !!this.show?.last;
     this.act = null;
     this.show = null;
     this.clock = null;
     this.d.onChange();
     if (!a) return;
-    if (this.d.timeUp?.()) return this.d.onTimeUp?.();
+    if (last || this.d.timeUp?.()) return this.d.onTimeUp?.();
     if (!this.d.defer?.(a)) a();
   }
-  /** After a take: show and say `line`, then run `act` (the next take). `rest`: a break is suggested — held until Resume. */
-  schedule(line: T2, clean: boolean | null, act: () => void, o: { ahead?: boolean; rest?: boolean; bpm?: number; read?: LineOnScreen } = {}) {
+  /** After a take: show and say `line`, then run `act` (the next take). `rest`: a break is suggested — held until Resume. `next`: what
+   *  is asked next and its tempo, as the screen will ask it (said whatever the line's wording is). */
+  schedule(line: T2, clean: boolean | null, act: () => void, o0: { ahead?: boolean; rest?: boolean; bpm?: number; read?: LineOnScreen; next?: TakeVerdict['next'] } = {}) {
+    const last = !!this.d.timeUp?.(BLOCK_LAST_MS);
+    const o = last ? { ...(o0.read ? { read: o0.read } : {}) } as typeof o0 : o0;
     this.act = act;
-    this.show = { line, clean, ...(o.ahead ? { ahead: true } : {}), ...(o.bpm ? { bpm: o.bpm } : {}), ...(o.read ? { read: o.read } : {}) };
-    this.clock = o.rest ? null : new StartClock({ takeEndedAt: this.now(), gapMs: this.d.gapMs ?? HF_REVIEW_MS + 300, read: o.read ?? null, lineMs: this.d.lineMs?.(line.en, clean) ?? 0 });
+    this.said = { clean, ...(last ? { last: true } : o.next ? { next: o.next } : {}) };
+    this.show = { line, clean, ...(o.ahead ? { ahead: true } : {}), ...(o.bpm ? { bpm: o.bpm } : {}), ...(o.read ? { read: o.read } : {}), ...(last ? { last: true } : {}) };
+    this.clock = o.rest ? null : new StartClock({ takeEndedAt: this.now(), gapMs: this.d.gapMs ?? HF_REVIEW_MS + 300, read: o.read ?? null, lineMs: this.d.lineMs?.(line.en, this.said) ?? 0 });
     this.between.after([line.en], { rest: !!o.rest, ...(o.read ? { read: o.read } : {}) });
     this.d.onChange();
   }
@@ -217,7 +226,7 @@ export function useHandsFree(lang: Lang, o: { defer?: (go: () => void) => boolea
     ref.current = new HandsFreeLoop({
       // Q47 (owner 2026-12-06): one spoken line, in English whatever the screen's language (the one take speaker)
       speak: (line, signal, v) => toniSays('en', { feedback: [line] }, signal, v),
-      lineMs: (line, clean) => spokenMs('en', [line], { clean }),
+      lineMs: (line, v) => spokenMs('en', [line], v),
       capMs: speechCeilingMs, // `speak` above runs under speechWithCap; the loop's own cap is only the ceiling behind it
       onChange: () => setRev((n) => n + 1),
       defer: (go) => opts.current.defer?.(go) ?? false,
@@ -236,6 +245,9 @@ export function useHandsFree(lang: Lang, o: { defer?: (go: () => void) => boolea
     pauseActivity();
     return () => resumeActivity();
   }, [paused]);
+  // the line of a take belongs to it: the workout's hand-over waits for both (as the piece coach; SPEC-WORKOUT §5)
+  const lineOn = !!hf && !paused;
+  useEffect(() => (lineOn ? holdTake() : undefined), [lineOn]);
   /** A button of the result pressed (not the Next card, not the line's Pause, not a calibration label's): the player takes over, the timer stops. */
   const takeOver = (e: React.MouseEvent) => {
     const b = (e.target as HTMLElement).closest('button');
@@ -250,7 +262,7 @@ export function useHandsFree(lang: Lang, o: { defer?: (go: () => void) => boolea
     clock: (now: number) => loop.clock?.left(now) ?? null,
     /** "Now": the next take at once (a key, the pedal, a tap on the Next card); held by Pause: Resume. */
     go: () => (loop.paused ? loop.toggle() : loop.skip()),
-    schedule: (line: T2, clean: boolean | null, act: () => void, so: { ahead?: boolean; rest?: boolean; bpm?: number } = {}) => loop.schedule(line, clean, act, { ...so, read: lineOnScreen(line[lang]) }),
+    schedule: (line: T2, clean: boolean | null, act: () => void, so: { ahead?: boolean; rest?: boolean; bpm?: number; next?: TakeVerdict['next'] } = {}) => loop.schedule(line, clean, act, { ...so, read: lineOnScreen(line[lang]) }),
     stop: () => loop.stop(),
     skip: () => loop.skip(),
     /** Pause / Resume (the take frame's one toggle, design harvest 2026-12-21; the bar's own button does the same). */

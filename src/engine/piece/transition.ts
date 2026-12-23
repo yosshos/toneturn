@@ -65,6 +65,8 @@ export interface TransitionIn {
   /** Owner 2026-12-21: what the take measured (total notes, accuracy, the pass bar) and the passage that comes back later. */
   measure?: { total: number; acc: number; bar: number };
   back?: string | null;
+  /** Nothing of the piece comes after this take (the workout's block is over): only how it went, no step and no next take. */
+  last?: boolean;
   /** The next take is slower, and why (downWhy); `downNamed`: the coach's own line already says why. */
   down?: DownWhy | null;
   downNamed?: boolean;
@@ -87,7 +89,13 @@ export interface TransitionOut {
 
 const he = (l: string, lang: 'en' | 'he') => (lang === 'he' ? ltrRuns(l) : l);
 
-export function takeTransition(i: TransitionIn): TransitionOut {
+/** A coach line that tells what the take earned (the piece learned, a new level), not what is asked next. */
+const EARNED = /\blearned\.$|\byour level (?:here )?now\b|נלמדה|הרמה שלך/i;
+
+export const earnedLine = (l: string | null): string | null => (l && EARNED.test(l) && !/ייחשב|נחשב|counts for/i.test(l) ? l.replace(/ (?:Next|הבא): .*$/, '') : null);
+
+export function takeTransition(i0: TransitionIn): TransitionOut {
+  const i: TransitionIn = i0.last ? { ...i0, rest: false, short: null, brief: null, ahead: false, same: false, flowOn: true, stepLine: false, twice: false, back: null, down: null, coachLine: earnedLine(i0.coachLine) } : i0;
   const next = i.take && !i.rest ? i.short : null;
   // (a plan change with no take — the chosen bars, a skipped offer — says its task's brief)
   const instr = i.rest ? null : i.take ? (next ?? ((!i.flowOn || i.ahead) && i.brief ? i.brief : null)) : i.brief;

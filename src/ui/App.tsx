@@ -96,7 +96,7 @@ import { pieceLevelsOf, pieceLinksOf, type PieceLinkOf } from './pieceLinks';
 import { drillReach } from '../engine/piece/drillLink';
 import { assignOptsFor, assignState, parseTopicRef, submitResult, type AssignItem, type AssignOpts } from '../cloud/teacher';
 import { emptyTally, tallyTake, takeChannel, type ChannelTally } from '../engine/assignChannel';
-import { activeSince, holdPracticeScreen, installActivity, lastInputAt, noteActivity, setBlockClock, takeBusy } from './activity';
+import { activeSince, BLOCK_LAST_MS, holdPracticeScreen, installActivity, lastInputAt, noteActivity, setBlockClock, takeBusy } from './activity';
 import { DigestScreen } from './TeacherLoop';
 import { IMPROV_LEVELS } from '../engine/charts';
 // load speed 2: the piece coach (and the classical library's catalogue) load on demand; the due count reads them once
@@ -264,7 +264,7 @@ import { hubTodayDrills, improvOffered, inKeyDrills, lickOffered, tasteBeyond } 
 import { blockLabel, blockSubName, FreshWorkoutContext, mapBlocksOf, nothingMeasured, setLabelCourse, WorkoutCard, WorkoutRunScreen, type DaCardInfo } from './Workout';
 import { WorkoutMap } from './WorkoutMap';
 import type { WorkoutDebriefProps } from './session/WorkoutDebrief';
-import { addSession, improvBlockTarget, isTodayTech, creditLive, markTried, noteRound, repeatsRound, roundSig, servedSteps, withConceptSkip, plusFive, areaMinutes, betweenNow, blockLeftMs, liveLeftMs, minutesOf, repertoireOpens, canRescale, clearBetween, contextSwap, extendLast, feedbackNudge, focusAreas, focusBlocks, focusIdOf, improvMode, markServed, parseFocus, reasonLine, rescale, sessionReason, targetFocusBlocks, total as blocksTotal, nextBlock, nextForBlock, nudgedRatings, runLeftMs, startRun, suggestWorkout, improvLevelToday, pieceWhyToday, teacherItems, teacherToday, openTeacherWork, teacherPick, workedToday, servedLesson, unitRemaining, unserved, waitingArea, withTeacher, type Block, type BlockTarget, type FocusMode, type FocusTarget, type RepPick, type SuggestInput, type WorkoutRun } from '../engine/workout2';
+import { addSession, creditBlock, improvBlockTarget, isTodayTech, creditLive, markTried, noteRound, repeatsRound, roundSig, servedSteps, withConceptSkip, plusFive, areaMinutes, betweenNow, blockLeftMs, liveLeftMs, minutesOf, repertoireOpens, canRescale, clearBetween, contextSwap, extendLast, feedbackNudge, focusAreas, focusBlocks, focusIdOf, improvMode, markServed, parseFocus, reasonLine, rescale, sessionReason, targetFocusBlocks, total as blocksTotal, nextBlock, nextForBlock, nudgedRatings, runLeftMs, startRun, suggestWorkout, improvLevelToday, pieceWhyToday, teacherItems, teacherToday, openTeacherWork, teacherPick, workedToday, servedLesson, unitRemaining, unserved, waitingArea, withTeacher, type Block, type BlockTarget, type FocusMode, type FocusTarget, type RepPick, type SuggestInput, type WorkoutRun } from '../engine/workout2';
 import { closeness, improvCloseOf, slippingItems, weekAreaMinutes } from '../engine/sessionNeed';
 import { focusSheet, itemCells, rungCells, type CellState } from '../engine/drills/focusSheet';
 import { cellDue, cellItemIds, cellKey, keyMatrix, type MatrixCell } from '../engine/drills/keyMatrix';
@@ -4827,21 +4827,26 @@ export function App() {
    * and the run hands over now, at the end of the take it just finished (walk 2026-12-20: the reading block kept serving
    * takes ~3 min past its time, credited to no block). A coach run owns its own end (lb.coach).
    */
-  const blockClockOver = (): boolean => {
+  const blockClockOver = (within = 0): boolean => {
     if (liveTimeUp.current) return true;
     const r = wrunRef.current;
     const lb = liveBlock.current;
     if (!r || !lb || lb.coach || r.day !== today || r.finished) return false;
     const i = r.blocks.findIndex((b) => b.id === lb.id);
-    return i >= 0 && liveLeftMs(r, i, activeSince(lb.t0), lb.credited) <= 0;
+    return i >= 0 && liveLeftMs(r, i, activeSince(lb.t0), lb.credited) <= within;
   };
   const blockClockExpire = () => {
     flushLive();
+    // the block's last take ended a moment before its time (activity.ts BLOCK_LAST_MS): what is left of it is the result being read
+    const lb = liveBlock.current;
+    const r = wrunRef.current;
+    const at = lb && r ? r.blocks.findIndex((b) => b.id === lb.id) : -1;
+    if (lb && r && at >= 0 && blockLeftMs(r, at) > 0 && blockLeftMs(r, at) <= BLOCK_LAST_MS) saveRun(creditBlock(r, lb.id, blockLeftMs(r, at)));
     handOverLive();
   };
   const blockClockRef = useRef({ over: blockClockOver, expire: blockClockExpire });
   blockClockRef.current = { over: blockClockOver, expire: blockClockExpire };
-  useEffect(() => setBlockClock({ over: () => blockClockRef.current.over(), expire: () => blockClockRef.current.expire() }), []);
+  useEffect(() => setBlockClock({ over: (within) => blockClockRef.current.over(within), expire: () => blockClockRef.current.expire() }), []);
   const startLive = (id: string, routes?: readonly string[], coach = false) => {
     flushLive();
     liveBlock.current = { id, t0: Date.now(), credited: 0, ...(routes ? { routes } : {}), ...(coach ? { coach: true } : {}) };
