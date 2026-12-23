@@ -60,6 +60,8 @@ for (const fam of families('piano')) {
         o.npsStart = r2(npsOf(d, d.startBpm));
         o.npsTarget = r2(npsOf(d, target));
         o.beats = d.beats;
+        o.meter = d.meter;
+        o.bars = d.meter ? r2(d.beats / d.meter) : null;
         o.nNotes = ns.length;
         o.R = rng(by('R'));
         o.L = rng(by('L'));
