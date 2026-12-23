@@ -9,7 +9,7 @@
 // Pure.
 
 import type { Drill, PlayedNote } from '../drills/types';
-import type { StageMeasure } from './stageMeasure';
+import { restsAllowed, type StageMeasure } from './stageMeasure';
 import { playRestBars } from '../phraseOrg';
 import { RULE_CARDS } from '../ruleCards';
 import { lickById } from '../licks';
@@ -164,6 +164,17 @@ export function stageSay(d: Drill, x: SayInput): StageSay | null {
     if (thin.some((b) => low.includes(b))) return under(thin);
     const t = barsText(thin);
     const min = g.minPerBar;
+    // the rest-bar card: how many bars may rest (played run 2026-12-23: "play in every bar" against "rest a whole bar between phrases")
+    const r = restsAllowed(g, d.meter || 4);
+    if (r)
+      return {
+        line: {
+          en: `Too few notes in ${t.en}. ${r === 1 ? 'One bar may rest' : `At most ${r} bars may rest`}, the others need ${min === 1 ? 'a note' : `${min} notes`} or more`,
+          he: `מעט מדי צלילים ב${t.he}. ${r === 1 ? 'תיבה אחת יכולה לנוח' : `עד ${ltr(r)} תיבות יכולות לנוח`}, ובשאר לפחות ${min === 1 ? 'צליל אחד' : `${ltr(min)} צלילים`}`,
+        },
+        aim: w.aim ?? { en: `${min}+ notes a bar`, he: `${ltr(`${min}+`)} צלילים בתיבה` },
+        bars: thin,
+      };
     return {
       line: { en: `Too few notes in ${t.en}. Play at least ${min === 1 ? 'one note' : `${min} notes`} in every bar`, he: `מעט מדי צלילים ב${t.he}. נגנו לפחות ${min === 1 ? 'צליל אחד' : `${min} צלילים`} בכל תיבה` },
       aim: w.aim ?? { en: `${min}+ notes a bar`, he: `${ltr(`${min}+`)} צלילים בתיבה` },

@@ -65,7 +65,7 @@ export function alongOf(d: Drill): readonly AlongNote[] {
   if (mine.length !== d.notes.length) return [];
   const own = new Set(mine.map(at));
   if (!d.notes.every((n) => own.has(at(n)))) return [];
-  return src.notes.filter((n) => n.hand !== hand).map((n) => ({ beat: n.beat, pitch: n.pitch, dur: n.dur }));
+  return src.notes.filter((n) => n.hand !== hand).map((n) => ({ beat: n.beat, pitch: n.pitch, dur: n.dur, ...(n.spell ? { spell: n.spell } : {}) }));
 }
 
 /** The hand drawn grey for a one-hand step (the other hand of the asked one), null when there is no other hand to show.

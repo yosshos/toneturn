@@ -292,7 +292,9 @@ export function drillFrame(o: DrillFrameInput): Frame {
     const reached = grid.cells.filter((c) => c.items.every((it) => bestNow(it.id) > 0 && reachedAt(bestNow(it.id), it.target)) && !c.items.every((it) => bestPrev(it.id) > 0 && reachedAt(bestPrev(it.id), it.target))).length;
     const r = summary.rose[0];
     const chal = (o.takes ?? []).find((t) => t.chal && t.clean);
-    const first = sessions.length <= 1 && newUnits > 0 ? { bpm: Math.min(...(o.takes ?? []).filter((t) => t.clean && t.tempo > 0).map((t) => t.tempo)) } : null;
+    const cleanAt = (o.takes ?? []).filter((t) => t.clean && t.tempo > 0).map((t) => t.tempo);
+    const top = Math.max(...cleanAt);
+    const first = sessions.length <= 1 && newUnits > 0 ? { bpm: top, ...(Math.min(...cleanAt) < top ? { upTo: true as const } : {}) } : null;
     today = {
       newUnits,
       tempo: r ? { label: head(r.title), from: r.from, to: r.to } : null,

@@ -106,7 +106,7 @@ export function drillPiece(d: Drill, written = 0): DrillPiece {
   const asWritten = (n: ExpNote): ExpNote => (lead ? { ...n, accent: undefined, dynMark: lead.dyn[n.hand] ?? n.dynMark } : n);
   const notes: PieceNote[] = d.notes.map((n) => pieceNote(asWritten(up(n)), qk, n.hand));
   const noteOf = d.notes.map((_, i) => i);
-  if (greyHand) for (const a of along) notes.push(pieceNote(up({ pitch: a.pitch, beat: a.beat, dur: a.dur ?? 1, hand: greyHand }), qk, greyHand));
+  if (greyHand) for (const a of along) notes.push(pieceNote(up({ pitch: a.pitch, beat: a.beat, dur: a.dur ?? 1, hand: greyHand, ...(a.spell ? { spell: a.spell } : {}) }), qk, greyHand));
   const per = (d.meter || 4) * qk;
   const end = Math.max(per, ...notes.map((n) => n.start + n.dur));
   const count = Math.max(1, Math.ceil(end / per - 1e-6));

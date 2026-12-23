@@ -4735,7 +4735,7 @@ export function App() {
     const improvement = main && fam ? { name: { he: `${fam.title.he} · ${keyNameOf(main.key)}`, en: `${fam.title.en} · ${keyNameOf(main.key)}` }, unit: 'bpm' as const, pts: (main.history ?? []).slice(-10).map((h) => ({ day: h.at.slice(0, 10), v: h.bpm })) } : undefined;
     const wins = sessionWins.current.day === r.day ? sessionWins.current : { closed: [], keys: [] };
     const used = r.blocks.filter((b) => (r.used[b.id] ?? 0) > 0);
-    const parts = [...new Set(used.map((b) => blockLabel(t, b.target, s.uiLang, b.id)))].slice(0, 4).map((x) => ({ he: x, en: x }));
+    const parts = [...new Set(used.map((b) => blockLabel(t, b.target, s.uiLang, b.id)))].slice(0, 5).map((x) => ({ he: x, en: x }));
     const reward: SessionReward = sessionReward({
       today: r.day,
       rec,

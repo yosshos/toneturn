@@ -542,7 +542,7 @@ export function DrillScore({ drill, ds, result, beat = -1, lang = 'en', bpm, liv
   }
   const roles = useMemo(() => (heard && !result && drill.goal.improv ? noteRoles(drill, heard) : null), [heard, result, drill]);
   const [model, setModel] = useState(false);
-  if (stageTake && result && held && transcriptTake(drill)) return <ImproTake drill={drill} heard={result.captured ?? NO_NOTES} beat={-1} lang={lang} colours={txColours} onColours={setTxColours} held />;
+  if (stageTake && held && transcriptTake(drill)) return <ImproTake drill={drill} heard={result?.captured ?? NO_NOTES} beat={-1} lang={lang} colours={txColours} onColours={setTxColours} held />;
   if (stageTake && !result) return <ImproTake drill={drill} heard={heard ?? null} beat={beat} lang={lang} colours={txColours} onColours={setTxColours} lickOnce={lickOnce} />;
   if (rhythmOnly) return <TakeStaff drill={drill} rhythmOnly result={result} beat={beat} live={live} lang={lang} cue={cue} />;
   // Owner 2026-12-20/21 (docs/mockups/improv-transcript.html): an improvisation take over a chart is a lead sheet — the
@@ -3428,11 +3428,12 @@ function DrillRun({ onMode, subW, lang, ds, cal, queue, start, items, onTake, on
   const [res, setRes] = useState<{ m: TakeMetrics; lad: LadderResult; voided?: boolean; played?: PlayedNote[]; /** SPEC-LH-COMP-AXIS B4: the take's left hand. */ lh?: LhTakeResult | null; /** Owner 2026-12-05: the result view's marks (takeSpots: where and what; the grade is `m`). */ shown?: TakeMetrics } | null>(null);
   // owner 2026-12-22: a session that goes on by itself keeps the side menu away between its takes (until Pause or its end);
   // on a wide screen the whole take frame is held with it, so the music keeps its place and size from take to take
-  // (coordinator 2026-12-22) — not an improvisation stage, whose rules stand over its lead sheet between the takes
+  // (coordinator 2026-12-22) — an improvisation stage too, from its take's end to the next one (played run 2026-12-23: the sheet
+  // shrank to a card and the keyboard went away); before its first take its rules stand over its lead sheet
   const flowOn = !!coach && cStarted && !cPaused && !cLine?.end;
   useMenuAway(flowOn);
   const wideRun = useWide();
-  useTakeFrame(wideRun && flowOn && !cTake?.drill.goal.stage);
+  useTakeFrame(wideRun && flowOn && (!cTake?.drill.goal.stage || !!cLine));
   const session = useRef(Date.now().toString(36));
   // SPEC-PRESENTATION-MODES §3 (PM8: the weekly channel mix and its by-ear / memory draws are gone): the take's mode comes
   // from the one picker (drills/takeMode.ts takeModeOf), fixed per take; inside the staff mode the display gate shows the
@@ -5062,7 +5063,7 @@ function DrillRun({ onMode, subW, lang, ds, cal, queue, start, items, onTake, on
         <div className={`drill-run coach-run ${TF} ${TF_KEEP}`} data-drill={drill.itemId} data-coach="result" data-coach-shown={drill.itemId}>
           {bar}
           {stages}
-          {faded(<DrillScore key={`score:${drill.itemId}`} drill={stageRes?.stage === 'quarters' ? quartersDrill(drill) : ksPlay ? takeDrill : drill} ds={ds} result={res?.voided || showing ? null : markRes} beat={showing ? beat : -1} lang={lang} tx={txActs(true)} lhRes={res?.lh} />, { result: true, clean: shownRes.verdict === 'clean' })}
+          {faded(<DrillScore key={`score:${drill.itemId}`} drill={stageRes?.stage === 'quarters' ? quartersDrill(drill) : ksPlay ? takeDrill : drill} ds={ds} held={!showing && !cPaused && !!cLine && !cLine.end} result={res?.voided || showing ? null : markRes} beat={showing ? beat : -1} lang={lang} tx={txActs(true)} lhRes={res?.lh} />, { result: true, clean: shownRes.verdict === 'clean' })}
           <div className={`coach-res ${TF_KEEP}`}>
             {strip}
             {bestPop}

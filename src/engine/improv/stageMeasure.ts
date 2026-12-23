@@ -382,20 +382,31 @@ export function ruleHands<T extends { beat: number; midi: number }>(g: Pick<Stag
   if (!['hands-8ve', 'hands-6th', 'hands-10th'].some((c) => cards.has(c))) return null;
   return ns.map((n) => (ns.some((o) => o !== n && Math.abs(o.beat - n.beat) <= 0.1 && o.midi > n.midi) ? 'L' : 'R'));
 }
-/** `comp`: the learner's own comping under the line (ownComp.ts): the left hand's, never read against a rule. */
-export function capturedNotes(g: StageGoal, bpm: number, played: readonly PlayedNote[], comp?: ReadonlySet<PlayedNote>): CapturedNote[] {
+/** A note the take writes out (a tune's left-hand part, a given bar): Drill.notes. */
+export type WrittenNote = { beat: number; pitch: number };
+/** A played note this near a written one of its pitch is that note (beats: an eighth, so a swung off-beat still is). */
+const WRITTEN_BEATS = 0.5;
+/** `comp`: the learner's own comping under the line (ownComp.ts): the left hand's, never read against a rule. `written`: the notes the
+ *  take writes out: played as written they are by the rules, whatever the pool (played run 2026-12-23: a written E♭, green in two
+ *  bars and red in a third, by how early the next note came). */
+export function capturedNotes(g: StageGoal, bpm: number, played: readonly PlayedNote[], comp?: ReadonlySet<PlayedNote>, written?: readonly WrittenNote[]): CapturedNote[] {
   if (comp) {
     const free = capturedNotes({ ...g, split: 0 }, bpm, [...comp]).map((n) => ({ beat: n.beat, dur: n.dur, midi: n.midi, ...(n.vel !== undefined ? { vel: n.vel } : {}), hand: 'L' as const, rule: 'in' as const, ct: n.ct }));
-    return [...capturedNotes({ ...g, split: 0 }, bpm, played.filter((p) => !comp.has(p))), ...free].sort((a, b) => a.beat - b.beat || a.midi - b.midi);
+    return [...capturedNotes({ ...g, split: 0 }, bpm, played.filter((p) => !comp.has(p)), undefined, written), ...free].sort((a, b) => a.beat - b.beat || a.midi - b.midi);
   }
   const beatMs = 60000 / Math.max(1, bpm);
   const ns = [...played]
     .map((p) => ({ beat: p.on / beatMs, dur: Math.max(0.05, (p.off !== null && p.off > p.on ? p.off - p.on : 0.45 * beatMs) / beatMs), midi: p.pitch, vel: p.vel, ...(g.split === undefined ? {} : { hand: p.pitch >= g.split ? ('R' as const) : ('L' as const) }) }))
     .sort((a, b) => a.beat - b.beat || a.midi - b.midi);
-  return classifyNotes(g, ns);
+  return classifyNotes(g, ns, written);
 }
+/** The whole bars a take under the rest-bar card may leave silent: one in four of the bars to improvise in (0: no such card). The
+ *  measure and the words (stageTask, stageSay) read this one number. */
+export const restsAllowed = (g: Pick<StageGoal, 'restBars' | 'windows'>, meter: number): number =>
+  g.restBars ? Math.floor(g.windows.reduce((s, [a, z]) => s + Math.ceil((z - a - EPS) / meter), 0) / 4) : 0;
 /** What the take's rules say of each note (capturedNotes' verdicts) — the take's notes, or the live notes heard so far. */
-export function classifyNotes(g: StageGoal, notes: readonly BeatNoteIn[]): CapturedNote[] {
+export function classifyNotes(g: StageGoal, notes: readonly BeatNoteIn[], written: readonly WrittenNote[] = []): CapturedNote[] {
+  const asWritten = (n: { beat: number; midi: number }) => written.some((w) => w.pitch === n.midi && Math.abs(w.beat - n.beat) <= WRITTEN_BEATS);
   const inferred = ruleHands(g, notes) ?? inferHands(notes);
   const ns = notes.map((n, k) => ({ beat: n.beat, dur: n.dur, midi: n.midi, ...(Number.isFinite(n.vel) ? { vel: n.vel } : {}), hand: n.hand && n.hand !== 'unknown' ? n.hand : inferred[k] }));
   const kind = poolKindOf(g);
@@ -404,7 +415,7 @@ export function classifyNotes(g: StageGoal, notes: readonly BeatNoteIn[]): Captu
     const sc = scaleOfNote(g, n.beat);
     const pc = mod12(n.midi);
     const base = { ...n, ct: !!sc && sc.cts.includes(pc) };
-    if (!sc) return { ...base, rule: 'in' as const };
+    if (!sc || (written.length > 0 && asWritten(n))) return { ...base, rule: 'in' as const };
     // the left hand comps: its notes are read against the chord's scale (a voicing's colour tones are its own)
     const scalePool = n.hand === 'L' || kind === 'scale';
     const pool = n.hand === 'L' ? sc.pcs : poolOf(sc);
@@ -583,7 +594,7 @@ export function measureStage(g: StageGoal, bpm: number, played: readonly PlayedN
   const shadowMin = Math.max(row.minPerBar, g.minPerBar);
   const restStarts: number[] = [];
   const allBars = g.windows.reduce((s, [a, z]) => s + Math.ceil((z - a - EPS) / meter), 0);
-  let restLeft = g.restBars ? Math.floor(allBars / 4) : 0;
+  let restLeft = restsAllowed(g, meter);
   let prevCnt = -1;
   let prevEnd0 = -1;
   for (const [a, z] of g.windows) {

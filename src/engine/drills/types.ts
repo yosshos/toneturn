@@ -579,7 +579,7 @@ export interface Drill {
    * A piece's hands separate (owner 2026-12-03, Minuet): the other hand's written notes (beat, pitch). The other hand
    * playing along is not judged: a played note nearer its notes than the practised hand's leaves the take.
    */
-  along?: { beat: number; pitch: number; /** Its written length (a part item: SPEC-LH-FOUNDATIONS Q6, the other hand drawn greyed and heard). */ dur?: number }[];
+  along?: { beat: number; pitch: number; /** As ExpNote.spell: the grey hand is spelled as the asked one. */ spell?: string; /** Its written length (a part item: SPEC-LH-FOUNDATIONS Q6, the other hand drawn greyed and heard). */ dur?: number }[];
   /** SPEC-LH-FOUNDATIONS Q8 (owner 2026-12-19, mock-lh-foundations-pending.html): a from-symbols item's voicing
    *  instruction at its level (typeInstruction.ts withInstruction): the mode, the type named, the A / B form per chord. */
   instruction?: import('./typeInstruction').DrillInstruction;
