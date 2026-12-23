@@ -4,14 +4,13 @@
 // still opens with its brief (taskBrief.ts: the count-in waits for Ready). ONE loop for Drills, Licks and Encore (ONE-ENGINE
 // item 2, owner 2026-12-18): the line is said by the one take speaker and capped (between.ts), never waited on for ever.
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { BetweenTakes, speechCeilingMs, speechWithCap, untilAbort, type BetweenPhase, type LineOnScreen } from '../engine/piece/between';
-import { SpeechProgress } from '../speech/speechProgress';
-import { speakTake } from '../speech/takeSpeech';
+import { BetweenTakes, speechCeilingMs, untilAbort, type BetweenPhase, type LineOnScreen } from '../engine/piece/between';
+import { toniSays } from './takeVoice';
+import type { TakeVerdict } from '../speech/spokenTake';
 import type { TakeMetrics } from '../engine/drills/types';
 import { missLine } from '../engine/drills/coach';
 import { nextTail, retryLine, RUN_LINES } from '../engine/drills/coachPhrases';
 import { missGrade, nextMissRun, retryStep, type MissRun, type RetryRun } from '../engine/tempo/step';
-import { tts } from './services';
 import { Icon } from './icons';
 import { Button, TakeLine, TakeToggle, Toast } from './kit';
 import { glueTempo } from '../engine/drills/isoLatin';
@@ -100,7 +99,7 @@ export interface HfShow {
 
 export interface HfLoopDeps {
   /** Say the line (one utterance). Resolves when done or aborted; may never settle (the cap then cuts it off). */
-  speak(line: string, signal: AbortSignal): Promise<void>;
+  speak(line: string, signal: AbortSignal, o: TakeVerdict): Promise<void>;
   /** The line / pause state changed (the host re-renders). */
   onChange(): void;
   /** A host holds the next take for a moment (an open report window): given the take's start, true = the host will start it. */
@@ -134,7 +133,7 @@ export class HandsFreeLoop {
   private readonly between: BetweenTakes;
   constructor(private readonly d: HfLoopDeps) {
     this.between = new BetweenTakes({
-      speak: (lines, signal) => untilAbort(d.speak(lines.join(' '), signal), signal),
+      speak: (lines, signal) => untilAbort(d.speak(lines.join(' '), signal, { clean: this.show?.clean ?? null }), signal),
       go: () => this.fired(),
       ...(d.capMs ? { capMs: d.capMs } : {}),
       gapMs: d.gapMs ?? HF_REVIEW_MS + 300,
@@ -204,14 +203,7 @@ export function useHandsFree(lang: Lang, o: { defer?: (go: () => void) => boolea
   if (!ref.current)
     ref.current = new HandsFreeLoop({
       // Q47 (owner 2026-12-06): one spoken line, in English whatever the screen's language (the one take speaker)
-      // the same cap as the piece coach (between.ts speechWithCap): a voice that is making its clip is waited for, one that never starts is cut
-      speak: (line, signal) => {
-        const ac = new AbortController();
-        if (signal.aborted) ac.abort();
-        else signal.addEventListener('abort', () => ac.abort(), { once: true });
-        const progress = new SpeechProgress();
-        return speechWithCap(speakTake(tts, 'en', ac.signal, { feedback: [line] }, { progress }).done.catch(() => {}), ac, [line], undefined, progress);
-      },
+      speak: (line, signal, v) => toniSays('en', { feedback: [line] }, signal, v),
       capMs: speechCeilingMs, // `speak` above runs under speechWithCap; the loop's own cap is only the ceiling behind it
       onChange: () => setRev((n) => n + 1),
       defer: (go) => opts.current.defer?.(go) ?? false,

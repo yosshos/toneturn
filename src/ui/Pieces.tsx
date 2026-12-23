@@ -76,18 +76,18 @@ import { PassageBar } from './PassageBar';
 import { noteNameIn, waitMissLine, type WaitMiss } from '../engine/piece/waitTake';
 import { scoreTake, takeSig } from '../engine/piece/scoreMarks';
 import { barAt, carriedBeat } from '../engine/piece/scoreCursor';
-import { countLine, NOT_CLEAN, PASSED, restHolds, restStep, type RestState } from '../engine/piece/feedback';
-import { speakTake } from '../speech/takeSpeech';
+import { restHolds, restStep, type RestState } from '../engine/piece/feedback';
+import { toniSays, useToniReady } from './takeVoice';
 import { takeTransition } from '../engine/piece/transition';
 import { traceSpeech } from '../speech/tts';
+import type { TakeVerdict } from '../speech/spokenTake';
 import { useAnyNote, useGoOn } from './anyNote';
 import { lineOnScreen, usePainted } from './painted';
 import { activeMinutes, addTake, preLeftTake, dayMinutes, cleanTake, creditDay, pieceStreak, pieceSummary, playableOf, practiseBars, slowFirstBars, pushStat, resumable, sessionStartOf, statOf, streakLine, type PieceSession, type PieceSummaryData, type SummaryTake } from '../engine/piece/summary';
 import { SessionFrame } from './session/SessionFrame';
 import { pieceFrame, pieceGoalSpecs, pieceNewSession } from '../engine/sessionFrame/piece';
 import { frameHeadline, type Frame } from '../engine/sessionFrame/model';
-import { BetweenTakes, speechCeilingMs, speechWithCap, untilRead, type LineOnScreen } from '../engine/piece/between';
-import { SpeechProgress } from '../speech/speechProgress';
+import { BetweenTakes, speechCeilingMs, untilRead, type LineOnScreen } from '../engine/piece/between';
 import type { NoteMark } from '../engine/noteMarks';
 import { DEFAULT_CAL } from './drillSettings';
 import { inputLatency } from '../engine/latency';
@@ -504,8 +504,6 @@ export function nextTimeLine(pl: PlanState, fl: FlowState, p: Piece, lang: 'en' 
   // Hebrew: bar ranges and the tempo as left-to-right runs (the summary card renders them as <bdi dir="ltr">)
   return he ? ltrRuns(line) : line;
 }
-/** A line as Toni says it ("♩ = 60" → "tempo 60", no symbols). */
-const spoken = (s: string, lang: 'en' | 'he') => s.replace(/\s*[→←]\s*/g, lang === 'he' ? ' עד ' : ' to ').replace(/♩\s*=?\s*/g, lang === 'he' ? 'טמפו ' : 'tempo ').replace(/[✓—]/g, (c) => (c === '—' ? ',' : ''));
 
 // (F3 'allOpen' first: it is said once a piece, so no other line may take its place)
 // (owner 2026-12-13, In May: the whole piece clean over the target first — before a challenge's outcome or its next move)
@@ -1524,11 +1522,12 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
   /** Between two takes (engine/piece/between.ts): the one line, said once, then the next take by itself. */
   const between = useRef<BetweenTakes | null>(null);
   const goRef = useRef<() => void>(() => {});
-  const sayRef = useRef<(lines: (string | null)[], signal?: AbortSignal, o?: { quick?: boolean; read?: LineOnScreen }) => Promise<void>>(() => Promise.resolve());
+  /** What the take whose line is said earned (speech/spokenTake.ts: the verdict is always said). */
+  const takeSaid = useRef<TakeVerdict>({});
+  const sayRef = useRef<(lines: (string | null)[], signal?: AbortSignal, o?: { read?: LineOnScreen; take?: TakeVerdict }) => Promise<void>>(() => Promise.resolve());
   if (!between.current)
     between.current = new BetweenTakes({
-      // the line after a take: a line that is not recorded is read at once, never waited for (tts quick)
-      speak: (lines, signal) => sayRef.current(lines, signal, { quick: true }),
+      speak: (lines, signal) => sayRef.current(lines, signal, { take: takeSaid.current }),
       onCut: () => traceSpeech('speech-cut'),
       // `speak` above already runs under speechWithCap (never-started / started cap): this class's own cap is only the ceiling behind it
       capMs: speechCeilingMs,
@@ -1729,7 +1728,7 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
     void say([b], undefined, { read: r });
   };
   /** Toni says these lines one after another (the talk switch decides whether they are heard); `signal` stops them too. */
-  const say = (lines: (string | null)[], signal?: AbortSignal, o: { quick?: boolean; /** The toast of these lines: Toni is not done before it was read. */ read?: LineOnScreen } = {}): Promise<void> => {
+  const say = (lines: (string | null)[], signal?: AbortSignal, o: { take?: TakeVerdict; /** The toast of these lines: Toni is not done before it was read. */ read?: LineOnScreen } = {}): Promise<void> => {
     speech.current?.abort();
     const stop = new AbortController();
     speech.current = stop;
@@ -1739,16 +1738,10 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
     // Owner 2026-12-17: ONE utterance, the one shared take speaker (speech/takeSpeech.ts) — never "line, pause, line"
     // owner-blocking bug 2026-12-17: an abort settles the line at once, even when the speech under it never does (a stalled
     // audio output) — `talking` (a hold on the next take) never outlives the abort
-    // (owner 2026-12-17: a line is cut when its speech NEVER STARTS, not when it starts late or runs long: the engine reports its start and length)
-    const progress = new SpeechProgress();
-    // (the voice's own stop: a line cut at the cap still gets its reading time)
-    const ac = new AbortController();
-    if (stop.signal.aborted) ac.abort();
-    else stop.signal.addEventListener('abort', () => ac.abort(), { once: true });
-    const said = speakTake(tts, lang, ac.signal, { feedback: lines }, { quick: !!o.quick, spokenForm: (s) => spoken(s, lang), progress }).done;
-    // ONE speech engine (between.ts): every line — a brief, the first line of a session, a result — has the same cap, so a
-    // speech that never settles frees `talking` (the hold on the take) after 8 s at the most, not only between takes
-    return speechWithCap(said, ac, lines.filter((x): x is string => !!x), () => traceSpeech('speech-cut'), progress)
+    // ONE way to say a line (ui/takeVoice.ts): every line — a brief, the first line of a session, a result — has the same cap, so a
+    // speech that never settles frees `talking` (the hold on the take), not only between takes; a line cut at the cap still
+    // gets its reading time
+    return toniSays(lang, { feedback: lines }, stop.signal, o.take)
       .catch(() => {})
       .then(() => (o.read ? untilRead(o.read, stop.signal) : undefined))
       .finally(() => {
@@ -1756,15 +1749,9 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
       });
   };
   sayRef.current = say;
-  // owner-blocking bug 2026-12-17 (the feedback came 5-7 s late): the voice's list and the fixed lines Toni says after
-  // a take are fetched as the session opens, so the first feedback is ready (nothing here waits)
-  useEffect(() => {
-    tts.warm(lang);
-    void tts
-      .prepare(lang)
-      .then(() => tts.prefetch([PASSED[lang], NOT_CLEAN[lang], countLine(1, lang, false), countLine(2, lang, false), countLine(3, lang, false), countLine(1, lang, true)].map((x) => spoken(x, lang)), lang))
-      .catch(() => {});
-  }, [lang]); // eslint-disable-line react-hooks/exhaustive-deps
+  // owner-blocking bug 2026-12-17 (the feedback came 5-7 s late), settled 2026-12-23: every phrase Toni may say after a take
+  // is decoded before the take ends, the numbers around its tempo too, and the output stays awake (nothing here waits)
+  useToniReady(lang, task?.tempo);
   // safety net (same bug): while Toni's line holds the next take and a note is played, the line is skipped (the Next
   // button's way) so the take arms, however the speech got stuck. Armed after 1 s of the line.
   // The note that ends the stuck line also counts for the take waiting for notes: a wait pass hears it itself (WaitMode
@@ -1871,7 +1858,10 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
     const tin = { lang, take: !!o.take, rest: !!o.rest, wrong: o.wrong ?? 0, clean: !!o.clean, issue: o.issue ?? null, recovery: o.recovery ?? null, coachLine: ln0, same: !o.rest && !changed(ft, nft), flowOn, brief, ahead: !!ahead, short: next, twice, stepLine: !!o.stepLine, ...(o.measure ? { measure: o.measure } : {}), back: o.back ? barLabel(p, o.back.from, o.back.to, lang) : null };
     // (a line only read — Hebrew, the talk switch off, no voice yet — has its whole earned part in the toast: nothing is lost)
     const tr0 = takeTransition(tin);
-    const tr = tr0.line && !tts.speaksLine(tr0.line, lang) ? takeTransition({ ...tin, voiced: false }) : tr0;
+    // (2026-12-23: Toni says the verdict, the move and the tempo; what else the coach's step tells — bars, a reason — is in the toast)
+    const verdict: TakeVerdict = o.take ? { clean: !!o.clean, again: tin.same } : {};
+    const voiced = tts.speaksTake(tr0.line ? [tr0.line] : [], lang, verdict) && tr0.parts.slice(1).every((x) => tts.saysWhole(x));
+    const tr = voiced ? tr0 : takeTransition({ ...tin, voiced: false });
     const ln = tr.line;
     setLine(ln);
     setCredit(creditNext.current);
@@ -1891,6 +1881,7 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
     }
     // the result stays on the score while Toni says its one line, then the next take (hands-free)
     pending.current = { pl, fl, auto: true, brief: short ?? brief, ahead };
+    takeSaid.current = verdict;
     traceSpeech('take-end');
     setWaiting(true);
     // owner 2026-12-18: at the take's end the score already shows where the next take starts (its passage, scrolled to its first
@@ -1930,6 +1921,7 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
     if (!pc) return;
     // review 2 S1: the brief first, then the count-in — the count-in never cuts Toni off
     if (pc.ahead) setPreview(pc.ahead);
+    takeSaid.current = {};
     between.current?.continueRest(pc.brief ? [pc.brief] : undefined);
   };
   const next = () => {
@@ -2145,7 +2137,7 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
       setAuto(false);
       setGen((g) => g + 1);
       // owner 2026-12-18: every take gets Toni's line, a void one too (never text alone)
-      void say([voidLn], undefined, { quick: true, read: onScreen });
+      void say([voidLn], undefined, { read: onScreen });
       return;
     }
     const m = out.m;

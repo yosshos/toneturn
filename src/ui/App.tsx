@@ -168,6 +168,8 @@ import { liveRouteMs, setLatencyEnv } from './latencyGate';
 import { watchDefaultOutput } from '../audio/outputDevice';
 import { setCaptureEnv, setPracticeCaptureOn } from '../speech/practiceCapture';
 import { setSpeechLog } from '../speech/tts';
+import { onVoiceFault } from '../speech/voiceLog';
+import { reportError } from '../cloud/errlog';
 import { CaptureIndicator } from './PracticeCaptureSettings';
 import { freshStartIfNeeded, PROGRESS_CUTOFF, PROGRESS_EPOCH, remoteSettingsForEpoch } from '../storage/freshStart';
 import { cloudConfigured, currentUser, signInWithGoogle, onAuthChange, pullSettings, pushSettings, syncProgress, uploadResults, type CloudUser } from '../cloud/cloud';
@@ -1079,6 +1081,7 @@ export function App() {
   useEffect(() => {
     setReportProbe(() => ({ midi: midi.enabled ? midi.devices.length > 0 : null, audio: piano.audioState() }));
     setEvidenceAudio(() => piano.audioState());
+    onVoiceFault((m) => reportError(new Error(m)));
     setEvidenceSource(() => collectEvidence());
     installBugReportFlush((cb) => onAuthChange((u) => u && cb()));
   }, []);
@@ -1425,6 +1428,7 @@ export function App() {
     piano.setMixer(s.mixer);
     piano.cuesOn = s.cues ?? true;
     tts.rate = s.ttsRate ?? 1;
+    tts.warm(s.outputLang); // the list of recordings (small) is in before the first line, on every screen
     document.documentElement.dataset.haptics = s.haptics === false ? 'off' : 'on';
     setPreferredMic(s.micDeviceId);
     // 0.65: the drums course reads the e-kit in drum mode (raw notes, CC4 hi-hat, the learned kit map).

@@ -7,7 +7,6 @@ import type { FromWorker, ToWorker } from '../src/speech/kokoro/protocol';
 import { BrowserPromptPlayer } from '../src/speech/tts';
 import { setTalk } from '../src/speech/talk';
 import { Cancelled } from '../src/game/adapters';
-import { SpeechProgress } from '../src/speech/speechProgress';
 
 const clip = (n: number, sr = 24000): Clip => ({ pcm: new Int16Array(n), sr });
 const tick = () => new Promise((r) => setTimeout(r, 0));
@@ -175,20 +174,6 @@ describe('Kokoro narrator', () => {
     expect(o.played.length).toBe(2);
     expect(made()).toBe(1);
     expect(store.clips.size).toBe(1);
-  });
-
-  it('owner 2026-12-18: it reports that it is MAKING a line before any audio exists (the host cap must not call that "never started")', async () => {
-    const { n } = narrator(new FakeWorker());
-    await n.ensure();
-    const progress = new SpeechProgress();
-    const seen: (number | null)[] = [];
-    const p = n.speak('A freshly composed line.', new AbortController().signal, undefined, progress);
-    seen.push(progress.startedAt, progress.workingSince); // synchronously after the call: working, not started
-    await p;
-    expect(seen[0]).toBeNull();
-    expect(seen[1]).not.toBeNull();
-    expect(progress.startedAt).not.toBeNull(); // then the clip's audio began
-    expect(progress.knownMs).toBeGreaterThan(0);
   });
 
   it('a line cached on the device plays without generating', async () => {

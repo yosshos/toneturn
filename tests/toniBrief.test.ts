@@ -2,58 +2,54 @@
 // speech). Two causes: the coach's Start press spoke nothing (the intro's line counted as the first take's brief, but
 // only on screen), and a line asked while the on-device voice was still loading was read silently (tts.speak returned
 // readPause unless `force`), so a session's first lines had no voice and the later ones did.
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { BrowserPromptPlayer, VOICE_WAIT_MS, type Narrator } from '../src/speech/tts';
+import { BrowserPromptPlayer, type Recordings } from '../src/speech/tts';
 import { setTalk } from '../src/speech/talk';
 
-function loadingNarrator(readyAfterMs: number): Narrator & { spoken: string[]; ensured: number } {
-  let ready = false;
+/** A list of recordings that takes a while to load. */
+function slowList(ms: number, lines: string[]): Recordings & { spoken: string[] } {
+  let loaded = false;
   let p: Promise<boolean> | null = null;
-  const n = {
+  const r = {
     spoken: [] as string[],
-    ensured: 0,
-    get isReady() {
-      return ready;
+    get loaded() {
+      return loaded;
     },
-    get state() {
-      return { state: (ready ? 'ready' : p ? 'downloading' : 'off') as 'off' | 'downloading' | 'ready' | 'unavailable' };
-    },
-    speed: 1,
-    ensure() {
-      n.ensured++;
-      if (!p) p = new Promise<boolean>((r) => setTimeout(() => ((ready = true), r(true)), readyAfterMs));
-      return p;
-    },
-    async speak(text: string) {
-      n.spoken.push(text);
-    },
+    load: () => (p ??= new Promise<boolean>((res) => setTimeout(() => ((loaded = true), res(true)), ms))),
+    has: (x: string) => loaded && lines.includes(x),
     prefetch() {},
+    async speak(xs: string | readonly string[], _r: number, _s: AbortSignal, _t?: string, pr?: { length(ms: number): void }) {
+      pr?.length(500);
+      r.spoken.push(...(typeof xs === 'string' ? [xs] : xs));
+      return true;
+    },
     stop() {},
-    worthLoading: async () => true,
   };
-  return n;
+  return r;
 }
 
 describe('the voice is ready for a session’s first line (item 9)', () => {
-  it('warm() starts loading the on-device voice before any line', async () => {
+  it('warm() loads the list of recordings before any line, and never the on-device model (practice lines need none)', async () => {
     setTalk(true);
     const t = new BrowserPromptPlayer();
-    const n = loadingNarrator(50);
+    const rec = slowList(20, ['Right hand.']);
+    t.recordings = rec;
+    const n = { isReady: false, state: { state: 'off' as const }, speed: 1, ensure: vi.fn(async () => true), speak: vi.fn(async () => {}), prefetch() {}, stop() {}, worthLoading: vi.fn(async () => true) };
     t.narrator = n;
     t.warm('en');
-    await new Promise((r) => setTimeout(r, 5));
-    expect(n.ensured).toBe(1);
+    await new Promise((r) => setTimeout(r, 40));
+    expect(rec.loaded).toBe(true);
+    expect(n.ensure).not.toHaveBeenCalled();
   });
-  it('a line asked while the voice loads waits for it (up to VOICE_WAIT_MS) and is spoken, not read', async () => {
+  it('a line asked while the list still loads waits for it a moment and is spoken, not read', async () => {
     setTalk(true);
     const t = new BrowserPromptPlayer();
-    const n = loadingNarrator(80);
-    t.narrator = n;
+    const rec = slowList(80, ['Right hand.', 'In free time.']);
+    t.recordings = rec;
     t.warm('en');
-    await t.speak('Now: C major, right hand, in free time.', 'en', new AbortController().signal);
-    expect(n.spoken.length).toBe(1);
-    expect(VOICE_WAIT_MS).toBeGreaterThanOrEqual(2000);
+    await t.speak('Now: C major, right hand, in free time.', 'en', new AbortController().signal, undefined, undefined, { take: {} });
+    expect(rec.spoken).toEqual(['Right hand.', 'In free time.']);
   });
 });
 
@@ -66,8 +62,8 @@ describe('the coach speaks the session’s brief on Start (source guard, item 9)
     expect(start).toContain('onStart={startSession}');
     // SPEC-LESSONS-PASS R1: the level's new lesson goes in front first (the one gate), then the start handler (startNow)
     expect(start).toContain('const startNow = () => {');
-    // Q47 (owner 2026-12-06): one English utterance (tts.speakOne), then the first take
-    expect(start).toMatch(/tts[\s\S]{0,20}\.speakOne\(startBrief\(announce\(cTake, 'en'\)\), sp\.signal\)[\s\S]*go1\(\)/);
-    expect(src).toMatch(/useEffect\(\(\) => void \(coach && tts\.warm\(lang\)\), \[coach, lang\]\)/);
+    // Q47 (owner 2026-12-06): one English utterance (takeVoice.ts), then the first take
+    expect(start).toMatch(/toniSays\('en', \{ next: startBrief\(announce\(cTake, 'en'\)\) \}, sp\.signal\)[\s\S]*go1\(\)/);
+    expect(src).toMatch(/useToniReady\('en', bpm\)/);
   });
 });

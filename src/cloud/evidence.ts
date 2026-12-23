@@ -7,6 +7,7 @@
 // beyond note numbers; every string is scrubbed.
 
 import { speechTrace } from '../speech/tts';
+import { voiceLog } from '../speech/voiceLog';
 import { midi } from '../speech/midi';
 import { holdEvents, noteEvents } from '../speech/evidenceRing';
 import { scrubDeep } from './bugReport';
@@ -19,6 +20,8 @@ export interface Evidence {
   piece?: unknown;
   /** The last speech events, oldest first; `ago` = ms before the capture. */
   speech: { kind: string; ago: number; text?: string }[];
+  /** Toni's last lines: how long to the first sound, or why not heard (speech/voiceLog.ts); no words. */
+  voice?: { ago: number; source: string; start?: number; why?: string; cut?: true }[];
   holds: { where: string; ago: number; state: Record<string, string | number | boolean> }[];
   notes: { ago: number; note: number; on: boolean; to: string[] }[];
   midi: { supported: boolean; enabled: boolean; devices: string[] };
@@ -56,6 +59,7 @@ export function collectEvidence(now: number = typeof performance !== 'undefined'
     at: new Date().toISOString(),
     ...(pieceProvider ? { piece: safe(pieceProvider, 'unreadable') } : {}),
     speech: safe(() => speechTrace().slice(-50), []).map((e) => ({ kind: e.kind, ago: Math.round(now - e.at), ...(e.text ? { text: e.text } : {}) })),
+    voice: safe(() => voiceLog().slice(-20), []).map((l) => ({ ago: Date.now() - l.at, source: l.source, ...(l.start !== undefined ? { start: l.start } : {}), ...(l.why ? { why: l.why } : {}), ...(l.cut ? { cut: true as const } : {}) })),
     holds: safe(() => holdEvents(30), []).map((h) => ({ where: h.where, ago: Math.round(now - h.t), state: h.state })),
     notes: safe(() => noteEvents(20), []).map((n) => ({ ago: Math.round(now - n.t), note: n.note, on: n.on, to: n.to })),
     midi: { supported: safe(() => midi.supported, false), enabled: safe(() => midi.enabled, false), devices: safe(() => midi.devices.map((d) => d.slice(0, 40)), []) },
@@ -71,7 +75,7 @@ export function fitEvidence(e: Evidence, max: number = EVIDENCE_MAX_CHARS): Evid
   for (const step of [
     (x: Evidence): Evidence => ({ ...x, speech: x.speech.slice(-30) }),
     (x: Evidence): Evidence => ({ ...x, holds: x.holds.slice(-20) }),
-    (x: Evidence): Evidence => ({ ...x, notes: x.notes.slice(-10), speech: x.speech.slice(-15) }),
+    (x: Evidence): Evidence => ({ ...x, notes: x.notes.slice(-10), speech: x.speech.slice(-15), ...(x.voice ? { voice: x.voice.slice(-8) } : {}) }),
     (x: Evidence): Evidence => ({ ...x, holds: x.holds.slice(-10) }),
     (x: Evidence): Evidence => ({ ...x, piece: typeof x.piece === 'object' && x.piece ? { cut: true, ...pick(x.piece as Record<string, unknown>, ['id', 'stage', 'task', 'flags']) } : x.piece }),
   ]) {

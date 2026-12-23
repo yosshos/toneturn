@@ -10,10 +10,8 @@ import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { CAL_CLICKS, CAL_BPM, HABIT_MS, latencyFrom, latencyPlan, splitLatency, type LatencyResult, type LatencySource } from '../engine/latency';
 import { MT } from '../i18n/measureText';
-import { piano, tts } from './services';
-import { speakTake } from '../speech/takeSpeech';
-import { SpeechProgress } from '../speech/speechProgress';
-import { speechWithCap } from '../engine/piece/between';
+import { piano } from './services';
+import { toniSays } from './takeVoice';
 import { recordHold } from '../speech/evidenceRing';
 import { midi } from '../speech/midi';
 import { BrowserPitchCapture } from '../speech/pitchCapture';
@@ -442,8 +440,7 @@ export function LatencyGateCard({ lang, src, onSaved, onSkip, hold = false, host
     ac.current?.abort();
     const a = new AbortController();
     ac.current = a;
-    const progress = new SpeechProgress();
-    void speechWithCap(speakTake(tts, lang, a.signal, { feedback: [text] }, { quick: true, progress }).done.catch(() => {}), a, [text], undefined, progress);
+    void toniSays(lang, { feedback: [text] }, a.signal);
   };
   useEffect(() => {
     if (hold || !idle || said.current >= 1) return;

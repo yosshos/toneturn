@@ -7,11 +7,9 @@ import { voiceKey, VOICE_MODEL } from '../src/speech/voice/manifest';
 // piano's path) first, and every output that fails or never starts hands over to the next, then to reading.
 
 describe('which output plays a recording', () => {
-  it('Normal speed on a running context → Web Audio first; Slow / Fast keep the pitch on <audio> first', () => {
-    expect(playOrder(1, true)).toEqual(['webaudio', 'element']);
-    expect(playOrder(0.85, true)).toEqual(['element', 'webaudio']);
-    expect(playOrder(1.15, true)).toEqual(['element', 'webaudio']);
-    expect(playOrder(1, false)).toEqual(['element', 'webaudio']);
+  it('a running context → Web Audio first, at every speed (clip.ts keeps the pitch); else <audio> first', () => {
+    expect(playOrder(true)).toEqual(['webaudio', 'element']);
+    expect(playOrder(false)).toEqual(['element', 'webaudio']);
   });
 });
 
@@ -87,7 +85,7 @@ describe('browser playback of a recording', () => {
     vi.stubGlobal('fetch', fetchMock);
     const a = fakeCtx();
     const d = browserFilesDeps('/', () => ({ ctx: a.ctx, out: a.out }), () => 0.9);
-    await d.play('/voice/en/x.mp3', 1, new AbortController().signal);
+    await d.play(['/voice/en/x.mp3'], 1, new AbortController().signal);
     expect(a.started).toHaveLength(1);
     expect(FakeAudio.made).toBe(0);
   });
@@ -110,7 +108,7 @@ describe('browser playback of a recording', () => {
     const a = fakeCtx('suspended'); // not running yet → <audio> is tried first
     const d = browserFilesDeps('/', () => ({ ctx: a.ctx, out: a.out }), () => 0.9);
     let done = false;
-    const p = d.play('/voice/en/x.mp3', 1, new AbortController().signal).then(() => (done = true));
+    const p = d.play(['/voice/en/x.mp3'], 1, new AbortController().signal).then(() => (done = true));
     await vi.advanceTimersByTimeAsync(ELEMENT_START_MS - 100);
     expect(done).toBe(false);
     await vi.advanceTimersByTimeAsync(500);

@@ -24,6 +24,7 @@ import { captureStats, onCaptureState, type CaptureStats } from '../speech/pract
 import { LOCALES } from '../i18n/locales';
 import { recognizerTag } from '../engine/speechLocale';
 import { midi } from '../speech/midi';
+import { voiceLog, voiceSummary, type VoiceLine } from '../speech/voiceLog';
 import { heardLog } from '../engine/learnedVoice';
 import { Button, GroupLabel, RowIcon } from './kit';
 import { DeviceCard } from './DeviceCard';
@@ -41,8 +42,8 @@ interface LogLine {
 const NOTE = ['C', 'C♯', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B'];
 
 export const DEV_TX = {
-  en: { title: 'Instruments & devices', check: 'Check', mine: 'My instruments', tech: 'Technical details', support: 'For support: log, report, data recordings', mic: 'Microphone', micTest: 'Test, 8 s', micReady: 'Ready · hearing sound', micOpen: 'Open · no sound yet', micAllowed: 'Allowed', micBlocked: 'Blocked', micUntested: 'Not tested', midi: 'MIDI keyboard', midiNone: 'Not connected', midiOff: 'Not supported in this browser', midiHow: 'How to connect', midiSet: 'Settings', speech: 'Speech answers', speechOk: 'Available', speechNo: 'Not available in this browser', speechTest: 'Test', sayFive: 'Say “five”', heard: 'Heard', narr: 'Narrator', narrReady: 'English voice ready', narrRead: 'Lines are shown to read', narrLoad: 'Loads the first time it speaks', narrPlay: 'Play a line', copy: 'Copy report', log: 'Check log', env: 'Environment', running: 'Listening…' },
-  he: { title: 'כלים וציוד', check: 'בדיקה', mine: 'כלי הנגינה שלי', tech: 'פרטים טכניים', support: 'לתמיכה: יומן, דוח והקלטות נתונים', mic: 'מיקרופון', micTest: 'בדיקה, 8 שנ׳', micReady: 'מוכן · נשמע צליל', micOpen: 'פתוח · עוד לא נשמע צליל', micAllowed: 'מאושר', micBlocked: 'חסום', micUntested: 'לא נבדק', midi: 'מקלדת MIDI', midiNone: 'לא מחוברת', midiOff: 'לא נתמך בדפדפן הזה', midiHow: 'איך מחברים', midiSet: 'הגדרות', speech: 'זיהוי דיבור', speechOk: 'זמין', speechNo: 'לא זמין בדפדפן הזה', speechTest: 'בדיקה', sayFive: 'אמרו "חמש"', heard: 'נשמע', narr: 'קריינות', narrReady: 'הקול באנגלית מוכן', narrRead: 'השורות מוצגות לקריאה', narrLoad: 'נטען בפעם הראשונה שהוא מדבר', narrPlay: 'השמעת שורה', copy: 'העתקת דוח', log: 'יומן הבדיקה', env: 'סביבה', running: 'מקשיב…' },
+  en: { title: 'Instruments & devices', check: 'Check', mine: 'My instruments', tech: 'Technical details', support: 'For support: log, report, data recordings', mic: 'Microphone', micTest: 'Test, 8 s', micReady: 'Ready · hearing sound', micOpen: 'Open · no sound yet', micAllowed: 'Allowed', micBlocked: 'Blocked', micUntested: 'Not tested', midi: 'MIDI keyboard', midiNone: 'Not connected', midiOff: 'Not supported in this browser', midiHow: 'How to connect', midiSet: 'Settings', speech: 'Speech answers', speechOk: 'Available', speechNo: 'Not available in this browser', speechTest: 'Test', sayFive: 'Say “five”', heard: 'Heard', narr: 'Narrator', narrReady: 'English voice ready', narrRead: 'Lines are shown to read', narrLoad: 'Loads the first time it speaks', narrPlay: 'Play a line', copy: 'Copy report', log: 'Check log', voice: 'Narrator: the last lines', voiceNone: 'No lines yet', env: 'Environment', running: 'Listening…' },
+  he: { title: 'כלים וציוד', check: 'בדיקה', mine: 'כלי הנגינה שלי', tech: 'פרטים טכניים', support: 'לתמיכה: יומן, דוח והקלטות נתונים', mic: 'מיקרופון', micTest: 'בדיקה, 8 שנ׳', micReady: 'מוכן · נשמע צליל', micOpen: 'פתוח · עוד לא נשמע צליל', micAllowed: 'מאושר', micBlocked: 'חסום', micUntested: 'לא נבדק', midi: 'מקלדת MIDI', midiNone: 'לא מחוברת', midiOff: 'לא נתמך בדפדפן הזה', midiHow: 'איך מחברים', midiSet: 'הגדרות', speech: 'זיהוי דיבור', speechOk: 'זמין', speechNo: 'לא זמין בדפדפן הזה', speechTest: 'בדיקה', sayFive: 'אמרו "חמש"', heard: 'נשמע', narr: 'קריינות', narrReady: 'הקול באנגלית מוכן', narrRead: 'השורות מוצגות לקריאה', narrLoad: 'נטען בפעם הראשונה שהוא מדבר', narrPlay: 'השמעת שורה', copy: 'העתקת דוח', log: 'יומן הבדיקה', voice: 'קריינות: השורות האחרונות', voiceNone: 'עוד אין שורות', env: 'סביבה', running: 'מקשיב…' },
 } as const;
 
 /** The device check (§7.3): Check cards, then `mine` (the caller's My instruments group), then the support card. */
@@ -188,6 +189,7 @@ export function DevicesPanel({ settings, mine }: { settings: Settings; mine?: Re
         capture: { status: micStatus, error: micErr, maxPeak: Number(maxPeak.toFixed(3)) },
         recognition: { status: recStatus, lang: recLang, error: recErr, heard, localProcessing: local, lastAnswers: heardLog() },
         narrator: kokoro,
+        voice: { ...voiceSummary(), lines: voiceLog().slice(-40) },
         log,
       },
       null,
@@ -199,7 +201,7 @@ export function DevicesPanel({ settings, mine }: { settings: Settings; mine?: Re
   const micOk = micStatus === 'ok' ? hearing : micStatus === 'idle' && env?.micPermission === 'granted';
   const micWord = micStatus === 'running' ? T.running : micStatus === 'ok' ? (hearing ? T.micReady : T.micOpen) : micStatus === 'fail' && micErr ? ERROR_TITLES[lang][micErr.code] : env?.micPermission === 'granted' ? T.micAllowed : env?.micPermission === 'denied' ? T.micBlocked : T.micUntested;
   const recCtor = !!getRecognitionCtor();
-  const narrWord = kokoro.state === 'ready' ? T.narrReady : kokoro.state === 'unavailable' ? T.narrRead : kokoro.state === 'downloading' ? `${kokoro.pct}%` : T.narrLoad;
+  const narrWord = recordings.loaded || kokoro.state === 'ready' ? T.narrReady : kokoro.state === 'unavailable' ? T.narrRead : kokoro.state === 'downloading' ? `${kokoro.pct}%` : T.narrLoad;
 
   return (
     <div className="dv-panel" data-devices="1">
@@ -331,7 +333,7 @@ export function DevicesPanel({ settings, mine }: { settings: Settings; mine?: Re
         icon="narrator"
         lang={lang}
         name={T.narr}
-        ok={kokoro.state === 'ready'}
+        ok={recordings.loaded || kokoro.state === 'ready'}
         status={narrWord}
         action={
           <Button size="sm" variant="tonal" onClick={() => testVoice('en')} data-test-narrator="1">
@@ -366,6 +368,8 @@ export function DevicesPanel({ settings, mine }: { settings: Settings; mine?: Re
               {kokoro.device ? ` · ${kokoro.device}` : ''} · he: read
             </dd>
           </dl>
+          <h4>{T.voice}</h4>
+          <VoiceLines none={T.voiceNone} />
           <h4>{T.log}</h4>
           <pre className="log" dir="ltr">
             {log.map((l) => `${String(l.t).padStart(6)} ms  ${l.msg}`).join('\n') || '—'}
@@ -378,6 +382,18 @@ export function DevicesPanel({ settings, mine }: { settings: Settings; mine?: Re
         </div>
       </details>
     </div>
+  );
+}
+
+/** Each line Toni was asked to say, newest first: when, the ms to its first sound, or why it was not heard (speech/voiceLog.ts). */
+function VoiceLines({ none }: { none: string }) {
+  const s = voiceSummary();
+  const row = (l: VoiceLine) => `${new Date(l.at).toTimeString().slice(0, 8)}  ${(l.source === 'read' ? (l.why ?? 'read') : `${l.start} ms`).padStart(14)}  ${l.source.padEnd(8)}  ${l.cut ? '(cut) ' : ''}${l.said ?? l.line}${l.said ? `  <-  ${l.line}` : ''}`;
+  return (
+    <pre className="log" dir="ltr" data-voice-log={s.wanted}>
+      {s.wanted ? `heard ${s.heard} of ${s.wanted} · first sound: median ${s.median ?? '-'} ms, 90 % within ${s.p90 ?? '-'} ms, worst ${s.worst ?? '-'} ms · late or silent ${s.faults}\n\n` : ''}
+      {voiceLog().slice(-40).reverse().map(row).join('\n') || none}
+    </pre>
   );
 }
 

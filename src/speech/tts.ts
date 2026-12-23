@@ -1,23 +1,26 @@
 // The narrator behind the PromptPlayer interface.
 // English is spoken in one voice, Kokoro af_heart; Hebrew is never spoken — its text types itself out.
-// 0.66 (owner: no narration on an Android phone): each English line plays, in this order,
-//   1. its pre-recorded file (rendered offline, public/voice/en) — every phone just plays a file;
-//   2. on-device Kokoro, only where it's fast (WebGPU) — lines built per question;
-//   3. reading: the text stays on screen for a reading pause (with the pop per word).
+//
+// One rule for every module (owner 2026-12-23: "he starts with a big delay, and he does not always speak"):
+//   - a line after a take (speakTake: the piece coach, the drills, the key session, the games) is said from recordings only,
+//     in short fixed words and the tempo (spokenTake.ts), so it starts at once on every device;
+//   - scripted narration plays its recording; a line that has none is made on the device where that is fast (WebGPU);
+//   - whatever the source, the sound starts within START_WITHIN_MS of the line, or the line is shown and not said;
+//   - every line leaves a record: heard, or why not (voiceLog.ts, shown in Diagnostics).
 
 import { Cancelled, type PromptPlayer } from '../game/adapters';
 import { shown, speakable } from './speakable';
 import { automated, readingMs, talkOn } from './talk';
+import { saidWhole, spokenTake, type TakeVerdict } from './spokenTake';
+import { logVoice, START_WITHIN_MS, type Unheard, type VoiceSource } from './voiceLog';
 import { wantsKokoro } from './kokoro/decide';
 import { activeLocale, translate } from '../i18n/translate';
-import type { SpeechProgress } from './speechProgress';
+import { lastVoiceFailure } from './voice/files';
+import { SpeechProgress } from './speechProgress';
 
-/** How long the first English line waits for the list of recordings (a phone on a slow network; 0.66–0.68: 1.5 s,
- *  after which the line was read instead of played). */
+/** How long prepare() waits for the list of recordings before a screen shows its first line (a phone on a slow network). A
+ *  line already on the screen never waits this long (START_WITHIN_MS). */
 export const MANIFEST_WAIT_MS = 4000;
-/** Fix list 2026-12-02 item 9: a line asked while the on-device voice is loading waits this long for it (it used to be
- *  read silently: the first lines of a session — its brief — had no voice, the later ones did). */
-export const VOICE_WAIT_MS = 2500;
 
 /** What the player needs from the narrator engine (KokoroNarrator; a fake in tests). */
 export interface Narrator {
@@ -39,8 +42,8 @@ export interface Recordings {
   readonly loaded: boolean;
   load(): Promise<boolean>;
   has(raw: string): boolean;
-  prefetch(raws: string[]): void;
-  speak(raw: string, rate: number, signal: AbortSignal, shownText?: string, progress?: SpeechProgress): Promise<boolean>;
+  prefetch(raws: readonly string[], rate?: number): void;
+  speak(raws: string | readonly string[], rate: number, signal: AbortSignal, shownText?: string, progress?: SpeechProgress): Promise<boolean>;
   stop(): void;
 }
 
@@ -88,13 +91,13 @@ export const speechTrace = (): readonly SpeechTraceEntry[] => trace.slice();
 export const clearSpeechTrace = () => void (trace.length = 0);
 
 export class BrowserPromptPlayer implements PromptPlayer {
-  /** After one manifest wait ran out (a slow or offline network), the rest of the session never waits for it again: a
-   *  line is read at once, and the list keeps loading in the background (owner-blocking bug 2026-12-17). */
+  /** After one manifest wait ran out (a slow or offline network), the rest of the session never waits for it again: the
+   *  list keeps loading in the background (owner-blocking bug 2026-12-17). */
   private manifestGaveUp = false;
-  private async waitList(rec: Recordings): Promise<void> {
+  private async waitList(rec: Recordings, ms = MANIFEST_WAIT_MS): Promise<void> {
     if (rec.loaded) return;
     if (this.manifestGaveUp) return void rec.load().catch(() => false);
-    const ok = await Promise.race([rec.load().catch(() => false), new Promise<boolean>((r) => setTimeout(() => r(false), MANIFEST_WAIT_MS))]);
+    const ok = await Promise.race([rec.load().catch(() => false), new Promise<boolean>((r) => setTimeout(() => r(false), ms))]);
     if (!ok && !rec.loaded) this.manifestGaveUp = true;
   }
 
@@ -154,6 +157,23 @@ export class BrowserPromptPlayer implements PromptPlayer {
     return !!this.recordings?.has(raw) || (!!variant && !!this.recordings?.has(variant)) || (!!this.narrator?.isReady && !this.narrator.slow);
   }
 
+  /** Is there a recording that says exactly this (a translated locale: of its translation)? */
+  private recorded = (raw: string): boolean => {
+    const lr = this.localeRec();
+    if (lr === undefined) return !!this.recordings?.has(raw);
+    const t = lr && this.localeLine(raw);
+    return !!lr && t !== null && lr.has(t);
+  };
+
+  /** Will a line after a take be said (its fixed words, from recordings)? */
+  speaksTake(pieces: readonly string[], lang: 'he' | 'en', o: TakeVerdict = {}): boolean {
+    return this.wanted(lang) && spokenTake(pieces, this.recorded, o).length > 0;
+  }
+  /** Does the voice say everything this piece of a take line tells, so the screen need not carry it too? */
+  saysWhole(piece: string): boolean {
+    return saidWhole(piece, this.recorded);
+  }
+
   /** Wait (briefly, once) for the list of recordings so the first line can be judged spoken or read. */
   async prepare(lang: 'he' | 'en'): Promise<void> {
     const rec = this.localeRec() ?? this.recordings;
@@ -162,18 +182,14 @@ export class BrowserPromptPlayer implements PromptPlayer {
   }
 
   /**
-   * Fix list 2026-12-02 item 9: get the voice ready before the first line is needed (a practice run's intro, a workout
-   * block opening): the recordings' list, and the on-device voice where it is worth loading. Nothing in reading mode.
+   * Fix list 2026-12-02 item 9: get the recordings ready before the first line is needed (the app opening, a practice run's
+   * intro, a workout block). The on-device voice is not loaded for practice: its lines come from recordings, and the model
+   * took the graphics processor from the score. Nothing in reading mode.
    */
   warm(lang: 'he' | 'en'): void {
     if (!this.wanted(lang)) return;
     const rec = this.localeRec() ?? this.recordings;
     if (rec && !rec.loaded) void rec.load();
-    if (this.localeRec() !== undefined) return;
-    const n = this.narrator;
-    if (!n || n.isReady || n.state.state === 'unavailable') return;
-    if (n.state.state === 'downloading') return void n.ensure();
-    void n.worthLoading().then((ok) => (ok ? n.ensure() : false)).catch(() => false);
   }
 
   unlock() {
@@ -191,15 +207,22 @@ export class BrowserPromptPlayer implements PromptPlayer {
     this.narrator?.stop();
   }
 
+  /** Get the phrases of the lines after a take ready to start at once (spokenTake.ts takeVocabulary): recordings only. */
+  async readyTake(phrases: readonly string[], lang: 'he' | 'en'): Promise<void> {
+    await this.prepare(lang);
+    if (!this.wanted(lang)) return;
+    this.prefetch(phrases.filter(this.recorded), lang);
+  }
+
   /** Get the next lines ready while this one plays (mini-lesson steps, the lesson intro). */
   prefetch(raws: string[], lang: 'he' | 'en') {
     if (!this.wanted(lang)) return;
     const lr = this.localeRec();
     if (lr) {
-      lr.prefetch(raws.map((r) => this.localeLine(r)).filter((x): x is string => x !== null));
+      lr.prefetch(raws.map((r) => this.localeLine(r)).filter((x): x is string => x !== null), this.rate);
       return;
     }
-    this.recordings?.prefetch(raws);
+    this.recordings?.prefetch(raws, this.rate);
     const missing = raws.filter((r) => !this.recordings?.has(r));
     if (!missing.length || !this.narrator?.isReady) return;
     this.narrator.speed = this.rate;
@@ -213,98 +236,120 @@ export class BrowserPromptPlayer implements PromptPlayer {
   }
 
   /**
-   * Owner 2026-12-06 (Q47): after a take, and in a brief, Toni says ONE line — in English, never silent — not "feedback,
-   * pause, more feedback, pause, instructions". `parts` (the line's fixed phrases, each with its own recording) are played
-   * back to back inside this one utterance, the next one fetched while the one before plays; the line as a whole is the
-   * one entry the speech log sees. Without parts the line is spoken whole.
+   * Say a line. `take`: the line after a take — `parts` are its pieces — said from recordings in its fixed words; without
+   * it the line is scripted narration (`variant`: the line as recorded when the shown text is personalised). The sound
+   * starts within START_WITHIN_MS or the line is only shown, for its reading pause.
    */
-  speakOne(parts: readonly string[], signal: AbortSignal): Promise<void> {
-    const xs = parts.map((x) => x.trim()).filter(Boolean);
-    if (!xs.length) return Promise.resolve();
-    return this.speak(xs.join(' '), 'en', signal, undefined, xs.length > 1 ? xs : undefined);
-  }
-
-  /** `quick` (the line after a take): a line that is not recorded is read at once when the voice is not ready — it never
-   *  waits for the voice to load (the voice loads in the background for the next one). */
-  async speak(raw: string, lang: 'he' | 'en', signal: AbortSignal, variant?: string, parts?: readonly string[], o: { quick?: boolean; progress?: SpeechProgress } = {}): Promise<void> {
+  async speak(raw: string, lang: 'he' | 'en', signal: AbortSignal, variant?: string, parts?: readonly string[], o: { take?: TakeVerdict; progress?: SpeechProgress } = {}): Promise<void> {
     // SPEC-PRACTICE-CAPTURE §3: Toni's line as a blanking window (start and end, performance.now() ms)
     const log = speechLog;
-    const quick = !!o.quick;
-    const pr = o.progress;
-    const run = () => (parts?.length ? this.speakParts(raw, parts, lang, signal, quick, pr) : this.speakLine(raw, lang, signal, variant, quick, pr));
+    const pr = o.progress ?? new SpeechProgress();
     traceSpeech('speech-start', raw);
+    const at = Date.now();
     const from = performance.now();
+    const rec: Line = { source: 'read' };
+    const force = this.force;
     try {
-      return await run();
-    } finally {
-      traceSpeech('speech-end', raw);
-      if (log && this.wanted(lang)) log(from, performance.now());
-    }
-  }
-
-  /** One line made of parts: a voice that can say the whole line (on-device) says it whole; else each part in turn, from
-   *  its recording (prefetched), with no reading pause in between; reading mode reads the whole line once. */
-  private async speakParts(raw: string, parts: readonly string[], lang: 'he' | 'en', signal: AbortSignal, quick = false, progress?: SpeechProgress): Promise<void> {
-    if (signal.aborted) throw new Cancelled();
-    if (!this.wanted(lang)) return readPause(raw, signal, progress);
-    const rec = this.recordings;
-    if (rec && !rec.loaded) await this.waitList(rec);
-    const allRec = !this.localeRec() && !!rec && parts.every((p) => rec.has(p));
-    if (!allRec && this.narrator?.isReady && !this.narrator.slow) return this.speakLine(raw, lang, signal, undefined, quick, progress);
-    this.prefetch([...parts], lang);
-    for (const p of parts) {
       if (signal.aborted) throw new Cancelled();
-      await this.speakLine(p, lang, signal, undefined, quick, progress);
-      progress?.tick(); // a part ended and the next begins: still talking
+      if (!raw.trim()) return pr.start();
+      if (!this.wanted(lang)) {
+        rec.why = lang === 'he' ? 'language' : this.localeRec() === null ? 'no-locale-voice' : 'voice-off';
+        return await readPause(raw, signal, pr);
+      }
+      const said = await this.sound(raw, lang, signal, pr, from, rec, { variant, parts, take: o.take, force });
+      if (!said) await readPause(raw, signal, pr);
+    } catch (e) {
+      if (e instanceof Cancelled || signal.aborted) rec.cut = true;
+      throw e;
+    } finally {
+      const end = performance.now();
+      traceSpeech('speech-end', raw);
+      if (raw.trim())
+        logVoice({
+          at,
+          line: shown(raw).slice(0, 120),
+          ...(rec.said && rec.said !== raw ? { said: rec.said } : {}),
+          source: rec.source,
+          ...(rec.start !== undefined ? { start: Math.round(rec.start - from) } : {}),
+          end: Math.round(end - from),
+          ...(rec.why ? { why: rec.why } : {}),
+          ...(rec.cut ? { cut: true } : {}),
+        });
+      if (log && this.wanted(lang)) log(from, end);
     }
   }
 
-  private async speakLine(raw: string, lang: 'he' | 'en', signal: AbortSignal, variant?: string, quick = false, progress?: SpeechProgress): Promise<void> {
-    if (signal.aborted) throw new Cancelled();
-    if (!raw.trim()) return progress?.start();
-    if (this.recordings?.loaded !== false) this.decisions.set(shown(raw), this.speaksLine(raw, lang, variant));
-    if (this.decisions.size > 30) this.decisions.delete(this.decisions.keys().next().value!);
-    if (!this.wanted(lang)) return readPause(raw, signal, progress);
-    // a translated locale: its own recording of the translated line, or reading (never the English voices)
+  /** The sound of a line, from the first source that has it; false: nothing was heard (`rec.why`), the line is read. */
+  private async sound(raw: string, lang: 'he' | 'en', signal: AbortSignal, pr: SpeechProgress, from: number, rec: Line, o: { variant?: string; parts?: readonly string[]; take?: TakeVerdict; force: boolean }): Promise<boolean> {
+    const left = () => (o.force ? 60_000 : START_WITHIN_MS - (performance.now() - from));
     const lr = this.localeRec();
-    if (lr) {
-      if (!lr.loaded) await this.waitList(lr);
-      for (const v of variant && variant !== raw ? [raw, variant] : [raw]) {
-        const line = this.localeLine(v);
-        if (line && lr.has(line) && (await lr.speak(line, this.rate, signal, shown(raw), progress))) return;
-      }
-      return readPause(raw, signal, progress);
-    }
-    // 1. a recording (the manifest is tiny; on the very first line wait for it briefly)
-    const rec = this.recordings;
-    if (rec) {
-      if (!rec.loaded) await this.waitList(rec);
-      for (const v of variant && variant !== raw ? [raw, variant] : [raw]) if (rec.has(v) && (await rec.speak(v, this.rate, signal, shown(raw), progress))) return;
-    }
-    // 2. on-device Kokoro, only where it's fast
+    const list = lr ?? this.recordings;
+    if (list && !list.loaded) await this.waitList(list, Math.max(0, left()));
+    if (signal.aborted) throw new Cancelled();
+    const whole = [raw, o.variant].find((v): v is string => !!v && this.recorded(v));
+    const clips = o.take ? spokenTake(o.parts?.length ? o.parts : [raw], this.recorded, o.take) : whole !== undefined ? [whole] : [];
+    if (list?.loaded !== false) this.decide(shown(raw), clips.length > 0 || (!o.take && this.speaksLine(raw, lang, o.variant)));
+    if (clips.length && list) {
+      const files = lr ? clips.map((c) => this.localeLine(c)!) : clips;
+      rec.said = clips.join(' ');
+      if (await this.start((s) => list.speak(files, this.rate, s, shown(raw), pr), signal, pr, left(), rec, 'recorded')) return true;
+      delete rec.said;
+    } else rec.why = list && !list.loaded ? 'list-not-loaded' : 'no-recording';
+    // the on-device voice: scripted English narration with no recording, only where it is fast
     const n = this.narrator;
     const text = speakable(raw, lang);
-    if (!n || !text.trim()) return readPause(raw, signal, progress);
+    if (o.take || lr !== undefined || !n || !text.trim()) return false;
     n.speed = this.rate;
     if (!n.isReady) {
-      if (n.state.state === 'unavailable' || (n.state.state === 'off' && !(await n.worthLoading()))) return readPause(raw, signal, progress);
-      const loading = n.ensure();
-      // after a take: the voice is not ready, so this line is read now (it keeps loading for the next one)
-      if (quick && !this.force) {
-        void loading.catch(() => false);
-        return readPause(raw, signal, progress);
-      }
-      // item 9: a voice already loading (warm) is waited for a moment, so a session's first lines are spoken too
-      const ok = this.force ? await loading : await Promise.race([loading, new Promise<boolean>((r) => setTimeout(() => r(false), VOICE_WAIT_MS))]);
+      if (n.state.state === 'unavailable' || (n.state.state === 'off' && !(await n.worthLoading()))) return false;
+      const loading = n.ensure().catch(() => false);
+      const ok = await Promise.race([loading, new Promise<boolean>((r) => setTimeout(() => r(false), Math.max(0, left())))]);
       if (signal.aborted) throw new Cancelled();
-      if (!ok) return readPause(raw, signal, progress);
+      if (!ok) return false;
     }
+    return this.start((s) => n.speak(text, s, shown(raw), pr).then(() => true), signal, pr, left(), rec, 'made');
+  }
+
+  /** Run one source; when its sound has not begun in `ms` it is given up (it can never start late over what follows). */
+  private async start(play: (signal: AbortSignal) => Promise<boolean>, signal: AbortSignal, pr: SpeechProgress, ms: number, rec: Line, source: VoiceSource): Promise<boolean> {
+    const ac = new AbortController();
+    const stop = () => ac.abort();
+    signal.addEventListener('abort', stop, { once: true });
+    const off = pr.onStart(() => {
+      rec.start = performance.now();
+      rec.source = source;
+      delete rec.why;
+    });
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const late = new Promise<'late'>((r) => (timer = setTimeout(() => pr.startedAt === null && r('late'), Math.max(0, ms))));
     try {
-      await n.speak(text, signal, shown(raw), progress);
-    } catch (e) {
-      if (e instanceof Cancelled || signal.aborted) throw new Cancelled();
-      return readPause(raw, signal, progress); // the voice gave up (too slow / failed): read this line
+      const r = await Promise.race([play(ac.signal).catch((e) => (signal.aborted || (e instanceof Cancelled && !ac.signal.aborted) ? Promise.reject(new Cancelled()) : false)), late]);
+      if (signal.aborted) throw new Cancelled();
+      if (r === 'late') {
+        ac.abort();
+        rec.why = 'late';
+        return false;
+      }
+      if (!r) rec.why = lastVoiceFailure?.includes('audio locked') ? 'audio-closed' : 'failed';
+      return r;
+    } finally {
+      clearTimeout(timer);
+      signal.removeEventListener('abort', stop);
+      off();
     }
+  }
+
+  private decide(line: string, said: boolean) {
+    this.decisions.set(line, said);
+    if (this.decisions.size > 30) this.decisions.delete(this.decisions.keys().next().value!);
   }
 }
 
+/** What became of a line while it is being said (voiceLog.ts keeps it). */
+interface Line {
+  source: VoiceSource;
+  said?: string;
+  start?: number;
+  why?: Unheard;
+  cut?: boolean;
+}

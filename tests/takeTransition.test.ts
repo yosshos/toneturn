@@ -28,7 +28,7 @@ describe('a transition: one speech call, feedback + instruction in one sentence'
     const r = await transition({ lang: 'en', clean: true, coachLine: 'Left hand clean. Now the right hand.', stepLine: true, flowOn: false, brief: BRIEF.en, ahead: true });
     expect(r.calls).toHaveLength(1);
     expect(r.calls[0].text).toBe('Passed — right hand alone, bars 21–24, no tempo.');
-    expect(r.calls[0].parts).toBeUndefined();
+    expect(r.calls[0].parts).toEqual([r.calls[0].text]);
     expect(r.tr.line).toBe(r.calls[0].text); // the screen shows what is said
     expect(r.went).toBe(1);
   });
@@ -94,9 +94,9 @@ describe('composeTake', () => {
   it('one sentence: the head loses its full stop, the instruction its capital', () => {
     expect(composeTake({ feedback: ['2 wrong notes.'], next: ['Right hand alone, bars 21–24, no tempo.'] }, { sentence: true }).line).toBe('2 wrong notes — right hand alone, bars 21–24, no tempo.');
   });
-  it('fixed recorded phrases stay parts of the one utterance', () => {
+  it('the pieces go along with the one utterance (what is said of them: speech/spokenTake.ts)', () => {
     const calls: unknown[][] = [];
-    speakTake({ speak: async (...a) => void calls.push(a) }, 'en', new AbortController().signal, { feedback: ['Clean.', 'Faster.'] }, { recorded: true });
+    speakTake({ speak: async (...a) => void calls.push(a) }, 'en', new AbortController().signal, { feedback: ['Clean.', 'Faster.'] });
     expect(calls).toHaveLength(1);
     expect(calls[0][4]).toEqual(['Clean.', 'Faster.']);
   });
