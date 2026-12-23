@@ -1,10 +1,11 @@
 // SPEC-STANDARDS-LIBRARY v1.8 §13.1, §13.2 item 1, §13.5, §14.4, §14.12: a jazz tune's Role takes on the piano, built
 // from the shared engines (src/engine/tuneRoleTakes.ts) and graded by components from the one measurement of the shared
 // grader (src/engine/tunes/components.ts). Real generators, real analyzeTake, real take store.
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import '../src/engine/topics';
 import type { StandardEntry, StandardRecord } from '../src/content/standards/schema';
-import { standardById } from '../src/engine/standardsLib';
+import { STANDARD_RECORDS, standardById } from '../src/engine/standardsLib';
 import { contentTier } from '../src/engine/contentTier';
 import { generate } from '../src/engine/drills/generate';
 import { analyzeTake, expTimeMs } from '../src/engine/drills/analyze';
@@ -13,7 +14,7 @@ import { headIn } from '../src/engine/heads';
 import type { Drill, PlayedNote } from '../src/engine/drills/types';
 import { STAGES } from '../src/engine/improv/stageLadder';
 import { stageSpecOf } from '../src/engine/improv/stageGen';
-import { COMP_WAYS, compWayAt, improvStageAt, planRoleTake, SOLO_WAYS, soloSubsFor, wayLevel } from '../src/engine/tuneRoleTakes';
+import { COMP_WAYS, compWayAt, improvStageAt, planRoleTake, playableRoles, roleToStart, SOLO_WAYS, soloSubsFor, wayLevel } from '../src/engine/tuneRoleTakes';
 import { addTake, emptyTuneStore, makeTake, realisationResult, roleCard, takeComponents, tunesTracks, withSoloImprov } from '../src/engine/tunes';
 
 const rec = (id: string) => standardById(id) as StandardRecord;
@@ -228,5 +229,40 @@ describe('every verified tune: each Role builds at every level it opens, or says
           expect(p.drill.notes.length).toBeGreaterThan(0);
         }
     }
+  });
+});
+
+// Played run 2026-12-23: the daily workout's Repertoire block offered Comp at Levels 0-1, where no comping take can be planned
+// (COMP_WAYS starts at Level 2): "Choose and start" came back to the same page while the block's clock ran.
+describe('the roles a picker offers and starts (playableRoles, roleToStart)', () => {
+  const ROLES = ['comp', 'improvise', 'solo'];
+  it('every tune, every level, every key: a role offered is a role planned; none is offered at Level 0 that cannot be', () => {
+    for (const rec of STANDARD_RECORDS)
+      for (let W = 0; W <= 8; W++)
+        for (const improvLevel of [null, 0, W]) {
+          const on = playableRoles(ROLES, { rec, W, improvLevel });
+          const tag = `${rec.id} W${W} improvisation ${improvLevel}`;
+          expect(on.length, tag).toBeGreaterThan(0);
+          if (W < 2) expect(on, tag).not.toContain('comp');
+          else expect(on, tag).toContain('comp');
+          for (const r of on) expect(planRoleTake({ rec, role: r as never, keyPc: (rec.home.key + (W % 12)) % 12, W, improvLevel }), `${tag} ${r}`).not.toBeNull();
+          // the first role of the track asked for (the picker's default) always starts something
+          expect(on, tag).toContain(roleToStart(on, 'comp'));
+        }
+  }, 120_000);
+  it('the role asked for when it can be played, else the first that can, else none', () => {
+    expect(roleToStart(['improvise', 'solo'], 'solo')).toBe('solo');
+    expect(roleToStart(['improvise', 'solo'], 'comp')).toBe('improvise');
+    expect(roleToStart([], 'comp')).toBeNull();
+  });
+  it('the app starts the block clock only with a planned take, and never leaves the start without a screen', () => {
+    const app = readFileSync('src/ui/App.tsx', 'utf8').replace(/\r\n/g, '\n');
+    const start = app.slice(app.indexOf('const startRepTune ='), app.indexOf('const chooseRep ='));
+    expect(start).toContain('roleToStart(repRolesOf(tuneId), asked)');
+    expect(start).not.toMatch(/return;/);
+    expect(start).toMatch(/!openTuneRole\([\s\S]*\(\) => block && startLive\(block\)\)\) pieceInstead\(\);/);
+    const open = app.slice(app.indexOf('const openTuneRole ='), app.indexOf('const tuneTrackNow ='));
+    expect(open).toMatch(/if \(!plan\) return false;\n    onPlanned\?\.\(\);/);
+    expect(app).toMatch(/roles=\{\(repTunesTrack[^\n]*repRolesOf\(p\.ref\.tuneId\)\.includes\(r\)/);
   });
 });

@@ -245,3 +245,17 @@ export function planRoleTake(i: PlanInput): RolePlan | null {
   if (!t) return null;
   return { role: 'solo', drill: t.drill, variant: { id: vid, sub, rh: 'improv' }, level: wayLevel(way), step: way.step, stageLevel: t.stageLevel, ask: { content: { lh }, stageLevel: t.stageLevel } };
 }
+
+/** The Roles of a track (its ids, in order) a take can be planned for on this tune at W: the only ones a picker offers. Comping
+ *  starts at Level 2 (COMP_WAYS); the daily workout offered it to every learner and its start led nowhere (2026-12-23). */
+export const playableRoles = (roles: readonly string[], i: Pick<PlanInput, 'rec' | 'W' | 'improvLevel'>): string[] =>
+  roles.filter((r) => {
+    if (r !== 'comp' && r !== 'improvise' && r !== 'solo') return false;
+    const k = `${i.rec.id}|${r}|${i.W}|${i.improvLevel}`;
+    if (!PLANNED.has(k)) PLANNED.set(k, planRoleTake({ ...i, role: r, keyPc: i.rec.home.key }) !== null);
+    return PLANNED.get(k)!;
+  });
+/** (the picker asks on every render) */
+const PLANNED = new Map<string, boolean>();
+/** The Role a start plays: the one asked for when it can be planned, else the first that can; null: none (offer a piece). */
+export const roleToStart = (playable: readonly string[], asked: string | null | undefined): string | null => (asked && playable.includes(asked) ? asked : (playable[0] ?? null));
