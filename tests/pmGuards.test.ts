@@ -293,6 +293,7 @@ const UI_AL: { file?: string; key?: string; text: RegExp }[] = [
   { text: /licks of the masters/ },
   { file: 'src/ui/MelodyPuzzle.tsx', key: 'he', text: /^דרגות$/ },
   { file: 'src/engine/practice/exerciseNames.ts', text: /^ליקי גישה אל כל דרגה$/ }, // approach licks into every scale degree
+  { file: 'src/engine/practice/exerciseNames.ts', text: /^משולשים שבורים על כל דרגה$/ }, // broken triads on every scale degree
 ];
 const allowed = (f: string, key: string | null, t: string) => UI_AL.some((a) => (!a.file || a.file === f) && (!a.key || a.key === key) && a.text.test(t));
 
