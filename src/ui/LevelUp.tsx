@@ -146,14 +146,14 @@ function LeftPartText({ p, lang, cap }: { p: LeftPart; lang: Lang; cap: boolean 
   switch (p.kind) {
     case 'piece':
       return <>{c(needLeftText(p.need, l, p.sub))}</>;
-    case 'keys':
-      return he ? <>{p.n === 1 ? 'עוד סולם אחד' : `עוד ${p.n} סולמות`} ב־<SubName sub={p.sub} /></> : <>{c(p.n === 1 ? 'one more key' : `${p.n} more keys`)} in <SubName sub={p.sub} /></>;
+    case 'moreKeys':
+      return he ? <>עוד {countNoun(p.n, 'סולמות', 'he')} ב־<SubName sub={p.sub} /></> : <>{c(p.n === 1 ? 'one more key' : `${p.n} more keys`)} in <SubName sub={p.sub} /></>;
     case 'one':
       return he ? <>תרגיל ב־<SubName sub={p.sub} /></> : <>{c('an exercise')} in <SubName sub={p.sub} /></>;
     case 'check':
       return <>{he ? 'בדיקה של 3 דקות' : c('a 3-minute check')}</>;
     case 'more':
-      return <>{he ? (p.n === 1 ? 'עוד תרגיל אחד' : `עוד ${p.n} תרגילים`) : c(p.n === 1 ? 'one more exercise' : `${p.n} more exercises`)}</>;
+      return <>{he ? `עוד ${countNoun(p.n, 'תרגילים', 'he')}` : c(p.n === 1 ? 'one more exercise' : `${p.n} more exercises`)}</>;
   }
 }
 /** "One more Level 2 piece, and Repertoire is Level 2." — what the area still waits for (engine/subRise.ts areaLeft): two parts by
@@ -171,7 +171,7 @@ export function AreaLeftLine({ course, area, left, lang }: { course: CourseId; a
           <LeftPartText p={p} lang={lang} cap={k === 0} />
         </span>
       ))}
-      {rest > 0 && (he ? ` ועוד ${rest === 1 ? 'תת־תחום אחד' : `${rest} תתי־תחומים`}` : ` and ${rest} more ${rest === 1 ? 'sub-area' : 'sub-areas'}`)}
+      {rest > 0 && (he ? ` ועוד ${countNoun(rest, 'תתי־תחומים', 'he')}` : ` and ${rest} more ${rest === 1 ? 'sub-area' : 'sub-areas'}`)}
       {he ? ', ו־' : ', and '}
       <AxisName course={course} axis={area} />
       {left.level < 1 ? (he ? ` ב״${levelLabel(0, 'he')}״.` : ` reaches ${levelLabel(0, 'en')}.`) : he ? ` ב${levelLabel(left.level, 'he')}.` : ` is ${levelLabel(left.level, 'en')}.`}

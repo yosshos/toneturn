@@ -66,7 +66,7 @@ export function subRises(i: { course: CourseId; src: ProgressSources; views: rea
 export type LeftPart =
   | { kind: 'piece'; sub: 'pieces' | 'etudes'; need: PieceNeed }
   /** Keys left in a sub-area (`hand`: only that hand of them). */
-  | { kind: 'keys'; sub: string; n: number }
+  | { kind: 'moreKeys'; sub: string; n: number }
   /** A sub-area that needs one exercise at the level. */
   | { kind: 'one'; sub: string }
   /** The level is ready: its check. */
@@ -94,8 +94,8 @@ export function areaLeft(row: Pick<AreaRow, 'area' | 'level' | 'top' | 'bar' | '
     const n = s.cells.filter((c) => c.mark === 'left').length;
     if (!n) return [];
     if (s.kind === 'check') return s.why === 'round' ? [{ kind: 'check' }] : [{ kind: 'more', n: Math.max(1, (row.bar?.need ?? 1) - (row.bar?.have ?? 0)) }];
-    return s.sub ? [s.kind === 'keys' ? { kind: 'keys', sub: s.sub, n } : { kind: 'one', sub: s.sub }] : [];
+    return s.sub ? [s.kind === 'keys' ? { kind: 'moreKeys', sub: s.sub, n } : { kind: 'one', sub: s.sub }] : [];
   });
-  const size = (p: LeftPart) => (p.kind === 'keys' ? p.n : 1);
+  const size = (p: LeftPart) => (p.kind === 'moreKeys' ? p.n : 1);
   return parts.length ? { level: bar.next, parts: parts.sort((a, b) => size(a) - size(b)) } : null;
 }
