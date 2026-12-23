@@ -43,7 +43,7 @@ import { achieved, climbCap, keysInProgress, missCap, reachedBpm, touched } from
 import { hereBpm, learnerAt, startBpm } from '../tempo/firstTempo';
 import { STRETCH as STRETCH_UP, TOO_EASY } from '../tempo/start';
 import { reachedOf } from './reached';
-import { afterMiss, CATCH_UP, dropNps, frustration, FRUSTRATION, MIN_BPM, missBars, missBpm, missGrade, missGradeLine, nextMissRun, noTempoPenalty, stepCtx, tempoStep, typicalUpNps, type MissGrade, type MissGradeName, type MissRun, type UpCtx } from '../tempo/step';
+import { afterMiss, CATCH_UP, dropNps, frustration, FRUSTRATION, justUnder, MIN_BPM, missBars, missBpm, missGrade, missGradeLine, nextMissRun, noTempoPenalty, stepCtx, tempoStep, typicalUpNps, type MissGrade, type MissGradeName, type MissRun, type UpCtx } from '../tempo/step';
 import { complexityOf } from '../tempo/complexity';
 import { barOfBeat } from './slice';
 import { pickSet, sessionSlots, type SelectCand } from './select';
@@ -1746,7 +1746,7 @@ function coachAfterCore(fam0: FamilyDef, c0: CoachState, take: CoachTake, m: Tak
     // owner 2026-12-10 (drills no-stall rec 1): a clean challenge sets where that key left off — its return still comes
     // back a notch under it (with the last working take's tempo kept, a ♩89 clean challenge was followed by ♩63–♩75)
     if (clean && c.spiral?.axis === 'topic') c.spiral = spiralChallenge(c.spiral, String(c0.keys[c0.keyIdx]), take.bpm, notesPerBeat(take.drill), take.spec);
-    if (!clean && c.spiral) c.spiral = spiralUnder(c.spiral, c.spiral.axis === 'key' ? String(c0.step) : String(c0.keys[c0.keyIdx]), take.bpm - 1, take.spec);
+    if (!clean && c.spiral) c.spiral = spiralUnder(c.spiral, c.spiral.axis === 'key' ? String(c0.step) : String(c0.keys[c0.keyIdx]), justUnder(take.bpm), take.spec);
     if (clean && take.bpm > tgt + 0.5) c.overN = { ...c.overN, [id]: (c.overN?.[id] ?? 0) + 1 };
     // (the key axis, the daily workout's list runs: the same, on that exercise's slot)
     if (clean && c.spiral?.axis === 'key') c.spiral = spiralChallenge(c.spiral, String(c0.step), take.bpm, notesPerBeat(take.drill), take.spec);

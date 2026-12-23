@@ -48,5 +48,5 @@ export function openerNow(route: string, hash: string, y: number, running: { ope
 export const endsOnItsOwn = (from: DrillFrom | null | undefined): boolean => !!from && !!PLAN[from];
 
 /** The lists whose plan sets how often an exercise is played (a block's minutes, the first taste, a checkpoint at its
- *  tempo): a list of one there is not stretched (stepSession.ts soloAfterClean). */
+ *  tempo): a list of one there is not stretched (stepSession.ts stayAfterClean). */
 export const planCounts = (from: DrillFrom | null | undefined): boolean => from === 'workout' || from === 'taste' || from === 'check';

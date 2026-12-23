@@ -66,6 +66,8 @@ export const unitEntryLn = (entryShare: number, levelLn: number, below: number):
  *  notes a second and is bigger on a slow line and smaller on a fast one: on a piece it overshot the slow learner (false-fast
  *  sim) and held the expert back (I25), so a piece's run takes this one step at any speed. */
 export const PIECE_RUN_STEP = 0.04;
+/** One run step (♩) over a clean take at `bpm`, at least one mark. */
+export const pieceRunUpBpm = (bpm: number): number => Math.max(bpm + 1, Math.round(bpm * Math.exp(PIECE_RUN_STEP)));
 /** A clean run ladder's next ask (ln of the share of the target) from the last clean run: one step (PIECE_RUN_STEP) per clean run
  *  held (streak ≥ `need`), doubling for each further clean run in a row (4, 8, 16 % at the old rate; owner 2026-12-10,
  *  never hold back an advanced player), at most two doublings. */

@@ -8,9 +8,10 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { parseMusicXml } from '../src/engine/piece/score';
-import { BPS_TUNED } from '../src/engine/piece/bps';
+import { BPS_TUNED, cloneBps } from '../src/engine/piece/bps';
 import { flowTask } from '../src/engine/piece/stages';
 import { nextTask, recordRep } from '../src/engine/piece/coach';
+import { PIECE_RUN_STEP } from '../src/engine/tempo/pieceTempo';
 import { replayCzerny, type CzernyFixture } from './czernyReplay';
 
 const p = parseMusicXml(readFileSync('src/content/library/czerny-599-89.musicxml', 'utf8'));
@@ -82,7 +83,8 @@ describe('the bars that broke come next', () => {
     const t = nextTask(after)!;
     expect([t.from, t.to, t.bps?.why, t.bps?.fix]).toEqual([29, 30, 'spot', true]);
     expect(events.map((e) => e.k)).toEqual(['fix']);
-    expect(t.tempo).toBeGreaterThanOrEqual(31);
+    // (they broke in a run at 31: first asked there, never faster, whatever they were played at alone; owner 2026-12-23)
+    expect(t.tempo).toBe(31);
     // clean once (it broke once): the run again
     const r = recordRep(after, t, { acc: 1, timingOk: true, barErrors: {}, barNotes: { 29: 14, 30: 14 } }, new Date(clock + 30_000)).state;
     const run = nextTask(r)!;
@@ -92,9 +94,21 @@ describe('the bars that broke come next', () => {
     const { after, clock } = play('2026-12-23T05:15:53');
     const t = nextTask(after)!;
     expect([t.from, t.to, t.bps?.fix]).toEqual([25, 28, true]);
+    expect(t.tempo).toBeLessThanOrEqual(30);
     // bar 12 broke on 12-22 and was clean since, so it broke once: one clean take closes it
     const r = recordRep(after, t, { acc: 1, timingOk: true, barErrors: {}, barNotes: { 25: 14, 26: 14, 27: 14, 28: 16 } }, new Date(clock + 30_000)).state;
     expect([nextTask(r)!.from, nextTask(r)!.to]).toEqual([0, 31]);
+  });
+  it('the broken bars climb from the tempo they broke at, one step after each clean take', () => {
+    const { after, clock } = play('2026-12-23T05:09:39');
+    // (a spot that broke twice: it stays until clean twice)
+    const two = { ...after, bps: cloneBps(after.bps!) };
+    two.bps.sess.fix![0].need = 2;
+    const t = nextTask(two)!;
+    const next = nextTask(recordRep(two, t, { acc: 1, timingOk: true, barErrors: {}, barNotes: { 29: 14, 30: 14 } }, new Date(clock + 30_000)).state)!;
+    expect([next.from, next.to]).toEqual([29, 30]);
+    expect(next.tempo).toBeGreaterThan(31);
+    expect(next.tempo).toBeLessThanOrEqual(Math.ceil(31 * Math.exp(PIECE_RUN_STEP)));
   });
   it('a stop lowers its own bar and the join before it, no other bar of the run', () => {
     const { before, after } = play('2026-12-23T05:09:39');

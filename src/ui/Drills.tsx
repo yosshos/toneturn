@@ -230,7 +230,7 @@ import { keyName } from '../engine/drills/generate';
 import { isoLatin } from '../engine/drills/isoLatin';
 import { countNoun } from '../engine/plural';
 import type { FamilyDef, LevelDef } from '../engine/drills/generate';
-import { drillKeyOf, drillMinorOf, itemPass, newItem, withStageVary, type LadderResult } from '../engine/drills/ladder';
+import { drillKeyOf, drillMinorOf, itemPass, newItem, noCeiling, withStageVary, type LadderResult } from '../engine/drills/ladder';
 import { freshSessionBook, shortTitle, type DrillSumTake } from '../engine/drills/sessionEnd';
 import { facetGroup } from '../engine/drills/keyFacet';
 import { customKeys, customToDrill } from '../engine/drills/custom';
@@ -405,7 +405,7 @@ import { stepBand, subMarksOf, type StepBand, type SubMarks } from '../engine/pr
 import { AreaBarCard } from './LevelBar';
 import { LockIcon, NeedsLine, openStep, RunOpens } from './ClosedStep';
 import { openGapTarget, setGapHere } from './gapOpen';
-import { soloAfterClean, stepRunKey, stepStart, type StepTarget } from '../engine/drills/stepSession';
+import { stayAfterClean, stepRunKey, stepStart, type StepTarget } from '../engine/drills/stepSession';
 import { LIB_KIND } from '../engine/measure/readingPool';
 import { DrillEntryBar, DrillExitBar } from './LevelBarContexts';
 import { KeyEntryBlocks, KeyExit } from './ByKey';
@@ -3125,10 +3125,15 @@ function DrillRun({ onMode, subW, lang, ds, cal, queue, start, items, onTake, on
   // holds it; any button of the review takes over. Singing and writing items keep their buttons.
   const hfOn = !coach && !!drill && !drill.sung && !drill.write && !drill.drumWrite && !HF_OFF;
   const count = useRef({ takes: saved0?.takes ?? 0, clean: saved0?.clean ?? 0, voids: 0 });
-  /** Owner 2026-12-22: a list of ONE exercise goes on by itself (stepSession.ts soloAfterClean) — never over after a single
+  /** Owner 2026-12-22: a list of ONE exercise goes on by itself (stepSession.ts stayAfterClean) — never over after a single
    *  take. Not where the plan says one take: a check at its tempo, a round's step, a page read at sight, a new passage
    *  every time. */
   const solo = !coach && !round && !atTarget && !planCounts && queue.length === 1 && !!drill && !isFreshCall(drill.spec) && drill.spec.kind !== LIB_KIND;
+  /** What a clean take at `b` is followed by on this exercise (null: the next one, or another passage at the same tempo). */
+  const stayOf = (b: number) =>
+    !drill || coach || round || atTarget
+      ? null
+      : stayAfterClean({ itemId: drill.itemId, bpm: b, target: itemTargetBpm(drill), takes: count.current.takes, last: i >= queue.length - 1, single: solo, fresh: isFreshCall(drill.spec), reading: isReadingCall(drill.spec), timed: !drill.untimed });
   const hfMiss = useRef(0);
   // SPEC-CLIMB-SYNC §9.2a: a list run's miss memory (misses in a row, the bars) and today's last clean speed per item
   const runMiss = useRef<MissRun | null>(null);
@@ -3415,7 +3420,7 @@ function DrillRun({ onMode, subW, lang, ds, cal, queue, start, items, onTake, on
   // Design harvest item 5 (owner 2026-12-21, mockup frame 7): a hands-free list run between takes stays on the take screen —
   // the staff with its marks, the take's line with Pause, the result as a toast over the staff (Next beside it) — and the
   // full review card shows only when the flow stops: Pause (one tap), hands-free off, or the set's last take
-  const hfToastOn = !!res && !!hf && !hfPaused && !coach && !(i >= queue.length - 1 && !(drill && isFreshCall(drill.spec)) && !(solo && drill && res.m.verdict === 'clean' && soloAfterClean({ bpm, target: itemTargetBpm(drill), takes: count.current.takes }) !== 'done'));
+  const hfToastOn = !!res && !!hf && !hfPaused && !coach && !(i >= queue.length - 1 && !(drill && isFreshCall(drill.spec)) && !(res.m.verdict === 'clean' && ['climb', 'again'].includes(stayOf(bpm) ?? '')));
   // (the next take holds the frame itself from its count-in: the hold lasts until then, so nothing between them is laid out afresh)
   const resNow = useRef(res);
   resNow.current = res;
@@ -4076,13 +4081,11 @@ function DrillRun({ onMode, subW, lang, ds, cal, queue, start, items, onTake, on
         // practice flows by default (owner 2026-11-25: no "continuous" switch): the ladder's raise climbs at once
         const raised = lad.next.action === 'raise';
         let to: number | null = raised ? lad.next.bpm : null;
-        if (to === null && solo) {
-          const top = itemTargetBpm(drill);
-          const takes = count.current.takes;
-          const step = soloAfterClean({ bpm, target: top, takes });
-          const up = step === 'climb' ? clampToStop(drill.itemId, climbFrom(bpm, m, drill, top), fgStops.current) : bpm;
+        const step = to === null ? stayOf(bpm) : null;
+        if (step) {
+          const up = step === 'climb' ? clampToStop(drill.itemId, climbFrom(bpm, m, drill, noCeiling(drill.itemId) ? Infinity : itemTargetBpm(drill)), fgStops.current) : bpm;
           // (held at a fingering stop: nowhere to climb, once more and done)
-          if (step === 'again' || up > bpm || takes < 2) to = up;
+          if (step === 'again' || up > bpm || count.current.takes < 2) to = up;
         }
         if (to !== null) {
           const next = to;
