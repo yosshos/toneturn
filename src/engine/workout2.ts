@@ -56,7 +56,7 @@ export type BlockTarget =
    *  round itself is composed when the block opens (roundPlan.ts, the same gate). */
   | { kind: 'round'; area: string; t: number }
   /** §12: one family (drums: grooves, rudiments, fills …; elsewhere the family's coach). */
-  | { kind: 'family'; family: string; /** The new daily workout: the levels the offer gate allowed; `sight`: today's sight dose; `axis`: the area served. */ levels?: string[]; sight?: true; axis?: string };
+  | { kind: 'family'; family: string; /** The new daily workout: the levels the offer gate allowed; `sight`: today's sight dose; `axis`: the area served. */ levels?: string[]; sight?: true; axis?: string; /** The run asks the offer gate for its level (a family run from the hub does): the improvisation stages' block. */ gate?: true };
 
 /** The key rows a key focus can name (the matrix's groups: the modes live inside them as rungs). */
 export type KeyGroup = 'major' | 'minor';
@@ -1138,6 +1138,12 @@ export function creditLive(r: WorkoutRun, blockId: string, activeTotal: number, 
   const ms = activeTotal - credited;
   return { run: ms > 0 ? creditBlock(r, blockId, ms) : r, credited: Math.max(credited, activeTotal) };
 }
+/**
+ * Owner 2026-12-23: a workout's improvisation block on a course whose improvisation lives in Drills (the piano: the stage
+ * family) is a coach run like every other block — the family's coach, at the level the offer gate allows, as long as the block
+ * — never the family's page (a stage list, no take started). Null: the block runs on the Improvise screen.
+ */
+export const improvBlockTarget = (t: BlockTarget): BlockTarget | null => (t.kind === 'improv' && (t.mode ?? 'improv') === 'improv' ? { kind: 'family', family: 'k-istage', axis: 'improv', gate: true } : null);
 /** The technique block that runs today's matrix plan on the technique screen (its time is booked take by take). */
 export const isTodayTech = (b: Block): boolean => b.target.kind === 'keys';
 export const nextBlock = (r: WorkoutRun): WorkoutRun => (r.at + 1 >= r.blocks.length ? { ...r, at: r.blocks.length, finished: true } : absorbShort({ ...r, at: r.at + 1 }));
