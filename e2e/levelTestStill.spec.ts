@@ -31,7 +31,8 @@ for (const [w, h] of [
     await expect(probe).toBeVisible({ timeout: 60_000 });
     // sizes: every part of a take that is fitted to its room, frame by frame; how often it changed on one check
     await page.evaluate(() => {
-      const w = window as unknown as { __sz: Record<string, string[]>; __play: number };
+      const w = window as unknown as { __sz: Record<string, string[]>; __play: number; __i: number };
+      w.__i = 0;
       w.__sz = {};
       const f = () => {
         const step = document.querySelector('[data-test-probe]')?.getAttribute('data-test-step') ?? '';
@@ -40,7 +41,7 @@ for (const [w, h] of [
           const e = document.querySelector(q);
           if (!e) continue;
           const r = e.getBoundingClientRect();
-          const list = (w.__sz[`${step}|${n}|${phase}`] ??= []);
+          const list = (w.__sz[`${w.__i} ${step}|${n}|${phase}`] ??= []);
           const at = `${Math.round(r.width)}x${Math.round(r.height)}`;
           if (list.at(-1) !== at) list.push(at);
         }
@@ -71,9 +72,11 @@ for (const [w, h] of [
       const step = (await probe.getAttribute('data-test-step')) ?? '';
       const kind = await page.evaluate(() => (document.querySelector('.drill-run .keys-diagram') ? 'keys' : document.querySelector('.drill-run .score-view[data-score]') ? 'staff' : document.querySelector('.drill-run .chord-chart') ? 'chords' : document.querySelector('.drill-run .ear-card, .drill-run [data-ear-card]') ? 'ear' : 'other'));
       kinds.push(`${step}:${kind}`);
+      await page.evaluate((i) => ((window as unknown as { __i: number }).__i = i), i + 1);
       const play = page.locator('[data-drill-play]').first();
       if (await play.isVisible().catch(() => false)) {
-        await play.click();
+        // (a sight-reading take starts by itself: its button may be gone by now)
+        await play.click({ timeout: 3000 }).catch(() => {});
         await page.waitForTimeout(6000);
       }
       if (SHOT) await page.screenshot({ path: `${SHOT}/leveltest-${w}x${h}-${LANG}-${i + 1}.png` });

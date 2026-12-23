@@ -47,6 +47,7 @@ function roomAt(el: HTMLElement, skip = '.score-page'): number {
   let bottom = el.getBoundingClientRect().bottom;
   for (let p = node.parentElement; p && p !== document.documentElement; p = node.parentElement) {
     let low = bottom;
+    let own = 0;
     for (let s = node.nextElementSibling; s; s = s.nextElementSibling) {
       if (!flow(s)) continue;
       // (a row with no box of its own, `display: contents`: its children are the rows)
@@ -55,12 +56,17 @@ function roomAt(el: HTMLElement, skip = '.score-page'): number {
         continue;
       }
       const r = s.getBoundingClientRect();
-      // (the row that says which lines are in view is the score's own: takeLayout keeps its room)
+      // (the row that says which lines are in view is the score's own: takeLayout keeps its room — with it and without it the
+      // room is the same, or the row would come and go: it is taken off only where a row under it was measured past it)
       if (s.matches(skip)) {
-        under -= r.height + px(getComputedStyle(s).marginTop) + px(getComputedStyle(s).marginBottom);
+        own += r.height + px(getComputedStyle(s).marginTop) + px(getComputedStyle(s).marginBottom);
         continue;
       }
-      if (r.height > 0) low = Math.max(low, r.bottom + px(getComputedStyle(s).marginBottom));
+      if (r.height > 0) {
+        low = Math.max(low, r.bottom + px(getComputedStyle(s).marginBottom));
+        under -= own;
+        own = 0;
+      }
     }
     under += low - bottom;
     const cs = getComputedStyle(p);
