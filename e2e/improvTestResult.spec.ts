@@ -80,7 +80,7 @@ test('the improvisation test: the check says what it judges; its result waits fo
   await send(page, 0x80, 62, 0);
   await page.waitForTimeout(6000);
   await expect(verdict).toBeVisible();
-  await expect(page.locator('[data-go-on]')).toBeInViewport({ ratio: 0.9 });
+  await expect(page.locator('[data-result-next="wait"]')).toBeInViewport({ ratio: 0.9 });
   await shot(page, 'result');
   // hands on the keys: one note after the quiet goes on
   await send(page, 0x90, 64, 70);
@@ -119,7 +119,7 @@ test('by ear: the same waiting result; the pedal goes on', async ({ page }) => {
   await page.locator('[data-drill-play], [data-rubato-start], [data-brief-ready]').first().click();
   const verdict = page.locator('[data-lt-verdict]');
   // own time: a few notes, then Done
-  const done = page.locator('[data-rubato-done]');
+  const done = page.locator('[data-rubato-done], [data-rubato-stop]'); // (Done stands once a note was heard)
   await expect(done.or(verdict).first()).toBeVisible({ timeout: 90_000 });
   if (await done.isVisible()) {
     // (what is played during a call does not count: notes until every call has had its answer)
@@ -130,7 +130,7 @@ test('by ear: the same waiting result; the pedal goes on', async ({ page }) => {
       await send(page, 0x80, n, 0);
       await page.waitForTimeout(150);
     }
-    if (await done.isVisible().catch(() => false)) await done.click();
+    if (await done.isVisible().catch(() => false)) await page.locator('[data-rubato-done]').click();
   }
   await expect(verdict).toBeVisible({ timeout: 90_000 });
   await page.waitForTimeout(6000);

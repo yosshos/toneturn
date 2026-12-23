@@ -3,7 +3,7 @@
 // A small Pause holds it; any other button of the review (Again, Slower, Loop, Share …) takes over. A new kind of task
 // still opens with its brief (taskBrief.ts: the count-in waits for Ready). ONE loop for Drills, Licks and Encore (ONE-ENGINE
 // item 2, owner 2026-12-18): the line is said by the one take speaker and capped (between.ts), never waited on for ever.
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { BetweenTakes, speechCeilingMs, untilAbort, type BetweenPhase, type LineOnScreen } from '../engine/piece/between';
 import { toniSays } from './takeVoice';
 import type { TakeVerdict } from '../speech/spokenTake';
@@ -11,9 +11,8 @@ import type { TakeMetrics } from '../engine/drills/types';
 import { missLine } from '../engine/drills/coach';
 import { nextTail, ONCE_MORE, retryLine, RUN_LINES } from '../engine/drills/coachPhrases';
 import { missGrade, nextMissRun, retryStep, type MissRun, type RetryRun } from '../engine/tempo/step';
-import { Icon } from './icons';
-import { Button, TakeLine, TakeToggle, Toast } from './kit';
-import { glueTempo } from '../engine/drills/isoLatin';
+import { StartClock } from '../engine/startClock';
+import { spokenMs } from './takeVoice';
 import { clearMarksNow } from './MarksClear';
 import { lineOnScreen, usePainted } from './painted';
 import { blockOver, expireBlock, pauseActivity, resumeActivity } from './activity';
@@ -91,7 +90,7 @@ export function hfShown<T>(cur: T, next: T | null | undefined, o: { ahead: boole
   return { item: next, ahead: true };
 }
 
-/** What the hands-free bar shows: the line, and its colour (ok / miss / void — a void or diagnosis line has no verdict). */
+/** What the result strip shows of the run: the coach's line, and whether the take passed (null: a void or a diagnosis, no verdict). */
 export interface HfShow {
   line: T2;
   clean: boolean | null;
@@ -118,6 +117,8 @@ export interface HfLoopDeps {
   gapMs?: number;
   /** The backstop cap of this class when `speak` already runs under speechWithCap (the hook below): the ceiling. */
   capMs?: (lines: string[]) => number;
+  /** How long the line itself takes, said or read (ms): the countdown's estimate until it is over. */
+  lineMs?: (line: string, clean: boolean | null) => number;
   setTimer?: (fn: () => void, ms: number) => unknown;
   clearTimer?: (id: unknown) => void;
   now?: () => number;
@@ -132,8 +133,8 @@ export interface HfLoopDeps {
  */
 export class HandsFreeLoop {
   show: HfShow | null = null;
-  /** The line that was showing when its take started (the take frame's toast keeps it over the next count-in). */
-  last: T2 | null = null;
+  /** The result strip's countdown: when the next take really starts (engine/startClock.ts). */
+  clock: StartClock | null = null;
   private act: (() => void) | null = null;
   private readonly between: BetweenTakes;
   constructor(private readonly d: HfLoopDeps) {
@@ -146,8 +147,14 @@ export class HandsFreeLoop {
       ...(d.clearTimer ? { clearTimer: d.clearTimer } : {}),
       ...(d.now ? { now: d.now } : {}),
       ...(d.onCut ? { onCut: d.onCut } : {}),
-      onPhase: () => d.onChange(),
+      onPhase: (p) => {
+        if (p === 'gap') this.clock?.lineOver(this.now());
+        d.onChange();
+      },
     });
+  }
+  private now(): number {
+    return this.d.now?.() ?? performance.now();
   }
   get phase(): BetweenPhase {
     return this.between.phase;
@@ -159,8 +166,8 @@ export class HandsFreeLoop {
   private fired() {
     const a = this.act;
     this.act = null;
-    this.last = this.show?.line ?? null;
     this.show = null;
+    this.clock = null;
     this.d.onChange();
     if (!a) return;
     if (this.d.timeUp?.()) return this.d.onTimeUp?.();
@@ -170,6 +177,7 @@ export class HandsFreeLoop {
   schedule(line: T2, clean: boolean | null, act: () => void, o: { ahead?: boolean; rest?: boolean; bpm?: number; read?: LineOnScreen } = {}) {
     this.act = act;
     this.show = { line, clean, ...(o.ahead ? { ahead: true } : {}), ...(o.bpm ? { bpm: o.bpm } : {}), ...(o.read ? { read: o.read } : {}) };
+    this.clock = o.rest ? null : new StartClock({ takeEndedAt: this.now(), gapMs: this.d.gapMs ?? HF_REVIEW_MS + 300, read: o.read ?? null, lineMs: this.d.lineMs?.(line.en, clean) ?? 0 });
     this.between.after([line.en], { rest: !!o.rest, ...(o.read ? { read: o.read } : {}) });
     this.d.onChange();
   }
@@ -192,12 +200,12 @@ export class HandsFreeLoop {
     this.between.stop();
     this.act = null;
     this.show = null;
-    this.last = null;
+    this.clock = null;
     this.d.onChange();
   }
 }
 
-/** The hands-free bar and its timer: schedule a line and what follows it; Pause holds it; any other review button takes over.
+/** The hands-free run's timer: schedule a line and what follows it; Pause holds it; any other button of the result takes over.
  *  `ahead` (hfShown): the scheduled line announces the next item — the run shows it at once, until Pause.
  *  `defer`: a host that holds the next count-in (Drills: an open fingering report window) is handed the take to start. */
 export function useHandsFree(lang: Lang, o: { defer?: (go: () => void) => boolean } = {}) {
@@ -209,6 +217,7 @@ export function useHandsFree(lang: Lang, o: { defer?: (go: () => void) => boolea
     ref.current = new HandsFreeLoop({
       // Q47 (owner 2026-12-06): one spoken line, in English whatever the screen's language (the one take speaker)
       speak: (line, signal, v) => toniSays('en', { feedback: [line] }, signal, v),
+      lineMs: (line, clean) => spokenMs('en', [line], { clean }),
       capMs: speechCeilingMs, // `speak` above runs under speechWithCap; the loop's own cap is only the ceiling behind it
       onChange: () => setRev((n) => n + 1),
       defer: (go) => opts.current.defer?.(go) ?? false,
@@ -218,7 +227,6 @@ export function useHandsFree(lang: Lang, o: { defer?: (go: () => void) => boolea
   const loop = ref.current;
   useEffect(() => () => loop.stop(), [loop]);
   const miss = useRef<HfMemory>(hfFresh());
-  const he = lang === 'he';
   const hf = loop.show;
   const paused = loop.paused;
   usePainted(hf?.read ?? null);
@@ -228,59 +236,20 @@ export function useHandsFree(lang: Lang, o: { defer?: (go: () => void) => boolea
     pauseActivity();
     return () => resumeActivity();
   }, [paused]);
-  /** The bar over a review; `lineAttrs` rides on its line (Drills: the diagnosis line marker). */
-  const barWith = (lineAttrs?: Record<string, string>) =>
-    hf ? (
-      <div className={`coach-bar ${hf.clean ? 'ok' : hf.clean === null ? 'void' : 'miss'}`} data-hf-bar="1">
-        <p className="coach-line" aria-live="polite" {...lineAttrs}>
-          {glueTempo(hf.line[lang])}
-        </p>
-        <span className="coach-btns">
-          <button type="button" className="icon-btn" onClick={() => loop.toggle()} aria-label={paused ? (he ? 'להמשיך' : 'Resume') : he ? 'השהיה' : 'Pause'} data-hf-pause={paused ? 'paused' : 'running'}>
-            <Icon k={paused ? 'play' : 'pause'} size={18} />
-          </button>
-        </span>
-      </div>
-    ) : null;
-  /** The take frame between takes (design harvest item 5, mockup frame 7): the take's line with Pause, and the result as a
-   *  toast over the staff with Next — instead of the bar over a review card. Null when paused (the host shows its review). */
-  const frameWith = (l: { /** The take's own signature: the line keeps its height, so the staff under it keeps its place. */ sig?: ReactNode; what: ReactNode; bpm: number; target?: number | null; unit?: string }) =>
-    hf && !paused ? (
-      <>
-        <TakeLine sig={l.sig} what={l.what} bpm={Math.round(hf.bpm ?? l.bpm)} target={l.target} unit={l.unit} toggle={<TakeToggle paused={false} lang={lang} onToggle={() => loop.toggle()} data-hf-pause="running" />} data-take-line="hf" />
-        <Toast
-          data-hf-bar="1"
-          data-hf-toast-line="1"
-          action={
-            <Button size="sm" variant="ghost" onClick={() => loop.skip()} data-hf-next="1">
-              {he ? 'הלאה' : 'Next'}
-            </Button>
-          }
-        >
-          {glueTempo(hf.line[lang])}
-        </Toast>
-      </>
-    ) : null;
-  /** The same line kept over the next take's count-in and start, until it fades (kit Toast). */
-  const after = !hf && loop.last ? (
-    <Toast key={loop.last.en} data-hf-toast-line="after">
-      {glueTempo(loop.last[lang])}
-    </Toast>
-  ) : null;
-  /** A button of the review pressed (not the bar's, not a calibration label's): the player takes over, the timer stops. */
+  /** A button of the result pressed (not the Next card, not the line's Pause, not a calibration label's): the player takes over, the timer stops. */
   const takeOver = (e: React.MouseEvent) => {
     const b = (e.target as HTMLElement).closest('button');
-    if (hf && b && !b.closest('[data-hf-bar], [data-take-line="hf"]') && !b.closest('[data-diag-ask]')) loop.stop();
+    if (hf && b && !b.closest('[data-result-next], [data-take-line="hf"]') && !b.closest('[data-diag-ask]')) loop.stop();
   };
   /** The line announced the next item and the run is not paused: show it (hfShown). */
   const ahead = !!hf?.ahead && !paused;
   return {
     hf,
     paused,
-    bar: barWith(),
-    barWith,
-    frameWith,
-    after,
+    /** The strip's countdown to the next take (null: nothing starts by itself). */
+    clock: (now: number) => loop.clock?.left(now) ?? null,
+    /** "Now": the next take at once (a key, the pedal, a tap on the Next card); held by Pause: Resume. */
+    go: () => (loop.paused ? loop.toggle() : loop.skip()),
     schedule: (line: T2, clean: boolean | null, act: () => void, so: { ahead?: boolean; rest?: boolean; bpm?: number } = {}) => loop.schedule(line, clean, act, { ...so, read: lineOnScreen(line[lang]) }),
     stop: () => loop.stop(),
     skip: () => loop.skip(),

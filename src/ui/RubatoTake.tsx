@@ -5,9 +5,11 @@
 import { aidCostLine, type Measured } from '../engine/drills/takeAids';
 import { backingEvents, silentTake, withSource } from './DrillTake';
 import { e2eTakeArm, e2eTakeEnd, e2eTakePending } from './e2eTake';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { TakeButton } from './kit';
+import { ExerciseSignature, TakeButton, TakeLine, TF, TF_KEEP } from './kit';
+import { useTakeFrame } from './takeFrame';
+import type { ExerciseSig } from '../engine/drills/exerciseSig';
 import { recKindNow, useKeptTakes } from './recKeep';
 import { armCapture, beginCaptureTake } from '../speech/practiceCapture';
 import { analyzeFree, freeProgress, playedGroups } from '../engine/drills/rubato';
@@ -37,16 +39,20 @@ import { useLessonLink } from './LessonLink';
 
 type Lang = 'en' | 'he';
 const TX = {
-  en: { play: 'Start', done: 'Done', hint: 'No click: play the notes at your own pace. The marker waits for you.', listening: 'Listening — at your own pace', echoHint: 'No click: hear the call, then play it back in your own time.', calling: 'Listen: the key, then the call', turn: 'Your turn — in your own time', round: (r: number, n: number) => `Round ${r} of ${n}:`, right: 'right.', notQuite: 'not quite. Next: the key, then a new call.' },
-  he: { play: 'להתחיל', done: 'סיימתי', hint: 'בלי קליק: מנגנים את הצלילים בקצב שלכם. הסמן מחכה לכם.', listening: 'מקשיב — בקצב שלכם', echoHint: 'בלי קליק: שומעים את הצלילים, ואז מנגנים אותם בחזרה בקצב שלכם.', calling: 'מקשיבים: הסולם, ואז הצלילים', turn: 'התור שלכם — בקצב שלכם', round: (r: number, n: number) => `סבב ${r} מתוך ${n}:`, right: 'נכון.', notQuite: 'לא בדיוק. הבא: הסולם, ואז צלילים חדשים.' },
+  en: { play: 'Start', done: 'Done', hint: 'No click: play the notes at your own pace. The marker waits for you.', listening: 'Listening — at your own pace', begin: 'Play when you are ready', echoHint: 'No click: hear the call, then play it back in your own time.', calling: 'Listen: the key, then the call', turn: 'Your turn — in your own time', round: (r: number, n: number) => `Round ${r} of ${n}:`, right: 'right.', notQuite: 'not quite. Next: the key, then a new call.' },
+  he: { play: 'להתחיל', done: 'סיימתי', hint: 'בלי קליק: מנגנים את הצלילים בקצב שלכם. הסמן מחכה לכם.', listening: 'מקשיב — בקצב שלכם', begin: 'נגנו כשתהיו מוכנים', echoHint: 'בלי קליק: שומעים את הצלילים, ואז מנגנים אותם בחזרה בקצב שלכם.', calling: 'מקשיבים: הסולם, ואז הצלילים', turn: 'התור שלכם — בקצב שלכם', round: (r: number, n: number) => `סבב ${r} מתוך ${n}:`, right: 'נכון.', notQuite: 'לא בדיוק. הבא: הסולם, ואז צלילים חדשים.' },
 };
 /** Silence after the last note that ends a take once at least half the notes are in. */
 const QUIET_MS = 5000;
 
-export function RubatoTake({ drill, lang, cal, onDone, onBeat, autoStart = false, hear = true, hearCost = null, onHear, brief, help, briefAutoMs, hold = false, ctlSlot, compact = false, look: lookCtx }: { /** SPEC-READ-PREVIEW: where the host places the passage's look (ui/LookPage.tsx); a stage-a passage gets double time. */ look?: LookCtx; /** A level-test probe: the free-time hint is not repeated before the take (the brief's one line says it). */ compact?: boolean; /** The coach strip's own row: the take's control is drawn there (TakeButton). */ ctlSlot?: HTMLElement | null; /** Owner 2026-12-06 (Q41): an open brief in a flowing run opens the free take by itself after this long (a note sooner). */ briefAutoMs?: number; /** Toni is speaking the brief: the countdown waits. */ hold?: boolean; /** AUDIT-THEORY-HELP: the concept behind the take (undefined = the drill's level; null = none). */ help?: TheoryTarget | null; /** Owner 2026-11-24 (taskBrief.ts): open = a new task kind — the card, and the take waits for Ready; else the compact line. */ brief?: BriefProp; drill: Drill; lang: Lang; cal: DrillCalibration; onDone: (m: TakeMetrics, played: PlayedNote[]) => void; onBeat?: (beat: number) => void; autoStart?: boolean; /** The Listen button beside Play. */ hear?: boolean; /** Owner 2026-12-22 (drills/takeAids.ts): what Listen costs this take — its one line, said before the press. */ hearCost?: Measured; /** Called when Listen starts. */ onHear?: () => void }) {
+export function RubatoTake({ drill, lang, cal, onDone, onBeat, autoStart = false, hear = true, hearCost = null, onHear, brief, help, briefAutoMs, hold = false, ctlSlot, compact = false, look: lookCtx, line }: { /** The take's own line on top while it plays (what is played), where the host has none. */ line?: { sig?: ExerciseSig; what: ReactNode }; /** SPEC-READ-PREVIEW: where the host places the passage's look (ui/LookPage.tsx); a stage-a passage gets double time. */ look?: LookCtx; /** A level-test probe: the free-time hint is not repeated before the take (the brief's one line says it). */ compact?: boolean; /** The coach strip's own row: the take's control is drawn there (TakeButton). */ ctlSlot?: HTMLElement | null; /** Owner 2026-12-06 (Q41): an open brief in a flowing run opens the free take by itself after this long (a note sooner). */ briefAutoMs?: number; /** Toni is speaking the brief: the countdown waits. */ hold?: boolean; /** AUDIT-THEORY-HELP: the concept behind the take (undefined = the drill's level; null = none). */ help?: TheoryTarget | null; /** Owner 2026-11-24 (taskBrief.ts): open = a new task kind — the card, and the take waits for Ready; else the compact line. */ brief?: BriefProp; drill: Drill; lang: Lang; cal: DrillCalibration; onDone: (m: TakeMetrics, played: PlayedNote[]) => void; onBeat?: (beat: number) => void; autoStart?: boolean; /** The Listen button beside Play. */ hear?: boolean; /** Owner 2026-12-22 (drills/takeAids.ts): what Listen costs this take — its one line, said before the press. */ hearCost?: Measured; /** Called when Listen starts. */ onHear?: () => void }) {
   onDone = useKeptTakes(drill, 0, onDone); // My recordings: free-time takes are kept too (no tempo)
   const tx = TX[lang];
   const [on, setOn] = useState(false);
+  // (one frame for every take: a free take keeps the music where a take in time does, and where its result finds it)
+  useTakeFrame(on);
+  /** The first note was heard: from here it is a take ("Listening", Done); before it the screen waits. */
+  const [begun, setBegun] = useState(false);
   // a by-ear echo (echoFree.ts): each call plays, then the learner answers in their own time
   const echo = useMemo(() => (isEchoCall(drill) ? echoRounds(drill) : null), [drill]);
   const [calling, setCalling] = useState(false);
@@ -245,8 +251,10 @@ export function RubatoTake({ drill, lang, cal, onDone, onBeat, autoStart = false
     };
     if (echo) void playCall(0);
     // The now-cue follows the player; the take ends when every note is in, or after a long silence past half-way.
+    setBegun(false);
     const tick = window.setInterval(() => {
       const played = current();
+      if (played.length) setBegun(true);
       if (echo) {
         if (!answering) return;
         const need = echo.slice(0, round + 1).reduce((s, x) => s + x.groups, 0);
@@ -330,14 +338,15 @@ export function RubatoTake({ drill, lang, cal, onDone, onBeat, autoStart = false
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   return (
-    <div className="drill-take rubato" data-rubato-take={on ? 'on' : 'ready'}>
-      {!on && look.on && <LookPage drill={drill} bpm={null} lang={lang === 'he' ? 'he' : 'en'} left={look.left} pedal={byMidi} onStart={() => (look.end(), void goRef.current())} onSkip={lookCtx?.onSkip && (() => (look.end(), lookCtx.onSkip!()))} />}
+    <div className={`drill-take rubato ${TF_KEEP}${line ? ` ${TF}` : ''}`} data-rubato-take={on ? 'on' : 'ready'}>
+      {line && on && <TakeLine sig={<ExerciseSignature sig={line.sig} lang={lang === 'he' ? 'he' : 'en'} size="take" />} what={line.what} data-take-line="drill" />}
+      {!on && look.on && <LookPage drill={drill} bpm={null} lang={lang === 'he' ? 'he' : 'en'} left={look.left} pedal={byMidi} onStart={() => (look.end(), void goRef.current())} fingers={!!lookCtx?.fingers} onSkip={lookCtx?.onSkip && (() => (look.end(), lookCtx.onSkip!()))} />}
       {brief && (on || !briefOpen) && <BriefLine brief={brief.brief} lang={lang} back={!!brief.compact} />}
       {brief && !on && briefOpen && <BriefCard brief={brief.brief} lang={lang} oneLine={!!brief.oneLine} free auto={autoLeft > 0 ? autoLeft : undefined} onPause={autoLeft > 0 ? () => setAutoPaused(true) : undefined} waitNote={!!brief.noAuto}>{theory.link}</BriefCard>}
       {/* (a level-test probe says "free time" in its brief: the hint before the take is not said twice) */}
-      {(on || !(compact || brief?.oneLine)) && <p className="field-hint" data-echo-free={echo ? (calling ? 'call' : on ? 'answer' : 'ready') : undefined}>{echo ? (on ? (calling ? tx.calling : tx.turn) : tx.echoHint) : on ? tx.listening : tx.hint}</p>}
+      {(on || !(compact || brief?.oneLine)) && <p className={`field-hint ${TF_KEEP}`} data-echo-free={echo ? (calling ? 'call' : on ? 'answer' : 'ready') : undefined}>{echo ? (on ? (calling ? tx.calling : tx.turn) : tx.echoHint) : on ? (begun ? tx.listening : tx.begin) : tx.hint}</p>}
       {on && echo && roundRes && !calling && (
-        <p className={`echo-round ${roundRes.ok ? 'ok' : 'miss'}`} role="status" data-echo-round={roundRes.ok ? 'ok' : 'miss'}>
+        <p className={`echo-round ${TF_KEEP} ${roundRes.ok ? 'ok' : 'miss'}`} role="status" data-echo-round={roundRes.ok ? 'ok' : 'miss'}>
           {tx.round(roundRes.r + 1, echo.length)} {roundRes.ok ? tx.right : tx.notQuite}
         </p>
       )}
@@ -353,7 +362,9 @@ export function RubatoTake({ drill, lang, cal, onDone, onBeat, autoStart = false
       {(() => {
         // the take's one start/stop control (TakeButton; owner 2026-12-11) — in the coach strip's row when it has one
         const L = lang === 'he' ? 'he' : 'en';
-        const btn = on ? (
+        const btn = on && !begun ? (
+          <TakeButton state={{ k: 'stop' }} lang={L} size={ctlSlot ? 'sm' : 'lg'} onClick={() => (stop.current?.(), setOn(false), onBeat?.(-1))} data-rubato-stop="1" />
+        ) : on ? (
           <TakeButton state={{ k: 'done' }} lang={L} size={ctlSlot ? 'sm' : 'lg'} onClick={() => doneRef.current?.()} data-rubato-done="1" />
         ) : (
           <TakeButton state={midiMissing ? { k: 'needs' } : briefOpen ? { k: 'ready' } : { k: 'play' }} lang={L} size={ctlSlot ? 'sm' : 'lg'} onClick={() => void start()} data-rubato-start="1" {...(briefOpen ? { 'data-brief-ready': '1' } : {})} />
@@ -362,7 +373,7 @@ export function RubatoTake({ drill, lang, cal, onDone, onBeat, autoStart = false
         return (
           <>
             {(side || !ctlSlot) && (
-              <div className="take-start">
+              <div className={`take-start ${TF_KEEP}`}>
                 {!on && hear && <HearButton drill={drill} bpm={drill.startBpm} lang={L} onBeat={onBeat} {...(onHear ? { onPlay: onHear } : {})} />}
                 {theory.icon}
                 {!ctlSlot && btn}

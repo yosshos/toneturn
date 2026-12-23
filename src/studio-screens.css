@@ -608,10 +608,10 @@
 /* owner 2026-12-22 (a take that leaves the bottom of a wide screen empty): while a take plays the frame is as tall as the screen
    and the music stands in the middle of the room between its line and its controls (ScoreView, pageRoom.ts data-mid) */
 @media (min-width: 1024px) {
-  :root:root[data-taking] .app:has(> .drills-screen[data-drills='run'] > .drill-run > .take-staff) { display: flex; flex-direction: column; box-sizing: border-box; min-height: 100dvh; }
-  :root:root[data-taking] .drills-screen[data-drills='run']:has(> .drill-run > .take-staff),
-  :root:root[data-taking] .drills-screen[data-drills='run'] > .drill-run:has(> .take-staff) { flex: 1 1 auto; width: 100%; box-sizing: border-box; }
-  :root:root[data-taking] .drills-screen[data-drills='run'] > .drill-run > .take-staff[data-mid] { margin-block-end: auto; }
+  :root:root[data-taking] .app:has(> .drills-screen:is([data-drills='run'], [data-drills='test']) > .drill-run > :is(.take-staff, .ear-card, .mode-ear, .name-mode)) { display: flex; flex-direction: column; box-sizing: border-box; min-height: 100dvh; }
+  :root:root[data-taking] .drills-screen:is([data-drills='run'], [data-drills='test']):has(> .drill-run > :is(.take-staff, .ear-card, .mode-ear, .name-mode)),
+  :root:root[data-taking] .drills-screen:is([data-drills='run'], [data-drills='test']) > .drill-run:has(> :is(.take-staff, .ear-card, .mode-ear, .name-mode)) { flex: 1 1 auto; width: 100%; box-sizing: border-box; }
+  :root:root[data-taking] .drills-screen:is([data-drills='run'], [data-drills='test']) > .drill-run > .take-staff[data-mid] { margin-block-end: auto; }
 }
 /* a phone: the header keeps its row, the signature is a row of its own under it */
 @media (max-width: 1023px) {
@@ -862,11 +862,11 @@
   }
   /* the take frame (kit.css .k-tf, design harvest 2026-12-21): while a take plays the header and the chrome step aside and the
      staff takes the height they leave — the page is the viewport, the score box grows into it */
-  :root:root[data-taking] .app:has(> .drills-screen:is([data-drills='run'], [data-drills='test']) > .drill-run > .take-staff) {
+  :root:root[data-taking] .app:has(> .drills-screen:is([data-drills='run'], [data-drills='test']) > .drill-run > :is(.take-staff, .ear-card, .mode-ear, .name-mode)) {
     height: 100dvh;
   }
-  :root:root[data-taking] .drills-screen:is([data-drills='run'], [data-drills='test']):has(> .drill-run > .take-staff),
-  :root:root[data-taking] .drills-screen:is([data-drills='run'], [data-drills='test']) > .drill-run:has(> .take-staff) {
+  :root:root[data-taking] .drills-screen:is([data-drills='run'], [data-drills='test']):has(> .drill-run > :is(.take-staff, .ear-card, .mode-ear, .name-mode)),
+  :root:root[data-taking] .drills-screen:is([data-drills='run'], [data-drills='test']) > .drill-run:has(> :is(.take-staff, .ear-card, .mode-ear, .name-mode)) {
     flex: 1 1 auto;
   }
   :root:root[data-taking] .drills-screen:is([data-drills='run'], [data-drills='test']) > .drill-run > .take-staff:not([data-review]) > .score-view {
@@ -1222,20 +1222,59 @@ html[data-motion='reduced'] .stage-strip .ss-fill { transition: none; }
   /* the longest take label ("Connect MIDI") beside About and x: 246 px in a 236 px strip pushed the x past its edge */
   :root:root .coach-bar .coach-btns .k-take-sm { padding-inline: 10px; gap: 5px; }
 }
-/* the hands-free toast in a drill (design harvest item 5): a row of its own under the take line, never over the staff's ink
-   (a drill's line is up to two lines; the staff box has no empty room at its top as the piece coach's has) — it keeps its
-   place through the next take's count-in, so nothing moves when that take starts */
-:root:root .drill-run > .k-toast {
-  position: static;
-  margin-block: var(--space-1);
-}
-/* an improvisation keeps its take screen between two takes, in its place: the line takes the task sentence's row */
-:root:root[data-taking] .drill-run[data-hf-toast]:has(> .impro[data-impro-held]) { position: relative; display: flex; }
-:root:root .drill-run[data-hf-toast]:has(> .impro[data-impro-held]) > .k-toast { position: relative; inset-block-start: 0; height: 0; margin: 0; align-items: flex-start; }
-:root:root .impro[data-impro-held] .impro-task { visibility: hidden; }
-@media (max-width: 599px) { :root:root .drill-run[data-hf-toast]:has(> .impro[data-impro-held]) > .k-toast > .k-toast-l > span { -webkit-line-clamp: 4; } }
+/* The result strip in a list run (owner 2026-12-23): on a wide screen the take block has ONE height — the timing row and Stop during
+   the take, the strip after it — and the row over it holds the hand to play and the marks' legend, so the music never moves. */
 @media (min-width: 1024px) {
-  :root:root .drill-run[data-hf-toast]:has(> .impro[data-impro-held]) > :is(.k-take-line, .k-toast) { max-width: none; }
+  :root:root[data-taking] .drill-run:not(.coach-run, .lt2) { --take-h: 92px; --take-slack: 0; --take-row: 20px; }
+  :root:root[data-taking] .drill-run:not(.coach-run, .lt2) > .k-take-line, :root:root[data-taking] .drill-run:not(.coach-run, .lt2) > .drill-take > .k-take-line { max-width: none; margin: 0; }
+  :root:root[data-taking] .drill-run:not(.coach-run, .lt2) > .staff-legend { position: absolute; inset-inline: 0; inset-block-end: calc(var(--take-h) + var(--space-1)); max-width: none; min-height: 18px; align-items: center; }
+  :root:root[data-taking] .drill-run:not(.coach-run, .lt2) > .k-res { flex: none; height: var(--take-h); max-width: none; margin: var(--take-row) 0 0; }
+  :root:root[data-taking] .drill-run:not(.coach-run, .lt2) > .drill-take > .pocket { box-sizing: border-box; height: 38px; margin: var(--take-row) 0 0; }
+  :root:root[data-taking] .drill-run:not(.coach-run, .lt2) > .drill-take > .take-start { box-sizing: border-box; height: 54px; margin: 0; }
+  :root:root[data-taking] .drill-run:not(.coach-run, .lt2) > .drill-take.rubato > :is(.field-hint, .echo-round) { box-sizing: border-box; height: 38px; margin: var(--take-row) 0 0; }
+  :root:root[data-taking] .drill-run:not(.coach-run, .lt2) > .drill-take.rubato:has(> .echo-round) > .field-hint { display: none; }
+  :root:root[data-taking] .drill-run:not(.coach-run, .lt2) > .drill-take > .click-notice { position: absolute; inset-inline-end: 0; inset-block-end: calc(var(--take-h) + var(--space-1)); margin: 0; }
+}
+@media (min-width: 1024px) and (max-height: 680px) {
+  :root:root[data-taking] .drill-run:not(.coach-run, .lt2) { --take-h: 80px; }
+  :root:root[data-taking] .drill-run:not(.coach-run, .lt2) > .drill-take > .pocket, :root:root[data-taking] .drill-run:not(.coach-run, .lt2) > .drill-take.rubato > :is(.field-hint, .echo-round) { height: 30px; }
+  :root:root[data-taking] .drill-run:not(.coach-run, .lt2) > .drill-take > .take-start { height: 50px; }
+}
+/* a coach run: the block its takes have (path.css .coach-res) */
+@media (min-width: 1024px) {
+  /* (the legend's row is the block's own first line, in the take and after it: a mark that brings its words moves nothing) */
+  :root:root[data-taking] .coach-run { position: relative; }
+  :root:root[data-taking] .coach-run > .staff-legend { position: absolute; inset-inline: 0; inset-block-end: calc(var(--space-9) * 6 - 20px); max-width: none; min-height: 18px; align-items: center; }
+  :root:root[data-taking] .coach-run:has(> .drill-take[data-take-phase='ready']) > .staff-legend { inset-block-end: calc(var(--space-9) * 6 + var(--space-1)); }
+  :root:root[data-taking] .coach-run > .drill-take:not([data-take-phase='ready']) { padding-block-start: calc(var(--space-9) + var(--space-1)); }
+  :root:root[data-taking] .coach-run > .coach-res { max-width: none; padding-block: calc(var(--space-9) + var(--space-1)) 0; }
+  :root:root[data-taking] .coach-run > .coach-res > .k-res { height: 100%; }
+}
+/* a card that is no staff (by ear, by name): its block stands at the foot too, where the strip will be */
+@media (min-width: 1024px) {
+  :root:root[data-taking] .drill-run:not(.coach-run, .lt2):has(> :is(.ear-card, .mode-ear, .name-mode)) > .drill-take > .pocket { margin-block-start: auto; }
+  :root:root[data-taking] .drill-run:not(.coach-run, .lt2):has(> :is(.ear-card, .mode-ear, .name-mode)) > .k-res { margin-block-start: auto; }
+}
+/* the level test: the same block, with its own row under it (Too hard, Stop here) */
+@media (min-width: 1024px) {
+  :root:root[data-taking] .drills-screen[data-drills='test']:has(> .lt2) { display: flex; flex-direction: column; }
+  :root:root[data-taking] .lt2 { --take-h: 92px; --take-slack: 0; --take-row: 24px; position: relative; gap: var(--space-2); }
+  :root:root[data-taking] .lt2 > .drill-take { box-sizing: border-box; height: calc(var(--take-h) + var(--take-row)); align-content: end; gap: var(--space-2); margin: 0; }
+  :root:root[data-taking] .lt2 > .k-res { flex: none; height: var(--take-h); margin: var(--take-row) 0 0; }
+  :root:root[data-taking] .lt2 > .drill-actions { height: 34px; margin: 0; }
+  :root:root[data-taking] .lt2:has(> .k-res) > .staff-legend { position: absolute; inset-inline: 0; inset-block-end: calc(var(--take-h) + 40px); max-width: none; }
+}
+@media (min-width: 1024px) and (max-height: 680px) {
+  :root:root[data-taking] .lt2 { --take-h: 80px; }
+}
+/* the strip under a page that is not the take's frame (an improvisation's transcript, the level test) and on a phone: at the
+   screen's foot, over nothing: the page scrolls behind it */
+:root:root .drill-run > .k-res { position: sticky; inset-block-end: var(--space-2); z-index: 4; max-width: none; }
+@media (max-width: 1023px) { :root:root[data-taking] .drill-run > .k-res { margin-block-start: auto; } }
+/* (the run is its own frame after a take too: its line is its own, not lent to the page around it) */
+:root:root[data-taking] .drill-run:has(> .k-take-line) { position: relative; display: flex; }
+@media (min-width: 1024px) {
+  :root:root .drill-run:has(> .impro[data-impro-held]) > .k-take-line { max-width: none; }
   /* (the moment before the next take draws its line: the line's room is kept) */
   :root:root[data-taking] .drill-run:not(.coach-run):has(> .impro):not(:has(.k-take-line)) > .impro { margin-block-start: calc(2 * var(--space-10) + var(--space-2)); }
 }

@@ -40,7 +40,7 @@ async function drive(page: Page, lines: number, max = 200) {
     const takes = Number((await page.locator('[data-coach-bar]').getAttribute('data-coach-takes').catch(() => null)) ?? -1);
     if ((await page.locator('[data-coach-line="1"]').count()) > 0 && takes !== lastTakes) {
       lastTakes = takes;
-      seen.push(((await page.locator('.coach-line').textContent().catch(() => '')) ?? '').trim());
+      seen.push(((await page.locator(':is(.coach-line, [data-coach-line="1"])').first().textContent().catch(() => '')) ?? '').trim());
     }
     await page.waitForTimeout(250);
   }

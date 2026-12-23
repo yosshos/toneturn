@@ -8,7 +8,7 @@
 // dots) and, after the take, the legend of the marks on it. The take itself (count-in, click, grading, hands-free between
 // takes) is the drill run's, unchanged.
 
-import { useContext, useMemo, useRef, useState } from 'react';
+import { useContext, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { Drill, ExpNote, NoteResult, TakeMetrics, TouchMark } from '../engine/drills/types';
 import type { LiveTake } from '../engine/drills/liveGrade';
 import type { NoteRole } from '../engine/drills/chartCells';
@@ -19,6 +19,7 @@ import { markOf, markWin, type NoteMark } from '../engine/noteMarks';
 import { layoutPiece } from '../engine/piece/layout';
 import { CompactScore, ScoreView, systemsFor } from './ScoreView';
 import type { LookPlan } from './lookLayout';
+import { fingersShown } from './LookPage';
 import { AlongLegend, isBassDrill, OrnamentLegend, PlayProgress, useLineWindow, type MarkKind } from './DrillTake';
 import { ExprLabel } from './ExprTake';
 import { VelGraph } from './VelGraph';
@@ -59,6 +60,15 @@ export function takeMarks(drill: Drill, dp: DrillPiece, rs: readonly NoteResult[
   }
   return { marks, played, devs };
 }
+
+/** The height left for the music over what stands under it on a phone's result: the pager, the legend, the strip (at the screen's foot). */
+const roomOver = (view: HTMLElement): number => {
+  const run = view.closest('.drill-run');
+  const under = [...(run?.querySelectorAll<HTMLElement>('.tab-pager, .staff-legend, .score-marks, .k-res, .drill-actions') ?? [])].reduce((h, e) => h + e.offsetHeight, 0);
+  return innerHeight - view.getBoundingClientRect().top - window.scrollY - under - 2 * FIT_SLACK;
+};
+/** A system's own margin inside the box (px). */
+const FIT_SLACK = 8;
 
 export function TakeStaff({ drill: drill0, result, live, beat = -1, upTo, cue = false, fingering = false, prior, roles, rhythmOnly = false, lang = 'en' }: { drill: Drill; result?: TakeMetrics | null; live?: LiveTake | null; /** The running take's beat (drill beats; −1 idle, negative in the count-in). */ beat?: number; /** Only the notes before this beat (the written bars of a free-choice drill). */ upTo?: number; /** The count-in is running: the first heads pulse. */ cue?: boolean; fingering?: boolean; /** The last take of this item: its timing ticks, faded, under the review's. */ prior?: TakeMetrics | null; /** Note-role dots per bar of the chord row (played notes, live). */ roles?: NoteRole[][] | null; /** Owner 2026-12-14: the rhythm-only view (channelPlan rhythmDrill) on one percussion line — no clef, no key signature, no fingering. */ rhythmOnly?: boolean; lang?: Lang }) {
   // (a host that builds its drill object anew on every render — the key session's run does — keeps the same drawing: the
@@ -107,7 +117,7 @@ export function TakeStaff({ drill: drill0, result, live, beat = -1, upTo, cue = 
   const labels = useMemo(() => {
     if (!fingering || rhythmOnly) return undefined;
     const m = new Map<number, string>();
-    drill.notes.forEach((n, i) => n.finger && m.set(dp.noteOf[i], String(n.finger)));
+    for (const [i, f] of fingersShown(drill)) m.set(dp.noteOf[i], String(f));
     return m.size ? m : undefined;
   }, [fingering, rhythmOnly, drill, dp]);
   // a rule-card take: the note-role dots of each bar's chord while it runs
@@ -132,7 +142,27 @@ export function TakeStaff({ drill: drill0, result, live, beat = -1, upTo, cue = 
   const narrow = useMemo(() => systemsFor(layout, twoStaves, compact), [layout, twoStaves, compact]);
   const sys = plan ? { perLine: plan.k } : narrow;
   const nSys = Math.max(1, Math.ceil(layout.length / sys.perLine));
-  const size = plan ? plan.shown : twoStaves ? 1 : 2;
+  // a phone, after a take (owner 2026-12-23: one bar of four, and an empty screen under it): as many whole systems as the page has
+  // room for, all of them when they fit. Read once a result: the height of a system as drawn, and the room over the strip.
+  const boxRef = useRef<HTMLDivElement>(null);
+  const base = plan ? plan.shown : twoStaves ? 1 : 2;
+  const [fit, setFit] = useState<{ of: TakeMetrics; n: number; h: number } | null>(null);
+  const fitNow = result && !plan && fit?.of === result ? fit : null;
+  /** A system's height as the take drew it, the whole passage on it. */
+  const oneRef = useRef(0);
+  const measure = (one: number) => {
+    const view = boxRef.current?.querySelector<HTMLElement>('.score-view');
+    if (!result || plan || fitNow || nSys <= base || !view || !(one > 0)) return;
+    const n = Math.max(base, Math.min(nSys, Math.floor((roomOver(view) - FIT_SLACK) / one)));
+    setFit({ of: result, n, h: Math.ceil(n * one) + FIT_SLACK });
+  };
+  useLayoutEffect(() => measure(oneRef.current)); // (once a result: fitNow)
+  const drawn = () => {
+    const h = boxRef.current?.querySelector('.score-view svg')?.getBoundingClientRect().height ?? 0;
+    if (!result) oneRef.current = h / nSys;
+    else if (!oneRef.current) measure(h / Math.min(nSys, base));
+  };
+  const size = fitNow?.n ?? base;
   const focusSys = Number.isFinite(firstBad) ? Math.floor(firstBad / sys.perLine) : 0;
   const win = useLineWindow(nSys, -1, 1, focusSys, size, { lang: he ? 'he' : 'en', bars: sys.perLine === 1 });
   const paged = !!result && nSys > size;
@@ -143,7 +173,9 @@ export function TakeStaff({ drill: drill0, result, live, beat = -1, upTo, cue = 
       {/* SPEC-VARIATIONS v2 §6.2: a combination take's one-line label over its staff */}
       {drill.goal.expr?.length || drill.goal.exprOff?.length ? <ExprLabel c={drill.goal.expr ?? []} off={drill.goal.exprOff ?? []} lang={he ? 'he' : 'en'} className="dt-combo" /> : null}
       <div
+        ref={boxRef}
         className="take-staff"
+        style={fitNow ? ({ '--res-h': `${fitNow.h}px` } as React.CSSProperties) : undefined}
         data-take-staff="1"
         data-mid={plan ? '1' : undefined}
         data-review={result ? 1 : undefined}
@@ -164,6 +196,7 @@ export function TakeStaff({ drill: drill0, result, live, beat = -1, upTo, cue = 
           units={narrow.units}
           pageOf={layout.length}
           onPlan={setPlan}
+          onStatus={(s) => s === 'drawn' && drawn()}
           cursorBeat={null}
           cursorSource={source}
           marks={res?.marks}

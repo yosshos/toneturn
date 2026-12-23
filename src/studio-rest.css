@@ -573,12 +573,8 @@
 :root:root .lt2-pclg i { display: inline-block; width: 18px; height: 11px; border-radius: 99px; background: var(--c2-soft); border: 1px solid var(--line-strong); }
 :root:root .lt2-move { display: flex; align-items: center; gap: 8px; margin: 0; padding: 8px 12px; border-radius: 14px; background: var(--card); border: 1px solid var(--line); font-size: 15px; font-weight: 500; line-height: 1.3; }
 :root:root .lt2-move .mi { width: 26px; height: 26px; flex: none; border-radius: 8px; background: var(--c2-soft); color: var(--c2-acc); display: grid; place-items: center; }
-:root:root .lt2-rev { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 10px 12px; display: grid; gap: 8px; }
-:root:root .lt2-rev .drill-why { margin: 0; }
 :root:root .lt2-asked { margin: 0; font-size: var(--fs-sm); line-height: 1.4; color: var(--ink-soft); }
 :root:root .lt2-asked b { font-weight: 600; color: var(--ink); }
-:root:root .lt2-rev .lt2-move { border: 0; border-top: 1px solid var(--line); border-radius: 0; padding: 8px 0 0; background: none; }
-:root:root .lt2-next { border-color: var(--line-strong); font-size: 14.5px; }
 :root:root .lt2-scope { margin: 0; font-weight: 500; color: var(--ink-soft); }
 :root:root .lt2-saved { display: grid; gap: 6px; }
 :root:root .lt2-saved p { margin: 0; color: var(--ink-soft); font-size: 14.5px; }
@@ -870,14 +866,6 @@
   color: #fff;
 }
 /* SPEC-LEVEL-TEST-ADAPTIVE §6.3 (mockup lt-up / lt-area): the auto count-in bar with Pause, the new-area card */
-/* a result that waits (ui/anyNote.tsx GoOnBar): how to go on, and Next, always in view */
-:root:root .go-on { position: sticky; bottom: var(--space-2); z-index: 4; display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); padding: var(--space-3) var(--space-3) var(--space-3) var(--space-6); border-radius: var(--radius-lg); background: var(--c2-soft); color: var(--c2-acc); font-weight: 600; font-size: 15px; line-height: 1.3; }
-:root:root .go-on .k-btn { flex: none; }
-:root:root .lt2-areacard { display: grid; justify-items: center; gap: 8px; text-align: center; padding: 18px 16px; border-radius: 20px; background: var(--card); border: 1px solid var(--line); }
-:root:root .lt2-areacard .ac-eye { font-size: 13px; color: var(--ink-dim); }
-:root:root .lt2-areacard h3 { margin: 0; font-size: 21px; font-weight: 600; line-height: 1.25; }
-:root:root .lt2-areacard .cnt { display: block; font-size: 15px; font-weight: 500; color: var(--ink-soft); margin-top: 2px; }
-:root:root .lt2-areacard p { margin: 0; color: var(--ink-soft); font-size: 14.5px; }
 :root:root .lt2-chg { font-size: 12.5px; font-weight: 500; color: var(--ink-dim); white-space: nowrap; }
 /* SPEC-LEVEL-TEST-ADAPTIVE §5.4 (mockup lt-resume): the Today card that continues a saved level test */
 :root:root .lt-resume { display: grid; gap: 4px; }
@@ -905,6 +893,7 @@
 /* Owner 2026-12-22 (level test, sight-reading): while a take runs the probe's chips and their legend step aside and the
    score keeps two whole systems (ScoreView --sys2-h), so the next line is always in view before it is reached. */
 :root:root .drill-run.lt2[data-lt-taking] > .lt2-chips,
+:root:root .drill-run.lt2[data-lt-taking] > .lt2-why, /* (read before the take; gone with it, so its result moves nothing) */
 :root:root .drill-run.lt2[data-lt-taking] > .lt2-pclg {
   display: none;
 }

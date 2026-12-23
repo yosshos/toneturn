@@ -1,6 +1,6 @@
-// The review after a take (COURSE-FEEDBACK-UI §4.1, slice 2) — replaces TakeResult. One screen at 320×720: one verdict
-// line, three chips (Notes, Time, Even), Again / Loop / Next. The charts, the legend and the detail lines sit behind
-// "Why?" in a sheet. A weak take shows only the total and one suggestion. No jargon (no "CV", no "vel SD").
+// The result of a drill's take: the one result strip (ui/kit/result.tsx, owner-approved 2026-12-23) with this take's words, and all
+// the rest of what was measured behind its "Why?" in a sheet: the chips (Notes, Time, Even), the error map, the charts, the legend,
+// Loop, Slower, sharing. No jargon (no "CV", no "vel SD").
 
 import { lineOnly } from '../engine/drills/handsServed';
 import { Fragment, useState, type ReactNode } from 'react';
@@ -26,9 +26,11 @@ import { drumLimbLine } from '../engine/drills/drumAnalyze';
 import { EvennessStrip, MarkLegend, VelocityCurve } from './DrillTake';
 import { isFromSymbols } from '../engine/drills/symbolsView';
 import { KeepButton } from './encore/bits';
-import { Button, Chip, Sheet } from './kit';
+import { Button, Chip, ResultStrip, Sheet, type ResultInput, type ResultNext } from './kit';
+import { takeWords, type NextAsk, type T2 } from '../engine/resultWords';
 import { RecLink } from './Recordings'; // My recordings: every take is kept (SPEC-PHRASE-STUDIO §6.3)
 import { TouchLines } from './TouchLines';
+import { AxisLines } from './ExprTake';
 import { honestLines, UNCAL_LINE } from '../engine/drills/notMeasured';
 import { OutputLagLine } from './OutputLagLine';
 import { missWhy } from '../engine/diagnose/missWhy';
@@ -132,7 +134,14 @@ function EvenBars({ grade }: { grade: number }) {
 export function TakeReview({
   m,
   lang,
+  flow,
+  ask = null,
+  input = 'keys',
+  fault,
+  note,
+  acts,
   onAgain,
+  onWhy,
   onSlower,
   onNext,
   onFree,
@@ -143,30 +152,38 @@ export function TakeReview({
   nextLabel,
   lastTake,
   children,
-  foldMore = false,
   onKeep,
   share,
   fingering,
   drill,
   cal,
-  diagLine,
   voided = false,
   cause,
+  ...data
 }: {
+  /** The next take starts by itself (or is held by Pause): how, and its countdown. Absent: the result waits for the learner (`onNext`). */
+  flow?: ResultNext | null;
+  /** What comes after a result that waits. */
+  ask?: NextAsk | null;
+  input?: ResultInput;
+  /** SPEC-DIAGNOSTIC-FEEDBACK §6.1: the diagnosis line, in the first fault's place (a void's own line too). */
+  fault?: T2 | null;
+  /** One more fact under the line: what else the coach said (why it is slower, a target reached). */
+  note?: ReactNode;
+  /** More small actions in the strip (Show me, a calibration question). */
+  acts?: ReactNode;
   /** SPEC-PRESENTATION-MODES §4.1: the cause line of a miss (another mode of the item was clean in the window). */
   cause?: ReactNode;
-  /** SPEC-DIAGNOSTIC-FEEDBACK §6.1: the diagnosis line (with Show me) in place of the verdict word "Not yet". */
-  diagLine?: ReactNode;
-  /** §5.5: a void — neither a pass nor a failure (the review is neutral). */
+  /** §5.5: a void — neither a pass nor a failure (the strip is neutral). */
   voided?: boolean;
   /** B14: the drill and calibration, so the "Why?" sheet's velocity row matches the live bars. */
   drill?: Drill;
   cal?: DrillCalibration;
-  /** "Other fingering?" (OwnFingeringLink): a small text action beside "Why?" — the row it shares adds no height. */
+  /** "Other fingering?" (OwnFingeringLink), in the sheet. */
   fingering?: ReactNode;
-  /** Encore (SPEC-PHRASE-STUDIO §4.1): "Keep this phrase" — a small icon button beside Again / Loop / Next. */
+  /** Encore (SPEC-PHRASE-STUDIO §4.1): "Keep this phrase". */
   onKeep?: () => void;
-  /** A clean take at a tempo (owner 2026-11-22): the small share action, in the actions row (adds no height). */
+  /** A clean take at a tempo (owner 2026-11-22): the small share action. */
   share?: ReactNode;
   /** A previous take of the same item exists: the "Last take" toggle (its ticks faded under this take's). */
   lastTake?: { on: boolean; onToggle: () => void };
@@ -174,7 +191,9 @@ export function TakeReview({
   nextLabel?: string;
   m: TakeMetrics;
   lang: Lang;
-  onAgain: () => void;
+  onAgain?: () => void;
+  /** "Why?" was opened (a run that goes on by itself holds). */
+  onWhy?: () => void;
   onSlower?: () => void;
   onNext?: () => void;
   /** A badly missed timed take: one take in free time (rubato.ts). */
@@ -185,26 +204,25 @@ export function TakeReview({
   loopLabel?: string;
   /** A free-time take: notes only, no timing numbers. */
   free?: boolean;
-  /** The ladder's line (tempo step), shown under the verdict. */
+  /** The ladder's line (tempo step), in the sheet. */
   next?: string;
-  /** Extra one-line results (rule cards, phrasing): shown compactly under the chips. */
+  /** Everything else the take measured (the error map, rule cards, phrasing), in the sheet. */
   children?: ReactNode;
-  /** Fold the children behind one "Details" line (the shared fold of a long debrief; a stage take uses it). */
-  foldMore?: boolean;
-}) {
+} & Record<`data-${string}`, string | number | undefined>) {
   const tx = TX[lang];
   const r = reviewOf(m, { free, canFree: !!onFree });
   const [why, setWhy] = useState(false);
   const word = verdictWord(r.verdict, lang);
-  // an improvisation judges the line, not written notes: no note count anywhere, and what decided the take is its headline
+  // an improvisation judges the line, not written notes: no note count anywhere
   const lineTake = !!drill && lineOnly(drill);
-  const said = lineTake && !voided && m.verdict !== 'clean';
-  const tend = r.time ? (r.time.tendency === 'early' ? tx.early : r.time.tendency === 'late' ? tx.late : tx.ontime) : null;
+  const w = takeWords(m, { notes: !lineTake, free, line: fault });
   // §9.2b: the one rule's "Slower" (tempoRule slowerBpm), at the take's own notes per beat; S-100: at the item's start
   // tempo (nothing slower) one take in free time instead
   const easier = easierOffer(m.bpm, m.nps > 0 && m.bpm > 0 ? (m.nps * 60) / m.bpm : 2, drill?.startBpm, !!onFree);
   const slowerBpm = easier && 'slower' in easier ? easier.slower : null;
   const ring = (m as TakeMetrics & { guitar?: { ring: { chords: number; full: number } | null } }).guitar?.ring ?? null;
+  /** An action of the sheet: it closes the sheet with it. */
+  const act = (f: () => void) => () => (setWhy(false), f());
   // §5.5: a void is no attempt at this item — no tempo advice
   const suggestion = voided
     ? null
@@ -213,158 +231,122 @@ export function TakeReview({
         {tx.wait}
       </span>
     ) : r.suggestion === 'slower' && onSlower && slowerBpm !== null ? (
-      <Button size="sm" variant="ghost" className="tr-tip-btn" onClick={onSlower} data-slower="1">
+      <Button size="sm" variant="ghost" className="tr-tip-btn" onClick={act(onSlower)} data-slower="1">
         {lang === 'he' ? 'לנסות ב־' : 'Try at '}
         <bdi dir="ltr">♩ {slowerBpm}</bdi>
         {lang === 'he' ? '' : '?'}
       </Button>
     ) : (r.suggestion === 'free' || (r.suggestion === 'slower' && easier && 'free' in easier)) && onFree ? (
-      <Button size="sm" variant="ghost" className="tr-tip-btn" onClick={onFree} data-to-rubato="1">
+      <Button size="sm" variant="ghost" className="tr-tip-btn" onClick={act(onFree)} data-to-rubato="1">
         {tx.free}
       </Button>
     ) : null;
+  const go: ResultNext | null = flow ?? (onNext ? { ask, how: 'wait', input, onGo: onNext, ...(nextLabel ? { label: nextLabel } : {}) } : null);
   return (
-    <section className={`drill-result take-review v-${voided ? 'void' : m.verdict} ${r.soft ? 'soft' : ''}`} data-review={voided ? 'void' : m.verdict} data-soft={r.soft ? '1' : '0'}>
-      {diagLine}
-      <p className="tr-verdict" aria-live="polite" {...(diagLine ? { style: { display: 'none' } } : {})}>
-        <span className={`tr-medal v-${m.verdict}`} aria-hidden="true" />
-        <b>{said ? isoTempo(missWhy(m)[lang]) : word}</b>
-        {/* the count lives in the Notes chip below; repeated here it wrapped the verdict to a second line (a phone's
-            review is one screen: the hands-together pieces had no row to spare). A soft review has no chips: keep it. */}
-        {/* (an improvisation's written notes are the comping hand's alone: "0/12 notes" said nothing of the line) */}
-        {r.soft && !lineTake && (
-          <>
-            <span className="tr-sep" aria-hidden="true">
-              ·
-            </span>
-            <span data-notes={`${r.notes.ok}/${r.notes.total}`}>
-              <bdi dir="ltr">
-                {r.notes.ok}/{r.notes.total}
-              </bdi>{' '}
-              {tx.notes}
-            </span>
-          </>
-        )}
-        {!r.soft && tend && (
-          <>
-            <span className="tr-sep" aria-hidden="true">
-              ·
-            </span>
-            <span>{tend}</span>
-          </>
-        )}
-      </p>
-      {/* Owner 2026-12-05: the first fault named, where and what (takeSpots; the staff marks it) */}
-      {/* Owner rule 2026-12-11: a take that did not pass says what was measured and what it should have been, in one
-          line (engine/diagnose/missWhy.ts — the staff's first fault comes first there) */}
-      {said ? null : !voided && m.verdict !== 'clean' ? (
-        <p className="tr-why-line drill-why" dir={lang === 'he' ? 'rtl' : 'ltr'} data-miss-why="1" data-mistake-line={m.mistake ? '1' : undefined}>
-          <bdi>{isoTempo(missWhy(m)[lang])}</bdi>
-        </p>
-      ) : (
-        m.why[lang] &&
-        !voided && (
-          <p className="tr-why-line drill-why" dir={lang === 'he' ? 'rtl' : 'ltr'}>
-            {isoTempo(m.why[lang])}
-          </p>
-        )
-      )}
-      {!voided && m.verdict !== 'clean' && cause}
-      {!r.soft && !voided && (
-        <ul className="tr-chips" aria-label={lang === 'he' ? 'תוצאות' : 'results'}>
-          {!lineTake && <li data-chip="notes">
-            <small>{tx.notes}</small>
-            <b>
-              <bdi dir="ltr">
-                {r.notes.ok}/{r.notes.total}
-              </bdi>
-            </b>
-          </li>}
-          {r.time && (
-            <li data-chip="time">
-              <small>{tx.time}</small>
-              <TimeMeter r={r.time} />
-              <b>
-                <bdi dir="ltr">±{Math.round(r.time.sd ?? Math.abs(r.time.mean))}</bdi> <span className="tr-unit">{tx.ms}</span>
-              </b>
-            </li>
-          )}
-          {r.even !== null && (
-            <li data-chip="even">
-              <small>{tx.even}</small>
-              <EvenBars grade={r.even} />
-              <b>
-                <bdi dir="ltr">{r.even}/5</bdi>
-              </b>
-            </li>
-          )}
-        </ul>
-      )}
-      {!r.soft && m.drum && !free && (
-        // Slice 6: the per-drum split — which limb rushed or dragged (◂ early / late ▸), a check when on time.
-        <ul className="limb-chips" data-limb-chips={limbChips(m.drum, m.latUncal).map((c) => `${c.voice}:${c.state}`).join(' ')} aria-label={lang === 'he' ? 'לפי תוף' : 'per drum'}>
-          {limbChips(m.drum, m.latUncal).map((c) => (
-            <li key={c.voice} className={c.state}>
-              <i aria-hidden="true" />
-              {DRUM_SHORT[c.voice]?.[lang] ?? c.voice}
-              <b>
-                <bdi dir="ltr">{c.state === 'ok' ? '✓' : c.state === 'miss' ? '—' : c.state === 'early' ? `◂ ${Math.abs(c.mean!)}` : `${Math.abs(c.mean!)} ▸`}</bdi>
-              </b>
-            </li>
-          ))}
-        </ul>
-      )}
-      {/* `foldMore` (an improvisation stage's debrief): the secondary lines (rules kept, the stage's measures, the trial
-          measures, phrasing) sit behind one "Details" fold, so the review fits one phone screen; the verdict, the reason and
-          the actions stay in view. */}
-      {!r.soft && (foldMore && children ? <details className="tr-more" data-tr-more="1"><summary>{lang === 'he' ? 'פרטים' : 'Details'}</summary>{children}</details> : children)}
-      {m.latUncal && !voided && (
-        // ZOOMOUT-B: the route's timing calibration was skipped — said on the review, where the time chip would mislead
-        <p className="field-hint tr-uncal" data-lat-uncal="1">
-          {UNCAL_LINE[lang]}
-        </p>
-      )}
-      {/* owner 2026-12-09: every note far behind the heard click — a sound delay: named once, calibration offered */}
-      {!voided && <OutputLagLine m={m} device={inputSource(drill).device} lang={lang} />}
-      {suggestion && <p className="tr-suggest">{suggestion}</p>}
-      <div className="tr-actions">
-        <Button size="md" variant="tonal" onClick={onAgain} data-again="1">
-          {tx.again}
-        </Button>
-        {onLoop && (
-          <Button size="md" variant="ghost" onClick={onLoop} data-loop-start="1">
-            {tx.loop} <bdi dir="ltr">{loopLabel}</bdi>
+    <>
+      <ResultStrip
+        lang={lang}
+        verdict={voided ? 'void' : w.verdict}
+        line={(voided ? (fault ?? m.why) : (w.line ?? { en: '', he: '' }))[lang]}
+        count={voided ? null : (w.count?.[lang] ?? null)}
+        note={note}
+        next={why ? null : go}
+        data-review={voided ? 'void' : m.verdict}
+        data-soft={r.soft ? '1' : '0'}
+        data-notes={lineTake || voided ? undefined : `${r.notes.ok}/${r.notes.total}`}
+        data-miss-why={!voided && m.verdict !== 'clean' ? '1' : undefined}
+        {...data}
+      >
+        {acts}
+        {onAgain && (
+          <Button size="sm" variant="ghost" onClick={onAgain} data-again="1">
+            {tx.again}
           </Button>
         )}
-        {onNext && (
-          <Button size="md" variant="primary" onClick={onNext} data-next="1">
-            {nextLabel ?? tx.next}
-          </Button>
-        )}
-        {onKeep && <KeepButton lang={lang} onKeep={onKeep} />}
-        {share}
-      </div>
-      {voided ? null : lastTake || fingering ? (
-        // The take overlay (§4.1): the previous take's ticks, faded, under this one's — on the same notes.
-        <div className="tr-why-row">
-          <Button size="sm" variant="ghost" className="tr-why" onClick={() => setWhy(true)} aria-haspopup="dialog" data-why="1">
+        {!voided && (
+          <Button size="sm" variant="ghost" onClick={() => (setWhy(true), onWhy?.())} aria-haspopup="dialog" data-why="1">
             {tx.why}
           </Button>
-          {fingering}
-          {lastTake && (
-            <Chip on={lastTake.on} onClick={lastTake.onToggle} data-last-take={lastTake.on ? 'on' : 'off'}>
-              {lang === 'he' ? 'הנגינה הקודמת' : 'Last take'}
-            </Chip>
-          )}
-        </div>
-      ) : (
-        <Button size="sm" variant="ghost" className="tr-why" onClick={() => setWhy(true)} aria-haspopup="dialog" data-why="1">
-          {tx.why}
-        </Button>
-      )}
+        )}
+      </ResultStrip>
       {why && (
         <Sheet title={<bdi data-sheet-title="1">{isoTempo(sheetTitle(m, word, voided, lang))}</bdi>} onClose={() => setWhy(false)} lang={lang} data-why-sheet="1">
-          <div className="tr-why-body">
+          <div className="tr-why-body take-review">
+            {!voided && m.verdict !== 'clean' && cause}
+            {!r.soft && !voided && (
+              <ul className="tr-chips" aria-label={lang === 'he' ? 'תוצאות' : 'results'}>
+                {!lineTake && (
+                  <li data-chip="notes">
+                    <small>{tx.notes}</small>
+                    <b>
+                      <bdi dir="ltr">
+                        {r.notes.ok}/{r.notes.total}
+                      </bdi>
+                    </b>
+                  </li>
+                )}
+                {r.time && (
+                  <li data-chip="time">
+                    <small>{tx.time}</small>
+                    <TimeMeter r={r.time} />
+                    <b>
+                      <bdi dir="ltr">±{Math.round(r.time.sd ?? Math.abs(r.time.mean))}</bdi> <span className="tr-unit">{tx.ms}</span>
+                    </b>
+                  </li>
+                )}
+                {r.even !== null && (
+                  <li data-chip="even">
+                    <small>{tx.even}</small>
+                    <EvenBars grade={r.even} />
+                    <b>
+                      <bdi dir="ltr">{r.even}/5</bdi>
+                    </b>
+                  </li>
+                )}
+              </ul>
+            )}
+            {!r.soft && m.drum && !free && (
+              // Slice 6: the per-drum split — which limb rushed or dragged (◂ early / late ▸), a check when on time.
+              <ul className="limb-chips" data-limb-chips={limbChips(m.drum, m.latUncal).map((c) => `${c.voice}:${c.state}`).join(' ')} aria-label={lang === 'he' ? 'לפי תוף' : 'per drum'}>
+                {limbChips(m.drum, m.latUncal).map((c) => (
+                  <li key={c.voice} className={c.state}>
+                    <i aria-hidden="true" />
+                    {DRUM_SHORT[c.voice]?.[lang] ?? c.voice}
+                    <b>
+                      <bdi dir="ltr">{c.state === 'ok' ? '✓' : c.state === 'miss' ? '—' : c.state === 'early' ? `◂ ${Math.abs(c.mean!)}` : `${Math.abs(c.mean!)} ▸`}</bdi>
+                    </b>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {/* SPEC-VARIATIONS v2 §5.3: a combination take — one line per missed axis, then the met ones */}
+            {m.axes?.length ? <AxisLines axes={m.axes} lang={lang} /> : null}
+            {children}
+            {suggestion && <p className="tr-suggest">{suggestion}</p>}
+            {(onLoop || onKeep || share) && (
+              <div className="tr-actions">
+                {onLoop && (
+                  <Button size="md" variant="tonal" onClick={act(onLoop)} data-loop-start="1">
+                    {tx.loop} <bdi dir="ltr">{loopLabel}</bdi>
+                  </Button>
+                )}
+                {onKeep && <KeepButton lang={lang} onKeep={onKeep} />}
+                {share}
+              </div>
+            )}
+            {(lastTake || fingering) && (
+              // The take overlay (§4.1): the previous take's ticks, faded, under this one's — on the same notes.
+              <div className="tr-why-row">
+                {fingering}
+                {lastTake && (
+                  <Chip on={lastTake.on} onClick={lastTake.onToggle} data-last-take={lastTake.on ? 'on' : 'off'}>
+                    {lang === 'he' ? 'הנגינה הקודמת' : 'Last take'}
+                  </Chip>
+                )}
+              </div>
+            )}
+            {/* owner 2026-12-09: every note far behind the heard click — a sound delay: named once, calibration offered */}
+            {!voided && <OutputLagLine m={m} device={inputSource(drill).device} lang={lang} />}
             {next && (
               <p className="tr-next drill-ladder" dir={lang === 'he' ? 'rtl' : 'ltr'}>
                 {isoTempo(next)}
@@ -417,6 +399,6 @@ export function TakeReview({
           </div>
         </Sheet>
       )}
-    </section>
+    </>
   );
 }

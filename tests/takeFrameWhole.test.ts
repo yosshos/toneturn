@@ -40,16 +40,16 @@ const allowList = (): string[] => {
   const rule = kit.split(/\r?\n/).find((l) => l.startsWith('html[data-taking] .k-tf > :not('))!;
   return [...rule.matchAll(/:not\(\.([a-z0-9-]+)\)/g)].map((m) => m[1]).sort();
 };
-describe('the frame\'s allow-list: the take line, the music, the toast', () => {
-  it('the kit rule lists the take line, the shared renderers, the one-line legend, the toast and the kept parts', () => {
-    expect(allowList()).toEqual(['chord-chart', 'drill-staff', 'drum-score', 'ear-card', 'fs-rhythm', 'impro', 'k-legend-1', 'k-take-line', 'k-tf-keep', 'k-toast', 'kd-legend', 'keys-diagram', 'mode-ear', 'name-mode', 'score-clear-row', 'score-view', 'sung-staff', 'symbols-view', 'take-staff', 'tx-live', 'vl-score', 'wait-mode'].sort());
+describe('the frame\'s allow-list: the take line, the music, the result strip', () => {
+  it('the kit rule lists the take line, the shared renderers, the one-line legend, the result strip and the kept parts', () => {
+    expect(allowList()).toEqual(['chord-chart', 'drill-staff', 'drum-score', 'ear-card', 'fs-rhythm', 'impro', 'k-legend-1', 'k-take-line', 'k-tf-keep', 'k-res', 'kd-legend', 'keys-diagram', 'mode-ear', 'name-mode', 'score-clear-row', 'score-view', 'sung-staff', 'symbols-view', 'take-staff', 'tx-live', 'vl-score', 'wait-mode'].sort());
   });
   it('no second layer: the piece coach\'s own allow-list rule is gone', () => {
     expect(css).not.toMatch(/html\[data-taking\] \.pc-practice\.pc-fit > :not\(/);
   });
-  it('the piece screen is a frame and keeps exactly its compact row, its take block, the paused slot and the toast', () => {
+  it('the piece screen is a frame and keeps exactly its compact row, its take block, the paused slot and the result strip', () => {
     expect(pieces).toMatch(/pc-practice\$\{task && drill && !summary && !doneNow \? ` pc-fit \$\{TF\}` : ''\}/);
-    for (const c of ['pc-pausebar', 'pc-gate-slot', 'pc-take', 'pc-rest-back', 'pc-paused pc-paused-slot', 'pc-paused field-hint', 'pc-task', 'pc-toast']) expect(pieces, c).toMatch(new RegExp(`className=\\{\`${c} \\$\\{TF_KEEP\\}`));
+    for (const c of ['pc-pausebar', 'pc-gate-slot', 'pc-take', 'pc-rest-back', 'pc-paused pc-paused-slot', 'pc-paused field-hint', 'pc-task', 'pc-res']) expect(pieces, c).toMatch(new RegExp(`className=\\{\`${c} \\$\\{TF_KEEP\\}`));
     expect(pieces).toMatch(/pl-over \$\{TF_KEEP\}/);
     expect(src('src/ui/PieceTab.tsx')).toMatch(/pc-tab \$\{TF_KEEP\}/);
   });
@@ -59,10 +59,10 @@ describe('the frame\'s allow-list: the take line, the music, the toast', () => {
       expect(pieces, c).not.toMatch(new RegExp(`className=\\{?["\`]${c} \\$\\{TF_KEEP`));
     }
   });
-  it('the tempo stepper shows on the paused float only, and the result is the kit toast (no height of its own)', () => {
+  it('the tempo stepper shows on the paused float only, and the result is the kit strip in the take block\'s own place and height', () => {
     expect(css).toMatch(/\.pc-practice\.pc-fit > \.pl-over:not\(\.pl-paused\) > \.pc-own \{ display: none; \}/);
-    expect(kit).toMatch(/:root:root \.k-toast \{ position: absolute;/);
-    expect(pieces).toMatch(/<Toast[\s\S]{0,80}className=\{`pc-toast/);
+    expect(css).toMatch(/\.pc-fit > \.pc-res \{ position: absolute; inset-inline: 0; inset-block-end: 0; z-index: 5; height: var\(--take-h\); \}/);
+    expect(pieces).toMatch(/pc-res \$\{TF_KEEP\}[\s\S]{0,120}<ResultStrip/);
     expect(pieces).not.toMatch(/pc-coach-row/);
   });
 });
@@ -87,7 +87,7 @@ describe('drills: the same frame', () => {
   });
 });
 
-describe('the toast: what the take earned, never the next instruction', () => {
+describe('the line read on screen: what the take earned, never the next instruction', () => {
   const base = { lang: 'en' as const, take: true, rest: false, wrong: 3, clean: false, issue: null, recovery: null, coachLine: null, same: false, flowOn: true, brief: null, ahead: false, short: 'Now a run: bars 1–8, then back to 1–8, ♩ = 30.', twice: false, stepLine: false };
   it('the line says both (Toni speaks it); the toast is the first part only', () => {
     const t = takeTransition(base);

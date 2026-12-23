@@ -3,7 +3,7 @@
 // props, className passed through, data-* spread). Styles in src/kit.css (`k-*`), built only on src/tokens.css: no colour,
 // radius, type or spacing literal (tests/designConformance.test.ts keeps this file and its rules at zero).
 // The piece-coach design harvest (owner 2026-12-21, docs/AUDIT-PIECE-COACH-DESIGN-SOURCE.md, mockup
-// docs/mockups/piece-coach-harvest-phone.html) adds the take frame (TakeLine, TakeToggle, Toast; the rule in kit.css), the
+// docs/mockups/piece-coach-harvest-phone.html) adds the take frame (TakeLine, TakeToggle; the rule in kit.css), the
 // one-line Legend, and the debrief parts every module shares (Reason, Where, NextCard).
 
 import { useId, useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes } from 'react';
@@ -243,7 +243,7 @@ export function FeedbackLine({ tone, children, why, lang, className, ...data }: 
 // ───────── The take frame (harvest A1 / A2 / A3): one frame for every take screen ─────────
 //
 // While a take screen is a take (html[data-taking], ui/takeFrame.ts), a frame (`TF`, kit.css) shows only what the take
-// needs: the staff (ScoreView), the TakeLine (what + tempo + Pause), the one-line Legend, the Toast, and whatever the
+// needs: the staff (ScoreView), the TakeLine (what + tempo + Pause), the one-line Legend, the result strip (result.tsx), and whatever the
 // screen marks `TF_KEEP` (its take block, its Stop). Everything else steps aside; the staff takes the height it leaves.
 
 /** The frame's class: a take screen's column. Its direct children hide while a take plays unless kept. */
@@ -289,22 +289,6 @@ export function TakeLine({ sig, what, bpm, target, unit = '♩', toggle, childre
       ) : null}
       {children}
       {toggle && <span className="k-tl-end">{toggle}</span>}
-    </div>
-  );
-}
-
-/** A take's result floating over the staff's top edge (no height of its own): one short line, and at most one small
- *  action beside it ("Next", "Full review"). Announced politely. */
-export function Toast({ children, action, tone, className, ...data }: { /** The line (none: only the action floats). */ children?: ReactNode; action?: ReactNode; tone?: FeedbackTone; className?: string } & Data) {
-  return (
-    <div className={`k-toast${className ? ` ${className}` : ''}`} role="status" aria-live="polite" {...data}>
-      {children != null && children !== false && (
-        <p className={`k-toast-l${tone ? ` k-toast-${tone}` : ''}`}>
-          {tone && <FeedbackMark tone={tone} />}
-          <span>{children}</span>
-        </p>
-      )}
-      {action}
     </div>
   );
 }

@@ -60,7 +60,7 @@ const play = (page: Page, bpm: number, skip: readonly number[] = []) =>
       for (const n of now) send([0x90, n.midi, 80], due);
       for (const n of now) setTimeout(() => send([0x80, n.midi, 0], performance.now()), Math.max(60, (n.dur * 60000) / bpm - 40));
     }
-    while (!document.querySelector('[data-piece-next]')) await new Promise((r) => setTimeout(r, 20));
+    while (!document.querySelector('[data-piece-result="take"] [data-result-next]')) await new Promise((r) => setTimeout(r, 20));
   }, { bpm, skip });
 
 const CASES = [
@@ -94,7 +94,7 @@ for (const lang of ['en', 'he'] as const)
         expect(before.bpm, 'the take is the one of his session').toBe(c.at);
         await page.locator('[data-drill-play]').click();
         await play(page, c.at, 'skip' in c ? c.skip : []);
-        const toast = page.locator('[data-piece-toast] .k-toast-l').first();
+        const toast = page.locator('[data-piece-result] [data-result-line]').first();
         await expect(toast).toBeVisible({ timeout: 10_000 });
         const line = ((await toast.textContent()) ?? '').replace(/[\u2066-\u2069]/g, '');
         const during = await taskLine(page);
@@ -113,8 +113,8 @@ for (const lang of ['en', 'he'] as const)
         if (n) expect(Number(n)).toBe(during.bpm);
         // and the take starts at that tempo, on those bars
         // (a line only read, Hebrew, passes by itself: the button may be gone already)
-        await page.locator('[data-piece-next]').click({ timeout: 3000 }).catch(() => {});
-        await expect(page.locator('[data-piece-next]')).toHaveCount(0, { timeout: 20_000 });
+        await page.locator('[data-piece-result="take"] [data-result-next]').click({ timeout: 3000 }).catch(() => {});
+        await expect(page.locator('[data-piece-result="take"] [data-result-next]')).toHaveCount(0, { timeout: 20_000 });
         await page.waitForTimeout(300);
         expect(await taskLine(page)).toEqual(during);
       });

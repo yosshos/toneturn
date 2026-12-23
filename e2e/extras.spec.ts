@@ -73,10 +73,10 @@ for (const lang of ['en', 'he'] as const)
       await page.locator('[data-drill-play]').click();
       // live: the ✕ appears while the take runs
       await expect.poll(() => page.locator(EXTRA).count(), { timeout: 30_000 }).toBeGreaterThan(0);
-      expect(await page.locator('.drill-result').count()).toBe(0);
+      expect(await page.locator('.k-res').count()).toBe(0);
       if (SHOTS) await page.screenshot({ path: `docs/ui-shots-v3/extras-live-${plays}-${view}-${lang}.png` });
       // the review keeps them; inside the screen
-      await expect(page.locator('.drill-result')).toBeVisible({ timeout: 60_000 });
+      await expect(page.locator('.k-res')).toBeVisible({ timeout: 60_000 });
       await page.waitForTimeout(500);
       // (the review opens on the first line with a mistake: page until a ✕ shows)
       for (let k = 0; k < 6 && !(await page.locator(EXTRA).count()); k++) {

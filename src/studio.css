@@ -75,7 +75,6 @@
 :root:root .drill-family b { font-family: var(--font); font-weight: 650; } /* drills.css */
 :root:root .drill-level .n { font-family: var(--font); font-weight: 650; } /* drills.css */
 :root:root .drill-beat { font-family: var(--font); font-weight: 650; } /* drills.css */
-:root:root .drill-result h2 { font-family: var(--font); font-weight: 650; } /* drills.css */
 :root:root .km-cell { font-family: var(--font); font-weight: 650; } /* drills.css */
 :root:root .kit-step h2 { font-family: var(--font); font-weight: 650; } /* drums.css */
 :root:root .enc-bdg b { font-family: var(--font); font-weight: 650; } /* encore.css */
@@ -292,7 +291,7 @@
 
 /* ================================================================ surfaces: flat cards */
 :root:root :is(.menu-card, .set-card, .v2-card, .tc-card, .tq-list, .sq-card, .paused-card, .enc-block, .ov-card),
-:root:root :is(.hub-rows, .workout-card, .exam-card, .plan-card, .take-card, .item-card, .intro-card, .learned-card, .live-card, .px-section, .set-group, .tool-card, .play-card, .drill-family, .skill-row, .vocal-level, .topic-group, .later-section, .drill-result, .resume-row, .domain-tile, .card, .g2-card, .tf-statement, .plan-facts, .menu-links, .intake-opt, .ob-choice, .rank-btn, .dc-sec) {
+:root:root :is(.hub-rows, .workout-card, .exam-card, .plan-card, .take-card, .item-card, .intro-card, .learned-card, .live-card, .px-section, .set-group, .tool-card, .play-card, .drill-family, .skill-row, .vocal-level, .topic-group, .later-section, .resume-row, .domain-tile, .card, .g2-card, .tf-statement, .plan-facts, .menu-links, .intake-opt, .ob-choice, .rank-btn, .dc-sec) {
   border: 0;
   border-radius: var(--radius);
   box-shadow: var(--shadow);

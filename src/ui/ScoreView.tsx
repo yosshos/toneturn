@@ -989,15 +989,22 @@ function StaffScore({
         if (n.getAttribute(attr) !== mk) n.setAttribute(attr, mk);
       } else if (n.hasAttribute(attr)) n.removeAttribute(attr);
     };
+    // owner 2026-12-23: all of the other hand is pale (its heads, stems, beams, brackets and rests), so the hand to play is plain
+    const idx = (x: string | undefined) => (x ?? '').split(' ').filter(Boolean).map(Number);
+    const paleIf = (n: SVGElement, on: boolean) => {
+      if (on) {
+        if (n.dataset.along !== '1') n.dataset.along = '1';
+      } else if (n.dataset.along) delete n.dataset.along;
+    };
+    const pale = (n: SVGElement, of: number[]) => paleIf(n, !!greyHand && of.length > 0 && of.every((i) => piece.notes[i]?.hand === greyHand));
+    el.querySelectorAll<SVGElement>('[data-joins]').forEach((n) => pale(n, idx(n.dataset.joins)));
+    el.querySelectorAll<SVGElement>('[data-rest-staff]').forEach((n) => paleIf(n, !!greyHand && n.dataset.restStaff === greyHand));
     el.querySelectorAll<SVGElement>('[data-ni], [data-hi]').forEach((n) => {
       paint(n, 'data-mark', marks);
       paint(n, 'data-live', live);
       // the other hand of a one-hand passage: grey (every head of the element belongs to that hand)
       const own = (n.dataset.hi ?? (n.dataset.niHeads ? '' : (n.dataset.ni ?? ''))).split(' ').filter(Boolean).map(Number);
-      const grey = !!greyHand && own.length > 0 && own.every((i) => piece.notes[i]?.hand === greyHand);
-      if (grey) {
-        if (n.dataset.along !== '1') n.dataset.along = '1';
-      } else if (n.dataset.along) delete n.dataset.along;
+      pale(n, idx(n.dataset.hi ?? n.dataset.ni));
       // a preview playing: the heads sounding now, in their hand's tone
       const on = lit ? own.find((i) => lit.has(i)) : undefined;
       const hand = on !== undefined ? (piece.notes[on]?.hand === 'L' ? 'L' : 'R') : null;
@@ -1872,6 +1879,14 @@ function drawScore(VF: VF, el: HTMLDivElement, piece: Piece, bars: LayoutBar[], 
     draw();
     if (root) for (const e of [...root.children].slice(n0)) inked.push({ li, hand, el: e });
   };
+  /** What joins several notes (a beam with its stems, a tuplet's bracket), with the notes it joins: painted with their hand. */
+  const joins: { el: Element; notes: readonly InstanceType<VF['StaveNote']>[] }[] = [];
+  const joined = (notes: readonly InstanceType<VF['StaveNote']>[], draw: () => void) => {
+    const root = el.querySelector('svg');
+    const n0 = root?.childElementCount ?? 0;
+    draw();
+    if (root) for (const e of [...root.children].slice(n0)) joins.push({ el: e, notes });
+  };
   // owner 2026-12-07: the written repeat signs at every level (old stored pieces: from the jumps)
   const signs = signsFrom !== null ? repeatBarlines(piece) : [];
   // a tie joins the lowest heads, or (a note held on in its voice while the others move) the heads `ix` names
@@ -2231,9 +2246,10 @@ function drawScore(VF: VF, el: HTMLDivElement, piece: Piece, bars: LayoutBar[], 
       if (opts.tight && [...tv, ...bvs].some((x) => x.v.getTickables().some((t) => t instanceof VF.ClefNote))) evenAroundClefs(VF, fmt, fw, b.beats);
       ink(li, 'R', () => tv.forEach((x) => x.v.draw(ctx, top)));
       if (bot) ink(li, 'L', () => bvs.forEach((x) => x.v.draw(ctx, bot)));
-      for (const h of ['R', 'L'] as const) ink(li, h, () => beams[h].forEach((bm) => bm.setContext(ctx).draw()));
-      ink(li, 'R', () => tv.forEach((x) => x.tups.forEach((tp) => tp.setContext(ctx).draw())));
-      ink(li, 'L', () => bvs.forEach((x) => x.tups.forEach((tp) => tp.setContext(ctx).draw())));
+      for (const h of ['R', 'L'] as const) ink(li, h, () => beams[h].forEach((bm) => joined(bm.getNotes() as InstanceType<VF['StaveNote']>[], () => bm.setContext(ctx).draw())));
+      for (const x of [...tv, ...bvs]) x.evs.forEach((e, j) => !e.midis.length && x.notes[j]?.getSVGElement()?.setAttribute('data-rest-staff', tv.includes(x) ? 'R' : 'L'));
+      ink(li, 'R', () => tv.forEach((x) => x.tups.forEach((tp) => joined(tp.getNotes() as InstanceType<VF['StaveNote']>[], () => tp.setContext(ctx).draw()))));
+      ink(li, 'L', () => bvs.forEach((x) => x.tups.forEach((tp) => joined(tp.getNotes() as InstanceType<VF['StaveNote']>[], () => tp.setContext(ctx).draw()))));
       const t = tv[0];
       const bv = bvs[0] ?? null;
       const noteX0 = top.getNoteStartX();
@@ -2339,6 +2355,11 @@ function drawScore(VF: VF, el: HTMLDivElement, piece: Piece, bars: LayoutBar[], 
     }
     const h = { x: headAt(sn), top: st.getYForLine(0), sp: st.getSpacingBetweenLines(), bass: clefAt === 'bass', topStep: TOP_STEP[clefAt] };
     for (const r of refs) geo.heads.set(r, h);
+  }
+  const refsOf = new Map(tagged.map(([sn, refs]) => [sn, refs]));
+  for (const j of joins) {
+    const own = j.notes.flatMap((sn) => refsOf.get(sn) ?? []);
+    if (own.length) j.el.setAttribute('data-joins', own.join(' '));
   }
   const svg = el.querySelector('svg');
   // each ornament sign clear of every head, stem and beam (the other staff's too); then room above the drawing for a

@@ -25,7 +25,6 @@ import { catalog } from '../../engine/drills/generate';
 import { analyzeTake, expTimeMs } from '../../engine/drills/analyze';
 import { shownResult, spotLine, spotWhy, takeSpots } from '../../engine/drills/takeSpots';
 import { TakeReview } from '../TakeReview';
-import { DiagLine } from '../DiagLine';
 import { harmonyItemOf, notesLine } from '../../engine/drills/notesShown';
 import { liveGrade } from '../../engine/drills/liveGrade';
 import type { PlayedNote, TakeMetrics, TouchMark } from '../../engine/drills/types';
@@ -116,7 +115,7 @@ function SymbolsPart() {
       <div className="drill-run" style={{ display: 'grid', gap: 8 }}>
         <h2 style={{ margin: 0, fontSize: 17 }}>{drill.title[lang]}</h2>
         <DrillScore drill={drill} ds={DEFAULT_DRILL_SETTINGS} result={st === 'after' ? result : null} beat={st === 'count' ? 0 : st === 'notes' ? 5.2 : -1} lang={lang} />
-        {withLine && result && <TakeReview drill={drill} m={{ ...result, notesShown: true }} lang={lang} voided diagLine={<DiagLine line={notesLine(drill, harmonyItemOf(drill, DEFAULT_DRILL_SETTINGS.keyOrder))} lang={lang} bare={false} />} onAgain={() => undefined} onNext={() => undefined} />}
+        {withLine && result && <TakeReview drill={drill} m={{ ...result, notesShown: true }} lang={lang} voided fault={notesLine(drill, harmonyItemOf(drill, DEFAULT_DRILL_SETTINGS.keyOrder))} onAgain={() => undefined} onNext={() => undefined} />}
       </div>
     </ChartPrefsProvider>
   );

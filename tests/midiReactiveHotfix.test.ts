@@ -122,7 +122,7 @@ describe('the note that ends a stuck speech starts the take waiting for a note',
     expect(startAskDue(a, 2, true, 5000 + START_ASK_MS + 1)).toBe(false); // too late: another moment
   });
   it('the host bumps it from the same note that ends the line; DrillTake takes it', () => {
-    expect(src('Pieces.tsx')).toMatch(/useAnyNote\(talking[^\n]*\(next\(\), setGoNote/);
+    expect(src('Pieces.tsx')).toMatch(/onGo: \(\) => \(next\(\), setGoNote/);
     expect(src('Pieces.tsx')).toContain('startOn={goNote}');
     expect(src('DrillTake.tsx')).toContain('startAskDue(');
   });

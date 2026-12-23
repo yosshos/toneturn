@@ -41,6 +41,7 @@
   --fs-lg: 1rem; /* 18 */
   --fs-xl: 1.125rem; /* 20.3: card title, xl button */
   --fs-2xl: 1.25rem; /* 22.5: stat value */
+  --fs-result: 1.4rem; /* 25.2: the result strip's line, read at 70 cm */
   --fs-title: 1.65rem; /* 29.7: screen title */
   --fs-3xl: 2.125rem; /* 38.3: an answer tile's label */
   --fs-display: 3.5rem; /* 63: the workout's block timer */
@@ -281,6 +282,7 @@
   --pv-r: #6d4fd1; /* a preview's sounding heads: right hand */
   --pv-l: #0f8f80; /* left hand */
   --score-wrong: #d6337a; /* the shared staff's wrong-note heads (ScoreView MARK.wrong, PlayedHeads): their legend */
+  --score-along: #a79fbd; /* the hand that is not asked: its heads, stems, beams and rests (the score's paper is light in every theme) */
   --score-right: #0b7a6d; /* the shared staff's right / early / late heads (ScoreView MARK): the marks legend paints them the same */
   --score-early: #c25a12;
   --score-late: #6d28d9;

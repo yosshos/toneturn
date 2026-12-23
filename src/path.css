@@ -1762,8 +1762,8 @@ button.chip.on {
    by its beam: one rule (every stem black) reads the same everywhere. A one-head note carries the mark on its group, a
    chord's head on the head itself. */
 /* owner 2026-12-19: the other hand of a one-hand passage, grey (the marks below are more specific and keep their colours) */
-.score-view [data-along='1'] path { fill: #857aa3; stroke: #857aa3; }
-:root[data-theme='dark'] .score-view [data-along='1'] path { fill: #a79dc4; stroke: #a79dc4; }
+.score-view [data-along='1'] :is(path, rect), .score-view :is(path, rect)[data-along='1'] { fill: var(--score-along); stroke: var(--score-along); }
+.score-view text[data-along='1'], .score-view [data-along='1'] text { fill: var(--score-along); }
 .score-view [data-mark='ok'] > .vf-notehead > path:first-of-type, .score-view .vf-notehead[data-mark='ok'] > path:first-of-type { fill: var(--fb-right); stroke: var(--fb-right); }
 .score-view [data-mark='early'] > .vf-notehead > path:first-of-type, .score-view .vf-notehead[data-mark='early'] > path:first-of-type { fill: var(--fb-early); stroke: var(--fb-early); }
 .score-view [data-mark='late'] > .vf-notehead > path:first-of-type, .score-view .vf-notehead[data-mark='late'] > path:first-of-type { fill: var(--fb-late); stroke: var(--fb-late); }
@@ -1775,7 +1775,7 @@ button.chip.on {
 .score-view [data-live='late'] > .vf-notehead > path:first-of-type, .score-view .vf-notehead[data-live='late'] > path:first-of-type { fill: var(--fb-late); stroke: var(--fb-late); }
 .score-view [data-live='wrong'] > .vf-notehead > path:first-of-type, .score-view .vf-notehead[data-live='wrong'] > path:first-of-type, .score-view [data-live='missed'] > .vf-notehead > path:first-of-type, .score-view .vf-notehead[data-live='missed'] > path:first-of-type { fill: var(--fb-wrong); stroke: var(--fb-wrong); }
 /* a drill take's review (TakeStaff): the staff gives the take review its room, so the result fits one phone screen */
-.take-staff[data-review='1'] .score-view { max-height: 30vh; }
+.take-staff[data-review='1'] .score-view { max-height: var(--res-h, 30vh); }
 /* the count-in cue (a drill take read from the shared staff): the first heads pulse once (feedback.css cue-pulse) */
 .score-view [data-cue='1'] > .vf-notehead, .score-view .vf-notehead[data-cue='1'] { transform-box: fill-box; transform-origin: center; animation: cue-pulse 520ms ease-out 1; }
 html[data-motion='reduced'] .score-view [data-cue='1'] > .vf-notehead, html[data-motion='reduced'] .score-view .vf-notehead[data-cue='1'] { animation: none; }
@@ -2156,8 +2156,6 @@ html[data-motion='reduced'] .score-view [data-cue='1'] > .vf-notehead, html[data
 /* the review of a lick / phrase take keeps its layout; the wrapper only listens for a button taking over the hands-free timer */
 .lk-review, .enc-review { display: contents; }
 .coach-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 8px 12px; margin: 0 0 8px; border-radius: 12px; background: color-mix(in srgb, var(--ink) 6%, transparent); min-height: 48px; }
-.coach-bar.ok { background: color-mix(in srgb, var(--mint) 18%, transparent); }
-.coach-bar.miss { background: color-mix(in srgb, var(--tangerine) 16%, transparent); }
 .coach-bar .coach-line { flex: 1; margin: 0; font-weight: 600; line-height: 1.35; }
 /* 2026-12-22 (improv result at 1280): a long line beside the tempo, chip and buttons was crushed to one word a row
    (216 px tall); it keeps a readable width and the rest of the strip wraps under it */
@@ -2169,7 +2167,6 @@ html[data-motion='reduced'] .score-view [data-cue='1'] > .vf-notehead, html[data
 :root:root .coach-bar .coach-btns .icon-btn { width: 40px; height: 40px; min-width: 40px; min-height: 40px; padding: 0; border-radius: var(--radius-lg); }
 :root:root .coach-bar .coach-btns .k-ib { width: 40px; height: 40px; min-width: 40px; }
 /* S-100 / S-129: the offered asides after a miss (Slower, Loop bar N) — small text links, never a row of big buttons */
-.coach-bar .coach-aside { display: inline-flex; gap: 12px; font-size: 13px; white-space: nowrap; }
 /* L-092: the notation settings (cursor switch, bar-highlight slider) — one compact block, the same in Settings and Drills */
 .notation-settings { display: grid; gap: 8px; }
 .notation-range { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 10px; }
@@ -2283,19 +2280,14 @@ html[data-taking] .pc-practice.pc-fit > .pc-task:has(.own-reset) .pc-top-tempo s
   html[data-taking] .pc-practice.pc-fit > .pc-task:has(.own-reset) [data-piece-range], html[data-taking] .pc-practice.pc-fit > .pc-task:has(.own-reset) .pc-sep { display: none; }
 }
 /* owner 2026-12-20 (the full banner on every gap between takes, and again after Resume): the take screen is the frame from its
-   first render to its end (Pieces useTakeFrame). Above the score only the compact task line + Pause; the result is a TOAST: it
-   floats over the score's top edge (no height of its own, the score never moves), one short line, with the bar-compare and
-   Next beside it while the result waits, gone with the next take; the failsafe fades it if the gap runs long. The one-time timing
+   first render to its end (Pieces useTakeFrame). Above the score only the compact task line + Pause; the result is the strip below. The one-time timing
    check card (.pc-gate-slot) is a question, so it keeps its place when there is one. */
-/* (the toast itself is the kit's Toast, 2026-12-21; here: its place under this screen's line, and the bar-compare in it) */
-.pc-practice.pc-fit { --k-toast-top: 29px; }
-.k-toast > .bar-compare { display: inline-flex; align-items: center; gap: var(--space-2); min-height: 28px; padding: 0 var(--space-5); border: 0; border-radius: var(--radius-pill); font: inherit; font-size: var(--fs-sm); font-weight: var(--fw-bold); color: var(--ink); text-decoration: none; white-space: nowrap; }
-@media (max-width: 480px) {
-  .k-toast .pc-next-t { display: none; }
-  /* a phone: the line takes the row and its buttons go under it, so what comes next is never cut off ("Now bars 13–15, where it broke") */
-  :root:root .pc-practice .k-toast { flex-wrap: wrap; }
-  :root:root .pc-practice .k-toast > .k-toast-l { flex: 1 1 100%; justify-content: center; }
-  :root:root .pc-practice .k-toast > .k-toast-l > span { -webkit-line-clamp: 4; }
+/* owner-approved 2026-12-23: the one result strip (the kit's .k-res) stands in the place of the take / wait block, which waits
+   under it: on a wide screen over that block's own height, so the music never moves; on a phone the block gives it the room */
+.pc-res { min-width: 0; }
+@media (max-width: 1023px) {
+  .pc-practice.pc-fit > .pc-res { margin-block-start: auto; }
+  .pc-practice.pc-fit:has(> .pc-res) > :is(.pc-take, .wait-mode, .score-clear-row, .k-legend-1) { display: none; }
 }
 @media (min-width: 900px) {
   html[data-taking] .pc-practice.pc-fit { height: calc(100dvh - 6px); }
@@ -2316,8 +2308,15 @@ html[data-taking] .pc-practice.pc-fit > .pc-task:has(.own-reset) .pc-top-tempo s
   html[data-taking] .pc-practice.pc-fit { --take-h: 96px; }
   html[data-taking] .pc-practice.pc-fit > .score-clear-row { position: absolute; inset-block-end: 0; inset-inline: 0 auto; width: max-content; height: var(--take-h); flex-direction: column; justify-content: center; align-items: flex-start; gap: var(--space-3); margin: 0; padding: 0; }
   html[data-taking] .pc-practice.pc-fit:has(> .wait-mode) > .score-clear-row { inset-inline: auto 0; height: 33px; flex-direction: row; align-items: center; }
-  html[data-taking] .pc-practice.pc-fit > .wait-mode { padding-inline-end: 14rem; }
+  /* (an untimed pass has the same block, so the music has one size in time and out of it) */
+  html[data-taking] .pc-practice.pc-fit > .wait-mode { box-sizing: border-box; min-height: var(--take-h); padding-inline-end: 14rem; }
   html[data-taking] .pc-practice.pc-fit > .pc-take { height: var(--take-h); overflow: visible; }
+  html[data-taking] .pc-practice.pc-fit > .pc-res { position: absolute; inset-inline: 0; inset-block-end: 0; z-index: 5; height: var(--take-h); }
+  html[data-taking] .pc-practice.pc-fit > .pc-res > .k-res { height: 100%; }
+  html[data-taking] .pc-practice.pc-fit:has(> .pc-res) > :is(.pc-take, .wait-mode) { visibility: hidden; }
+  /* (beside the strip only Clear marks stays, on the score's own corner) */
+  html[data-taking] .pc-practice.pc-fit:has(> .pc-res) > .score-clear-row { inset-block-end: calc(var(--take-h) + var(--space-4)); inset-inline: auto var(--space-2); height: 22px; }
+  html[data-taking] .pc-practice.pc-fit:has(> .pc-res) > .score-clear-row > .pc-listen-take { display: none; }
   html[data-taking] .pc-practice.pc-fit > .pc-take > .drill-take { position: relative; box-sizing: border-box; height: 100%; margin: 0; align-content: center; }
   html[data-taking] .pc-practice.pc-fit > .pc-take > .drill-take[data-take-phase='ready'] { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 0 var(--space-8); align-items: center; }
   html[data-taking] .pc-practice.pc-fit > .pc-take > .drill-take[data-take-phase='ready'] > * { grid-column: 3; min-width: 0; margin: 0; text-align: start; }

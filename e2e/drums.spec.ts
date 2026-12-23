@@ -163,7 +163,7 @@ test.describe('drums course', () => {
         if (box.classList.contains('play')) k.onmidimessage?.({ data: new Uint8Array([0x99, 38, 90]), timeStamp: performance.now() });
       }).observe(box, { childList: true });
     });
-    await expect(page.locator('.drill-result')).toBeVisible({ timeout: 40_000 });
+    await expect(page.locator('.k-res')).toBeVisible({ timeout: 40_000 });
     // COURSE-FEEDBACK-UI S2: the per-limb line sits behind "Why?" in the review
     await page.locator('[data-why]').click();
     await expect(page.locator('[data-drum-limbs]')).toContainText('Snare');

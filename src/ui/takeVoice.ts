@@ -1,7 +1,8 @@
 // Toni on a practice screen, the same in every module (2026-12-23): how a line is said (one capped call), and what is made
 // ready so that it starts at once — the recordings decoded ahead, and the sound output kept awake while practice is open.
 import { useEffect } from 'react';
-import { speechWithCap } from '../engine/piece/between';
+import { estimateSpeechMs, speechWithCap } from '../engine/piece/between';
+import { readingMs } from '../speech/talk';
 import { SpeechProgress } from '../speech/speechProgress';
 import { takeVocabulary, type TakeVerdict } from '../speech/spokenTake';
 import { composeTake, speakTake, type TakeWords } from '../speech/takeSpeech';
@@ -18,6 +19,12 @@ export function toniSays(lang: 'he' | 'en', w: TakeWords, signal: AbortSignal, o
   const progress = new SpeechProgress();
   const done = speakTake(tts, lang, ac.signal, w, { ...o, progress }).done.catch(() => {});
   return speechWithCap(done, ac, composeTake(w).pieces, () => traceSpeech('speech-cut'), progress);
+}
+
+/** About how long `toniSays` takes with these lines (ms): spoken, or the pause to read them. For the countdown only. */
+export function spokenMs(lang: 'he' | 'en', lines: readonly string[], o: TakeVerdict = {}): number {
+  const said = tts.saidOfTake(lines, lang, o);
+  return said.length ? estimateSpeechMs(said) : readingMs(lines.join(' '));
 }
 
 /** A practice screen is open: Toni's phrases for the end of a take are ready before it ends (the tempi around `bpm` follow the

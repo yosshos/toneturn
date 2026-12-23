@@ -78,7 +78,7 @@ for (const lang of ['he', 'en'] as const)
     o = await fits(page);
     expect(o.tall).toBeLessThanOrEqual(2);
     expect(o.wide).toBeLessThanOrEqual(1);
-    const next = await page.locator('.take-review [data-next]').boundingBox();
+    const next = await page.locator('.k-res [data-result-next]').boundingBox();
     expect(next!.y + next!.height).toBeLessThanOrEqual(720);
     await link.click();
     const sheet = page.locator('[data-own-fing-sheet]');

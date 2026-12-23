@@ -119,7 +119,7 @@ test('drill take in a topic run: one line, Again / Slower −10 % / Loop the spo
   if (await page.locator('[data-rubato-skip]').isVisible({ timeout: 5000 }).catch(() => false)) await page.locator('[data-rubato-skip]').click();
   await page.locator('[data-drill-play]').click({ timeout: 15_000 });
   await playTake(page, 0, { wrong: { 3: 66 } }, 60_000);
-  await page.locator('.drill-result, [data-coach="result"]').first().waitFor({ timeout: 20_000 }).catch(() => {});
+  await page.locator('.k-res, [data-coach="result"]').first().waitFor({ timeout: 20_000 }).catch(() => {});
   await page.waitForTimeout(800);
   const tx = await page.locator('body').innerText();
   const sh = await shot(page, 'fb-drill-result-390');

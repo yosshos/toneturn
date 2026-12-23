@@ -14,7 +14,7 @@ const watch = (page: Page) =>
     w.__b = [];
     const at = (s: string) => { const r = document.querySelector(s)?.getBoundingClientRect(); return r && r.width ? `${Math.round(r.left)},${Math.round(r.top)} ${Math.round(r.width)}x${Math.round(r.height)}` : ''; };
     const f = () => {
-      const x = { t: performance.now(), toast: document.querySelector<HTMLElement>('[data-hf-toast-line="1"] .k-toast-l')?.innerText ?? '', line: at('.k-take-line'), impro: at('.impro'), sheet: at('.impro .tx-live .score-inner > div > svg'), keys: at('.impro-hands .keys-pad'), notes: document.querySelectorAll('.impro .tx-live .vf-notehead').length, red: document.querySelectorAll('.impro .tx-live .tx-ring').length, taking: !!document.querySelector('.drill-take[data-take-phase]:not([data-take-phase="ready"])') };
+      const x = { t: performance.now(), toast: document.querySelector<HTMLElement>('[data-res-on] [data-result-line]')?.innerText ?? '', line: at('.k-take-line'), impro: at('.impro'), sheet: at('.impro .tx-live .score-inner > div > svg'), keys: at('.impro-hands .keys-pad'), notes: document.querySelectorAll('.impro .tx-live .vf-notehead').length, red: document.querySelectorAll('.impro .tx-live .tx-ring').length, taking: !!document.querySelector('.drill-take[data-take-phase]:not([data-take-phase="ready"])') };
       const l = w.__b.at(-1);
       if (!l || JSON.stringify({ ...l, t: 0 }) !== JSON.stringify({ ...x, t: 0 })) w.__b.push(x);
       requestAnimationFrame(f);
@@ -62,16 +62,16 @@ for (const lang of ['en', 'he'] as const)
           for (let i = 0; i < 400; i++) {
             const at = zero + (i * 60000) / bpm;
             while (performance.now() < at) await new Promise((x) => setTimeout(x, 4));
-            if (document.querySelector('[data-hf-toast-line="1"]')) return;
+            if (document.querySelector('[data-res-on] > .k-res')) return;
             input.onmidimessage?.({ data: new Uint8Array([0x90, P[i % 8], 80]), timeStamp: at });
             setTimeout(() => input.onmidimessage?.({ data: new Uint8Array([0x80, P[i % 8], 0]), timeStamp: at + 300 }), 300);
             if (i === 9) (window as unknown as { __mid?: number }).__mid = 1;
           }
         });
-        await page.locator('[data-hf-toast-line="1"] .k-toast-l').waitFor({ timeout: 90_000 });
+        await page.locator('[data-res-on] [data-result-line]').waitFor({ timeout: 90_000 });
         await page.waitForTimeout(500);
         await shot('between');
-        await page.locator('[data-hf-toast-line="1"] .k-toast-l').waitFor({ state: 'detached', timeout: 30_000 });
+        await page.locator('[data-res-on] [data-result-line]').waitFor({ state: 'detached', timeout: 30_000 });
         await page.waitForTimeout(1200);
         await shot('next');
         const f = await page.evaluate(() => (window as unknown as { __b: Frame[] }).__b);

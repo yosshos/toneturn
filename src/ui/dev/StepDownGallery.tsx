@@ -5,7 +5,7 @@ import { RULE_CARDS } from '../../engine/ruleCards';
 import { constraintName, type ConstraintResult, type StageGoal, type StageMeasure } from '../../engine/improv/stageMeasure';
 import { stageConstraint } from '../../engine/drills/variationAxes';
 import { stepLine } from '../../engine/stepLine';
-import { glueTempo } from '../../engine/drills/isoLatin';
+import { ResultStrip } from '../kit';
 import { StageConstraintChips, StageConstraintEntry } from '../StageConstraintChips';
 import { ExprLabel } from '../ExprTake';
 import { axisOffLine } from '../../engine/drills/coach';
@@ -39,22 +39,14 @@ export function StepDownGallery() {
   return (
     <div dir={lang === 'he' ? 'rtl' : 'ltr'} lang={lang} className="drills" style={{ padding: 12, display: 'grid', gap: 18, maxWidth: 760, margin: '0 auto' }}>
       <section data-shot="step-down" style={{ display: 'grid', gap: 8 }}>
-        <div className="coach-bar miss" data-hf-bar="1">
-          <p className="coach-line" aria-live="polite">
-            {glueTempo(line[lang])}
-          </p>
-        </div>
+        <ResultStrip lang={lang} verdict="not" line={line[lang]} />
         <StageConstraintEntry g={g1} lang={lang} />
       </section>
       <section data-shot="expr-step-down" style={{ display: 'grid', gap: 8 }}>
         <div className="dt-head">
           <ExprLabel c={[stac]} off={[cresc]} lang={lang} className="dt-combo" />
         </div>
-        <div className="coach-bar miss" data-hf-bar="1">
-          <p className="coach-line" aria-live="polite">
-            {glueTempo(line3[lang])}
-          </p>
-        </div>
+        <ResultStrip lang={lang} verdict="not" line={line3[lang]} />
       </section>
       <section data-shot="improv-axis" style={{ display: 'grid', gap: 8 }}>
         <StageConstraintEntry g={g2} lang={lang} />

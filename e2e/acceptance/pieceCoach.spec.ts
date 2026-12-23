@@ -53,7 +53,7 @@ test('piece coach: Minuet in G on the tempo ladder — takes, feedback, pause, s
     if (!t) break;
     last = t.id;
     await page.waitForTimeout(2500);
-    const line = await textOf(page, ':is(.k-toast-l, .pc-coach)');
+    const line = await textOf(page, ':is([data-result-line], .pc-coach)');
     const s = await shot(page, `piece-take${k + 1}-390`);
     // the next count-in by itself?
     let auto = false;

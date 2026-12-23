@@ -66,7 +66,7 @@ for (const lang of ['he', 'en'] as const)
       expect(asked).toMatch(lang === 'en' ? /right hand|left hand/ : /יד ימין|יד שמאל/);
       const askedRight = lang === 'en' ? asked.includes('right hand') : asked.includes('ימין');
       await playBoth(page, clean ? {} : { wrongHand: askedRight ? 'L' : 'R' });
-      const line = page.locator(':is(.k-toast-l, .pc-coach)').first();
+      const line = page.locator(':is([data-result-line], .pc-coach)').first();
       await expect(line).toBeVisible({ timeout: 20_000 });
       const text = await line.innerText();
       await page.screenshot({ path: `docs/mt-shots/pn-both-${clean ? 'clean' : 'miss'}-${lang}-390.png` });

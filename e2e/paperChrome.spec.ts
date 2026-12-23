@@ -195,7 +195,7 @@ for (const lang of ['en', 'he'] as const) {
     await expect(page.locator('[data-drills="run"]')).toBeVisible();
     await check(page, lang, 'run', { oneScreen: true });
     await page.locator('[data-drill-play]').click();
-    await expect(page.locator('.drill-result')).toBeVisible({ timeout: 20_000 });
+    await expect(page.locator('.k-res')).toBeVisible({ timeout: 20_000 });
     await page.waitForTimeout(600);
     await check(page, lang, 'review', { oneScreen: true });
     // the recordings player

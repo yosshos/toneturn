@@ -493,10 +493,9 @@ describe('PM6: the cause line after a miss names what was missed (one line, the 
         if (c.area) expect(axisNameText('keys', c.area)).not.toBe(c.area);
       }
   });
-  it('the take screen shows it under the verdict (TakeReview `cause`), in the list run and the coach run', () => {
+  it('the result shows it behind its Why? (TakeReview `cause`), in the list run and the coach run', () => {
     const src = readFileSync(join(process.cwd(), 'src/ui/Drills.tsx'), 'utf8');
-    expect(src).toContain('cause={causeEl(drill)}');
-    expect(src).toMatch(/shownRes\.verdict !== 'clean' && !res\?\.voided && causeEl\(drill\)/);
+    expect(src.split('cause={causeEl(drill)}').length - 1).toBe(2);
     expect(readFileSync(join(process.cwd(), 'src/ui/TakeReview.tsx'), 'utf8')).toContain("{!voided && m.verdict !== 'clean' && cause}");
   });
 });

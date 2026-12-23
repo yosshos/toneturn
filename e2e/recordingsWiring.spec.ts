@@ -94,7 +94,7 @@ for (const lang of ['en', 'he'] as const) {
     await expect(page.locator('[data-drills="run"]')).toBeVisible();
     const before = await page.evaluate(() => ({ h: document.scrollingElement!.scrollHeight }));
     await page.locator('[data-drill-play]').click();
-    await expect(page.locator('.drill-result')).toBeVisible({ timeout: 60_000 });
+    await expect(page.locator('.k-res')).toBeVisible({ timeout: 60_000 });
     // recording never changes the exercise layout: still one screen
     const after = await page.evaluate(() => ({ h: document.scrollingElement!.scrollHeight }));
     expect(after.h).toBeLessThanOrEqual(Math.max(before.h, 720) + 2);

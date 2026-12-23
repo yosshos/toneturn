@@ -1,7 +1,7 @@
 // Input check strip (owner 2026-11-15): before an exercise starts the player plays a note, sings, hits a pad or presses
 // a key and SEES that the signal arrives. One compact row (~44 px) above the Play button: a hard-edged level meter and
 // the heard note (microphone), a hit flash (drums by microphone), or the device name, an activity light on every
-// note-on and the last note with its velocity (MIDI). "Listening…" → "Got it ✓"; after ~4 s of nothing, one hint and a
+// note-on and the last note with its velocity (MIDI). "Connected" → "Got it ✓"; after ~4 s of nothing, one hint and a
 // link to the matching settings (the microphone picker and calibration, or MIDI). The watchdog banner (below) tells a
 // running take that nothing is heard, instead of grading a silent miss.
 //
@@ -33,7 +33,7 @@ const watchdogOn = () => !(typeof navigator !== 'undefined' && navigator.webdriv
 
 const TX = {
   en: {
-    listening: 'Listening…',
+    listening: 'Connected',
     gotIt: 'Got it',
     test: 'Test the mic',
     hit: 'Hit',
@@ -59,7 +59,7 @@ const TX = {
     plugOnly: 'Plug in your MIDI keyboard and play a note.',
   },
   he: {
-    listening: 'מקשיבים…',
+    listening: 'מחובר',
     gotIt: 'קלטנו',
     test: 'לבדוק מיקרופון',
     hit: 'מכה',

@@ -31,7 +31,8 @@ const all = STAGES.flatMap((s, i) => [false, true].filter((m) => stageRunsIn(s, 
 const of = (code: string) => all.find((x) => x.s.code === code)!.d;
 const beatMs = (d: Drill, bpm = d.startBpm) => 60000 / bpm;
 const hit = (d: Drill, beat: number, pitch: number, dur = 0.9): PlayedNote => ({ pitch, on: beat * beatMs(d), off: (beat + dur) * beatMs(d), vel: 60 });
-const plain = (x: string) => x.replace(/<[^>]+>/g, '').replace(/[\u2066-\u2069]/g, '');
+// (a list of bars in Hebrew is separated on screen by " · ": isoLatin isoListSeps)
+const plain = (x: string) => x.replace(/<[^>]+>/g, '').replace(/[\u2060\u2066-\u2069]/g, '').replace(/ · |, /g, ', ');
 const mod12 = (n: number) => ((n % 12) + 12) % 12;
 /** A shell (root, 3rd, 7th or 5th) under middle C, held, at every chord. */
 const shells = (d: Drill) => d.goal.improv!.spans.flatMap((s) => [s.root, s.root + s.iv[1], s.root + s.iv.at(-1)!].map((p) => hit(d, s.at, 45 + mod12(p - 45), s.beats * 0.95)));
@@ -150,7 +151,8 @@ describe('6b. the result on the screen', () => {
           const t = renderToStaticMarkup(h(TakeReview, { m, drill: d, lang, onAgain: () => {}, cal: {} } as never));
           expect(t, s.code).not.toContain('data-chip="notes"');
           expect(t.replace(/<[^>]+>/g, ' '), s.code).not.toMatch(/(^|[^\d.])0 ?(\/|of|מתוך) ?\d/);
-          if (m.verdict !== 'clean') expect(plain(t), s.code).toContain(plain(missWhy(m)[lang]).split(/[♩♪]/)[0].replace(/&/g, '&amp;').replace(/'/g, '&#x27;').trim());
+          // (what happened is the line, what to do about it the small one under it)
+          if (m.verdict !== 'clean') for (const x of plain(missWhy(m)[lang]).split(/[♩♪]/)[0].replace(/&/g, '&amp;').replace(/'/g, '&#x27;').split(/(?<=[.!?])\s+/)) expect(plain(t), s.code).toContain(x.trim().replace(/[.]$/, ''));
         }
       }
   });
