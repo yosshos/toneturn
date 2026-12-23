@@ -73,3 +73,11 @@ Reports: beginner-he.md, intermediate-he.md, advanced-he.md (18 personas).
 - **Question:** are the two Level 0 cadences (`cadences-1` major, `cadences-11` minor) shared by both tracks? Recommended: yes; the cadences from Level 2 stay classical. It amends "functional cadences are classical", so it waits for the owner.
 - Accepted as intended: `cadences-3` leaves the jazz and pop plans (more keys of `k-cadlib-27` instead); other changed plans were only sampled.
 - daGolden is NOT re-recorded until the answer: its CI shard stays red (it does not block a release).
+
+## After 0.262: improvisation, right hand only (branch worktree-agent-a0b8e3e19ee094440, 8d8a83635)
+
+- Built, not merged: held back so that the played run and the release are the same code. On merging: tsc, gate, designConformance, improvTestResult e2e in Hebrew and at 390, then a played take with and without comping.
+- It also fixes: an improvised line with no written left hand was graded all wrong (by the code, hand-rule takes already had this).
+- Owner questions: (1) the Solo piano row over an improvised line still uses the improvisation ids, so a pass there counts for Improvisation: should it count for Solo piano only? (2) k-solo-11 / k-solo-12 ("Comp and solo") are still listed under Improvisation - Lines: move them to Solo piano? (3) names of 4q, 6e, 7f are the agent's wording.
+- Found, not fixed: triplets pass "double-time a bar" (8c); a bar crowded with accidentals is cut at the right edge of the written-out line; the comping detector has met synthetic takes only.
+- Left over from the display merge: LevelTestSummary.tsx uses two raw buttons over the design ceiling (5d1dca516); four pieceCursor e2e specs time out before the score, cause unknown; the improvisation sheet at 390 scrolls 18 px during a take.
