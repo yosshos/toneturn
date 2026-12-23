@@ -5995,7 +5995,7 @@ function SectionLevelTest({ autoBegin, lang, ds, lickBook, cal, items, onTake, o
     const met = probe.variant ? probeRuleMet(m, probe.variant) : undefined;
     const s = record(probeOutcome(outcomeOf(m), met), passiveObsOf(m, d), met);
     if (!s) return;
-    // owner 2026-12-22: the result stays until the learner goes on (GoOnBar: any key, the pedal or Next); Stop here stays open
+    // owner 2026-12-22: the result stays until the learner goes on (the result strip: any key, the pedal or Next); Stop here stays open
     setReview(s);
   };
   // (the result keeps the take's frame: the music stays where it was played, the strip in the place of Stop)

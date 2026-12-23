@@ -866,7 +866,6 @@
   color: #fff;
 }
 /* SPEC-LEVEL-TEST-ADAPTIVE §6.3 (mockup lt-up / lt-area): the auto count-in bar with Pause, the new-area card */
-/* a result that waits (ui/anyNote.tsx GoOnBar): how to go on, and Next, always in view */
 :root:root .lt2-chg { font-size: 12.5px; font-weight: 500; color: var(--ink-dim); white-space: nowrap; }
 /* SPEC-LEVEL-TEST-ADAPTIVE §5.4 (mockup lt-resume): the Today card that continues a saved level test */
 :root:root .lt-resume { display: grid; gap: 4px; }
@@ -894,6 +893,7 @@
 /* Owner 2026-12-22 (level test, sight-reading): while a take runs the probe's chips and their legend step aside and the
    score keeps two whole systems (ScoreView --sys2-h), so the next line is always in view before it is reached. */
 :root:root .drill-run.lt2[data-lt-taking] > .lt2-chips,
+:root:root .drill-run.lt2[data-lt-taking] > .lt2-why, /* (read before the take; gone with it, so its result moves nothing) */
 :root:root .drill-run.lt2[data-lt-taking] > .lt2-pclg {
   display: none;
 }
