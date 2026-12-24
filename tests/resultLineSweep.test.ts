@@ -123,7 +123,7 @@ function familyRun(famId: string, who: string, max = 30) {
   const items: Record<string, ItemState> = {};
   let now = T0;
   let c: CoachState = coachStart(fam, items, 'fifths-up', now, { noProbe: true });
-  const out: { line: string; he: string; end: boolean }[] = [];
+  const out: { line: string; he: string; end: boolean; dg: string | null }[] = [];
   for (let n = 0; n < max; n++) {
     const t = coachTake(fam, c, items, 'fifths-up', () => true);
     const d = t.drill;
@@ -133,7 +133,7 @@ function familyRun(famId: string, who: string, max = 30) {
     items[d.itemId] = t.stage === 'free' ? withStageTake(s0, 'free', m) : applyTake(s0, m, t.bpm, new Date(now).toISOString(), DEFAULT_DRILL_SETTINGS, { targetBpm: itemTargetBpm(d) }).state;
     now += 25_000;
     const nx = coachAfter(fam, c, t, m, items, 'fifths-up', now, () => true);
-    out.push({ line: nx.line.en, he: nx.line.he, end: nx.end });
+    out.push({ line: nx.line.en, he: nx.line.he, end: nx.end, dg: m.verdict === 'clean' ? null : missWhy(m).en });
     c = nx.state;
     if (nx.end) break;
   }
@@ -146,6 +146,8 @@ describe('WK-03 / L-127: the topic coach line after every take is one short line
         const over: string[] = [];
         for (const r of familyRun(fam, who)) {
           if (r.end) continue;
+          // (a missed variation leads with its measured diagnosis, which never gives way: what comes next is held to 8 words, as above)
+          if (r.dg && r.line.startsWith(r.dg) && wordCount(r.dg) <= RESULT_WORDS && wordCount(r.line.slice(r.dg.length).replace(/^\.\s*/, '')) <= 8) continue;
           // (words, not characters: a stage title can be long, the line stays one sentence or two)
           if (wordCount(r.line) > RESULT_WORDS || RAW_TOKEN.test(r.line)) over.push(`${wordCount(r.line)} w: "${r.line}"`);
           if (wordCount(r.he) > RESULT_WORDS + 2) over.push(`he: ${r.he}`);

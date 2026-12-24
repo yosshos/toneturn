@@ -25,6 +25,9 @@ export const OTHER: Record<OneHand, OneHand> = { R: 'L', L: 'R' };
  * recovery (SPEC-HAND-LOAD REST_MIN_S, 120 s: while one hand works its turn the other has had that rest).
  */
 export const HAND_TURN_MS = 2 * 60_000;
+/** A turn does not end on a miss: the hand plays it again first, up to this much of its turn. GUESS (the rotation's visits do the same,
+ *  spiral.ts VISIT_EXTRA: a visit may run longer to end on a clean take). */
+export const TURN_ON_MISS = 1.5;
 /** The weaker hand's time against the stronger's, at most. Owner 2026-12-21 (Chang §II.20's first step, 2:1). */
 export const WEAK_HAND_SHARE = 2;
 /** A hand is the weaker one from this gap on (1 − its tempo reached ÷ the other's), and gets the whole WEAK_HAND_SHARE from
@@ -97,13 +100,15 @@ export function handShares(reach: { R: number; L: number }): { R: number; L: num
 /**
  * Has hand `h` used its turn on exercise `ex` while the other hand's form waits? Either its turn's length (the stronger hand's
  * is the shorter one, by the shares), or its fair part of the time this exercise has, so a short block leaves the other hand
- * its turn too. `left`: the ms the exercise still has; Infinity = not known.
+ * its turn too. `left`: the ms the exercise still has; Infinity = not known. `ok`: the take was clean; after one that was not, the hand
+ * plays it again before it goes (TURN_ON_MISS).
  */
-export function turnOver(s: HandState | undefined, o: { ex: string; h: OneHand; shares: { R: number; L: number }; left: number }): boolean {
+export function turnOver(s: HandState | undefined, o: { ex: string; h: OneHand; shares: { R: number; L: number }; left: number; ok?: boolean }): boolean {
   if (!s?.run || s.run.h !== o.h || s.run.ms <= 0) return false;
   const w = o.shares;
-  if (s.run.ms >= (HAND_TURN_MS * w[o.h]) / Math.max(w.R, w.L)) return true;
-  if (!Number.isFinite(o.left)) return false;
+  const turn = (HAND_TURN_MS * w[o.h]) / Math.max(w.R, w.L);
+  if (s.run.ms >= turn * (o.ok === false ? TURN_ON_MISS : 1)) return true;
+  if (!Number.isFinite(o.left) || o.ok === false) return false;
   const t = s.ex[o.ex] ?? { R: 0, L: 0 };
   const all = t.R + t.L + Math.max(0, o.left);
   const fair = (h: OneHand) => (all * w[h]) / (w.R + w.L);

@@ -10,7 +10,7 @@
 // phrases (coachPhrases.ts), spoken one by one. Pure: coach.ts hands a staged ladder (stages.ts) to these functions.
 
 import { handsServed } from './handsServed';
-import { handServed, handShares, openingHand, turnOver, type OneHand } from '../practice/handTurn';
+import { handShares, openingHand, turnOver, type OneHand } from '../practice/handTurn';
 import { handOf, otherHand, practisedMs, twinOf } from './eachHand';
 import { sharedSig, type ExerciseSig } from './exerciseSig';
 import type { Drill, DrillSettings, ItemState, TakeMetrics } from './types';
@@ -139,6 +139,9 @@ export interface KsState {
   /** A rotating rung (several items): each item's own pulse, and the items that reached their target (#6). */
   itemPulse: Record<string, Pulse>;
   itemDone: string[];
+  /** Hand-split speed stages (practice/handTurn.ts): items at their target whose thinner click waits for the hand's next turn, at the
+   *  pulse the target was reached at. */
+  thinOwed?: Record<string, Pulse>;
   /** Rungs played clean this session (no more free time on them). */
   cleanRungs: string[];
   /** Stage level ids passed this session (closing clones by their base id); passed before it; at their limit today. */
@@ -1847,18 +1850,9 @@ function ksAfterCore(fam: FamilyDef, c0: CoachState, take: CoachTake, m: TakeMet
     const h = handOf(level, take.spec) as OneHand;
     const slots = (ks.spiral?.set ?? []).filter((x) => !ks.spiral!.slots.find((y) => y.id === x)?.done).length;
     const shares = h === 'R' ? splitShares(level, items, take.spec, nk, now) : splitShares(level, items, nk, take.spec, now);
-    return turnOver(c.hand, { ex: s.rung, h, shares, left: (minutesOf(c) * 60_000 - (now - c.startedAt)) / Math.max(1, slots) }) ? nk : null;
+    return turnOver(c.hand, { ex: s.rung, h, shares, left: (minutesOf(c) * 60_000 - (now - c.startedAt)) / Math.max(1, slots), ok: clean }) ? nk : null;
   };
   ks.visitTakes++;
-  /** Past its target a hand goes on (the stretch climb, the thinner click) while the other hand is not kept waiting for it: this
-   *  hand's turn is used, or the other one is done and has had no more time than this one. */
-  const extrasOver = (): boolean => {
-    if (turnTo() !== null) return true;
-    const t = split && !rotating ? twinOf(level, take.spec) : null;
-    if (t === null || splitOpen(level, items, ks.itemDone).includes(t)) return false;
-    const h = handOf(level, take.spec) as OneHand;
-    return handServed(c.hand, s.rung, h, h === 'R' ? splitShares(level, items, take.spec, t, now) : splitShares(level, items, t, take.spec, now));
-  };
   let ceiling: CoachNext['ceiling'];
   // the line: the verdict, then what comes next — a directive, or the next stage's phrases; the tempo once, at the end
   const head: PhraseId = clean ? PRAISE[c.takes % PRAISE.length] : m.verdict === 'almost' ? 'almost' : 'notYet';
@@ -1921,6 +1915,21 @@ function ksAfterCore(fam: FamilyDef, c0: CoachState, take: CoachTake, m: TakeMet
         enterAnnounce(c.step, nk, undefined, itemSwitch(level, from, nk));
         return;
       }
+      // both hands are at the target: the thinner click a turn put off, in that hand's own next turn
+      const ow = level.specs.findIndex((_, k) => k !== c.spec && !!ks.thinOwed?.[stageDrill(level, k).itemId]);
+      if (ow >= 0 && c.thin) {
+        const from = c.spec;
+        const id = stageDrill(level, ow).itemId;
+        const { [id]: p, ...rest } = ks.thinOwed!;
+        ks.thinOwed = rest;
+        const lad = clickLadder(c.thin);
+        const lv0 = Math.max(1, Math.min(lad.length - 1, c.thin.id === id ? c.thin.lv : c.thin.lv - 1));
+        enterAnnounce(c.step, ow, { nps: p.nps, per: p.per, known: true, turn: true }, itemSwitch(level, from, ow));
+        ks.free = false;
+        c.thin = { ...c.thin, id, lv: lv0, run: 0, n: 0, hold: true };
+        dir = [...dir, CLICK_PHRASE[lad[lv0]]];
+        return;
+      }
     } else if (c.spec + 1 < level.specs.length) {
       const from = c.spec;
       enterAnnounce(c.step, c.spec + 1, undefined, itemSwitch(level, from, c.spec + 1));
@@ -1959,8 +1968,13 @@ function ksAfterCore(fam: FamilyDef, c0: CoachState, take: CoachTake, m: TakeMet
    */
   const thinStart = (goal?: Pulse): boolean => {
     const t = c.thin;
-    if (extrasOver()) return false;
     if (!t || s.closing || ks.closing || ks.review || ks.warmLeft > 0 || take.probe || (!goal && ks.stepTakes >= STEP_TAKES) || !clickThinnable(stageDrill(level, c.spec)) || !clickThinnable(d)) return false;
+    // (this hand's turn is used and the other one still waits for its own target: the thinner click comes in this hand's next turn)
+    if (turnTo() !== null) {
+      const at = goal ?? { nps: ks.nps, per: ks.per, bpm: ks.bpm };
+      ks.thinOwed = { ...(ks.thinOwed ?? {}), [d.itemId]: at };
+      return false;
+    }
     const lad = clickLadder(t);
     const ent = Math.max(1, Math.min(lad.length - 1, t.id === d.itemId ? t.lv : t.lv - 1));
     c.thin = { ...t, id: d.itemId, lv: ent, run: 0, n: 0, hold: true };
@@ -1986,7 +2000,7 @@ function ksAfterCore(fam: FamilyDef, c0: CoachState, take: CoachTake, m: TakeMet
     const t = { ...t0, n: (t0.n ?? 0) + 1 };
     c.thin = t;
     const lad = clickLadder(t);
-    const out = ks.stepTakes >= STEP_TAKES || t.n >= THIN_TAKES || extrasOver();
+    const out = ks.stepTakes >= STEP_TAKES || t.n >= THIN_TAKES;
     const done = () => {
       c.thin = { ...t, hold: false };
       reachDone(false);
@@ -2367,7 +2381,7 @@ function ksAfterCore(fam: FamilyDef, c0: CoachState, take: CoachTake, m: TakeMet
       // owner 2026-12-09: the stretch climb after a clean take at the goal — a step faster while clean, then on
       const r = ks.stretchRun;
       if (clean) ks.best = Math.max(ks.best, at);
-      if (clean && r.left > 1 && !(r.then === 'reach' && extrasOver())) {
+      if (clean && r.left > 1 && !(r.then === 'reach' && turnTo() !== null)) {
         ks.stretchRun = { ...r, left: r.left - 1 };
         setPulse(fam, c, upFrom(at, per), per);
         dir = ks.nps > at + 1e-9 ? ['faster'] : ['again'];

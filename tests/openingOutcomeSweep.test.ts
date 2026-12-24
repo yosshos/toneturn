@@ -80,7 +80,7 @@ function visit(x: One, w: Who, items: Record<string, ItemState>, now0: number, e
   let now = now0;
   let c = coachStart(fam, items, 'fifths-up', now, { skilled: true, noProbe: true, noVary: true, subW: subW(w.level), minutes: 12, ...(entry === 'topic' ? { spiral: true } : entry === 'gap' ? { spiral: true, startKey: key, startStep: l.id, startSpec: 0 } : { walk: true, resumeAt: 0, spiral: true }) } as never);
   const out: { bpm: number; ok: boolean; sec: number }[] = [];
-  for (let n = 0; n < 12 && out.length < max; n++) {
+  for (let n = 0; n < 24 && out.length < max; n++) {
     const t = coachTake(fam, c, items, 'fifths-up');
     const free = t.stage === 'free';
     const ok = free || rng() < w.p;
@@ -89,7 +89,8 @@ function visit(x: One, w: Who, items: Record<string, ItemState>, now0: number, e
     items[t.drill.itemId] = t.stage === 'free' || t.stage === 'quarters' ? withStageTake(st0, t.stage, m, new Date(now).toISOString()) : applyDrillTake(items, st0, m, t.bpm, new Date(now).toISOString(), DEFAULT_DRILL_SETTINGS, { targetBpm: itemTargetBpm(t.drill), ...takeKindOf(t), ...measureOf(t), ...(coldOkOf(t, false) ? { coldOk: true } : {}) } as never).state;
     const sec = ((t.drill.beats + 4) * 60) / t.bpm + 6;
     now += sec * 1000;
-    if (!t.stage && !t.warm && !t.challenge) out.push({ bpm: t.bpm, ok, sec });
+    // (this item's own takes: the other hand's form of it has its turns in between, practice/handTurn.ts, at its own tempo)
+    if (!t.stage && !t.warm && !t.challenge && t.drill.itemId === x.d.itemId) out.push({ bpm: t.bpm, ok, sec });
     const nx = coachAfter(fam, c, t, m, items, 'fifths-up', now);
     c = nx.state;
     if (nx.end) break;

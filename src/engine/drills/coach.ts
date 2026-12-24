@@ -1338,7 +1338,7 @@ function openOnHand(level: LevelDef, c: CoachState, items: Record<string, ItemSt
  * of one that has no other form ('exercise'), or nothing to change (null). Never before the item's measuring or warm-up take, over a
  * review, a lead-in, a challenge or the level check, nor in a teacher's "exactly this" (the teacher chose the order).
  */
-function handTurn(fam0: FamilyDef, c0: CoachState, c: CoachState, take: CoachTake, items: Record<string, ItemState>, order: Order, now: number, freeOk: FreeOk): 'hand' | 'exercise' | null {
+function handTurn(fam0: FamilyDef, c0: CoachState, c: CoachState, take: CoachTake, items: Record<string, ItemState>, order: Order, now: number, freeOk: FreeOk, ok: boolean): 'hand' | 'exercise' | null {
   if (!c.hand || c.exact || c.side || c.lead || c.probe || c.chal?.pending || c0.side || c0.lead) return null;
   const fam = coachFamOf(fam0, c);
   const level = levelOf(fam, c.steps[c.step]);
@@ -1357,7 +1357,7 @@ function handTurn(fam0: FamilyDef, c0: CoachState, c: CoachState, take: CoachTak
   const only = others === 0 && (c.walk ? walkNext(c) === null : c.keys.length < 2 && c.step + 1 >= c.steps.length);
   const o = otherHand(level, c.spec, openItems(level, c, order)) ?? otherHand(level, c.spec, rested(level, c, order, only));
   if (o !== null && mine === h) {
-    if (!turnOver(c.hand, { ex: level.id, h: mine, shares: pairShares(level, c, c.spec, o, items, order, now), left: left / (others + 1) })) return null;
+    if (!turnOver(c.hand, { ex: level.id, h: mine, shares: pairShares(level, c, c.spec, o, items, order, now), left: left / (others + 1), ok })) return null;
     const oid = itemOf(level, c, o, order);
     c.hand = { ...c.hand, fin: c.hand.fin.filter((x) => x !== oid), open: [...c.hand.open.filter((x) => x !== take.drill.itemId), take.drill.itemId] };
     toItem(c, level, o, items, order);
@@ -1791,7 +1791,7 @@ function coachAfterCore(fam0: FamilyDef, c0: CoachState, take: CoachTake, m: Tak
       keepPlace(c0, c, take);
       spiralNext(fam0, c0, c, take, m, items, order, mg, now);
       // the balance between the hands (practice/handTurn.ts): the other hand's form next, or another exercise
-      const turn = handTurn(fam0, c0, c, take, items, order, now, freeOk);
+      const turn = handTurn(fam0, c0, c, take, items, order, now, freeOk, clean);
       if (turn) {
         const v = clean ? praise : dotted(missLine(m));
         if (turn === 'hand') line0 = v;
@@ -3010,7 +3010,7 @@ function ownAfter(fam0: FamilyDef, c0: CoachState, take: CoachTake, m: TakeMetri
     // (the balance between the hands stands at the learner's own tempo too)
     if (!c1.ks) {
       const cc: CoachState = { ...c1 };
-      if (handTurn(fam0, c1, cc, take, items, order, now, freeOk)) return coachVoid(fam0, (({ ownSlow: _s, ...r }) => r as CoachState)(cc), ln0, now);
+      if (handTurn(fam0, c1, cc, take, items, order, now, freeOk, clean)) return coachVoid(fam0, (({ ownSlow: _s, ...r }) => r as CoachState)(cc), ln0, now);
     }
     if (n >= OWN_SLOW_VISIT) {
       const moved = ownSlowRotate(fam0, c1, items, order, now);

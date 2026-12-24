@@ -199,7 +199,8 @@ describe('W1 the module sweep: every family\'s first step', () => {
     const { fam } = STEPS.find((x) => x.fam.id === 'scales') ?? STEPS[0];
     const l = fam.levels[0];
     const items: Record<string, ItemState> = {};
-    for (const d of specDrills(l, 0, order)) items[d.itemId] = known(d);
+    // (each of its items: the session may open on either hand, practice/handTurn.ts)
+    l.specs.forEach((_, k) => specDrills(l, k, order).forEach((d) => (items[d.itemId] = known(d))));
     const before = structuredClone(items);
     const f1 = { ...fam, levels: [l] } as FamilyDef;
     const rows = session(f1, structuredClone(items), T0 + DAY, 3, (t) => (t.warm ? 'not' : 'clean'));

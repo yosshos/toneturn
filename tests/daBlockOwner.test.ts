@@ -20,14 +20,16 @@ const cells = keyMatrix(families('piano'), 3, {}, { day: DAY }).filter((c) => c.
 const plan = (n: number) => planFamily(cells.slice(0, n).map((cell) => ({ cell, why: 'strengthen' as const })));
 // past the free-time stages: every item of the first cell played rubato
 const items: Record<string, ItemState> = {};
+/** Misses until the exercise is parked: its first hand after three, then the other hand's form of it (practice/handTurn.ts, owner
+ *  2026-12-24: a hand at its limit gives the turn to the other hand before the exercise is left), item by item. */
 const missUntilParked = (fam: ReturnType<typeof plan>, c0: CoachState) => {
   let c = c0;
   let nx = null as ReturnType<typeof coachAfter> | null;
-  for (let k = 0; k < 6; k++) {
+  for (let k = 0; k < 6 * fam.levels[0].specs.length; k++) {
     const t = coachTake(fam, c, items, order);
     nx = coachAfter(fam, c, { ...t, stage: null }, mk('not', t.bpm), items, order, 1000);
     c = nx.state;
-    if (/come back|from the start/.test(nx.line.en)) break;
+    if (/from the start/.test(nx.line.en) || (/come back/.test(nx.line.en) && c.step !== c0.step)) break;
   }
   return nx!;
 };
@@ -38,7 +40,7 @@ describe('"we\'ll come back to it" never serves the same exercise at once (item 
     const fam = plan(3);
     const c = coachStart(fam, items, order, 0, { noProbe: true, walk: true, minutes: 5 });
     const nx = missUntilParked(fam, c);
-    expect(nx.line.en).toMatch(/We'll come back to this\. Now:/);
+    expect(nx.line.en).toMatch(/We'll come back to this\. (Now|Next):/);
     expect(nx.state.step).toBe(c.step + 1);
   });
   it('with nothing else to go to it stays — slower, and without the promise', () => {
