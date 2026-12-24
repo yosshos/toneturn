@@ -725,7 +725,8 @@ html[data-taking] .k-tf > :not(.k-tf-keep):not(.score-view):not(.take-staff):not
   /* (the row keeps two lines' room, whatever the name: the next exercise's header never moves the music; owner: the screen stands
      still. A wide screen's row is as high as its glyphs, two lines fit in it) */
   :root:root .coach-sig, :root:root .k-take-line:has(> .k-sig) > .k-tl-what { min-height: calc(2 * var(--lh-tight) * var(--fs-md)); }
-  :root:root .k-take-line:has(> .k-sig) > .k-tl-what:not(.k-long) { display: inline-flex; align-items: center; }
+  /* (white-space: pre: a name is text and isolates, each an item of this flex box, and a flex item drops the space at its edge: "Cמז׳ור") */
+  :root:root .k-take-line:has(> .k-sig) > .k-tl-what:not(.k-long) { display: inline-flex; align-items: center; white-space: pre; }
 }
 @media (max-width: 1023px) and (max-height: 700px) {
   :root:root[data-taking] .coach-sig > .k-sig { display: none; }
