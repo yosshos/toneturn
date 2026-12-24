@@ -248,6 +248,7 @@ import type { WayIn } from './practiceRoutes';
 import { rungKeyIfBuilt } from './itemRoutes';
 import { drawVary, generate, hasDrawTable, itemIdOf, withVary } from '../engine/drills/generate';
 import { passiveSeverity } from '../engine/levelTest/passive';
+import { readingBehind } from '../engine/levelTest/result';
 import { loadSavedTest, saveTest } from './levelTestSaved';
 import { LevelTestScopeSheet } from './LevelTestSummary';
 import { checkOf as ltCheckOf, knownFresh, nextProbe as ltNextProbe, variantsMet as ltVariantsMet, nextSitting as ltNextSitting, onCatalogue as ltOnCatalogue, openLevelTest, progressOf as ltProgress, recordTake as ltRecordTake, resultsOf as ltResults, stopHere as ltStopHere, testSeed as ltSeed, type Move as LtMove, type PassiveObs as LtPassiveObs, type TestCtx as LtCtx, type TestState as LtState } from '../engine/levelTest/run';
@@ -5702,7 +5703,7 @@ const LT_TX = {
     lgOwnTake: 'The baseline from the other takes, then one or two takes of its own for what they cannot show (swing, contrast, pedal).',
     lgCapped: 'Not tested above what it builds on proved. When that rises, test it again with one tap.',
     // the level number never wraps away from its word (a no-break space): "Level\u00a04." stays on one line
-    readBehind: (r: number | null, m: number) => (r === null ? `is just starting; the other areas reach Level\u00a0${m}.` : `is behind: Level\u00a0${r}; the other areas reach Level\u00a0${m}.`),
+    readBehind: (r: number | null, all: boolean) => `${r === null ? 'is just starting' : `is behind: Level\u00a0${r}`}; ${all ? 'every other area' : 'most other areas'} came out higher.`,
     lgAfter: 'Its exercises build on an area not proven yet; it joins when that area reaches its level.',
     lgStart: 'Its first level is still ahead; practice starts there.',
     lgPractice: 'One take cannot judge it; your practice measures it.',
@@ -5775,7 +5776,7 @@ const LT_TX = {
     lgFromOther: 'נמדד בתוך הניסיונות של תתי־התחומים האחרים (זמן רק מניסיונות בלי צליל שגוי); בלי ניסיון נפרד.',
     lgOwnTake: 'הבסיס מהניסיונות האחרים, ועוד ניסיון אחד או שניים משלו למה שהם לא מראים (סווינג, ניגוד, פדל).',
     lgCapped: 'לא נבדק מעל מה שהוא בנוי עליו. כשזה עולה, אפשר לבדוק אותו שוב בנגיעה.',
-    readBehind: (r: number | null, m: number) => (r === null ? `רק מתחילה; שאר התחומים מגיעים לרמה\u00a0${m}.` : `מאחור: רמה\u00a0${r}; שאר התחומים מגיעים לרמה\u00a0${m}.`),
+    readBehind: (r: number | null, all: boolean) => `${r === null ? 'רק מתחילה' : `מאחור: רמה\u00a0${r}`}; ${all ? 'כל שאר התחומים יצאו' : 'רוב התחומים האחרים יצאו'} גבוהים יותר.`,
     lgAfter: 'התרגילים שלו בנויים על תחום שעוד לא הוכח; הוא נכנס כשהתחום הזה מגיע לרמה שלו.',
     lgStart: 'הרמה הראשונה שלו עוד לפניך; התרגול מתחיל שם.',
     lgPractice: 'ניסיון אחד לא מספיק כדי לשפוט אותו; התרגול שלך מודד אותו.',
@@ -6480,8 +6481,8 @@ function LevelTestResultView({ lang, course, units, run, takes, xp, bonus, compl
   // reader from being placed low for reading alone)
   const readA = run.areas.find((a) => channelOfArea(a.area) === 'reading');
   const others = run.areas.filter((a) => !channelOfArea(a.area) && a.t !== null && !areasOf(course).find((d) => d.id === a.area)?.repertoire).map((a) => a.t!);
-  const otherTop = others.length ? Math.max(...others) : null;
-  const readBehind = readA && otherTop !== null && (readA.t === null || readA.t < otherTop) ? { r: readA.t, m: otherTop, area: readA.area } : null;
+  const behind = readA ? readingBehind(readA.t, others) : null;
+  const readBehind = readA && behind ? { r: readA.t, all: behind === 'all', area: readA.area } : null;
   return (
     <div className="lt2 lt2-result" data-lt-result={complete ? 'course' : 'part'}>
       <div className="lt2-rhead">
@@ -6520,7 +6521,7 @@ function LevelTestResultView({ lang, course, units, run, takes, xp, bonus, compl
       {before && <p className="lt2-note">{tx.othersSame}</p>}
       {readBehind && (
         <p className="lt2-note" data-lt-read-behind="1">
-          <AreaName course={course} area={readBehind.area} /> {tx.readBehind(readBehind.r, readBehind.m)}
+          <AreaName course={course} area={readBehind.area} /> {tx.readBehind(readBehind.r, readBehind.all)}
         </p>
       )}
       {hasRep && (
