@@ -33,8 +33,8 @@ beforeEach(() => {
   patches = [];
   outMs = 4;
   vi.spyOn(piano, 'latencyInfo').mockImplementation(() => ({ running: outMs !== null, outputMs: outMs ?? 0 }) as ReturnType<typeof piano.latencyInfo>);
-  routes = withCalibrated({}, routeKey(at('gA', 4)), 3, 1);
-  setDefaultOutputForTest('gA');
+  routes = withCalibrated({}, routeKey(at('dA', 4)), 3, 1);
+  setDefaultOutputForTest('dA');
   env();
 });
 afterEach(() => {
@@ -47,12 +47,12 @@ afterEach(() => {
 describe('a calibrated route is not asked again by a flicker of the output side', () => {
   it('the device list flickers (another device, none, back): the route stays calibrated and keeps its delay', () => {
     expect(liveRouteStatus('midi', KB)).toBe('calibrated');
-    setDefaultOutputForTest('gB');
+    setDefaultOutputForTest('dB');
     expect(liveRouteStatus('midi', KB)).toBe('calibrated');
     setDefaultOutputForTest(null);
     expect(liveRouteStatus('midi', KB)).toBe('calibrated');
     expect(liveRouteMs('midi', KB)).toBe(3);
-    setDefaultOutputForTest('gA');
+    setDefaultOutputForTest('dA');
     expect(liveRouteStatus('midi', KB)).toBe('calibrated');
   });
 
@@ -72,13 +72,13 @@ describe('a calibrated route is not asked again by a flicker of the output side'
     env();
     expect(liveRouteStatus('midi', KB)).toBe('needed');
     skipRouteCalibration('midi', KB);
-    setDefaultOutputForTest('gB');
+    setDefaultOutputForTest('dB');
     expect(liveRouteStatus('midi', KB)).toBe('skipped');
   });
 
   it('every graded take renews the practice window; ' + 'after a long idle a really different device asks once', () => {
     expect(liveRouteStatus('midi', KB)).toBe('calibrated');
-    setDefaultOutputForTest('gB');
+    setDefaultOutputForTest('dB');
     // a long practice session: a take every 15 minutes keeps the route
     for (let i = 0; i < 4; i++) {
       vi.advanceTimersByTime(15 * 60_000);
@@ -91,27 +91,27 @@ describe('a calibrated route is not asked again by a flicker of the output side'
   });
 
   it('a device that is different at the very start (nothing answered yet) asks at once: a real change is not hidden', () => {
-    setDefaultOutputForTest('gB');
+    setDefaultOutputForTest('dB');
     expect(liveRouteStatus('midi', KB)).toBe('needed');
   });
 
   it('a calibration or a skip on the screen is for the device now, and counts for it', () => {
-    setDefaultOutputForTest('gB');
+    setDefaultOutputForTest('dB');
     expect(liveRouteStatus('midi', KB)).toBe('needed');
     saveRouteCalibration('midi', KB, 120);
-    expect(Object.keys(patches.at(-1)!)).toContain(routeKey(at('gB', 4)));
+    expect(Object.keys(patches.at(-1)!)).toContain(routeKey(at('dB', 4)));
     expect(liveRouteStatus('midi', KB)).toBe('calibrated');
     expect(liveRouteMs('midi', KB)).toBe(120);
     // and a flicker back to the first device does not ask again for it either
-    setDefaultOutputForTest('gA');
+    setDefaultOutputForTest('dA');
     expect(liveRouteStatus('midi', KB)).toBe('calibrated');
   });
 
   it('the adaptive nudge belongs to the route the take was graded with, not to a flicker of the device', () => {
     expect(liveRouteStatus('midi', KB)).toBe('calibrated');
-    setDefaultOutputForTest('gB');
+    setDefaultOutputForTest('dB');
     const used = routeKey(liveRoute('midi', KB)!);
-    expect(used).toBe(routeKey(at('gA', 4)));
+    expect(used).toBe(routeKey(at('dA', 4)));
     const steady = { feelRule: false, steadyOffset: undefined } as never;
     adaptRouteCalibration('midi', KB, steady, 3);
     // (no nudge without a steady offset: nothing is written, and nothing new is asked)
@@ -121,21 +121,21 @@ describe('a calibrated route is not asked again by a flicker of the output side'
 
 describe('the output tag holds through a flicker (audio/outputDevice.ts nextTag)', () => {
   it('no device reading never replaces a known device', () => {
-    expect(nextTag('gA', null, null, false)).toEqual({ tag: 'gA', pending: null });
-    expect(nextTag('gA', null, 'gB', true)).toEqual({ tag: 'gA', pending: null });
+    expect(nextTag('dA', null, null, false)).toEqual({ tag: 'dA', pending: null });
+    expect(nextTag('dA', null, 'dB', true)).toEqual({ tag: 'dA', pending: null });
   });
   it('the first reading is taken at once', () => {
-    expect(nextTag(null, 'gA', null, false)).toEqual({ tag: 'gA', pending: null });
+    expect(nextTag(null, 'dA', null, false)).toEqual({ tag: 'dA', pending: null });
   });
   it('another device counts only after a second reading agrees; flickering back cancels it', () => {
-    let s = nextTag('gA', 'gB', null, false);
-    expect(s).toEqual({ tag: 'gA', pending: 'gB' });
-    s = nextTag('gA', 'gA', s.pending, true); // flicker over
-    expect(s).toEqual({ tag: 'gA', pending: null });
-    s = nextTag('gA', 'gB', null, false);
-    expect(nextTag('gA', 'gB', s.pending, true)).toEqual({ tag: 'gB', pending: null });
+    let s = nextTag('dA', 'dB', null, false);
+    expect(s).toEqual({ tag: 'dA', pending: 'dB' });
+    s = nextTag('dA', 'dA', s.pending, true); // flicker over
+    expect(s).toEqual({ tag: 'dA', pending: null });
+    s = nextTag('dA', 'dB', null, false);
+    expect(nextTag('dA', 'dB', s.pending, true)).toEqual({ tag: 'dB', pending: null });
     // a third device in between restarts the wait
-    expect(nextTag('gA', 'gC', 'gB', true)).toEqual({ tag: 'gA', pending: 'gC' });
+    expect(nextTag('dA', 'dC', 'dB', true)).toEqual({ tag: 'dA', pending: 'dC' });
   });
 });
 
@@ -151,13 +151,13 @@ describe('owner 2026-12-21: not asked again just because the device list is not 
     setOutputListUnreadForTest();
     expect(defaultOutputRead()).toBe(false);
     expect(liveRouteStatus('midi', KB)).toBe('calibrated'); // provisional: the device behind "default" is unknown yet
-    setDefaultOutputForTest('gA'); // the list is read: the same device as the calibrated one
+    setDefaultOutputForTest('dA'); // the list is read: the same device as the calibrated one
     expect(defaultOutputRead()).toBe(true);
     expect(liveRouteStatus('midi', KB)).toBe('calibrated');
   });
   it('a really different device, once read, asks (once)', () => {
     setOutputListUnreadForTest();
-    setDefaultOutputForTest('gZ');
+    setDefaultOutputForTest('dZ');
     expect(liveRouteStatus('midi', KB)).toBe('needed');
   });
 });

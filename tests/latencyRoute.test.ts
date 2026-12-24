@@ -1,6 +1,6 @@
 // ZOOMOUT-B: timing calibration required once per device route (input x output), skippable into a stated lenient state.
 import { describe, expect, it } from 'vitest';
-import { LONG_DELAY_MS, plausibleLatency, recordOf, routeKey, routeMs, routeStatus, seedLegacyRoutes, withCalibrated, withSkipped, type RouteParts } from '../src/engine/latencyRoute';
+import { adoptLostRoutes, LONG_DELAY_MS, plausibleLatency, recordOf, routeKey, routeMs, routeStatus, seedLegacyRoutes, withCalibrated, withSkipped, type RouteParts } from '../src/engine/latencyRoute';
 import { defaultOutputTag } from '../src/audio/outputDevice';
 import { DEVICE_SETTINGS, withoutDeviceSettings, DEFAULT_SETTINGS } from '../src/storage/progress';
 import { KEEP_SETTINGS } from '../src/storage/freshStart';
@@ -127,17 +127,53 @@ describe('honest "not measured" lines', () => {
   });
 });
 
+describe('calibrations left under a changed id (owner 2026-12-24)', () => {
+  const at = (physical: string | null): RouteParts => ({ source: 'midi', input: 'ES920', output: 'default', outputMs: 10, physical });
+  const old = { 'midi:ES920>default@g1': { ms: 140, at: 1 }, 'midi:ES920>default@g2~bt': { ms: 152, at: 9 }, 'midi:ES920>default@g3': { skipped: 20 }, 'mic:default>default@g1': { ms: 80, at: 2 }, 'midi:ES920>usb-1': { ms: 5, at: 3 } };
+  it('the latest calibration of each input is the one of the device in use, and the lost keys go', () => {
+    const r = adoptLostRoutes(old, 'dspk')!;
+    expect(r).toEqual({ 'midi:ES920>usb-1': { ms: 5, at: 3 }, 'midi:ES920>default@dspk': { ms: 152, at: 9 }, 'mic:default>default@dspk': { ms: 80, at: 2 } });
+    expect(routeStatus(r, at('dspk'))).toBe('calibrated');
+    expect(adoptLostRoutes(r, 'dspk')).toBeNull();
+  });
+  it('given back once: another device after it is asked, and a known one is not overwritten', () => {
+    expect(routeStatus(adoptLostRoutes(old, 'dspk')!, at('dother'))).toBe('needed');
+    const known = { ...old, 'midi:ES920>default@dspk': { ms: 99, at: 30 } };
+    expect(routeMs(adoptLostRoutes(known, 'dother')!, at('dspk'))).toBe(99);
+    expect(routeStatus(adoptLostRoutes(known, 'dother')!, at('dother'))).toBe('needed');
+  });
+  it('a device the browser does not name uses the latest check, and never asks for that alone', () => {
+    const r = { 'midi:ES920>default@done': { ms: 40, at: 1 }, 'midi:ES920>default@dtwo': { ms: 150, at: 5 } };
+    expect(routeMs(r, at(null))).toBe(150);
+    expect(routeStatus(r, { ...at(null), input: 'Other' })).toBe('needed');
+  });
+  it('nothing happens before the device is known, or with nothing lost', () => {
+    expect(adoptLostRoutes(old, null)).toBeNull();
+    expect(adoptLostRoutes({ 'midi:ES920>default': { ms: 1, at: 1 } }, 'dspk')).toBeNull();
+    expect(adoptLostRoutes(undefined, 'dspk')).toBeNull();
+  });
+});
+
 describe('defaultOutputTag (audio/outputDevice.ts)', () => {
   const dev = (deviceId: string, groupId: string, label: string, kind = 'audiooutput') => ({ kind, deviceId, groupId, label });
-  it('the "default" entry group, else its label without the prefix; unknown without a device list', () => {
-    expect(defaultOutputTag([dev('mic', 'm1', 'Mic', 'audioinput'), dev('default', '0123456789abcdef', 'Default - Speakers'), dev('x', '0123456789abcdef', 'Speakers')])).toBe('g0123456789ab');
+  it('owner 2026-12-24: the same speaker keeps its tag though Chrome gives a new groupId on every page load', () => {
+    const load = (g: string) => [dev('default', g, 'Default - Speakers (Realtek)'), dev('communications', g, 'Communications - Speakers (Realtek)'), dev('af1b2dbe9c6c89c8aa', g, 'Speakers (Realtek)')];
+    expect(defaultOutputTag(load('c791ccff'))).toBe('daf1b2dbe9c6c89c8');
+    for (const g of ['9ad611b8', 'd3dac502', '52dcd466']) expect(defaultOutputTag(load(g))).toBe(defaultOutputTag(load('c791ccff')));
+  });
+  it('two outputs of one sound card: the one "default" is named after', () => {
+    const l = [dev('default', 'g1', 'Default - Headphones'), dev('aaaa', 'g1', 'Speakers'), dev('bbbb', 'g1', 'Headphones')];
+    expect(defaultOutputTag(l)).toBe('dbbbb');
+  });
+  it('the "default" entry device, else its label without the prefix; unknown without a device list', () => {
+    expect(defaultOutputTag([dev('mic', 'm1', 'Mic', 'audioinput'), dev('default', '0123456789abcdef', 'Default - Speakers'), dev('x', '0123456789abcdef', 'Speakers')])).toBe('dx');
     expect(defaultOutputTag([dev('default', '', 'Default - JBL Flip 5')])).toBe('lJBL Flip 5');
     expect(defaultOutputTag([dev('', '', '')])).toBeNull();
     expect(defaultOutputTag([])).toBeNull();
   });
   it('switching the system output changes the tag', () => {
-    const a = defaultOutputTag([dev('default', 'aaaaaaaaaaaaaaaa', 'Default - Speakers')]);
-    const b = defaultOutputTag([dev('default', 'bbbbbbbbbbbbbbbb', 'Default - Headphones (BT)')]);
+    const a = defaultOutputTag([dev('default', 'aaaaaaaaaaaaaaaa', 'Default - Speakers'), dev('s1', 'aaaaaaaaaaaaaaaa', 'Speakers')]);
+    const b = defaultOutputTag([dev('default', 'bbbbbbbbbbbbbbbb', 'Default - Headphones (BT)'), dev('s2', 'bbbbbbbbbbbbbbbb', 'Headphones (BT)')]);
     expect(a).not.toBe(b);
   });
 });

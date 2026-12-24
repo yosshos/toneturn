@@ -6,14 +6,21 @@
 // measured +120…+215 ms, constant in ms at every tempo, against −20…−40 ms before. Here the "default" entry's group
 // (the physical device it stands for) is read from enumerateDevices and kept current on `devicechange`, so a new output
 // is a new route and the calibration gate asks once for it.
+// Owner 2026-12-24 ("I calibrate again after every version"): the group's id itself was the tag, and Chrome makes a new groupId
+// on every page load (measured: four loads, four ids, the same speaker). The group only tells WHICH device "default" is; the tag
+// is that device's own deviceId, which stays the same on this site.
 
-/** A short, stable tag of the device behind "default": its groupId (or label, without the "Default - " prefix). Pure. */
+/** A short, stable tag of the device behind "default": that device's own deviceId (or its label, without the "Default - " prefix);
+ *  never the groupId, which is another one after every reload. Pure. */
 export function defaultOutputTag(devs: readonly { kind: string; deviceId: string; groupId: string; label: string }[]): string | null {
   const outs = devs.filter((d) => d.kind === 'audiooutput');
   const def = outs.find((d) => d.deviceId === 'default') ?? (outs.length === 1 ? outs[0] : undefined);
   if (!def) return null;
-  if (def.groupId) return `g${def.groupId.slice(0, 12)}`;
   const label = def.label.replace(/^(default|communications)\s*-\s*/i, '').trim();
+  const own = outs.filter((d) => d.deviceId && d.deviceId !== 'default' && d.deviceId !== 'communications' && !!def.groupId && d.groupId === def.groupId);
+  // (one sound card can hold several outputs in one group: the one of the same name)
+  const dev = own.find((d) => d.label.trim() === label) ?? (own.length === 1 ? own[0] : undefined) ?? (def.deviceId && def.deviceId !== 'default' ? def : undefined);
+  if (dev) return `d${dev.deviceId.slice(0, 16)}`;
   return label ? `l${label.slice(0, 40)}` : null;
 }
 
