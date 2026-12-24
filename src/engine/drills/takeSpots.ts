@@ -96,7 +96,7 @@ export const spotsApply = (drill: Drill): boolean => !isImprovised(drill) && !dr
  * Read the take again for display. `bpm` = the click tempo of `drill` (the graded drill: the key session's takeDrill);
  * `played0` = the take's notes (latency already taken off); the ones the grade drops are dropped here too (gradedInput).
  */
-export function takeSpots(drill: Drill, m: Pick<TakeMetrics, 'nps' | 'perNote' | 'extras' | 'sdLim' | 'timingFail' | 'verdict'> & Partial<Pick<TakeMetrics, 'steadyOffset' | 'ratio' | 'brushes' | 'free'>>, played00: readonly PlayedNote[], bpm: number): TakeSpots {
+export function takeSpots(drill: Drill, m: Pick<TakeMetrics, 'nps' | 'perNote' | 'extras' | 'sdLim' | 'timingFail' | 'verdict'> & Partial<Pick<TakeMetrics, 'steadyOffset' | 'ratio' | 'brushes' | 'free' | 'sdRoom'>>, played00: readonly PlayedNote[], bpm: number): TakeSpots {
   // owner 2026-12-13: a take graded with its steady offset removed (latency.ts steadyOffset) is read the same way here
   const so = m.steadyOffset?.ms ?? 0;
   const played0 = so ? played00.map((p) => ({ ...p, on: p.on - so, off: p.off === null || p.off === undefined ? p.off : p.off - so })) : played00;

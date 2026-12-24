@@ -19,8 +19,8 @@ export const LIVE_LAG_MS = 80;
 export const NEEDLE_OF = 6;
 
 /** The window (ms) the marks and ticks are measured against — the same one the views use after the take. */
-export function markWindow(m: Pick<TakeMetrics, 'nps' | 'drum'>): number {
-  return m.drum?.windowMs ?? thresholds(tempoBand(m.nps)).sd * 2;
+export function markWindow(m: Pick<TakeMetrics, 'nps' | 'drum'> & Partial<Pick<TakeMetrics, 'sdRoom'>>): number {
+  return m.drum?.windowMs ?? (m.sdRoom ? m.sdRoom * 2 : undefined) ?? thresholds(tempoBand(m.nps)).sd * 2;
 }
 
 /** One row of the meter (a hand or a limb) with its own needle. */

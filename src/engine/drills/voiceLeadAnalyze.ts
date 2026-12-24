@@ -5,6 +5,7 @@
 // middle of the chord. Timed take: a voicing per bar / half bar on the click (struck within a window of its beat).
 // Rubato take (opts.rubato): each voicing when ready — the struck notes are grouped by onset (150 ms) in order; no timing.
 
+import { spreadRoom, type LevelLimits } from '../verdict/levelLimits';
 import { tempoMark } from './isoLatin';
 import type { Drill, NoteResult, PlayedNote, TakeMetrics, Verdict } from './types';
 import { expTimeMs, npsOf, tempoBand, thresholds, barWhere, noteName } from './analyze';
@@ -118,7 +119,7 @@ interface Factor {
  * chose is right when it fits the type; the change is right when it moves at most `tol` semitones more than the
  * smallest move from your previous voicing.
  */
-export function analyzeVoiceLeadTake(drill: Drill, bpm: number, played: PlayedNote[], opts: { rubato?: boolean } = {}): TakeMetrics {
+export function analyzeVoiceLeadTake(drill: Drill, bpm: number, played: PlayedNote[], opts: { rubato?: boolean; room?: LevelLimits } = {}): TakeMetrics {
   const g = drill.goal.vl as VLGoal;
   const rubato = !!opts.rubato;
   const { voicings, clusters, extra } = voicingsOfTake(drill, bpm, played, rubato);
@@ -154,7 +155,8 @@ export function analyzeVoiceLeadTake(drill: Drill, bpm: number, played: PlayedNo
     else if (s.cls.kind === 'melody') (badNotes.add(mine[mine.length - 1] ?? -1), key(v[v.length - 1]));
   });
   const nps = npsOf(drill, bpm);
-  const th = thresholds(tempoBand(nps));
+  const every = thresholds(tempoBand(nps));
+  const th = opts.room ? { ...every, sd: Math.max(every.sd, spreadRoom(opts.room, 1000 / Math.max(0.1, nps), 60000 / bpm)), hands: Math.max(every.hands, opts.room.hands) } : every;
   const pn: NoteResult[] = drill.notes.map((e, i) => {
     const k = chordOfNote[i];
     const same = (k >= 0 ? voicings[k] : []).filter((p) => mod12(p) === mod12(e.pitch)).sort((a, b) => Math.abs(a - e.pitch) - Math.abs(b - e.pitch))[0];
@@ -205,7 +207,7 @@ export function analyzeVoiceLeadTake(drill: Drill, bpm: number, played: PlayedNo
     F.push({ sev: timingSD / th.sd, ...spreadSay(timingSD), aim: { en: `under ${Math.round(th.sd)} ms`, he: `מתחת ל־${Math.round(th.sd)} ms` } });
   // Two hands and held tones: a chord's struck notes together within 40 ms.
   // Shared-hands voicings (Siskind): two hands, five to seven notes, the bass may come first ("not simultaneous" [PSJP-B]).
-  const spreadLim = g.type === 'shared' ? 60 : 40;
+  const spreadLim = Math.max(g.type === 'shared' ? 60 : 40, opts.room?.chord ?? 0);
   if (chordSpread !== null) F.push({ sev: chordSpread / spreadLim, en: `Chord notes not together (${Math.round(chordSpread)} ms)`, he: `צלילי האקורד לא יחד (${Math.round(chordSpread)} ms)`, aim: { en: `under ${spreadLim} ms`, he: `מתחת ל־${spreadLim} ms` } });
   if (hesitations > 0) F.push({ sev: hesitations === 1 ? 1.4 : 2, en: `${hesitations} hesitation${hesitations === 1 ? '' : 's'}`, he: `${hesitations} היסוסים`, aim: { en: 'no stops', he: 'בלי עצירות' } });
 

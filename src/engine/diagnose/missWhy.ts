@@ -4,6 +4,7 @@
 // `why` and its target in `whyAim`; the staff's first-fault line (takeSpots `mistake`) and the octave line carry both in
 // their own words ("Bar 3: G♭ instead of G"). Pure.
 
+import { sdLimOf } from '../verdict/levelLimits';
 import { spreadOf, spreadSay } from '../verdict/say';
 import type { TakeMetrics } from '../drills/types';
 import { notesClean } from '../verdict/bar';
@@ -66,6 +67,7 @@ export function missWhy(m: TakeMetrics): MissWhy {
   // owner 2026-12-22: an improvisation take says what happened and what to do, with its bars
   if (m.say) return { ...m.say.line, got: m.say.line, aim: m.say.aim, src: 'factor' };
   const n = m.perNote?.length ?? 0;
+  const lim = sdLimOf(m);
   const aimOf = (): T2 | null => m.whyAim ?? null;
   const factor = (): MissWhy | null => {
     const w = m.why ? T(m.why) : null;
@@ -78,7 +80,7 @@ export function missWhy(m: TakeMetrics): MissWhy {
   // a take that ran away from the click (and nothing else)
   if (m.drift?.only && m.why) {
     const w = T(m.why);
-    const a = aimOf() ?? (m.sdLim ? { en: `within ${Math.round(m.sdLim)} ms`, he: `עד ${Math.round(m.sdLim)} ms` } : null);
+    const a = aimOf() ?? (lim ? { en: `within ${Math.round(lim)} ms`, he: `עד ${Math.round(lim)} ms` } : null);
     return a ? { ...withAim(w, a), got: w, aim: a, src: 'drift' } : { ...w, got: w, aim: null, src: 'drift' };
   }
   // a dotted item at another long:short ratio, and nothing else wrong (analyze.ts `ratio`): the measured ratio against 3:1
@@ -134,9 +136,9 @@ export function missWhy(m: TakeMetrics): MissWhy {
   const f = factor();
   if (f) return f;
   const spread = spreadOf(m);
-  if (spread !== null && m.sdLim) {
+  if (spread !== null && lim) {
     const got: T2 = spreadSay(spread);
-    const aim: T2 = { en: `under ${Math.round(m.sdLim)} ms`, he: `מתחת ל־${Math.round(m.sdLim)} ms` };
+    const aim: T2 = { en: `under ${Math.round(lim)} ms`, he: `מתחת ל־${Math.round(lim)} ms` };
     return { ...withAim(got, aim), got, aim, src: 'timing' };
   }
   const w = m.why ? T(m.why) : { en: 'Not measured', he: 'לא נמדד' };

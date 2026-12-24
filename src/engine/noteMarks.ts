@@ -5,6 +5,7 @@
 import type { Question } from './lesson';
 import type { NoteResult, TakeMetrics } from './drills/types';
 import { tempoBand, thresholds } from './drills/analyze';
+import { sdLimOf } from './verdict/levelLimits';
 
 export type NoteMark = 'ok' | 'early' | 'late' | 'wrong' | 'missed' | 'extra' | undefined;
 
@@ -47,8 +48,8 @@ export function marksPerHead(nHeads: number, item: { mark: NoteMark; dev: number
  * take that missed on time: the SD limit itself, so the notes that broke it are marked early / late where they are — the
  * staff shows the fault the line names. Older records without the limit: the tempo band's (as before).
  */
-export function markWin(m: Pick<TakeMetrics, 'nps' | 'sdLim' | 'timingFail' | 'verdict'>): number {
-  const lim = m.sdLim ?? thresholds(tempoBand(m.nps || 1)).sd;
+export function markWin(m: Pick<TakeMetrics, 'nps' | 'sdLim' | 'timingFail' | 'verdict'> & Partial<Pick<TakeMetrics, 'sdRoom'>>): number {
+  const lim = sdLimOf(m) ?? thresholds(tempoBand(m.nps || 1)).sd;
   return m.timingFail && m.verdict !== 'clean' ? Math.max(20, lim) : Math.max(40, lim * 2);
 }
 

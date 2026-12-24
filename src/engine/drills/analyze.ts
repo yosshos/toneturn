@@ -26,6 +26,7 @@ import { ALMOST_SEV, errorsAllowed, notesClean, verdictOf } from '../verdict/bar
 import { driftOf, errorNotes, FAR_SDS, onsetSpread, takeErrors } from '../verdict/take';
 import { errorsSay, spreadSay } from '../verdict/say';
 import type { TakeErrors } from '../verdict/count';
+import { levelLimits, sdLimOf, spreadRoom, type LevelLimits } from '../verdict/levelLimits';
 import { measureSwitches, switchWait, switchWhy, WAIT_LINE } from './switchMeasure';
 import { keyFault, modeFault, modesNamed } from '../verdict/keyNotes';
 import { octaveLine, octaveOff, octaveOnlyLine, wholeOctave } from '../diagnose/octave';
@@ -115,8 +116,8 @@ export function sightStops(m: Pick<TakeMetrics, 'perNote' | 'bpm'>): number {
 /** §3.11 the verdict of a take read at sight (profile `sight`): any stop over a beat → not; the pulse judged against the
  *  loose tolerance (the onset SD within ALMOST_SEV × its limit); then >= 85 % of the notes clean, >= 70 % almost.
  *  Restarts are not measured yet (a restart reads as a stop). Pure. */
-export function sightVerdict(m: Pick<TakeMetrics, 'perNote' | 'bpm' | 'accuracy' | 'timingSD' | 'sdLim' | 'marksSev'>): Verdict {
-  const loose = m.timingSD !== null && m.sdLim ? m.timingSD / (m.sdLim * ALMOST_SEV) : 0;
+export function sightVerdict(m: Pick<TakeMetrics, 'perNote' | 'bpm' | 'accuracy' | 'timingSD' | 'sdLim' | 'sdRoom' | 'marksSev'>): Verdict {
+  const loose = m.timingSD !== null && sdLimOf(m) ? m.timingSD / (sdLimOf(m)! * ALMOST_SEV) : 0;
   // SPEC-LEVELS-BY-COMBINATION R5: from the reading level that grades them, a missed written mark keeps the take from clean
   // (FRESH_PASS unchanged: R5 changes what counts as clean)
   return verdictOf({ right: m.accuracy, worst: Math.max(loose, m.marksSev ?? 0), stopped: sightStops(m) > 0, profile: 'sight' });
@@ -763,7 +764,8 @@ export function onsetDrift(exp: readonly ExpNote[], T: readonly number[], dev: r
   return d ? { ms: d.ms, dir: d.dir } : null;
 }
 
-export type AnalyzeOpts = { thresholds?: { cv: number; sd: number }; mic?: boolean; voice?: boolean; /** Untimed take: notes only (voice leading: each voicing when ready). */ rubato?: boolean; /** MEASUREMENT-AUDIT G6: the take's CC64 events (any MIDI take); pedal drills are graded on them. */ pedal?: PedalEvent[]; /** G13: the take's CC67 (soft pedal) events. */ softPedal?: PedalEvent[]; /** The piano by microphone: the take's energy (micTouch.ts). */ frames?: EnvFrame[]; /** Internal (owner 2026-12-22): the learner's own comping has left the take. */ compOut?: boolean; /** Internal: the octave-only re-grade (no second one inside it). */ octaveRegrade?: boolean; /** Internal (owner 2026-12-20): graded again with a dotted item's pairs as played (the share of the pair the second onset fell at): the ratio-only re-grade. */ pairRatio?: number; /** Internal: graded again with the take's steady offset removed (steadyOffset). */ offsetDone?: boolean; /** Internal (SPEC-VARIATION-STEPS §10.5 guard 1): the take's notes unshifted, the route's stored delay added back — the time-feel cards read only these. */ rawPlayed?: PlayedNote[]; /** SPEC-REPERTOIRE-READING §2.8: the keyboard's velocity map (velMap.ts); a score's dynamics by contrast on it. */ velMap?: readonly number[] | null; /** Owner 2026-12-21 (the cursor lagging on a long piece): the live marks' tick, which reads only the per-note results (liveGrade). The touch layer (dynamics, chords, pedal, lengths: 8 of 14 ms on a 76-bar run, every 120 ms) is not measured, so the metrics are NOT a verdict: never record or show them. */ live?: boolean };
+const RANK: Record<Verdict, number> = { not: 0, almost: 1, clean: 2 };
+export type AnalyzeOpts = { /** The exercise's level (takeMode.ts gradedLevelOf): Levels 0-3 have room in time (verdict/levelLimits.ts). */ level?: number | null; /** …that room, on the second grading (analyzeTake sets it). */ room?: LevelLimits; thresholds?: { cv: number; sd: number }; mic?: boolean; voice?: boolean; /** Untimed take: notes only (voice leading: each voicing when ready). */ rubato?: boolean; /** MEASUREMENT-AUDIT G6: the take's CC64 events (any MIDI take); pedal drills are graded on them. */ pedal?: PedalEvent[]; /** G13: the take's CC67 (soft pedal) events. */ softPedal?: PedalEvent[]; /** The piano by microphone: the take's energy (micTouch.ts). */ frames?: EnvFrame[]; /** Internal (owner 2026-12-22): the learner's own comping has left the take. */ compOut?: boolean; /** Internal: the octave-only re-grade (no second one inside it). */ octaveRegrade?: boolean; /** Internal (owner 2026-12-20): graded again with a dotted item's pairs as played (the share of the pair the second onset fell at): the ratio-only re-grade. */ pairRatio?: number; /** Internal: graded again with the take's steady offset removed (steadyOffset). */ offsetDone?: boolean; /** Internal (SPEC-VARIATION-STEPS §10.5 guard 1): the take's notes unshifted, the route's stored delay added back — the time-feel cards read only these. */ rawPlayed?: PlayedNote[]; /** SPEC-REPERTOIRE-READING §2.8: the keyboard's velocity map (velMap.ts); a score's dynamics by contrast on it. */ velMap?: readonly number[] | null; /** Owner 2026-12-21 (the cursor lagging on a long piece): the live marks' tick, which reads only the per-note results (liveGrade). The touch layer (dynamics, chords, pedal, lengths: 8 of 14 ms on a 76-bar run, every 120 ms) is not measured, so the metrics are NOT a verdict: never record or show them. */ live?: boolean };
 
 /**
  * Grade one take (the one grader of drills, the piece coach, licks and guitar). Owner 2026-12-13 (G♭ session: every take a
@@ -772,6 +774,16 @@ export type AnalyzeOpts = { thresholds?: { cv: number; sd: number }; mic?: boole
  * the timing input changes, never the pass rule — and carries `steadyOffset`. A growing offset (rushing) is untouched.
  */
 export function analyzeTake(drill: Drill, bpm: number, played0: PlayedNote[], cal?: DrillCalibration, opts: AnalyzeOpts = {}): TakeMetrics {
+  // owner 2026-12-24: the room of Levels 0-3. The limits of every level first; only a take that is not clean on them is graded with the
+  // room, and the better verdict stands: it can never make a take worse
+  if (opts.level !== undefined) {
+    const { level, ...rest } = opts;
+    const strict = analyzeTake(drill, bpm, played0, cal, rest);
+    const room = opts.thresholds || opts.voice || opts.rubato || drill.untimed ? null : levelLimits(level);
+    if (!room || strict.verdict === 'clean') return strict;
+    const roomy = analyzeTake(drill, bpm, played0, cal, { ...rest, room });
+    return RANK[roomy.verdict] >= RANK[strict.verdict] ? roomy : strict;
+  }
   // SPEC-VARIATION-STEPS §10.5: a time-feel take (or the session's baseline take) — the cards read the raw onsets (guard
   // 1); the take's own verdict is graded with the line's own placement removed, so an intended lay-back is never marked
   // late (guard 2); and it carries `feelRule`, so it never nudges the route's stored delay (guard 3)
@@ -846,16 +858,16 @@ function touchOf(lhOut: boolean, inV: (i: number) => boolean, drill: Drill, bpm:
 function analyzeTakeCore(drill: Drill, bpm: number, played0: PlayedNote[], cal: DrillCalibration | undefined, opts: AnalyzeOpts): TakeMetrics {
   // Voice leading (k-vl / g-vl): the voicing chosen at each chord, graded by type + smallest motion (voiceLeadAnalyze.ts).
   // By microphone the piano can't tell which voicing was played: the take is not measured (below, like loudness goals).
-  if (drill.goal.vl && !opts.mic) return analyzeVoiceLeadTake(drill, bpm, played0, { rubato: opts.rubato });
+  if (drill.goal.vl && !opts.mic) return analyzeVoiceLeadTake(drill, bpm, played0, { rubato: opts.rubato, room: opts.room });
   // One note, many chords — the player's own chords under the held note (ctFreeAnalyze.ts).
-  if (drill.goal.ct && !opts.mic) return analyzeHeldChoiceTake(drill, bpm, played0, { rubato: opts.rubato });
+  if (drill.goal.ct && !opts.mic) return analyzeHeldChoiceTake(drill, bpm, played0, { rubato: opts.rubato, room: opts.room });
   // Reharm by rule (SPEC-REHARM v2): the learner's chords under the melody, graded by the rule (rbrDrills.ts, MIDI only).
-  if (drill.goal.rbr && !opts.mic) return analyzeRbrTake(drill, bpm, played0, { rubato: opts.rubato });
+  if (drill.goal.rbr && !opts.mic) return analyzeRbrTake(drill, bpm, played0, { rubato: opts.rubato, room: opts.room });
   // Phrases by ear (phraseDrills.ts): note by note with the transcription coach's comparer, partial credit.
   if (drill.phrase) return analyzePhraseTake(drill, bpm, played0);
   // Free comping by rule (Siskind, soloPiano.ts): the player's own rhythm, graded by density / variety / repeats /
   // anticipations — the written notes are only a model.
-  if (drill.goal.freeComp) return analyzeFreeCompTake(drill, bpm, played0);
+  if (drill.goal.freeComp) return analyzeFreeCompTake(drill, bpm, played0, opts.room);
   const exp = drill.notes;
   const goal = drill.goal;
   const tolK = Math.max(1, goal.timingTolerance ?? 1);
@@ -928,6 +940,14 @@ function analyzeTakeCore(drill: Drill, bpm: number, played0: PlayedNote[], cal: 
   // The reference is the shorter of the note interval and the beat (the click): long notes under a clicking beat are
   // timed against the beat, so a slow chord drill is not loosened by its long notes.
   if (!opts.thresholds && Math.min(ioiMs, beatMs) >= SLOW_FROM_MS) th.sd = Math.max(th.sd, SLOW_SD_SHARE * Math.min(ioiMs, beatMs));
+
+  const sdEvery = th.sd;
+  if (opts.room) {
+    th.sd = Math.max(th.sd, spreadRoom(opts.room, ioiMs, beatMs));
+    th.cv = Math.max(th.cv, opts.room.cv);
+    th.hands = Math.max(th.hands, opts.room.hands);
+  }
+  const chordLim = Math.max(25, opts.room?.chord ?? 0);
 
   // SPEC-TAKE-VERDICT §1 (owner 2026-12-23): THE error count of the take, note by note (verdict/count.ts), of the verdict's
   // own notes; the free keys that were a soft brush leave the take. A note at the wrong moment is an error, once: the time
@@ -1252,7 +1272,7 @@ function analyzeTakeCore(drill: Drill, bpm: number, played0: PlayedNote[], cal: 
   // (the touch and the axes read what was right: an error is counted once)
   const perGood = inError.size ? perNote.map((r, i) => (inError.has(i) && r.played ? { ...r, played: null, dev: null } : r)) : perNote;
   // MEASUREMENT-AUDIT: the touch of the take (touch.ts): shapes, levels, fingers, lengths, drift, swing, pedal, chords.
-  const touch: ReturnType<typeof analyzeTouch> = opts.live ? { report: { lines: [], marks: [], spans: [] }, factors: [], chordMedian: null } : touchOf(lhOut, inV, drill, bpm, perGood, cal, { mic: opts.mic, pedal: opts.pedal, rubato: opts.rubato, softPedal: opts.softPedal, frames: opts.frames, velMap: opts.velMap }, expT, swingMeasured ? { ratio: swingMeasured.ratio, sd: swingMeasured.sd, band: sBand } : null);
+  const touch: ReturnType<typeof analyzeTouch> = opts.live ? { report: { lines: [], marks: [], spans: [] }, factors: [], chordMedian: null } : touchOf(lhOut, inV, drill, bpm, perGood, cal, { mic: opts.mic, pedal: opts.pedal, rubato: opts.rubato, chordMs: opts.room?.chord, softPedal: opts.softPedal, frames: opts.frames, velMap: opts.velMap }, expT, swingMeasured ? { ratio: swingMeasured.ratio, sd: swingMeasured.sd, band: sBand } : null);
   // B12: the IOI ratio per note (computed for evenness) marks the hesitations on the staff, note by note.
   const hesLim = (opts.voice ? VOICE_TIMING.hesitation : 1.5) * Math.sqrt(tolK);
   ioiRatio.forEach((x, i) => {
@@ -1342,10 +1362,10 @@ function analyzeTakeCore(drill: Drill, bpm: number, played0: PlayedNote[], cal: 
   // (no touch) the old limit on the widest chord stays.
   if (chordSpread !== null && !pianoTouch(drill, opts.mic))
     F.push({
-      sev: chordSpread / 25,
+      sev: chordSpread / chordLim,
       en: `Chord notes not together (${Math.round(chordSpread)} ms)`,
       he: `צלילי האקורד לא יחד (${Math.round(chordSpread)} ms)`,
-      aim: { en: `under 25 ms`, he: `מתחת ל־25 ms` },
+      aim: { en: `under ${chordLim} ms`, he: `מתחת ל־${chordLim} ms` },
     });
   if (lvl) {
     if (velSD !== null)
@@ -1830,7 +1850,8 @@ function analyzeTakeCore(drill: Drill, bpm: number, played0: PlayedNote[], cal: 
     // SPEC-CLIMB-SYNC §9.2a: the worst non-note factor (tempoRule missGrade sizes the drop by it and by the notes right)
     worst: Math.round(Math.max(worst?.sev ?? 0, looseSev) * 100) / 100,
     ...(touch.marksSev !== undefined ? { marksSev: Math.round(touch.marksSev * 100) / 100 } : {}),
-    sdLim: th.sd,
+    sdLim: sdEvery,
+    ...(th.sd > sdEvery ? { sdRoom: th.sd } : {}),
     ...(timingFail || looseSev > 1 ? { timingFail: true as const } : {}),
     ...(drift ? { drift: { ms: Math.round(drift.ms), dir: drift.dir, only: driftOnly } } : {}),
     ...(ratioInfo ? { ratio: ratioInfo } : {}),

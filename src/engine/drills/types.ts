@@ -1378,6 +1378,8 @@ export interface TakeMetrics {
   /** The onset SD limit (ms) this take was graded against (tier / band / slow-tempo rules): the marks' window reads it
    *  (noteMarks markWin), so the staff and the verdict judge the time by the same number. */
   sdLim?: number;
+  /** Levels 0-3: the wider limit the take was graded on instead (verdict/levelLimits.ts; read through sdLimOf). */
+  sdRoom?: number;
   /** A timing factor (onset SD, one onset far off, IOI evenness, hands together) missed its limit (severity > 1). */
   timingFail?: true;
   /** Owner 2026-12-06 (L-143): the take ran steadily ahead of the click (− ms over the take) or fell behind it (+ ms);
