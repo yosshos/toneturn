@@ -1543,7 +1543,9 @@ function onBeatGrid(fmt: InstanceType<VF['Formatter']>, stave: InstanceType<VF['
     if (!tb) continue;
     tb.setStave(stave);
     c.setX(0);
-    c.setX(xAt(t / res / TICKS_Q) - HALF_HEAD - tb.getAbsoluteX());
+    // (a bar of rest: its sign in the middle of the bar, as engraved)
+    const at = tcs!.list.length === 1 && c.getTickables().every((x) => (x as InstanceType<VF['StaveNote']>).isRest?.()) ? beats / 2 : t / res / TICKS_Q;
+    c.setX(xAt(at) - HALF_HEAD - tb.getAbsoluteX());
   }
   return xAt;
 }

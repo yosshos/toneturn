@@ -19,7 +19,7 @@ interface Seen {
 const see = (page: Page): Promise<Seen> =>
   page.evaluate(() => {
     const box = (e: Element) => e.getBoundingClientRect();
-    const sheet = document.querySelector('[data-tx-sheet] .score-inner, .take-staff .score-inner');
+    const sheet = document.querySelector('[data-tx-sheet] .score-view, .take-staff .score-view');
     const cur = getComputedStyle(document.documentElement);
     const bad = [cur.getPropertyValue('--fb-right'), cur.getPropertyValue('--fb-wrong')].map((v) => {
       const p = document.createElement('i');
@@ -61,10 +61,15 @@ async function play(run: Run, page: Page, tag: string, o: { beat: number; writte
   const before = await see(page);
   await run.shot(`${tag}-1-before`);
   run.log(`${tag} before ${JSON.stringify(before)}`);
-  const driving = run.drive({ takes: 1, ms: 4 * 60_000, plan: () => (o.broken ? { how: 'broken', share: 0.4 } : { how: 'clean' }) });
+  const driving = run.drive({ takes: 1, ms: 4 * 60_000, plan: () => (o.broken ? { how: 'broken', share: 0.95 } : { how: 'clean' }) });
   let during: Seen | null = null;
   if (await atBeat(page, o.beat)) {
     during = await see(page);
+    const over = await page.evaluate(() => {
+      const l = document.querySelector('.k-take-line'), v = document.querySelector('.take-staff .score-view');
+      return l && v ? Math.round(Math.max(...[...l.querySelectorAll('*')].map((e) => e.getBoundingClientRect().bottom)) - v.getBoundingClientRect().top) : 0;
+    });
+    if (over > 1) run.fault(`${tag}: the sheet covers ${over} px of the take's line`);
     await run.shot(`${tag}-2-during`, { during: true });
     run.log(`${tag} during ${JSON.stringify(during)}`);
   } else run.script.push(`${tag}: no beat ${o.beat} came`);
@@ -93,7 +98,7 @@ const ONES: [string, string, string, string | undefined, { beat: number; written
   ['chord', 'k-istage', 'k-istage-11', 'Fג™¯|Gג™­', { beat: 11.5 }],
   ['third-blues', 'k-istage', 'k-istage-15', 'C', { beat: 13.5 }],
   ['two-a-bar', 'k-istage', 'k-istage-28', 'Bג™­', { beat: 7.4 }],
-  ['missed', 'k-istage', 'k-istage-3', 'C♯|D♭', { beat: 9.5, broken: true }],
+  ['missed', 'k-istage', 'k-istage-11', 'E♭|D♯', { beat: 11.5, broken: true }],
   ['switch', 'k-switch', 'k-switch-2', 'C', { beat: 10.4, written: true }],
 ];
 for (const [tag, family, level, key, o] of ONES)
