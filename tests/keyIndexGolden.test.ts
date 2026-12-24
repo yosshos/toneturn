@@ -22,6 +22,8 @@
 // Re-recorded 2026-12-24, `voicings`, `g-jazz` and `b-std` alone: the tune is called "So What" (it was "So What / Impressions"). Compared drill
 // by drill with 0.267.0 (all 1,740 drills of the three): 36 changed, 12 in each, in that name inside the English and Hebrew titles alone; no
 // note, id, key, signature or tempo.
+// The same day, `voicings` alone: the top voice's flag of the open voicings is on the top note. The voice-leading pass moved the notes and
+// left it on a middle one. Of 21,271 drills 6 changed (two kinds, three keys each), in `accent` alone.
 //
 // The second half checks the small replaced pieces against the straightforward versions they replaced (kept here as the
 // oracle, not in src): pcOptimum's numeric memo key, the guitar placement and drop-2 searches with early pruning.

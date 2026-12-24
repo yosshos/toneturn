@@ -1617,6 +1617,15 @@ export function scoreDynamics(piece: Pick<Piece, 'notes'>, fromBar = 0): { byNot
  *  hairpin it is under (which one, and written as words when the source says so), its slur. */
 export const notePerfOf = (n: Piece['notes'][number]): ExpNote =>
   ({ stac: n.staccato, accent: n.accent, ten: n.tenuto, ferm: n.fermata, hair: n.hair, hairSeg: n.hairSeg, hairText: n.hairText, slur: n.slur }) as Partial<ExpNote> as ExpNote;
+/** The marks of an onset (one voice's chord): a sign on any of its notes is the chord's, written once. The first note alone was read, so a
+ *  sign on another note of the chord stood in the legend and not on the staff (2026-12-24). An ornament's written-out notes after the first
+ *  are no part of the onset. */
+export function onsetPerfOf(ns: readonly Piece['notes'][number][]): ExpNote {
+  const at = ns.filter((n) => Math.abs(n.start - ns[0].start) < 1e-6).map(notePerfOf);
+  const any = <K extends keyof ExpNote>(k: K) => at.find((x) => x[k] !== undefined && x[k] !== false)?.[k];
+  const lead = at.find((x) => x.hair);
+  return { stac: any('stac'), accent: any('accent'), ten: any('ten'), ferm: any('ferm'), hair: lead?.hair, hairSeg: lead?.hairSeg, hairText: lead?.hairText, slur: any('slur') } as Partial<ExpNote> as ExpNote;
+}
 
 /**
  * One notation rule (perfMarks hairNotation): a change that runs over a system's edge is written in words on both
@@ -2035,7 +2044,7 @@ export function drawScore(VF: VF, el: HTMLDivElement, piece: Piece, bars: Layout
   const v2At = new Map<string, InstanceType<VF['StaveNote']>>();
   const perfOfEv = (e: LayoutEv, abs: number, prev: ItemPerf | undefined, hand: 'R' | 'L'): ItemPerf => {
     const n0 = e.refs.length ? pn[e.refs[0]] : undefined;
-    const asExp = n0 ? notePerfOf(n0) : null;
+    const asExp = n0 ? onsetPerfOf(e.refs.map((r) => pn[r])) : null;
     // the dynamic shown at an onset of a staff, whichever of its voices carries it (two voices: voice 2's head may be the
     // first note of the onset; the marks are written by voice 1's item)
     let dyn = e.refs.map((r) => dynShown.get(r)).find(Boolean) ?? (e.midis.length && !e.cont ? dynAtOnset.get(onsetKey(hand, abs)) : undefined);

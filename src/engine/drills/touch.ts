@@ -19,6 +19,7 @@
 //               written, is held to it with E4's band and creep. The same limits, no second grader.
 // Microphone takes have no velocity or release: only the timing measures (drift, swing) run on them.
 
+import { topLeads } from '../verdict/topVoice';
 import type { Drill, DrillCalibration, Dyn, ExpNote, Hand, NoteResult, PlayedNote, TouchLine, TouchMark, TouchReport, VelDiag } from './types';
 import { MT, barsLabel, handTag, ratioText, type L } from '../../i18n/measureText';
 import { analyzePedal, transitions, type PedalEvent } from './pedal';
@@ -1260,7 +1261,8 @@ export function analyzeTouch(drill: Drill, bpm: number, per: NoteResult[], cal: 
     report.fingers = fingersOf(drill, per, span, add);
     // second round: accents in place (G9), sudden marks (G12), the model take (G14), melody over accompaniment
     // (a variation take's accents are its `accent` axis, graded once by axisGrade.ts)
-    if (g.dynamics !== 'voicing' && !g.expr?.length) {
+    // (nor a drill whose flags say which voice leads: verdict/topVoice.ts)
+    if (g.dynamics !== 'voicing' && !g.expr?.length && !topLeads(drill)) {
       const a = accentsOf(drill, perM, spanM, add, dynMarks);
       if (a) report.accents = a;
     }

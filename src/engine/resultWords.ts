@@ -102,7 +102,7 @@ export function takeWords(m: TakeMetrics, o: { notes?: boolean; free?: boolean; 
   const count = own ? countedLine(own, own.say?.most) : errorsLine({ wrong: total - right - missing, missing, extra, total });
   if (m.verdict === 'clean') {
     const timed = !o.free && m.timingSD !== null && m.timingSD !== undefined && !m.latUncal && !m.timingFail;
-    return { verdict: 'clean', line: o.line ?? goodLine({ right: own ? Math.max(0, own.of - own.n) : right, total: own ? own.of : total, timed }), count: null };
+    return { verdict: 'clean', line: o.line ?? goodLine({ right: own ? Math.max(0, own.of - own.n) : right, total: own ? own.of : total, timed }), count: m.advice ?? null };
   }
   // (SPEC-STOPPED-TAKES: a take made of stops says that first; its errors are those of all of them,
   // with no allowance beside them: stopping is what kept it from clean)
