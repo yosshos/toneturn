@@ -474,7 +474,7 @@ export function CalendarZoom({ data, row, today, weekStart, lang }: { data: Teac
               {sheet.sessions.map((s, i) => (
                 <li key={i}>
                   <b>{tvText(s.part, lang)}</b> · {tvText((['technique', 'improv', 'repertoire', 'ear', 'games'].includes(s.kind) ? s.kind : 'other') as 'other', lang)} ·{' '}
-                  <span dir="ltr">{s.minutes >= 1 ? tvText('min', lang, { n: Math.round(s.minutes) }) : tvText('timeNotMeasured', lang)}</span>
+                  <span>{s.minutes >= 1 ? tvText('min', lang, { n: Math.round(s.minutes) }) : tvText('timeNotMeasured', lang)}</span>
                   {s.clean > 0 && <> · {tvText('clean', lang, { n: s.clean })}</>}
                 </li>
               ))}

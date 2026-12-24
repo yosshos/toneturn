@@ -25,10 +25,9 @@ import { segmentNotes } from '../engine/memory';
 import { bassPitchOpts } from '../engine/yin';
 import { inputLatency } from '../engine/latency';
 import { comparePhrase, heardOfPlayed, type PhraseResult } from '../engine/transcribe';
-import { DEGREE_NAMES, gradeDegrees, phraseStars } from '../engine/transcribe';
+import { DEGREE_NAMES, gradeDegrees, phraseByEar, phraseStars } from '../engine/transcribe';
 import { keyName } from '../engine/drills/generate';
 import '../licks.css';
-import { lickDrill, lickFromPhrase } from '../engine/licks';
 import { clearMySession, cleanName, deviceSongStore, loadMySession, MAX_FILE_BYTES, MAX_SECONDS, memorySongStore, newSongId, roomFor, saveMySession, songName, storageEstimate, type MySession, type SongMeta, type SongStore, type StoredSong } from '../storage/mySongs';
 import { Icon } from './icons';
 import { ReportButton } from './ReportProblem';
@@ -38,6 +37,7 @@ import { backupName, buildBackup, restoreBackup } from '../storage/songBackup';
 import type { PieceInstrumentId } from '../engine/piece/instrument';
 import { pieceInstOfCourse } from '../engine/registry';
 import { PdfGuide, PdfGuideLink } from './PdfGuide';
+import { HeText } from './BidiText';
 
 type Lang = 'he' | 'en';
 type T2 = { en: string; he: string };
@@ -633,7 +633,7 @@ function PlayAlong({ lang, settings, course, o, session, onSession, onFinish, on
           ) : (
             <>
               <div className="ms-score">{Math.round(grade.score * 100)}%</div>
-              <p className="ms-bars" dir="ltr">
+              <p className="ms-bars">
                 {grade.timing !== null && (
                   <span>
                     {L(MS.timing)} {Math.round(grade.timing * 100)}%
@@ -700,7 +700,7 @@ function TranscribeMine({ lang, settings, course, o, session, onSession, onFinis
   const sr = buffer.sampleRate;
   const inst = lickInstrumentOf(settings);
   const phrase0 = useMemo(() => (P ? phraseOfMine(P, key, bpm, `ms-${o.song.id}-${i}`, songKey.minor) : null), [P, key, bpm, o.song.id, i, songKey.minor]);
-  const drill = useMemo(() => (phrase0 ? { ...lickDrill(lickFromPhrase(phrase0.id, phrase0.title, key, phrase0.notes, null), key, inst, { range: settings.voiceRange ?? null }), modes: ['ear'] as const } : null), [phrase0, key, inst, settings.voiceRange]);
+  const drill = useMemo(() => (phrase0 ? phraseByEar(phrase0, inst, settings.voiceRange) : null), [phrase0, inst, settings.voiceRange]);
   const phrase = useMemo(() => (phrase0 && drill ? { ...phrase0, notes: drill.notes.map((n) => ({ midi: n.pitch, beat: n.beat, dur: n.dur })) } : null), [phrase0, drill]);
   const [step, setStep] = useState<'hear' | 'back' | 'result' | 'write'>('hear');
   const [res, setRes] = useState<PhraseResult | null>(null);
@@ -784,7 +784,7 @@ function TranscribeMine({ lang, settings, course, o, session, onSession, onFinis
       {step === 'result' && res && (
         <section className={`ms-result v-${res.verdict}`} data-ms-verdict={res.verdict} aria-live="polite">
           <div className="ms-score">{Math.round(res.score * 100)}%</div>
-          <p className="ms-bars" dir="ltr">
+          <p className="ms-bars">
             <span>
               {L(MS.pitch)} {Math.round(res.pitchAcc * 100)}%
             </span>
@@ -798,7 +798,7 @@ function TranscribeMine({ lang, settings, course, o, session, onSession, onFinis
       {step === 'write' && res && (
         <section className="ms-write" data-ms-write={grade ? 'graded' : written.length}>
           <p className="field-hint">
-            {L(MS.writeHow)} <span dir="ltr">{fill(L(phrase.minor ? MS.keyOfMinor : MS.keyOf), { k: keyName(phrase.key, phrase.minor) })}</span>
+            {L(MS.writeHow)} <HeText text={fill(L(phrase.minor ? MS.keyOfMinor : MS.keyOf), { k: keyName(phrase.key, phrase.minor) })} lang={lang} />
           </p>
           <ol className="tx-written" dir="ltr">
             {phrase.notes.map((n, k) => (

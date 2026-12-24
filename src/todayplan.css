@@ -84,7 +84,7 @@ html[data-motion='reduced'] .wk-split-bar .wk-split-seg { transition: none; }
 .wk-rep-tx small { font-size: var(--fs-caption); line-height: var(--lh-snug); color: var(--ink-dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .wk-rep-tx small.ask { color: var(--c2-acc); font-weight: var(--fw-medium); display: flex; align-items: center; gap: var(--space-1); }
 [dir='rtl'] .wk-rep-tx small.ask svg { transform: scaleX(-1); }
-.wk-rep-min { flex: none; font-size: var(--fs-sm); font-weight: var(--fw-medium); color: var(--ink-dim); font-variant-numeric: tabular-nums; direction: ltr; unicode-bidi: isolate; }
+.wk-rep-min { flex: none; font-size: var(--fs-sm); font-weight: var(--fw-medium); color: var(--ink-dim); font-variant-numeric: tabular-nums; }
 
 /* Start (kit lg primary), Practise something else (kit ghost), the quiet links under them */
 .wk-today .wk-else { align-self: center; }

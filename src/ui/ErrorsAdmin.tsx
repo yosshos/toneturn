@@ -93,7 +93,7 @@ export function ErrorsAdmin({ lang }: { lang: Lang }) {
     <section className="set-card cm-admin" data-admin-errors="1">
       <h2>{he ? 'תקלות אחרונות' : 'Recent errors'}</h2>
       {spend && spend.length > 0 && (
-        <p className="field-hint" data-admin-spend="1" dir="ltr">
+        <p className="field-hint" data-admin-spend="1">
           {he ? 'הוצאת AI היום: ' : 'AI spend today: '}${spend[0].usd.toFixed(2)} · {spend[0].calls} {he ? 'קריאות' : 'calls'}
           {spend.length > 1 && ` · ${he ? '14 ימים' : '14 days'}: $${spend.reduce((s, d) => s + d.usd, 0).toFixed(2)}`}
         </p>

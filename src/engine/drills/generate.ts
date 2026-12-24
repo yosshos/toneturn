@@ -66,7 +66,7 @@ import { handParts, partOf } from './part';
 import { withHarmony } from './chordSymbols';
 import { capColours, specCore } from './colourLimit';
 import { withInstruction } from './typeInstruction';
-import { withKeyNotes } from '../verdict/keyNotes';
+import { harrisAsk, harrisAsks, withKeyNotes } from '../verdict/keyNotes';
 import { INSTRUCTION } from './instruction.gen';
 import { nearestIn, rungOf } from './rhRung';
 import type { Drill, DrillGoal, DrillSpec, DrillSwitch, DynamicsGoal, ExpNote, FamilyId, Grace, Hand, KeyOrder, Motion, ScaleType, Variant } from './types';
@@ -5179,7 +5179,7 @@ function harrisChromatic(s: DrillSpec): Drill {
     H(18, `ii–V–I in ${kn} as 6th chords: ${pairs} — each chord's 6th-diminished scale`, `ii–V–I ב־${kn} כאקורדי שישית: ${pairs} — סולם השישית-מוקטן של כל אקורד`),
     H(18, `minor ii–V–i in ${km} as 6th chords: ${pairs} — each chord's 6th-diminished scale`, `ii–V–i מינורי ב-${km} כאקורדי שישית: ${pairs} — סולם השישית-מוקטן של כל אקורד`),
   ][o];
-  return lineDrill(s, line, title([ttl], s), { chordTonesOnBeats: true }, SIG[o === 2 ? mod(key + 3, 12) : key]);
+  return { ...lineDrill(s, line, title([ttl], s), { chordTonesOnBeats: true }, SIG[o === 2 ? mod(key + 3, 12) : key]), asks: harrisAsks(bars.map((b, i) => ({ ...b, from: i * 4, to: i * 4 + 4 }))) };
 }
 
 // ───────────────────────────── h24: the family of minor 6ths into each other (SPEC-SCALE-SWITCHING HS3) ─────────────────────────────
@@ -5298,7 +5298,7 @@ function harrisM6Chain(s: DrillSpec): Drill {
   const dr = lineDrill(s, line, title([ttl], s), { chordTonesOnBeats: true }, 'C');
   const at = new Map(line.map((x, i) => [r6(x.beat), names[i]]));
   for (const nt of dr.notes) nt.spell = at.get(r6(nt.beat));
-  return { ...dr, ...(toMinor ? { tonic: { key, minor: true } } : {}) };
+  return { ...dr, asks: chords.map((c, i) => harrisAsk(c.r, 'six-dim-m', i * bars * 4, (i + 1) * bars * 4)), ...(toMinor ? { tonic: { key, minor: true } } : {}) };
 }
 
 // ───────────────────────────── harris 19–24: the pivot (BH-G) ─────────────────────────────
@@ -5407,7 +5407,14 @@ function sixPair(root: number, q: string): { home: number[]; dim: number[] } {
   return { home: d, dim: d };
 }
 
+/** The kinds that move on the exercise's own 6th-diminished scale from beginning to end. */
+const ON_SIX_DIM = new Set(['sd-inversions', 'sd-borrow', 'sd-oblique', 'sd-spread', 'sd-move']);
+/** k-sixdim, with the scale each stretch of it moves on (its added note is what the exercise is about: verdict/keyNotes.ts). */
 function genSixDim(s: DrillSpec): Drill {
+  const d = sixDimDrill(s);
+  return ON_SIX_DIM.has(s.kind) ? { ...d, asks: [harrisAsk(s.key, s.minor ? 'six-dim-m' : 'six-dim')] } : d;
+}
+function sixDimDrill(s: DrillSpec): Drill {
   const key = mod(s.key, 12);
   const minor = !!s.minor;
   const hs: HarrisScaleId = minor ? 'six-dim-m' : 'six-dim';
@@ -5594,7 +5601,8 @@ function genSixDim(s: DrillSpec): Drill {
         ? t(`ii–V–i in ${keyName(key, true)} minor the 6th-diminished way: ${keyName(key + 5)}m6 over ${keyName(key + 2)}, ${keyName(key + 7)}7 / ${keyName(key + 8)}°7, ${keyName(key, true)}m6`, `ii–V–i ב־${keyName(key, true)} מינור בדרך השישית-מוקטן: ${keyName(key + 5)}m6 מעל ${keyName(key + 2)}, ${keyName(key + 7)}7 / ${keyName(key + 8)}°7, ${keyName(key, true)}m6`)
         : t(`ii–V–I in ${keyName(key)} the 6th-diminished way: ${keyName(key + 5)}6 over ${keyName(key + 2)}, ${keyName(key + 2)}m6 over ${keyName(key + 7)}, ${keyName(key)}6`, `ii–V–I ב־${keyName(key)} בדרך השישית-מוקטן: ${keyName(key + 5)}6 מעל ${keyName(key + 2)}, ${keyName(key + 2)}m6 מעל ${keyName(key + 7)}, ${keyName(key)}6`);
       const d = chordDrill(sp, dropSpread(evs), title([ttl], sp), 60, {}, SIG[mi ? mod(key + 3, 12) : key]);
-      return holdLH(d);
+      let at = 0;
+      return { ...holdLH(d), asks: harrisAsks(bars.map((b) => ({ home: b.a, dim: b.b, from: at, to: (at += b.beats) }))) };
     }
     case 'sd-form': {
       // A form the 6th-diminished way: each chord becomes its 6th chord (Barry's conversions), moving to the diminished
@@ -5603,7 +5611,7 @@ function genSixDim(s: DrillSpec): Drill {
       const evs = sixFormEvs(form.bars, key, sixPair);
       const sp = { ...s, hands: 'RL' as const };
       const d = chordDrill(sp, dropSpread(evs), title([t(`${form.name.en} in ${keyName(key)}: every chord as its 6th chord and diminished`, `${form.name.he} ב־${keyName(key)}: כל אקורד כאקורד השישית שלו והמוקטן`)], sp), 60, {}, SIG[key]);
-      return { ...holdLH(d), chart: formChart(form, key) };
+      return { ...holdLH(d), chart: formChart(form, key), asks: formAsks(form.bars, key, sixPair) };
     }
     case 'sd-forms': {
       // PIANO_JAZZ P1: more forms the 6th-diminished way — the minor blues, the bridge of rhythm changes, a ballad AABA
@@ -5613,7 +5621,7 @@ function genSixDim(s: DrillSpec): Drill {
       const sp = { ...s, hands: 'RL' as const };
       const kn = keyName(key, !!f.minor);
       const d = chordDrill(sp, dropSpread(evs), title([t(`${f.name.en} in ${kn}: every chord as its 6th chord and diminished`, `${f.name.he} ב־${kn}: כל אקורד כאקורד השישית שלו והמוקטן`)], sp), 60, {}, SIG[f.minor ? mod(key + 3, 12) : key]);
-      return withPianoForm(holdLH(d), f, key);
+      return { ...withPianoForm(holdLH(d), f, key), asks: formAsks(formBars(f), key, sixPairForm) };
     }
     // ── HARRIS_2 (AUDIT-CONTENT-THEORY §ז.2 BH-C, BH-D, BH-E) ──
     case 'sd-aux': {
@@ -5809,6 +5817,9 @@ function sixFormEvs(bars: [number, string][][], key: number, pair: (r: number, q
   });
   return evs;
 }
+/** The Harris scale each chord of such a form moves on. */
+const formAsks = (bars: [number, string][][], key: number, pair: typeof sixPair) =>
+  harrisAsks(bars.flatMap((bar, bi) => bar.map(([d, q], ci) => ({ ...pair(mod(key + d, 12), q), from: bi * 4 + (ci * 4) / bar.length, to: bi * 4 + ((ci + 1) * 4) / bar.length }))));
 /** sixPair for the new forms: a minor tonic as its m6 (Cm6 / B°7), V7♭9 and V7alt as G7 ↔ A♭°7 (as k-sixdim 8 minor), I6 as I. */
 function sixPairForm(r: number, q: string): { home: number[]; dim: number[] } {
   if (q === 'm6') return { home: pcsAbove(r, [0, 3, 7, 9]), dim: pcsAbove(r, [11, 2, 5, 8]) };

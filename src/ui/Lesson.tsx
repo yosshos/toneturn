@@ -1455,7 +1455,7 @@ function InARow({ records, lang }: { records: { outcome: string; attempts: unkno
     <div className="in-a-row" role="status" aria-live="polite" data-in-a-row={shown}>
       <Toni state="streak" size={64} />
       <span>
-        <b dir="ltr">{he ? `${shown} ברצף` : `${shown} in a row`}</b>
+        <b>{he ? `${shown} ברצף` : `${shown} in a row`}</b>
         <small>{line}</small>
       </span>
     </div>

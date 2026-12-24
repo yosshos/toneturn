@@ -654,9 +654,9 @@ export function SustainBars({ levels, cur, seconds, sung, best, lang }: { levels
           <span key={k} className={`sb l${l}${k === cur ? ' now' : ''}`} />
         ))}
       </span>
-      <small className="sb-label" dir="ltr">
+      <small className="sb-label">
         {/* review: the longest steady stretch; live: time so far */}
-        {best !== undefined ? `${SING_TX.best[lang]} ${best.toFixed(1)} s` : `${Math.min(sung, seconds).toFixed(1)} / ${seconds} s`}
+        {best !== undefined ? <>{SING_TX.best[lang]} <bdi dir="ltr">{`${best.toFixed(1)} s`}</bdi></> : <bdi dir="ltr">{`${Math.min(sung, seconds).toFixed(1)} / ${seconds} s`}</bdi>}
       </small>
     </div>
   );

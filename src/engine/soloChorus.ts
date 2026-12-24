@@ -5,7 +5,7 @@
 // bar that plays, an approach into each change); the k-solo / g-solo / b-solo chorus levels then play it graded note
 // for note, rubato first, up the tempo ladder, in all 12 keys. Pure, apart from the saved plans (localStorage, guarded).
 
-import { LICKS, LICK_Q, type Lick } from './licks';
+import { chordFam, LICKS, LICK_Q, type Lick } from './licks';
 import { VQ_DEF, leadIn, mod12, nearestPc, type VChord, type VN, type VQ } from './bebopVocab';
 
 type T2 = { en: string; he: string };
@@ -56,10 +56,9 @@ export const CELL_SHORT: Record<string, T2> = {
   rest: t('Rest', 'מנוחה'),
 };
 export const BASE_CELLS = ['arp', 'harris', 'enc', 'guide', 'pivot', 'approach', 'rest'];
-const famOf = (q: string): string => (q === 'm7' || q === 'm6' ? 'm' : q === 'maj7' || q === '6' ? 'M' : q === 'hd7' ? 'hd' : q === 'dim7' ? 'd' : '7');
 /** Licks whose first chord lasts a bar or more and fits a chord's family: a bar borrows the lick's first bar. */
 export function licksFor(q: VQ): Lick[] {
-  return LICKS.filter((l) => l.chords[0][2] >= 4 && famOf(l.chords[0][1]) === famOf(q) && l.notes.filter((n) => n[1] < 4 - 1e-9).length >= 3);
+  return LICKS.filter((l) => l.chords[0][2] >= 4 && chordFam(l.chords[0][1]) === chordFam(q) && l.notes.filter((n) => n[1] < 4 - 1e-9).length >= 3);
 }
 /** The cells a bar may take (licks only on a one-chord bar). */
 export function cellsFor(bar: VChord[]): CellId[] {

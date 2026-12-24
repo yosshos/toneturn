@@ -204,7 +204,7 @@ export function KeysDoneLine({ k, lang }: { k: AreaKeys; lang: Lang }) {
 /** "Not started yet" / "Started" / "No level yet" (SM §8.3): an area with no level never shows "0". */
 export function noLevelWords(r: Pick<AreaRow, 'status' | 'interim'>, lang: Lang): string {
   const he = lang === 'he';
-  if (r.status === 'not-started') return he ? 'עוד לא התחלתם' : 'Not started yet';
+  if (r.status === 'not-started') return lw('notStarted', lang);
   if (r.status === 'started' && !r.interim) return he ? 'התחלתם' : 'Started';
   return lw('noLevel', lang);
 }
@@ -339,7 +339,7 @@ export function AreaProgressCard({ view, lang }: { view: CourseViewModel; lang: 
       )}
       {rest.length > 0 && sorted.length > 0 && (
         <p className="ar-rest">
-          {he ? 'עוד לא התחלתם: ' : 'Not started yet: '}
+          {`${lw('notStarted', lang)}: `}
           {rest.map((r, k) => (
             <span key={r.area}>
               {k > 0 && ', '}

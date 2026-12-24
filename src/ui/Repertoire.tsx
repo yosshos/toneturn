@@ -26,7 +26,7 @@ import { ListenOriginal } from './ListenOriginal';
 import { OfficialEmbed } from './OfficialEmbed';
 import { realTuneById, rightsTier, type RealTune } from '../content/realMusic';
 import { LeadSheetImport } from './ImprovRules';
-import { loadMemo, memoProgress, MEMO_STEPS, moveTune, saveMemo, toggleMemoStep, TUNE_LISTS, tunesIn, type MemoState, type TuneList } from '../engine/practiceMethod';
+import { loadMemo, memoProgress, MEMO_STEPS, memoWords, moveTune, saveMemo, toggleMemoStep, TUNE_LISTS, tunesIn, type MemoState, type TuneList } from '../engine/practiceMethod';
 import { repHash, repViewOf, type RepView, type WayIn } from './practiceRoutes';
 import { myPieceCards, MyPiecesList, piecesInTrack, DELETE_ASK, DeleteAskText, deleteStoredPiece, loadPieces, openShelfPiece, type StoredPiece } from './Pieces';
 import { fillsLine, repGoalResults, repTabLevels, standardsMine } from './RepShelf';
@@ -702,7 +702,7 @@ function PiecePage(props: RepertoireProps & { entry: LibEntry; status: ItemStatu
             {fits.map((f, i) => (
               <span key={f.id} data-rep-lick={f.id}>
                 {i ? ' · ' : ''}
-                {f.name[lang]} <bdi dir="ltr">({f.key}, {he ? 'תיבות' : 'bars'} {f.bars.slice(0, 3).join(', ')})</bdi>
+                {f.name[lang]} (<bdi dir="ltr">{f.key}</bdi>, {he ? 'תיבות' : 'bars'} <bdi dir="ltr">{f.bars.slice(0, 3).join(', ')}</bdi>)
               </span>
             ))}
           </p>
@@ -733,7 +733,7 @@ function PiecePage(props: RepertoireProps & { entry: LibEntry; status: ItemStatu
       )}
       {full && entry.ref.kind !== 'score' && entry.ref.kind !== 'rec' && (
         <button className="link" onClick={props.onMemo} data-rep-memo={props.memoDone}>
-          {he ? 'לשנן' : 'Memorize'} <span dir="ltr">{props.memoDone}/{MEMO_STEPS.length}</span>
+          {he ? 'לשנן' : 'Memorize'} · <bdi>{memoWords(props.memoDone, lang)}</bdi>
         </button>
       )}
       {entry.ref.kind === 'score' && props.onDeleted && <DeleteScore lang={lang} id={entry.ref.id} title={entry.title[lang]} onDeleted={props.onDeleted} />}

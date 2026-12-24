@@ -1,12 +1,12 @@
 import { expect, test } from '@playwright/test';
 
 // SPEC-JAZZ-FOLD (owner 2026-11-19): the Jazz course is folded into the other courses. A player of the old Jazz course
-// lands in Ear & theory with jazz focus on, keeps everything, and finds the jazz steps on the
-// Ear path and the jazz rows on Practice.
+// lands in Ear & theory with jazz focus on, keeps everything, goes on from "What's next" and finds the
+// jazz standards in Repertoire.
 test.describe('the Jazz course folded into Ear (jazz focus)', () => {
   test.use({ viewport: { width: 390, height: 844 } });
 
-  test('an old Jazz-course player lands in Ear with jazz focus and sees jazz steps (he)', async ({ page }) => {
+  test('an old Jazz-course player lands in Ear with jazz focus and goes on from there (he)', async ({ page }) => {
     await page.goto('/manifest.webmanifest');
     await page.evaluate(async () => {
       const now = new Date().toISOString();
@@ -39,8 +39,10 @@ test.describe('the Jazz course folded into Ear (jazz focus)', () => {
     await expect(page.locator('[data-jazz-notice="fold"]')).toHaveCount(0);
     // SPEC-STYLE-FOCUS: no jazz-focus switch any more (the style chips in Settings); jazz is open in every course.
     await expect(page.locator('[data-jazz-focus]')).toHaveCount(0);
-    // Jazz steps on the Ear path (the jazz pack: swing, the blues, guide tones, the jazz lessons, Barry Harris …).
-    await expect(page.locator('[data-step^="topic:swing-ratio"], [data-step^="topic:blues-ear"], [data-step^="topic:guide-tones"], [data-step^="lesson:jazz"], [data-step^="topic:bh-"], [data-step^="topic:comping"], [data-step^="licks:jazz"], [data-step^="bonus:jazz"], [data-step^="rep:jazz"]').first()).toBeAttached();
+    // The path screen is gone (IA 2026-12-07): its address lands on Progress, whose "What's next" holds the Ear path's order. That the
+    // Ear path has the jazz steps is held by tests/jazzFold.test.ts; here, that this player has a path to go on with.
+    await expect(page.locator('[data-whats-next]')).toBeVisible();
+    await expect(page.locator('[data-whats-next] [data-next-step]').first()).toBeAttached();
     expect(await page.evaluate(() => document.scrollingElement!.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(1);
     await page.screenshot({ path: 'docs/fresh-shots/jazz-fold-he.png' });
     // No Jazz course in the switcher.

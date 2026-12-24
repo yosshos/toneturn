@@ -461,8 +461,8 @@ export function PeakHunter({ lang, settings, saved, onSave, onExit, onResult, be
             ) : (
               last && (
                 <div className="ph-result" role="status">
-                  <p className={`g2-big ${cls(last.points)}`} dir="ltr">
-                    +{last.points} <small>{tx.pts}</small>
+                  <p className={`g2-big ${cls(last.points)}`}>
+                    <bdi dir="ltr">+{last.points}</bdi> <small>{tx.pts}</small>
                   </p>
                   <p className="g2-dim">
                     <span dir="ltr">{formatHz(last.guess)}</span> → <span dir="ltr">{formatHz(round.freq)}</span> · {tx.off(last.octaves)}

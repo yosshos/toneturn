@@ -7,9 +7,9 @@
 // Pure; pieces' importer (engine/piece/score.ts parseMusicXml) reads it back (the test round-trips it).
 
 import type { Lick, LickInstrument } from '../licks';
-import { LICK_Q } from '../licks';
+import { LICK_Q, phraseKeyOf, phraseNames, phraseRoot } from '../licks';
 import { staffStep } from '../improv/spelling';
-import { barEndBeat, phraseBars, phraseBeats, phraseKeyOf, phraseNames, phrasePitches, phraseRoot, pickupOf } from './phrase';
+import { barEndBeat, phraseBars, phraseBeats, phrasePitches, pickupOf } from './phrase';
 
 const mod = (n: number) => ((n % 12) + 12) % 12;
 /** Divisions per quarter note: sixteenths, triplets and thirty-seconds stay exact (as the assignment code's ticks). */
@@ -62,7 +62,7 @@ export function splitValues(ticks: number): [number, string, boolean, boolean][]
   return out;
 }
 
-const KIND: Record<string, string> = { maj7: 'major-seventh', '6': 'major-sixth', m7: 'minor-seventh', m6: 'minor-sixth', '7': 'dominant', hd7: 'half-diminished', dim7: 'diminished-seventh', alt: 'dominant', '7b9': 'dominant', maj: 'major', m: 'minor' };
+const KIND: Record<string, string> = { maj7: 'major-seventh', '6': 'major-sixth', m7: 'minor-seventh', m6: 'minor-sixth', '7': 'dominant', hd7: 'half-diminished', dim7: 'diminished-seventh', alt: 'dominant', '7b9': 'dominant', blues7: 'dominant', maj: 'major', m: 'minor', dim: 'diminished', aug: 'augmented', sus4: 'suspended-fourth', sus2: 'suspended-second', '7sus4': 'suspended-fourth', mM7: 'major-minor' };
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 interface Ev {

@@ -2419,7 +2419,7 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
         )}
         <section className="set-card">
           <p className="field-hint" dir="auto">
-            {p.bars.length} {tx.bars} · <span dir="ltr">{tx.tempo} {plan.target}</span>
+            {p.bars.length} {tx.bars} · {tx.tempo} <bdi dir="ltr">{plan.target}</bdi>
           </p>
           {startLine && (
             <p className="field-hint" data-piece-prior={plan.prior!.basis} dir="auto">

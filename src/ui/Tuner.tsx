@@ -116,7 +116,7 @@ export function Tuner({ lang, settings, onChange, onBack }: { lang: Lang; settin
             {read ? noteName(read.target, sol) : ' '}
           </div>
           <div className="tuner-cents" dir="ltr">
-            {read ? `${cents > 0 ? '+' : ''}${cents} ${tx.cents} · ${read.hz.toFixed(1)} ${tx.hz}` : <bdi className="tuner-listen">{tx.listen}</bdi>}
+            {read ? <span dir="auto"><bdi dir="ltr">{`${cents > 0 ? '+' : ''}${cents}`}</bdi> {tx.cents} · <bdi dir="ltr">{read.hz.toFixed(1)}</bdi> {tx.hz}</span> : <bdi className="tuner-listen">{tx.listen}</bdi>}
           </div>
           <p className="tuner-verdict">{read ? (ok ? tx.inTune : cents > 0 ? `▲ ${tx.sharp}` : `▼ ${tx.flat}`) : ''}</p>
         </section>

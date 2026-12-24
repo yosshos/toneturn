@@ -198,7 +198,7 @@ export function GrooveOff({ lang, settings, items, signedIn, onExit, onResult }:
         {res && (
           <div className={`dg-result ${res.s.ok ? 'ok' : 'bad'}`} data-dg-ok={res.s.ok ? '1' : '0'}>
             <p className="dg-line">{tx(res.s.line)}</p>
-            <p className="go-limbs" dir="ltr" data-go-limbs="1">
+            <p className="go-limbs" data-go-limbs="1">
               {res.s.limbs
                 .filter((l) => l.mark !== 'none')
                 .map((l) => `${LIMB[l.limb][lang]} ${l.mark === 'ok' ? '✓' : '~'}`)

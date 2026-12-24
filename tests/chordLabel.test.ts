@@ -3,6 +3,7 @@
 // (spelling ♭/♯ by key, ASCII where the module wrote ASCII, the quality suffix).
 // Re-recorded 2026-12-24, the "lick key" lines alone: a phrase's chord is named in its key (E♭7 in C and D, never D#7; G♭7 in G♭), as its
 // notes are (tests/encoreSpelling.test.ts). The same chords.
+// And the "lick suffixes" line: the triads, 7sus4 and m(maj7) a phrase can now stand on, before the qualities pinned there (tests/encoreTriads.test.ts).
 import { describe, expect, it } from 'vitest';
 import { songChordParts, type SongChord } from '../src/content/songbook';
 import { bassChordParts, type Q } from '../src/engine/drills/bass';

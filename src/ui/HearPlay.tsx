@@ -112,8 +112,8 @@ function HearBoard({ item, phase, outcome, cell, lang }: { item: HearItem; save:
   const cells = item.game === 'rootsear' && item.chords ? item.chords.map((ch, i) => ({ top: reveal ? chordLabel(chordParts(ch)) : '?', sub: reveal ? (lang === 'he' ? KEY_HE : PC)[((item.notes[i].midi % 12) + 12) % 12] : '' })) : item.notes.map((n) => ({ top: reveal ? midiName(n.midi) : '?', sub: '' }));
   return (
     <div className="inst-board">
-      <p className="inst-meta" dir="ltr">
-        {item.game === 'playback' && <span>{key}</span>}
+      <p className="inst-meta">
+        {item.game === 'playback' && <bdi dir="ltr">{key}</bdi>}
         <span>
           {cells.length} {item.game === 'rootsear' ? (lang === 'he' ? 'אקורדים' : 'chords') : lang === 'he' ? 'צלילים' : 'notes'}
         </span>

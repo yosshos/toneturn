@@ -304,7 +304,7 @@ export function ProgressOverTime({ lang, areaName, today = localDay(new Date()),
               <span>{tx(TILE[t.id], lang)}</span>
               {/* a tile with nothing measured in either week says so instead of a 0 */}
               <b dir="ltr">{t.now === 0 && t.prev === 0 ? '—' : t.id === 'tempo' ? `${t.now}%` : t.now}</b>
-              <small dir="ltr">{t.now === 0 && t.prev === 0 ? (he ? 'עוד לא נמדד' : 'not measured yet') : d > 0 ? `▲ ${d} ${he ? 'מול שבוע שעבר' : 'vs last week'}` : ''}</small>
+              <small>{t.now === 0 && t.prev === 0 ? (he ? 'עוד לא נמדד' : 'not measured yet') : d > 0 ? <><bdi dir="ltr">{`▲ ${d}`}</bdi> {he ? 'מול שבוע שעבר' : 'vs last week'}</> : ''}</small>
             </div>
           );
         })}

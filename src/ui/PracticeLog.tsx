@@ -52,7 +52,7 @@ export function PracticeLogSheet({ lang, progress, onSave, onClose }: { lang: 'e
           ))}
         </div>
         <p className="plog-q">{tx.long}</p>
-        <div className="chips wrap" dir="ltr">
+        <div className="chips wrap">
           {LOG_MINUTES.map((m) => (
             <button key={m} className={`chip ${minutes === m ? 'on' : ''}`} aria-pressed={minutes === m} onClick={() => setMinutes(m)} data-log-min={m}>
               {m} {tx.min}
@@ -76,7 +76,7 @@ export function PracticeLogSheet({ lang, progress, onSave, onClose }: { lang: 'e
         <section className="plog-week" aria-label={tx.week}>
           <h3>
             {tx.week}{' '}
-            <b dir="ltr">
+            <b>
               {week.total} {tx.min}
             </b>
           </h3>
@@ -85,7 +85,7 @@ export function PracticeLogSheet({ lang, progress, onSave, onClose }: { lang: 'e
               {week.by.map(([k, m]) => (
                 <li key={k}>
                   <span>{LOG_NAME[k][lang]}</span>
-                  <b dir="ltr">
+                  <b>
                     {m} {tx.min}
                   </b>
                 </li>

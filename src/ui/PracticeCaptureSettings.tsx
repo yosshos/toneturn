@@ -107,7 +107,7 @@ export function PracticeCaptureSettings({ lang, s, onChange }: { lang: Lang; s: 
         </p>
       )}
       {use && (has || s.practiceCapture) && (
-        <p className="field-hint" data-capture-usage={use.takes} dir="auto">
+        <p className="field-hint" data-capture-usage={use.takes}>
           <bdi>{fill(CX.usage[lang], { h: use.hours.toFixed(1), mb: mbOf(use.bytes), n: use.takes, cap: Math.round(CAPTURE_CAP / 1e9) })}</bdi>
         </p>
       )}

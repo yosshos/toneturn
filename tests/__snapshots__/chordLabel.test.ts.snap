@@ -45,7 +45,7 @@ exports[`chord labels: the pinned outputs of the old chordName functions > every
   "lick key 7": "G7 Ab7 A7 Bb7 B7 C7 Db7 D7 Eb7 E7 F7 F#7",
   "lick key 8": "Ab7 A7 Bb7 B7 C7 Db7 D7 Eb7 E7 F7 Gb7 G7",
   "lick key 9": "A7 Bb7 B7 C7 C#7 D7 Eb7 E7 F7 F#7 G7 G#7",
-  "lick suffixes": "C6 C7 Cmaj7 Cm7 Cm6 C7b9 C7alt Cm7b5 Cdim7 C7 C",
+  "lick suffixes": "C6 C7 C Cm Cdim C+ Csus4 Csus2 C7sus4 Cm(maj7) Cmaj7 Cm7 Cm6 C7b9 C7alt Cm7b5 Cdim7 C7 C",
   "song flats dim": "Cdim Dbdim Ddim Ebdim Edim Fdim Gbdim Gdim Abdim Adim Bbdim Bdim",
   "song flats dom7": "C7 Db7 D7 Eb7 E7 F7 Gb7 G7 Ab7 A7 Bb7 B7",
   "song flats maj": "C Db D Eb E F Gb G Ab A Bb B",

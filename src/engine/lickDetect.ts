@@ -1,7 +1,7 @@
 // "Use it" (docs/SPEC-LICKS-TRANSCRIPTION.md §4): did the lick — or its rhythm and contour — appear in the player's
 // improvisation, transposed anywhere, and over the right chord? Pure.
 
-import { chordAt, LICK_Q, type Lick, type LickChord } from './licks';
+import { chordAt, chordFam, LICK_Q, type Lick, type LickChord } from './licks';
 import { tierTiming } from './drills/tierBounds';
 
 /** A note of the improvisation: beat from the chart's first beat, MIDI. */
@@ -45,8 +45,6 @@ export interface LickHit {
 export const LICK_TIMING_TOL = 0.2;
 
 const mod = (n: number, m = 12) => ((n % m) + m) % m;
-/** Chord families: minor-ish, dominant-ish, major-ish, half-diminished / diminished. */
-const famOf = (q: string): string => (q === 'm7' || q === 'm6' ? 'm' : q === 'maj7' || q === '6' ? 'M' : q === 'hd7' ? 'hd' : q === 'dim7' ? 'd' : '7');
 /** Chart chord symbols → the families of licks.ts (from the parsed intervals). */
 export function qualityOfIntervals(iv: number[]): string {
   const has = (x: number) => iv.some((i) => mod(i) === x);
@@ -167,9 +165,9 @@ export function findLick(l: Lick, imp: ImpNote[], chart: ChartSpan[], o: FindOpt
       if (!L.some((n) => chordAt(l.chords, n[1]) === ci)) return true;
       const sp = chartSpanAt(chart, at + place + 0.01) ?? chartSpanAt(chart, L.find((n) => chordAt(l.chords, n[1]) === ci)![1] + place);
       if (!sp) return false;
-      if (mod(sp.root) === mod(c[0] + t) && famOf(sp.q) === famOf(c[1])) return true;
+      if (mod(sp.root) === mod(c[0] + t) && chordFam(sp.q) === chordFam(c[1])) return true;
       // a dominant lick over the tritone substitute of its dominant: the same notes over another bass
-      if (famOf(c[1]) === '7' && famOf(sp.q) === '7' && mod(sp.root) === mod(c[0] + t + 6)) return (viaSub = true);
+      if (chordFam(c[1]) === '7' && chordFam(sp.q) === '7' && mod(sp.root) === mod(c[0] + t + 6)) return (viaSub = true);
       return false;
     });
     const last = best.got[best.got.length - 1];
