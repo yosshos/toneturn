@@ -7,6 +7,7 @@
 // overlays. Props only — fed by engine/sessionReward.ts and engine/momentum.ts. A calm teacher's tone: no emoji, no
 // exclamation marks.
 
+import { dayLetter } from '../Streak';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Button, Tap } from '../kit';
 import { Icon, type IconKey } from '../icons';
@@ -76,14 +77,14 @@ function BigMilestone({ m, lang }: { m: Milestone; lang: Lang }) {
   );
 }
 
-function MinutesBars({ g, lang }: { g: Extract<GraphChoice, { kind: 'minutes' }>; lang: Lang }) {
+export function MinutesBars({ g, lang }: { g: Extract<GraphChoice, { kind: 'minutes' }>; lang: Lang }) {
   const w = 300,
     h = 110,
     pad = { l: 8, r: 8, t: 10, b: 18 };
   const max = Math.max(1, g.lastWeekAvgMin, ...g.days.map((d) => d.min));
   const bw = (w - pad.l - pad.r) / 7;
   const y = (v: number) => h - pad.b - (v / max) * (h - pad.t - pad.b);
-  const letters = lang === 'he' ? ['ב', 'ג', 'ד', 'ה', 'ו', 'ש', 'א'] : ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+  // (each bar is named by its own date: the learner's week may start on Sunday, and Friday's bar stood over "ש", 2026-12-25)
   // the week starts on its first day at the reading start: in Hebrew (RTL) the first day is the rightmost bar and the days run
   // leftwards (the SVG itself stays LTR, so the slot is mirrored here)
   const slot = (i: number) => (lang === 'he' ? 6 - i : i);
@@ -96,7 +97,7 @@ function MinutesBars({ g, lang }: { g: Extract<GraphChoice, { kind: 'minutes' }>
               <rect x={pad.l + slot(i) * bw + 6} y={y(d.min)} width={bw - 12} height={h - pad.b - y(d.min)} rx={4} className={d.day === g.today ? 'se-bar se-bar-today' : 'se-bar'} />
             )}
             <text x={pad.l + slot(i) * bw + bw / 2} y={h - 4} textAnchor="middle" className="tg-tick">
-              {letters[i]}
+              {dayLetter(d.day, lang)}
             </text>
           </g>
         ))}
