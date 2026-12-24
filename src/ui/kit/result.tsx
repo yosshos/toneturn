@@ -101,7 +101,7 @@ function NextCard({ next, lang }: { next: ResultNext; lang: Lang }) {
           <b data-result-ask="1" className={ask.what[lang].length > LONG_ASK ? 'k-res-long' : undefined}>
             <BidiText text={ask.what[lang]} />
             {(ask.noClick || ask.bpm) && ' · '}
-            {ask.noClick ? NO_CLICK[lang] : ask.bpm ? <bdi dir="ltr">{`${ask.unit} ${ask.bpm}`}</bdi> : null}
+            {ask.noClick ? NO_CLICK[lang] : ask.bpm ? <bdi dir="ltr" style={{ whiteSpace: 'nowrap' }}>{`${ask.unit} ${ask.bpm}`}</bdi> : null}
           </b>
         )}
         <span>{hint}</span>
