@@ -1,6 +1,8 @@
 # SPEC-SOLOIST-RULES v0.1 (2026-12-24): the rules for a solo put together from existing licks
 
-Doc status: living list. Every remark the owner makes after listening goes in here the same day; a rule leaves only by his decision. Used by the soloist for comping practice (prototype `tools/solo-proto/`), and later wherever the app must play or show an improvised line. Marks: **[owner]** = he said it (date); **[source]** = read in a source named below; **[practice]** = common teaching, no source checked; **[guess]** = a number of ours, to be set by his ear.
+Doc status: draft — v0.1: living list, every remark the owner makes after listening goes in the same day; marks: [owner], [source], [practice], [guess] (2026-12-24)
+
+Living list. Every remark the owner makes after listening goes in here the same day; a rule leaves only by his decision. Used by the soloist for comping practice (prototype `tools/solo-proto/`), and later wherever the app must play or show an improvised line. Marks: **[owner]** = he said it (date); **[source]** = read in a source named below; **[practice]** = common teaching, no source checked; **[guess]** = a number of ours, to be set by his ear.
 
 ## Material
 1. Notes come only from licks that exist in the bank, or from a lick's part over one chord. Nothing newly composed. [owner 2026-12-23, 12-24]
@@ -9,7 +11,7 @@ Doc status: living list. Every remark the owner makes after listening goes in he
 
 ## Time
 4. The feel follows the band: over swing every eighth swings, whatever the lick says; straight only over a straight band. [owner 12-24]
-5. Lay back sometimes: beats a little behind the ride, off-beats with it, caught up at the landing; it changes from phrase to phrase and is never random jitter. [owner 12-24; direction: source 1, 2; size: guess]
+5. Lay back sometimes: beats a little behind the ride, off-beats with it, caught up at the landing; it changes from phrase to phrase and is never random jitter. **The stronger of the two sizes tried is the default: "the most human of them"** (about 24 ms x 1.9 on the beats at 120, falling with tempo; 16 ms on average over all notes at 130). [owner 12-24 by ear; direction: source 1, 2]
 
 ## Entry and landing
 6. A line may start on the beat or on the "and"; the landing is on the right beat and on a chord tone. Build it backwards from the landing. [owner 12-24]
@@ -43,4 +45,4 @@ Doc status: living list. Every remark the owner makes after listening goes in he
 
 ## What he said after each round
 - Round 1 (12-24): a reasonable start, in the right direction; faults: pauses, too few licks, one solo in straight eighths over swing, cheap sound, no time feel.
-- Round 2 (12-24): 1b straight time and 1b laid back, "both much better than before"; missing: variety in the length of the phrases (rule 9).
+- Round 2 (12-24): 1b straight time and 1b laid back, "both much better than before"; missing: variety in the length of the phrases (rule 9). 1b laid back more: the most human sounding of the three; the lay-back is what makes it less mechanical (rule 5).

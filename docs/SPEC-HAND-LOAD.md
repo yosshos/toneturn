@@ -1,6 +1,8 @@
 # SPEC-HAND-LOAD v0.1 (2026-12-24): load per hand from what was played, and the cause of a drop (load / theory / reading / technique at speed / accident / unclear), one engine for every module
 
-Doc status: draft v0.1. Written after the owner's 2026-12-24 objection that "switch hand after N takes" is a shallow measure. The core idea is tested on the one account that has data (section 6): the data supports "new material is the biggest cause of misses" and gives a weak hint for load; it cannot yet separate the four patterns. Nothing here changes a pass rule (frozen, memory `pass-rule-freeze`). No app code is changed by this document.
+Doc status: draft — v0.1: load per hand and the cause of a drop, tested on one account; measured silently first (owner approved), balance between the hands built now; no pass rule changes (2026-12-24)
+
+Written after the owner's 2026-12-24 objection that "switch hand after N takes" is a shallow measure. The core idea is tested on the one account that has data (section 6): the data supports "new material is the biggest cause of misses" and gives a weak hint for load; it cannot yet separate the four patterns. Nothing here changes a pass rule (frozen, memory `pass-rule-freeze`). No app code is changed by this document.
 
 ## תקציר בעברית
 
