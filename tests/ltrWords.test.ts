@@ -45,6 +45,19 @@ describe('a word is never boxed left to right with its number', () => {
     expect(read).toBeGreaterThan(150);
     expect(bad).toEqual([]);
   });
+  it('a line whose only words stand in <bdi> does not take its direction from them: dir="auto" passes over a <bdi>, and the line read left to right', () => {
+    const bad: string[] = [];
+    for (const f of walk('src/ui')) {
+      const s = readFileSync(f, 'utf8');
+      for (const m of s.matchAll(/<(\w+)\b[^<>]*\bdir="auto"[^<>]*(?<!\/)>((?:(?!<\/\1>).){0,900}?)<\/\1>/gs)) {
+        if (!m[2].includes('<bdi')) continue;
+        const rest = m[2].replace(/<bdi[^>]*>.*?<\/bdi>/gs, '').replace(/\{i > 0 && ' · '\}/g, '').replace(/\.map\(\([^)]*\) => \(/g, '').replace(/<[^>]*>/g, '');
+        // (words of its own beside them: a Hebrew letter, or a value that is one)
+        if (!/[\u0590-\u05FF]|\{[^}]*\b(?:tx|sx|lang|he|name|title|text|label|before|t)\b/.test(rest)) bad.push(`${f}:${s.slice(0, m.index).split('\n').length} ${m[2].replace(/\s+/g, ' ').trim().slice(0, 90)}`);
+      }
+    }
+    expect(bad).toEqual([]);
+  });
   it('the style sheets force a direction on drawings and strips only, never on a line of words', () => {
     const forced = readdirSync('src').filter((f) => f.endsWith('.css')).flatMap((f) => [...readFileSync(join('src', f), 'utf8').matchAll(/([^{}]+)\{[^{}]*direction:\s*ltr[^{}]*\}/g)].map((m) => m[1].replace(/\/\*.*?\*\//gs, '').trim().split('\n').pop()!.trim()));
     expect(forced.length).toBeGreaterThan(10);

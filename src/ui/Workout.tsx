@@ -628,7 +628,7 @@ function PlanCard({ t, lang, blocks, nextLine, edited, onStart, onReset, leadsTo
           <Tap className="wk-rep-tx" onClick={rep.onOpen} data-wk-rep-open="1">
             <b dir="auto">{rep.label}</b>
             {rep.item ? (
-              <small dir="auto">
+              <small>
                 {rep.item.map((x, i) => (
                   <span key={i}>
                     {i > 0 && ' · '}
