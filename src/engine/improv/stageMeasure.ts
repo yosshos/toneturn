@@ -71,7 +71,12 @@ export interface StageGoal {
   /** Where the learner improvises (beats). */
   windows: [number, number][];
   /** The scale shown over each chord (the lead sheet; rotation.ts), with the chord's tones. */
-  scales: { at: number; beats: number; root: number; pcs: number[]; cts: number[]; sym: string; mode: string }[];
+  scales: {
+    at: number; beats: number; root: number; pcs: number[]; cts: number[]; sym: string; mode: string;
+    /** Notes outside the scale that the app itself gave over this chord, in the motif or the call the learner is to bring back, vary or
+     *  answer: never outside in this take (insidePcs). The scale shown stays `pcs`. */
+    given?: number[];
+  }[];
   /** Beats per chorus and the number of choruses (chorus variety). */
   chorusBeats: number;
   choruses: number;
@@ -269,6 +274,10 @@ export const STAGE_LIMITS = {
   gapBars: 3,
 } as const;
 
+/** The pitch classes that count as inside over a chord: the scale shown, and what the app itself gave over it. The one list the measure,
+ *  the rule card (analyze.ts improvChecks), the colours and the words read. */
+export const insidePcs = (s: Pick<StageGoal['scales'][number], 'pcs' | 'given'>): number[] => (s.given?.length ? [...s.pcs, ...s.given] : s.pcs);
+
 type N = { beat: number; raw: number; dur: number; midi: number; vel?: number };
 
 /** The level's row (levels past the table use the top row). */
@@ -410,7 +419,7 @@ export function classifyNotes(g: StageGoal, notes: readonly BeatNoteIn[], writte
   const inferred = ruleHands(g, notes) ?? inferHands(notes);
   const ns = notes.map((n, k) => ({ beat: n.beat, dur: n.dur, midi: n.midi, ...(Number.isFinite(n.vel) ? { vel: n.vel } : {}), hand: n.hand && n.hand !== 'unknown' ? n.hand : inferred[k] }));
   const kind = poolKindOf(g);
-  const poolOf = (sc: StageGoal['scales'][number]): number[] => (kind === '37' ? sc.cts.filter((pc) => [3, 4, 10, 11].includes(mod12(pc - sc.root))) : kind === 'ct' ? sc.cts : sc.pcs);
+  const poolOf = (sc: StageGoal['scales'][number]): number[] => (kind === '37' ? sc.cts.filter((pc) => [3, 4, 10, 11].includes(mod12(pc - sc.root))) : kind === 'ct' ? sc.cts : insidePcs(sc));
   return ns.map((n, k) => {
     const sc = scaleOfNote(g, n.beat);
     const pc = mod12(n.midi);
@@ -418,11 +427,12 @@ export function classifyNotes(g: StageGoal, notes: readonly BeatNoteIn[], writte
     if (!sc || (written.length > 0 && asWritten(n))) return { ...base, rule: 'in' as const };
     // the left hand comps: its notes are read against the chord's scale (a voicing's colour tones are its own)
     const scalePool = n.hand === 'L' || kind === 'scale';
-    const pool = n.hand === 'L' ? sc.pcs : poolOf(sc);
-    if (pool.includes(pc)) return { ...base, rule: 'in' as const };
+    const pool = n.hand === 'L' ? insidePcs(sc) : poolOf(sc);
+    // (what the app gave is by the rules under a narrower pool too)
+    if (pool.includes(pc) || sc.given?.includes(pc)) return { ...base, rule: 'in' as const };
     const nx = ns.slice(k + 1).find((x) => x.hand === n.hand && x.beat > n.beat + 0.01);
     const sc2 = nx ? scaleOfNote(g, nx.beat) : null;
-    const resolves = !!nx && !!sc2 && nx.beat - n.beat <= 1.05 && Math.abs(nx.midi - n.midi) === 1 && (n.hand === 'L' ? sc2.pcs : poolOf(sc2)).includes(mod12(nx.midi));
+    const resolves = !!nx && !!sc2 && nx.beat - n.beat <= 1.05 && Math.abs(nx.midi - n.midi) === 1 && (n.hand === 'L' ? insidePcs(sc2) : poolOf(sc2)).includes(mod12(nx.midi));
     if (resolves && scalePool) return { ...base, rule: 'in' as const, appr: true as const };
     return { ...base, rule: 'out' as const, ...(resolves || sc.pcs.includes(pc) ? { elsewhere: true as const } : {}) };
   });
@@ -435,7 +445,9 @@ export const scaleOfNote = (g: Pick<StageGoal, 'scales'>, b: number) => scaleAt(
 function chordOfNote(g: StageGoal, n: N) {
   const here = scaleAt(g, n.beat);
   const ahead = scaleAt(g, n.beat + 0.5);
-  if (ahead && ahead !== here && ahead.pcs.includes(mod12(n.midi)) && !(here?.pcs.includes(mod12(n.midi)) ?? false)) return ahead;
+  const pc = mod12(n.midi);
+  // (a note the app gave over the next chord comes early too; one it gave over this chord stays here)
+  if (ahead && ahead !== here && (ahead.pcs.includes(pc) || (ahead.given?.includes(pc) && !here?.given?.includes(pc))) && !(here?.pcs.includes(pc) ?? false)) return ahead;
   return here;
 }
 
@@ -531,11 +543,11 @@ function inScaleTime(g: StageGoal, ns: readonly N[]): { ok: number; dur: number 
     const c = chordOfNote(g, n);
     const d = Math.min(n.dur, 2);
     dur += d;
-    if (c && c.pcs.includes(mod12(n.midi))) return void (ok += d);
+    if (c && insidePcs(c).includes(mod12(n.midi))) return void (ok += d);
     const nx = ns[k + 1];
     if (nx && nx.beat - n.beat <= 1.05 && Math.abs(nx.midi - n.midi) === 1) {
       const c2 = chordOfNote(g, nx);
-      if (c2 && c2.pcs.includes(mod12(nx.midi))) ok += d;
+      if (c2 && insidePcs(c2).includes(mod12(nx.midi))) ok += d;
     }
   });
   return { ok, dur };
@@ -575,11 +587,11 @@ export function measureStage(g: StageGoal, bpm: number, played: readonly PlayedN
     const c = chordOfNote(g, n);
     const d = Math.min(n.dur, 2);
     dur += d;
-    if (c && c.pcs.includes(mod12(n.midi))) return void (ok += d);
+    if (c && insidePcs(c).includes(mod12(n.midi))) return void (ok += d);
     const nx = ns[k + 1];
     if (nx && nx.beat - n.beat <= 1.05 && Math.abs(nx.midi - n.midi) === 1) {
       const c2 = chordOfNote(g, nx);
-      if (c2 && c2.pcs.includes(mod12(nx.midi))) return void (ok += d);
+      if (c2 && insidePcs(c2).includes(mod12(nx.midi))) return void (ok += d);
     }
     if (c) outBy.set(c.sym, (outBy.get(c.sym) ?? 0) + 1);
   });

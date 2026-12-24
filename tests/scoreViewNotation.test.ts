@@ -150,7 +150,7 @@ describe('the review: every bar reachable, timing on the notes', () => {
     const { marks } = takeMarks(d, dp, res, 60);
     expect([marks.get(noteOf[0]), marks.get(noteOf[1]), marks.get(noteOf[2])]).toEqual(['ok', 'late', 'early']);
     expect(rs()).toMatch(/const KINDS = \['ok', 'early', 'late', 'wrong', 'missed'\] as const;/);
-    expect(rs()).toMatch(/<AlongLegend other=\{along\} lang=\{lang\} graded=\{!!alongGraded\} marks=\{kinds\} touch=\{touch \? \[\.\.\.new Set\(touch\.values\(\)\)\] : undefined\} \/>/);
+    expect(rs()).toMatch(/<AlongLegend other=\{along\} lang=\{lang\} graded=\{!!alongGraded\} marks=\{kinds\} touch=\{touch \? \[\.\.\.new Set\(touch\.values\(\)\)\] : undefined\} land=/);
     const css = readFileSync('src/path.css', 'utf8');
     for (const k of ['early', 'late'])
       for (const a of ['data-mark', 'data-live']) expect(css).toContain(`.vf-notehead[${a}='${k}'] > path:first-of-type { fill: var(--fb-${k}); stroke: var(--fb-${k}); }`);

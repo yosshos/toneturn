@@ -17,6 +17,7 @@ import { bandOfBpm, tempoBand, thresholds } from '../drills/analyze';
 import { reachedOf } from '../drills/reached';
 import { tempoMark } from '../drills/isoLatin';
 import { arcShareAt } from './arc';
+import { smallStepId } from '../handRisk';
 import { rightShareOf } from '../verdict/take';
 
 /** The traditional metronome (Maelzel) marks: the speed stage's tempi and the learner's own tempo (SPEC-PRACTICE-LOOP §3.7)
@@ -659,6 +660,8 @@ export interface UpCtx {
   reliable?: number;
   /** The learner's pace on the climb (learnerRate drillKnobs.stepMul): 1 (absent) – 1.15. */
   stepMul?: number;
+  /** Octaves, tremolo, held fingers (handRisk.ts, owner 2026-12-24): the step is × SMALL_STEP. */
+  small?: true;
   /** The largest step share at a speed (default stepCap). SPEC-TEMPO-ARC Phase 2: only the arc's shadow passes another
    *  (tempoArc.ts arcShare on the take's material), to log what the arc would choose; no live caller sets it (Q1). */
   cap?: (nps: number) => number;
@@ -680,6 +683,11 @@ export function gradedShare(plain: number, cap: number, q: number): number {
   if (q >= Q_PLAIN_FROM) return plain;
   return plain * (Q_JUST_SHARE + (1 - Q_JUST_SHARE) * Math.max(0, (q - Q_MIN) / (Q_PLAIN_FROM - Q_MIN)));
 }
+/** The step up of the figures that load a hand most (octaves, tremolo, held fingers): this share of the step any other exercise takes
+ *  from the same tempo and the same take. A GUESS (docs/SPEC-HAND-LOAD.md §5.2: "halved", from the research's Tension row, a
+ *  judgement); to be set again from the silent load log. The way back to a tempo already played clean, and the grid's least step
+ *  (2 ♩, or one metronome mark), stay: a clean take always climbs. */
+export const SMALL_STEP = 0.5;
 /** Within this share of the best, a ceiling or the target the step is halved (near the edge). */
 export const NEAR_EDGE = 0.1;
 /** …by this factor (each edge it is near: the best, a ceiling, the target). */
@@ -735,7 +743,7 @@ export interface StepCtxIn {
  */
 /** Off since 2026-12-10: a challenge ceiling is never part of the climb (missed costs nothing). */
 const SHARED_CHAL_CEIL_IN_CLIMB = false;
-export function stepCtx(item: Partial<Pick<ItemState, 'cleanBpm' | 'ceil' | 'history' | 'test' | 'last'>> | undefined, o: StepCtxIn): UpCtx {
+export function stepCtx(item: Partial<Pick<ItemState, 'itemId' | 'cleanBpm' | 'ceil' | 'history' | 'test' | 'last'>> | undefined, o: StepCtxIn): UpCtx {
   const k = Math.max(0.25, o.npb) / 60;
   const pos = (x?: number) => (x !== undefined && Number.isFinite(x) && x > 0 ? x : undefined);
   const own = pos(item?.cleanBpm ? item.cleanBpm * k : undefined);
@@ -747,7 +755,7 @@ export function stepCtx(item: Partial<Pick<ItemState, 'cleanBpm' | 'ceil' | 'his
   const start = pos(o.startNps) ?? pos(o.startBpm ? o.startBpm * k : undefined);
   const rel = item && 'history' in item ? pos(reachedOf(item as ItemState, o.now) * k) : undefined;
   const reliable = rel && pos(o.missedNps) && o.missedNps! <= rel + 1e-9 ? undefined : rel;
-  return { ...(best ? { best } : {}), ...(own ? { own } : {}), ...(ceil ? { ceil } : {}), ...(target ? { target } : {}), ...(start ? { start } : {}), ...(reliable ? { reliable } : {}) };
+  return { ...(best ? { best } : {}), ...(own ? { own } : {}), ...(ceil ? { ceil } : {}), ...(target ? { target } : {}), ...(start ? { start } : {}), ...(reliable ? { reliable } : {}), ...(smallStepId(item?.itemId) ? { small: true as const } : {}) };
 }
 
 /**
@@ -762,7 +770,7 @@ export function upNps(at: number, q: number, o: UpCtx = {}): number {
   // misses, the guards below, the target or the grid
   // (+22 % stays the hard ceiling of one step: stepCap's own top is 20 %)
   const cap = (o.cap ?? stepCap)(at);
-  const p0 = Math.min(0.22, gradedShare(expectedStep(at, o.cap), cap, q) * Math.max(1, Math.min(1.15, o.stepMul ?? 1)));
+  const p0 = Math.min(0.22, gradedShare(expectedStep(at, o.cap), cap, q) * Math.max(1, Math.min(1.15, o.stepMul ?? 1))) * (o.small ? SMALL_STEP : 1);
   let p = p0;
   const raw = at * (1 + p0);
   // L-150: at the same speed a precise take climbs more than a sloppy-clean one — the brakes below (near an edge, today's

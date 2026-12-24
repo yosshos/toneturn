@@ -5,7 +5,10 @@
 // (tests/fixtures/improvShadowBaseline.json). A legitimate rule change (the pass rules are frozen: owner decision only)
 // regenerates it: `WRITE_SHADOW_BASELINE=1 npx vitest run tests/improvShadowSweep.test.ts` (last: 2026-12-24, SPEC-FOCUS-NOTES
 // v1.1: the 39 takes that v1.0 made "almost" are clean again, v1.0 failed each only for a telling note
-// "not heard" over a progression, which v1.1 no longer asks. The record is again the one from before the key-note rule).
+// "not heard" over a progression, which v1.1 no longer asks. The record is again the one from before the key-note rule;
+// then the same day, owner: a chord of the key takes the scale of its degree, tests/keyScales.test.ts. The lines here are made from the
+// scales, so 20 takes over plain triads and minor-key Vs play other notes; no measure, share or severity changed;
+// then natural minor over the tonic minor chord at Levels 0-3: 2 takes, the same verdicts, other notes in the line).
 import { describe, expect, it } from 'vitest';
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { STAGES, stageRunsIn } from '../src/engine/improv/stageLadder';

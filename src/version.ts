@@ -18,6 +18,12 @@ export interface ChangeEntry {
 /** Newest first. Keep entries short and player-facing. */
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.266.0',
+    date: '2026-12-24',
+    en: ['Improvisation: the notes to land on are marked on the staff, at their beat, as violet patches. They turn green or red only when the take ends.', 'The keyboard picture is now one tap away. It stays open where the key signature does not show the scale, as in blues and modes.', 'Fixed: over the V chord of a key, and other chords of the key, the scale shown and graded is now the key’s own. Right notes were marked wrong before.', 'Switching scales: the first note that changes is marked before you play.', 'With two chords in a bar, each chord name stands over its own beat.', 'A long result text stays inside its strip.'],
+    he: ['אלתור: הצלילים לנחיתה מסומנים על החמשה, בזמן שלהם, בכתמים סגולים. הם נצבעים בירוק או באדום רק בסוף הניסיון.', 'ציור המקלדת נפתח בלחיצה. הוא נשאר פתוח כשסימני הסולם לא מראים את הצלילים, כמו בבלוז ובמודוסים.', 'תוקן: מעל האקורד החמישי של הסולם, ומעל אקורדים אחרים שלו, הסולם שמוצג ונבדק הוא עכשיו של הסולם עצמו. קודם צלילים נכונים סומנו כשגויים.', 'החלפת סולם: הצליל הראשון שמשתנה מסומן לפני שמנגנים.', 'כשיש שני אקורדים בתיבה, שם כל אקורד עומד מעל הפעמה שלו.', 'טקסט תוצאה ארוך נשאר בתוך הפס.'],
+  },
+  {
     version: '0.265.0',
     date: '2026-12-24',
     en: ['One result line at the bottom after every take, the same everywhere: how it went, why, and what comes next.', 'When a sub-area goes up a level there is a celebration, with what is still left for the whole area.', 'Stopping a take: a stop with no mistake changes nothing. Three stops after mistakes on the same passage count as one take that was not clean.', 'Exercises built around certain notes: those notes must be right for a clean take.', 'One rule for clean in exercises and pieces: up to 5% wrong notes.', 'Improvisation: the take screen fits the phone, and the marks have a legend after the take.', 'Pieces: shorter pauses after a take, and a wrong note is named as it is written in the key.', 'Clearer words when the next take moves to shorter notes.'],

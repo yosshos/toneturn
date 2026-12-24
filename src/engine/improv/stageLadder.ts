@@ -104,8 +104,11 @@ export interface ImprovStage {
   chart?: number;
 }
 
-/** From this level the sheet names the scale over each chord (stageScaleLine, handKeys); below it the keys alone say it. */
+/** From this level the sheet names the scale over each chord (stageScaleLine, takeKeys); below it the keys alone say it. */
 export const MODES_NAMED_FROM = 5;
+/** Below this level the tonic minor chord takes natural minor, the key signature's own notes (owner 2026-12-24); from it melodic minor and
+ *  its rotation, the jazz tonic minor (every stage of the ladder is jazz: styles.ts). */
+export const MELODIC_TONIC_FROM = 4;
 
 const T = (en: string, he: string) => ({ en, he });
 // ── charts in C (degree text) ──

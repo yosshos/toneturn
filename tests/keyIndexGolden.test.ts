@@ -11,6 +11,14 @@
 // one-minute changes named in their own key (voicings). No note moved.
 // Re-recorded 2026-12-24, `k-switch` alone: the grey staff carries the asked staff's spelling (one spelling on both staves). Compared
 // drill by drill with 0.264 (348 drills): only that and the key-note marks were added.
+// Re-recorded 2026-12-24, `k-istage` alone: a chord of the key takes the scale of its degree (tests/keyScales.test.ts). Compared drill by
+// drill (972): 325 changed, in the scale lists alone (stage scales, modes and colours, the free bars' scale); no note, id, title or tempo.
+// And again the same day: natural minor over the tonic minor chord at Levels 0-3 (0a 0b 1b 1c 2c 2q 3q in minor): 84 drills, scale lists alone.
+// And the notes of a motif or a call the app gave, listed beside the scale (`given`, tests/givenMaterial.test.ts): 14 drills of 0b 1c 2c 6d,
+// that list and the same notes in 6d's mode spans alone.
+// And the written names of the quick studies' notes (2q 3q 4q 5q: G♯ in A minor, tests/improvSpelling.test.ts): with `spell` taken off the
+// notes the digest is the one pinned before; 43 notes of 18 of the 352 drills got a name, nothing else moved.
+// And G♯ minor's raised 7th over its own tonic (F𝄪, as over V7; it fell back to G): the names of 5 notes in two quick studies.
 //
 // The second half checks the small replaced pieces against the straightforward versions they replaced (kept here as the
 // oracle, not in src): pcOptimum's numeric memo key, the guitar placement and drop-2 searches with early pruning.

@@ -313,7 +313,7 @@ export function runCoach(mod: CoachMod, profile: Profile, seed: number, o: { ses
         }
         const tgtB = !c.ks ? targetBpmOf(t.level, d) : 0;
         rows.push({ ...(nx.state.over ? { alone: true as const } : {}), s, n, item: d.itemId, sec, bpm: t.bpm, nps, tn: tnOf, ...(c.ks ? {} : { ti: (itemTargetBpm(d) * notesPerBeat(d)) / 60 }), shown, thin: t.thin, v, chal: !!t.challenge, warm: !!t.warm || !!t.declared || t.kind === 'warmup', ...(t.variation ? { vary: true } : {}), ...(t.stage === 'free' || t.stage === 'quarters' ? { meet: true } : {}), ...(tgtB > 0 ? { tgt: tgtB } : {}), ...(sv?.tempo ? { stage: t.level.id, target: sv.tempo.targetNps } : {}), ...(sv ? { done: sv.stages.filter((x) => x.state === 'done').length, strip: `${sv.title.en}|${sv.stages.map((x) => x.code).join(' ')}` } : {}), line: nx.line.en, end: nx.end, ...(t.own?.kind === 'slow' ? { slow: true } : {}), ...(nx.state.ownSlow?.stuck ? { stuck: true } : {}) });
-        if (TRACE === `${mod}${o.tier ?? ''}${o.fam ?? ''}:${profile}:${s}`) console.log(`#${n} ${d.itemId} ${t.stage ?? ''} ♩${shown} nps ${nps.toFixed(2)} tn ${tnOf.toFixed(2)} item ${((itemTargetBpm(d) * notesPerBeat(d)) / 60).toFixed(2)} ${t.thin ?? ''}${t.challenge ? ' CHAL' : ''}${t.warm ? ' warm' : ''} ${v} → "${nx.line.en}"`);
+        if (TRACE.endsWith(':*') ? `${mod}${o.tier ?? ''}${o.fam ?? ''}:${profile}` === TRACE.slice(0, -2) : TRACE === `${mod}${o.tier ?? ''}${o.fam ?? ''}:${profile}:${s}`) console.log(`#${n} ${d.itemId} ${t.stage ?? ''} ♩${shown} nps ${nps.toFixed(2)} tn ${tnOf.toFixed(2)} item ${((itemTargetBpm(d) * notesPerBeat(d)) / 60).toFixed(2)} ${t.thin ?? ''}${t.challenge ? ' CHAL' : ''}${t.warm ? ' warm' : ''} ${v} → "${nx.line.en}"`);
         if (ow && ownBefore) {
           const where = `${mod} session ${s + 1} take ${n} ${d.itemId}`;
           const k = ow.plan.kind;
@@ -393,7 +393,7 @@ export function check(rows: Row[], mod: string, profile: Profile): Violation[] {
       if (r.v === 'clean' && nx && nx.s === r.s) {
         // (another item of the rung keeps the goal on screen: the same ♩ over another count of notes a beat — one chord every 3
         // beats, then one a beat: Borrowing in drop 2, Level 7, 2026-12-22)
-        const sameMark = r.item !== nx.item && !!r.shown && !!nx.shown && r.nps > 0 && nx.nps > 0 && r.target !== undefined && nx.target !== undefined && (nx.target * nx.shown) / nx.nps <= (r.target * r.shown) / r.nps + 1;
+        const sameMark = r.item !== nx.item && !!r.shown && !!nx.shown && r.nps > 0 && nx.nps > 0 && r.target !== undefined && nx.target !== undefined && ((nx.target * nx.shown) / nx.nps <= (r.target * r.shown) / r.nps + 1 || (nx.target * nx.bpm) / nx.nps <= (r.target * r.bpm) / r.nps + 1); // (…or the same ♩ in the items' own values: 8ths, then triplets over the held thumb, 2026-12-24)
         if (r.stage && nx.stage === r.stage && !sameMark && !otherHand(r.item, nx.item) && r.target !== undefined && nx.target !== undefined && nx.target > r.target + 1e-6 && r.nps < r.target - 1e-6) bad('I1', nx, `stage ${r.stage}: target ${r.target.toFixed(2)} → ${nx.target.toFixed(2)} nps after a clean take at ${r.nps.toFixed(2)}`);
         // (the strip is the rung's title and its stage codes: thirds and triads both read B-1 … B-6, so a move from the thirds'
         // speed stage to the triads' first stages is a new strip, not stages lost — seen once the piano speeds moved, 2026-12-12)
@@ -433,7 +433,9 @@ export function check(rows: Row[], mod: string, profile: Profile): Violation[] {
     }
     for (const [item, vs0] of byItem) {
       // (a visit of warm-up takes only — a resumed run's last minute — is no climb visit: warm takes are no evidence, S1)
-      const vs = vs0.filter((v) => v.some((x) => !x.warm));
+      // (nor is one of thinned-click takes only: they hold the target's tempo by design and the thinner click is the raise, isRaise;
+      // a hand whose turn ended at its target plays them in its next turn, practice/handTurn.ts)
+      const vs = vs0.filter((v) => v.some((x) => !x.warm && !x.thin));
       if (vs.length < 3 || vs.some((v) => v.some((x) => x.v !== 'clean'))) continue;
       const top = (v: Row[]) => Math.max(...v.map((x) => x.nps));
       const first = top(vs[0]);

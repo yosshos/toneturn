@@ -116,7 +116,8 @@ describe('the spiral, topic axis (By topic hub)', () => {
           let at = '';
           let acquired = false;
           for (const r of rows) {
-            if (r.t.stage !== null) continue;
+            // (an item's warm-up is no take of the visit, coach.ts spiralNext; each hand has its own since practice/handTurn.ts)
+            if (r.t.stage !== null || r.t.warm) continue;
             const k = `${r.t.level.id}:${r.t.drill.spec.key}`;
             if (k !== at) {
               at = k;
@@ -200,6 +201,8 @@ describe('the spiral, topic axis (By topic hub)', () => {
           const a = rows[i - 1];
           const b = rows[i];
           if (a.nps <= 0 || b.nps <= 0 || b.t.drill.itemId !== a.t.drill.itemId || b.t.challenge) continue;
+          // (a missed warm-up lowers nothing: the working tempo follows it whatever it did, SPEC-WARMUP W4)
+          if (a.t.warm) continue;
           if (a.v !== 'clean') expect(b.nps, `${p} take ${i}: ${a.v} at ${a.nps.toFixed(2)} → ${b.nps.toFixed(2)}`).toBeLessThanOrEqual(a.nps + 1e-6);
           else if (b.t.stage === null && !b.t.held && !b.t.thin) expect(b.nps, `${p} take ${i}: clean at ${a.nps.toFixed(2)}, then the same tempo`).not.toBeCloseTo(a.nps, 6);
         }
@@ -645,7 +648,8 @@ describe('cold check: a learner practising daily, the same start key, clean ever
     const day1 = T0 + 86_400_000;
     session(keyFam(items), items, () => 'clean', 120, KEY, T0);
     const rows = session(keyFam(items), items, () => 'clean', 120, KEY, day1);
-    expect(rows[0].t.warm || rows[0].t.stage !== null, 'the session opened at tempo').toBe(true);
+    // (or on a coordination stage, played at the comfort tempo: SPEC-KEY-SESSION-2 §3.6)
+    expect(rows[0].t.warm || rows[0].t.stage !== null || rows[0].t.stageInfo?.kind === 'coord', 'the session opened at tempo').toBe(true);
     const seen = new Set<string>();
     let checked = 0;
     for (const r of rows) {

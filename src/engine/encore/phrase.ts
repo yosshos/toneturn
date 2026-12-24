@@ -19,6 +19,8 @@ import { BOUNDARY_DEFAULTS } from '../registry/owner';
 import { withSig } from '../drills/exerciseSig';
 import { localDayOf } from '../localDay';
 import { chordLabel, type ChordParts } from '../drills/chartCells';
+import { chordRootOver, fifthsOfSig, noteOver, type TakeKey } from '../improv/spelling';
+import { pcsAbove } from '../chordPcs';
 
 type T2 = { en: string; he: string };
 const mod = (n: number, m = 12) => ((n % m) + m) % m;
@@ -305,11 +307,32 @@ export function phrasePitches(l: Lick, key: number, inst: LickInstrument = BOUND
   return { rh: rh0.map((p) => p + 12 * best), lh: lh0.map((p) => p + 12 * best) };
 }
 
-const ROOT_SHARP = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 const ROOT_FLAT = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'];
-const flatKey = (k: number) => [1, 3, 5, 8, 10].includes(mod(k));
-/** A lick chord in a key as label parts (chartCells chordLabel names it; ASCII accidentals, flats in flat keys). */
-export const lickChordParts = (c: LickChord, key: number): ChordParts => ({ root: c[0] + key, suffix: LICK_Q[c[1]]?.sym ?? '', names: flatKey(key) ? ROOT_FLAT : ROOT_SHARP });
+/** The key signature a phrase is written in ("Gb"): its key's, or its relative major's. */
+const sigOf = (key: number, minor: boolean): string => ROOT_FLAT[mod(minor ? key + 3 : key)];
+/** A phrase's key for its names (improv/spelling.ts). */
+export const phraseKeyOf = (key: number, minor = false): TakeKey => ({ fifths: fifthsOfSig(sigOf(key, minor)), minor });
+/** A chord's root by name in the phrase's key ("G♯"). */
+export const phraseRoot = (c: LickChord, key: number, minor = false): string => chordRootOver(c[0] + key, c[1] === 'dim7' || c[1] === 'hd7', phraseKeyOf(key, minor));
+/** The scale each chord quality is played with, for its notes' letters (LICK_Q's `sc`; a blues keeps its flats). */
+const NAMED_IN: Record<string, string> = { maj7: 'ionian', '6': 'ionian', m7: 'dorian', m6: 'melodic-minor', '7': 'mixolydian', '7b9': 'phrygian-dominant', alt: 'altered', hd7: 'locrian-sharp2', dim7: 'whole-half', blues7: 'mixolydian' };
+/**
+ * The written names of a phrase's notes in a key, both hands, worked out each time it is shown or exported (never stored): by its own
+ * chords and key, as an improvisation take's (improv/spelling.ts). Null without chords: the key signature names them.
+ */
+export function phraseNames(l: Lick, key: number): { rh: string[]; lh: string[] } | null {
+  if (!l.chords.length) return null;
+  const tk = phraseKeyOf(key, !!l.minor);
+  const of = ([semi, beat]: LickNote): string => {
+    const c = l.chords[chordAt(l.chords, beat)];
+    const q = LICK_Q[c[1]];
+    const root = mod(c[0] + key);
+    return noteOver(60 + mod(semi + key), q ? { root, cts: pcsAbove(root, q.ct), pcs: pcsAbove(root, q.sc), sym: phraseRoot(c, key, !!l.minor), mode: NAMED_IN[c[1]] ?? '' } : null, tk);
+  };
+  return { rh: l.notes.map(of), lh: (l.lh ?? []).map(of) };
+}
+/** A lick chord in a key as label parts (chartCells chordLabel names it; ASCII accidentals), its root as its notes are named. */
+export const lickChordParts = (c: LickChord, key: number, minor = false): ChordParts => ({ root: c[0] + key, suffix: LICK_Q[c[1]]?.sym ?? '', names: ROOT_FLAT, rootName: phraseRoot(c, key, minor).replace('♯', '#').replace('♭', 'b') });
 /** Chord names per bar for the chart above the staff (any meter). */
 export function phraseChart(l: Lick, key: number): string[] {
   if (!l.chords.length) return [];
@@ -322,7 +345,7 @@ export function phraseChart(l: Lick, key: number): string[] {
       const bar = barOfBeat(l, beat);
       const inBar = Math.min(left, barEndBeat(l, bar) - beat);
       (bars[bar] ??= []);
-      if (first) bars[bar].push(chordLabel(lickChordParts(c, key)));
+      if (first) bars[bar].push(chordLabel(lickChordParts(c, key, !!l.minor)));
       else if (!bars[bar].length) bars[bar].push('%');
       first = false;
       beat += inBar;
@@ -346,6 +369,8 @@ export function phraseDrill(l: Lick, key: number, hand: Hand = finalHand(l), o: 
   if (inst !== 'piano' && hand !== 'R') hand = 'R';
   const k = mod(key);
   const ps = phrasePitches(l, k, inst);
+  const names = phraseNames(l, k);
+  const named = (h: 'rh' | 'lh', i: number) => (names ? { spell: names[h][i] } : {});
   const neck = inst === 'guitar' || inst === 'bass' ? phraseNeck(l, k, inst) : null;
   const chordToneOf = (semi: number, beat: number) => {
     if (!l.chords.length) return undefined;
@@ -358,12 +383,12 @@ export function phraseDrill(l: Lick, key: number, hand: Hand = finalHand(l), o: 
   const fin = (f: number | undefined) => (f ? { finger: f } : {});
   // MEASUREMENT-AUDIT G14: a piano phrase from a recorded take keeps the model's velocity and its detached notes
   const mdl = (mk: PhraseMark | null | undefined) => (inst === 'piano' && mk ? { ...(mk.vel !== undefined ? { modelVel: mk.vel } : {}), ...(mk.stac ? { stac: true } : {}) } : {});
-  if (hand !== 'L') l.notes.forEach((n, i) => notes.push({ pitch: ps.rh[i] + (neck?.shift ?? 0), beat: n[1], dur: n[2], hand: 'R', chordTone: chordToneOf(n[0], n[1]), ...(neck ? tabOf(neck, i) : fin(fg?.rh[i])), ...mdl(l.marks?.[i]) }));
-  if (hand !== 'R' && l.lh) l.lh.forEach((n, i) => notes.push({ pitch: ps.lh[i], beat: n[1], dur: n[2], hand: 'L', chordTone: chordToneOf(n[0], n[1]), ...fin(fg?.lh[i]), ...mdl(l.lhMarks?.[i]) }));
+  if (hand !== 'L') l.notes.forEach((n, i) => notes.push({ pitch: ps.rh[i] + (neck?.shift ?? 0), beat: n[1], dur: n[2], hand: 'R', chordTone: chordToneOf(n[0], n[1]), ...named('rh', i), ...(neck ? tabOf(neck, i) : fin(fg?.rh[i])), ...mdl(l.marks?.[i]) }));
+  if (hand !== 'R' && l.lh) l.lh.forEach((n, i) => notes.push({ pitch: ps.lh[i], beat: n[1], dur: n[2], hand: 'L', chordTone: chordToneOf(n[0], n[1]), ...named('lh', i), ...fin(fg?.lh[i]), ...mdl(l.lhMarks?.[i]) }));
   // a one-hand phrase practiced "left": its notes an octave down in the left hand
   if (hand === 'L' && !l.lh?.length) {
     const lf = fg ? suggestFingers(l.notes.map((n, i) => ({ pitch: ps.rh[i] - 12, beat: n[1] })), 'L') : null;
-    l.notes.forEach((n, i) => notes.push({ pitch: ps.rh[i] - 12, beat: n[1], dur: n[2], hand: 'L', ...fin(lf?.[i]), ...mdl(l.marks?.[i]) }));
+    l.notes.forEach((n, i) => notes.push({ pitch: ps.rh[i] - 12, beat: n[1], dur: n[2], hand: 'L', ...named('rh', i), ...fin(lf?.[i]), ...mdl(l.marks?.[i]) }));
   }
   notes.sort((a, b) => a.beat - b.beat || a.pitch - b.pitch);
   // notes sounding together share a chordId (chords, hands together)
@@ -379,7 +404,7 @@ export function phraseDrill(l: Lick, key: number, hand: Hand = finalHand(l), o: 
   const kn = keyName(k, minor) + (minor ? 'm' : '');
   // "As played" (kept off the grid, §5.5): its own timing is the model, so the grading window is wider.
   const goal: DrillGoal = { evenness: false, hands: hand === 'RL', ...(l.asPlayed ? { timingTolerance: AS_PLAYED_TOLERANCE } : {}), ...(notes.some((n) => n.modelVel !== undefined || n.stac) ? { model: true } : {}) };
-  const sig = ROOT_FLAT[minor ? mod(k + 3) : k];
+  const sig = sigOf(k, minor);
   const plan = planOf(l);
   const p = pickupOf(l);
   const drill: Drill = withSig({

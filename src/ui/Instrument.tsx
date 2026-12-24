@@ -1,6 +1,7 @@
 // Instrument pictures and answer surfaces (spec AE §3): the neck (frets / fingerboard), the chord box, keys and an
 // editable staff. Physical pictures never mirror in RTL (dir="ltr"); left-handed players get a mirrored neck.
 
+import { staffStep } from '../engine/improv/spelling';
 import { readChord } from '../engine/voicing';
 import { LineIcon } from './LineIcon';
 import { Button, IconButton } from './kit';
@@ -368,6 +369,11 @@ export function KeysPad({
   for (const d of dots ?? []) dotsOf.set(d.m, [...(dotsOf.get(d.m) ?? []), d]);
   const aidSet = new Set(aid?.notes ?? []);
   const aidLabel = new Map((aid?.labels ?? []).map((l, i) => [aid!.notes[i], l] as const));
+  // (a key whose dot says its note is read out by that name: G♯4 in A minor, not A♭4)
+  const dotName = (m: number): string | undefined => {
+    const n = dotsOf.get(m)?.find((d) => d.text && /^[A-G][♭♯𝄫𝄪]?$/u.test(d.text))?.text;
+    return n && `${n}${Math.floor(staffStep(m, n) / 7)}`;
+  };
   // Positions: % of the width (pad, strip) or px (scroll); a black key sits across the line after its white key.
   const W = look === 'scroll' ? SCROLL_KEY : 100 / whites.length;
   const at = (v: number) => (look === 'scroll' ? v : `${v}%`);
@@ -396,7 +402,7 @@ export function KeysPad({
         {inner(m)}
       </div>
     ) : (
-      <button key={m} type="button" className={cls(m)} style={place(m, i)} disabled={!onTap} aria-label={aidLabel.get(m) ?? midiName(m)} onClick={() => onTap?.(m)} data-key={m}>
+      <button key={m} type="button" className={cls(m)} style={place(m, i)} disabled={!onTap} aria-label={aidLabel.get(m) ?? dotName(m) ?? midiName(m)} onClick={() => onTap?.(m)} data-key={m}>
         {inner(m)}
       </button>
     );

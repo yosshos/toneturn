@@ -531,19 +531,24 @@ export function pooledModes(xs: readonly KeyFault[]): KeyFault {
 /** A mode's telling degree as the learner says it (Lydian's ♯4, Dorian's natural 6). */
 /** A mode whose 5th is lowered (Locrian, altered, blues: ♭5), against one whose 4th is raised (Lydian: ♯4). */
 const FLAT5 = /^(locrian|altered|ultralocrian|blues)/;
-const modeDeg = (m: ScaleKey, x: number): string => (x === 6 && FLAT5.test(m) ? '♭5' : (MODE_DEG[x] ?? ''));
+export const modeDeg = (m: ScaleKey, x: number): string => (x === 6 && FLAT5.test(m) ? '♭5' : (MODE_DEG[x] ?? ''));
 const MODE_DEG: Record<number, string> = { 1: '♭2', 2: '2', 3: '♯9', 5: '4', 6: '♯4', 8: '♭6', 9: '6', 10: '♭7', 11: '7' };
 /** The plain degrees those stand in place of. */
 const PLAIN_DEG: Record<number, string> = { 1: '♭2', 2: '2', 3: '♭3', 4: '3', 5: '4', 7: '5', 8: '♭6', 9: '6', 10: '♭7', 11: '7' };
-/** A telling note by name, on its own letter (the ♯4 of F: B, of E♭: A). */
-function degreeName(root: string, x: number, deg: string): string {
+/** A degree over a root by name, on its own letter (the 3rd of D♯: F𝄪; `x`: its semitones). */
+export function spellDegree(root: string, x: number, deg: string): string {
   const L = 'CDEFGAB';
   const step = Number(deg.replace(/\D/g, '')) - 1;
   const letter = L[(L.indexOf(root[0]) + step) % 7];
   const pc = mod12(pcOf(root) + x);
   const acc = ((pc - PC[letter] + 18) % 12) - 6;
-  return Math.abs(acc) <= 1 ? `${letter}${acc < 0 ? '♭' : acc > 0 ? '♯' : ''}` : noteOf(pc);
+  return Math.abs(acc) <= 2 ? `${letter}${['𝄫', '♭', '', '♯', '𝄪'][acc + 2]}` : noteOf(pc);
 }
+/** A telling note by name, on its own letter (the ♯4 of F: B, of E♭: A); never with a double sign in a line of words. */
+const degreeName = (root: string, x: number, deg: string): string => {
+  const n = spellDegree(root, x, deg);
+  return /[𝄪𝄫]/u.test(n) ? noteOf(pcOf(root) + x) : n;
+};
 /** "bars 3–4 and 7" (three runs or more: the first two and "more"). */
 function barList(bars: readonly number[]): T2 {
   const runs: [number, number][] = [];

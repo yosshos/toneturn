@@ -15,6 +15,8 @@ import { NOTE_NAMES } from '../keyNames';
 import { isoLatin, LRI, PDI } from '../drills/isoLatin';
 import { TODAY_CARD } from './namedLick';
 import { scaleName } from './stageGen';
+import { fifthsOfSig, noteOver, takeKeyOf } from './spelling';
+import { landPcs } from '../landing';
 
 type T2 = { en: string; he: string };
 const T = (en: string, he: string): T2 => ({ en, he });
@@ -55,7 +57,15 @@ export const CARD_ASK: Record<string, T2> = {
   'lick-three': T('play three different licks', 'שלבו שלושה ליקים שונים'),
 };
 const lower = (s: string) => s.replace(/[.]$/, '').replace(/^[A-Z](?=[a-z])/, (c) => c.toLowerCase());
-const askOf = (card: string): T2 => CARD_ASK[card] ?? (RULE_CARDS[card] ? T(lower(RULE_CARDS[card].how.en), RULE_CARDS[card].how.he.replace(/[.]$/, '')) : T(card, card));
+/** "Inside" where no keyboard marks the notes: the key signature shows the scale (scaleHidden). */
+const IN_SCALE = T('stay on the notes of the scale', 'הישארו על צלילי הסולם');
+/** What the app gave is inside too, where it holds a note the scale has not (stageMeasure insidePcs): said beside the scale. */
+const orGiven = (t: T2, d: Drill | undefined, on = ''): T2 => {
+  const g = d?.goal.stage;
+  if (!g?.scales.some((s) => s.given?.length)) return t;
+  return g.motif?.length ? T(`${t.en} or the motif’s own notes`, `${t.he} או ${on}צלילי המוטיב`) : T(`${t.en} or the call’s own notes`, `${t.he} או ${on}צלילי הקריאה`);
+};
+const askOf = (card: string, d?: Drill): T2 => (card === 'inside' ? orGiven(d && !scaleHidden(d) ? IN_SCALE : CARD_ASK.inside, d, 'על ') : CARD_ASK[card]) ?? (RULE_CARDS[card] ? T(lower(RULE_CARDS[card].how.en), RULE_CARDS[card].how.he.replace(/[.]$/, '')) : T(card, card));
 
 /** The take's own rules: a ladder chart's, else the stage's cards. */
 const cardsOf = (d: Drill): string[] => (d.goal.stage?.block ? d.goal.stage.block.rules : (d.goal.improv?.cards ?? []));
@@ -101,12 +111,13 @@ export function taskSentence(d: Drill): T2 {
   const pr = d.goal.playRest;
   if (pr) return T(`Make up a melody for ${barsN(pr.play).en}, then rest ${barsN(pr.rest).en}.`, `המציאו מנגינה ל${pr.play === 1 ? 'תיבה אחת' : barsN(pr.play).he}, ואז נוחו ${barsN(pr.rest).he}.`);
   const main = cardsOf(d).find((c) => c !== 'inside');
-  const mainAsk = main ? askOf(main) : null;
+  const mainAsk = main ? askOf(main, d) : null;
   if (g.calls?.length) return T(`Listen to ${barsN(runs[0][1]).en}, then answer with ${barsN(runs[1]?.[1] ?? 2).en} of your own.`, `הקשיבו ל${barsN(runs[0][1]).he}, וענו ב${barsN(runs[1]?.[1] ?? 2).he} משלכם.`);
   if (g.motif?.length) return T(`Listen to the motif, then improvise and bring it back in new ways.`, `הקשיבו למוטיב, ואז אלתרו והחזירו אותו בדרכים חדשות.`);
   if (runs[0][0] === 'written') return T(`Play the ${barsN(runs[0][1]).en} as written, then go straight on with ${barsN(runs[1]?.[1] ?? 2).en} of your own.`, `נגנו ${barsN(runs[0][1]).he} כמו שכתוב, והמשיכו מיד ב${barsN(runs[1]?.[1] ?? 2).he} משלכם.`);
   if (runs[0][0] === 'listen') return T(`The band plays ${barsN(runs[0][1]).en}, then you improvise ${barsN(runs[1]?.[1] ?? 4).en}.`, `הלהקה מנגנת ${barsN(runs[0][1]).he}, ואז אתם מאלתרים ${barsN(runs[1]?.[1] ?? 4).he}.`);
   const one = new Set(g.scales.map((s) => s.sym)).size === 1;
+  if (!mainAsk && !scaleHidden(d)) return T('Improvise on the notes of the scale.', 'אלתרו על צלילי הסולם.');
   if (!mainAsk) return one ? T('Improvise on the marked keys.', 'אלתרו על הקלידים המסומנים.') : T('Improvise on the marked keys. They change with the chord.', 'אלתרו על הקלידים המסומנים. הם מתחלפים עם האקורד.');
   // (an instruction that names the chords itself needs no second "over the chords")
   if (/^over /.test(mainAsk.en)) return T(`Improvise: ${mainAsk.en}.`, `אלתרו: ${mainAsk.he}.`);
@@ -154,7 +165,7 @@ export function passLines(d: Drill): PassLine[] {
     // (once a chorus: no share to say)
     const once = c === TODAY_CARD || c === 'use-lick' || c === 'lick-new-key' || c === 'lick-varied' || c === 'lick-three';
     const s = once ? T('', '') : share(need);
-    const a = askOf(c);
+    const a = askOf(c, d);
     add(c, T(`${a.en}${s.en}`, `${a.he}${s.he}`), c === 'inside' ? ['inside', 'scale'] : [c]);
   }
   if (!pr) {
@@ -163,7 +174,10 @@ export function passLines(d: Drill): PassLine[] {
     const rest = r === 1 ? T(', except one rest bar', ', חוץ מתיבת מנוחה אחת') : r ? T(`, except ${r} rest bars at most`, `, חוץ ${countNoun(r, 'תיבות', 'he', 'מ')} מנוחה לכל היותר`) : T('', '');
     add('thin', T(`${n === 1 ? 'a note' : `${n} notes or more`} in every${barRoles(d).every((r) => r === 'improvise') ? '' : ' IMPROVISE'} bar${rest.en}`, `${n === 1 ? 'צליל אחד לפחות' : `${n} צלילים לפחות`} בכל ${barRoles(d).every((r) => r === 'improvise') ? 'תיבה' : 'תיבת אלתור'}${rest.he}`), ['thin', 'gap', 'notes']);
   }
-  if (!cards.includes('inside')) add('scale', T(`the marked keys${share(L.inScale).en}`, `הקלידים המסומנים${share(L.inScale).he}`));
+  if (!cards.includes('inside')) {
+    const t = orGiven(scaleHidden(d) ? T('the marked keys', 'הקלידים המסומנים') : T('notes of the scale', 'צלילי הסולם'), d);
+    add('scale', T(`${t.en}${share(L.inScale).en}`, `${t.he}${share(L.inScale).he}`));
+  }
   if (has('strongCt') || g.level >= 3) {
     const need = has('strongCt') ? L.strongCtStrict : L.strongCt;
     const beats = (d.meter || 4) === 4 ? T('beats 1 and 3', 'פעמות 1 ו־3') : (d.meter || 4) === 5 ? T('beats 1 and 4', 'פעמות 1 ו־4') : T('beat 1', 'פעמה 1');
@@ -206,36 +220,59 @@ export function failedIds(d: Drill, m: Pick<TakeMetrics, 'stage' | 'improv' | 'p
 /** Every stage measure passLines must name when the take can fail on it (the sweep's list). */
 export type JudgedId = StageFactorId | 'phrase' | 'playRest' | 'written';
 
-/** The keys open to the right hand over a chord of the take: the rule's own notes solid, the rest of the scale beside them. */
-export interface HandKeys {
+const mod12 = (n: number) => ((n % 12) + 12) % 12;
+/** The notes the take allows over a chord: its pool (a 3rds-and-7ths pool, chord notes only, or the scale). */
+const poolOver = (g: StageGoal, sc: StageGoal['scales'][number]): number[] => {
+  const kind = poolKindOf(g);
+  return kind === '37' ? sc.cts.filter((pc) => [3, 4, 10, 11].includes(mod12(pc - sc.root))) : kind === 'ct' ? sc.cts : sc.pcs;
+};
+/** The key signature does not say which notes the take allows (blues, a pentatonic, a mode, an altered scale): over some chord the
+ *  notes allowed are not the key's own seven. */
+export function scaleHidden(d: Drill): boolean {
+  const g = d.goal.stage;
+  if (!g?.scales.length) return false;
+  const sig = fifthsOfSig(d.keySig);
+  const key = [0, 2, 4, 5, 7, 9, 11].map((x) => mod12(x + sig * 7)).sort((a, b) => a - b).join();
+  const mine = g.scales.filter((s) => g.windows.some(([a, z]) => s.at < z - EPS && s.at + s.beats > a + EPS));
+  return mine.some((s) => [...new Set(poolOver(g, s).map(mod12))].sort((a, b) => a - b).join() !== key);
+}
+/** Does the take keep its small keyboard open (owner 2026-12-24: the staff alone is the default, a keyboard at a tap)? Where the key
+ *  signature does not show the notes allowed, and where the left hand has keys of its own. */
+export const keysNeeded = (d: Drill): boolean => scaleHidden(d) || !!leftJob(d);
+
+/** The small keyboard over a chord of the take. */
+export interface TakeKeys {
   /** The chord on now. */
   sym: string;
+  /** What the right hand's keys are: the scale allowed over the chord (scaleHidden), or, where the key signature shows it, the notes to
+   *  land on (the chord's, its 3rd …). */
+  what: 'scale' | 'notes';
   /** Its scale by name, from Level 5 (below it the keys alone say it). */
   scale: T2 | null;
   /** Where the right hand starts (the split); null: no left hand under it. */
   split: number | null;
   /** The left hand's keys over this chord. */
   left: number[];
-  /** The right hand's keys, one octave and a bit from the split. */
+  /** The right hand's keys, one octave from the split. */
   right: number[];
-  /** Of them, the ones the leading rule asks for as the chord starts (the 3rd, the 7th). */
-  target: number[];
+  /** A key's name over this chord, as the staff writes it. */
+  name: (midi: number) => string;
 }
-const mod12 = (n: number) => ((n % 12) + 12) % 12;
-export function handKeys(d: Drill, beat: number): HandKeys | null {
+export function takeKeys(d: Drill, beat: number): TakeKeys | null {
   const g = d.goal.stage;
   if (!g?.scales.length) return null;
   const at = Math.max(0, beat);
   const sc = g.scales.find((s) => at >= s.at - EPS && at < s.at + s.beats - EPS) ?? g.scales[g.scales.length - 1];
-  const kind = poolKindOf(g);
-  const pool = kind === '37' ? sc.cts.filter((pc) => [3, 4, 10, 11].includes(mod12(pc - sc.root))) : kind === 'ct' ? sc.cts : sc.pcs;
+  const span = d.goal.improv?.spans.find((s) => at >= s.at - EPS && at < s.at + s.beats - EPS);
+  const land = scaleHidden(d) || !span ? null : landPcs(d, span);
+  const pool = land ?? poolOver(g, sc);
   const low = g.split ?? 60;
   const right: number[] = [];
   for (let m = low; m < low + 12; m++) if (pool.includes(mod12(m))) right.push(m);
-  const target = (g.targets ?? []).find((t) => Math.abs(t.at - sc.at) < 0.01)?.pcs ?? [];
   const left = [...new Set(d.notes.filter((n) => n.hand === 'L' && n.beat >= sc.at - EPS && n.beat < sc.at + sc.beats - EPS).map((n) => n.pitch))].sort((a, b) => a - b);
-  const scale = g.level >= MODES_NAMED_FROM && sc.mode && kind === 'scale' ? T(scaleName(sc.mode, 'en'), scaleName(sc.mode, 'he')) : null;
-  return { sym: sc.sym, scale: scale?.en ? scale : null, split: g.split ?? null, left, right, target: right.filter((m) => target.includes(mod12(m))) };
+  const what = land || poolKindOf(g) !== 'scale' ? 'notes' : 'scale';
+  const scale = g.level >= MODES_NAMED_FROM && sc.mode && what === 'scale' ? T(scaleName(sc.mode, 'en'), scaleName(sc.mode, 'he')) : null;
+  return { sym: sc.sym, what, scale: scale?.en ? scale : null, split: g.split ?? null, left, right, name: (m) => noteOver(m, sc, takeKeyOf(d)) };
 }
 
 /** The left hand's job in a few words; null: no left hand in this take. */

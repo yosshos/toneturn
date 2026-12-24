@@ -434,9 +434,11 @@
   "f": []
  },
  "1b@0|wrong": {
-  "v": "clean",
-  "why": "Clean at ♩ = 70",
-  "f": []
+  "v": "almost",
+  "why": "The line ended off the chord. End on a chord tone",
+  "f": [
+   "The line ended off the chord. End on a chord tone"
+  ]
  },
  "1b@0|skip": {
   "v": "almost",
@@ -933,9 +935,7 @@
  "2c@0|good": {
   "v": "not",
   "why": "Rule broken: Repeat, then vary (0/1)",
-  "f": [
-   "The motif came back 1 time, aim 2. Bring its shape or rhythm back, varied"
-  ]
+  "f": []
  },
  "2c@0|sparse": {
   "v": "not",
@@ -948,7 +948,7 @@
   "v": "not",
   "why": "Rule broken: Repeat, then vary (0/1)",
   "f": [
-   "The motif came back 0 times, aim 2. Bring its shape or rhythm back, varied"
+   "The motif came back 1 time, aim 2. Bring its shape or rhythm back, varied"
   ]
  },
  "2c@0|skip": {
@@ -956,7 +956,7 @@
   "why": "Rule broken: Repeat, then vary (0/1)",
   "f": [
    "Gaps: 1 bar under 2 notes. Keep the line going in every bar",
-   "The motif came back 0 times, aim 2. Bring its shape or rhythm back, varied"
+   "The motif came back 1 time, aim 2. Bring its shape or rhythm back, varied"
   ]
  },
  "2c@0|rush": {
@@ -964,15 +964,13 @@
   "why": "Rule broken: Repeat, then vary (0/1)",
   "f": [
    "Rushing: your line ran at ♩86, the click ♩80. Lock to the click",
-   "The motif came back 0 times, aim 2. Bring its shape or rhythm back, varied"
+   "The motif came back 1 time, aim 2. Bring its shape or rhythm back, varied"
   ]
  },
  "2c@7|good": {
   "v": "not",
   "why": "Rule broken: Repeat, then vary (0/1)",
-  "f": [
-   "The motif came back 0 times, aim 2. Bring its shape or rhythm back, varied"
-  ]
+  "f": []
  },
  "2c@7|sparse": {
   "v": "not",
@@ -990,16 +988,14 @@
   "v": "not",
   "why": "Rule broken: Repeat, then vary (0/1)",
   "f": [
-   "Gaps: 1 bar under 2 notes. Keep the line going in every bar",
-   "The motif came back 0 times, aim 2. Bring its shape or rhythm back, varied"
+   "Gaps: 1 bar under 2 notes. Keep the line going in every bar"
   ]
  },
  "2c@7|rush": {
   "v": "not",
   "why": "Rule broken: Repeat, then vary (0/1)",
   "f": [
-   "Rushing: your line ran at ♩86, the click ♩80. Lock to the click",
-   "The motif came back 0 times, aim 2. Bring its shape or rhythm back, varied"
+   "Rushing: your line ran at ♩86, the click ♩80. Lock to the click"
   ]
  },
  "2cm@0|good": {
@@ -1083,9 +1079,11 @@
   "f": []
  },
  "2q@0|wrong": {
-  "v": "clean",
-  "why": "Clean at ♩ = 80",
-  "f": []
+  "v": "almost",
+  "why": "The line ended off the chord. End on a chord tone",
+  "f": [
+   "The line ended off the chord. End on a chord tone"
+  ]
  },
  "2q@0|skip": {
   "v": "almost",
@@ -1684,7 +1682,8 @@
   "v": "not",
   "why": "Strong beats: 0 of 8 chord tones, aim 4. Land a chord tone on each strong beat",
   "f": [
-   "Strong beats: 0 of 8 chord tones, aim 4. Land a chord tone on each strong beat"
+   "Strong beats: 0 of 8 chord tones, aim 4. Land a chord tone on each strong beat",
+   "The line ended off the chord. End on a chord tone"
   ]
  },
  "3qm@0|skip": {
@@ -1718,7 +1717,8 @@
   "v": "not",
   "why": "Strong beats: 0 of 8 chord tones, aim 4. Land a chord tone on each strong beat",
   "f": [
-   "Strong beats: 0 of 8 chord tones, aim 4. Land a chord tone on each strong beat"
+   "Strong beats: 0 of 8 chord tones, aim 4. Land a chord tone on each strong beat",
+   "The line ended off the chord. End on a chord tone"
   ]
  },
  "3qm@7|skip": {
@@ -1914,7 +1914,6 @@
   "v": "not",
   "why": "Rule broken: A chord tone on each change (5/10)",
   "f": [
-   "Strong beats: 7 of 16 chord tones, aim 8. Land a chord tone on each strong beat",
    "Rushing: your line ran at ♩107, the click ♩100. Lock to the click"
   ]
  },
@@ -2353,7 +2352,7 @@
   "v": "not",
   "why": "Rule broken: A chord tone on each change (6/11)",
   "f": [
-   "Strong beats: 5 of 16 chord tones, aim 8. Land a chord tone on each strong beat",
+   "Strong beats: 6 of 16 chord tones, aim 8. Land a chord tone on each strong beat",
    "Rushing: your line ran at ♩107, the click ♩100. Lock to the click",
    "The line ended off the chord. End on a chord tone"
   ]
@@ -2389,7 +2388,7 @@
   "v": "not",
   "why": "Rule broken: A chord tone on each change (6/11)",
   "f": [
-   "Strong beats: 7 of 16 chord tones, aim 8. Land a chord tone on each strong beat",
+   "Strong beats: 5 of 16 chord tones, aim 8. Land a chord tone on each strong beat",
    "Rushing: your line ran at ♩107, the click ♩100. Lock to the click",
    "The line ended off the chord. End on a chord tone"
   ]
@@ -2853,7 +2852,7 @@
  },
  "5um@0|rush": {
   "v": "not",
-  "why": "Rule broken: A chord tone on each change (8/23)",
+  "why": "Rule broken: A chord tone on each change (9/23)",
   "f": [
    "Rushing: your line ran at ♩118, the click ♩110. Lock to the click"
   ]
@@ -3142,7 +3141,7 @@
  },
  "6c@0|rush": {
   "v": "not",
-  "why": "Rule broken: Inside the changes (42/55)",
+  "why": "Rule broken: Inside the changes (41/55)",
   "f": [
    "In the scales: 75% of your line (most over F7), aim 85%. Stay in the scale shown over each chord",
    "Strong beats: 6 of 8 chord tones, aim 7. Land a chord tone on each strong beat",
@@ -3408,7 +3407,7 @@
   "v": "not",
   "why": "Rule broken: Guide tone on each change (6/14)",
   "f": [
-   "Strong beats: 9 of 19 chord tones, aim 10. Land a chord tone on each strong beat",
+   "Strong beats: 8 of 19 chord tones, aim 10. Land a chord tone on each strong beat",
    "Gaps: 1 bar under 2 notes. Keep the line going in every bar",
    "Rushing: your line ran at ♩118, the click ♩110. Lock to the click",
    "The line ended off the chord. End on a chord tone"
@@ -3440,7 +3439,7 @@
  },
  "6um@7|rush": {
   "v": "not",
-  "why": "Rule broken: Guide tone on each change (5/15)",
+  "why": "Rule broken: Guide tone on each change (6/15)",
   "f": [
    "Strong beats: 9 of 19 chord tones, aim 10. Land a chord tone on each strong beat",
    "Gaps: 1 bar under 2 notes. Keep the line going in every bar",
@@ -4484,7 +4483,7 @@
  },
  "8um@0|rush": {
   "v": "not",
-  "why": "Rule broken: Guide tone on each change (5/15)",
+  "why": "Rule broken: Guide tone on each change (4/15)",
   "f": [
    "Gaps: 1 bar under 3 notes. Keep the line going in every bar",
    "Rushing: your line ran at ♩128, the click ♩120. Lock to the click",
@@ -4492,9 +4491,11 @@
   ]
  },
  "8um@7|good": {
-  "v": "clean",
-  "why": "Clean at ♩ = 120",
-  "f": []
+  "v": "almost",
+  "why": "The line ended off the chord. End on a chord tone",
+  "f": [
+   "The line ended off the chord. End on a chord tone"
+  ]
  },
  "8um@7|sparse": {
   "v": "clean",
@@ -4512,17 +4513,17 @@
   "v": "not",
   "why": "Gaps: 2 bars under 3 notes. Keep the line going in every bar",
   "f": [
-   "Gaps: 2 bars under 3 notes. Keep the line going in every bar"
+   "Gaps: 2 bars under 3 notes. Keep the line going in every bar",
+   "The line ended off the chord. End on a chord tone"
   ]
  },
  "8um@7|rush": {
   "v": "not",
-  "why": "Rule broken: Guide tone on each change (6/15)",
+  "why": "Rule broken: Guide tone on each change (5/15)",
   "f": [
-   "Strong beats: 8 of 19 chord tones, aim 10. Land a chord tone on each strong beat",
+   "Strong beats: 9 of 19 chord tones, aim 10. Land a chord tone on each strong beat",
    "Gaps: 1 bar under 3 notes. Keep the line going in every bar",
-   "Rushing: your line ran at ♩128, the click ♩120. Lock to the click",
-   "The line ended off the chord. End on a chord tone"
+   "Rushing: your line ran at ♩128, the click ♩120. Lock to the click"
   ]
  },
  "v2@0|good": {

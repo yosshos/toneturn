@@ -46,6 +46,7 @@ import { logSoloShadow } from '../storage/soloShadow';
 import { StageConstraintChips } from './StageConstraintChips';
 import { ChartRuleResult, RulePickButton, type RulePick } from './StageRules';
 import { ImproTake } from './ImproTake';
+import { takeLandings } from '../engine/landingTake';
 import { passKept, taskSentence } from '../engine/improv/stageTask';
 import { axisDrill, pickedRulesDrill, plainStageDrill, type ConId } from '../engine/drills/variationAxes';
 import { withCloser } from '../engine/improv/closer';
@@ -542,7 +543,9 @@ export function DrillScore({ drill, ds, result, beat = -1, lang = 'en', bpm, liv
   }
   const roles = useMemo(() => (heard && !result && drill.goal.improv ? noteRoles(drill, heard) : null), [heard, result, drill]);
   const [model, setModel] = useState(false);
-  if (stageTake && held && transcriptTake(drill)) return <ImproTake drill={drill} heard={result?.captured ?? NO_NOTES} beat={-1} lang={lang} colours={txColours} onColours={setTxColours} held />;
+  // (what became of the notes to land on, as the rule cards read it: engine/landing.ts)
+  const landed = useMemo(() => (stageTake && result ? takeLandings(drill, result) : null), [stageTake, result, drill]);
+  if (stageTake && held && transcriptTake(drill)) return <ImproTake drill={drill} heard={result?.captured ?? NO_NOTES} landed={landed} beat={-1} lang={lang} colours={txColours} onColours={setTxColours} held />;
   if (stageTake && !result) return <ImproTake drill={drill} heard={heard ?? null} beat={beat} lang={lang} colours={txColours} onColours={setTxColours} lickOnce={lickOnce} />;
   if (rhythmOnly) return <TakeStaff drill={drill} rhythmOnly result={result} beat={beat} live={live} lang={lang} cue={cue} />;
   // Owner 2026-12-20/21 (docs/mockups/improv-transcript.html): an improvisation take over a chart is a lead sheet — the
@@ -550,7 +553,7 @@ export function DrillScore({ drill, ds, result, beat = -1, lang = 'en', bpm, liv
   // take's rules when it ends, with its bar map, Listen back and Send to Encore
   if (result && transcriptTake(drill))
     return (
-      <TakeTranscript key={`${drill.itemId}:${result.captured?.length ?? 0}:${result.bpm}`} src={txSourceOf(drill)} notes={result.captured ?? NO_NOTES} bpm={result.bpm || bpm || drill.startBpm} lang={lang} actions={tx} lh={lhRes} say={result.verdict === 'clean' ? undefined : result.say?.bars} compOut={!!result.compOut} />
+      <TakeTranscript key={`${drill.itemId}:${result.captured?.length ?? 0}:${result.bpm}`} src={txSourceOf(drill)} notes={result.captured ?? NO_NOTES} bpm={result.bpm || bpm || drill.startBpm} lang={lang} actions={tx} lh={lhRes} say={result.verdict === 'clean' ? undefined : result.say?.bars} landed={landed} compOut={!!result.compOut} />
     );
   // SPEC-PRESENTATION-MODES §6: one renderer per mode, chosen by the take's mode only. After the take every mode shows
   // the staff with its marks (what happened), as the ear card's reveal always did.

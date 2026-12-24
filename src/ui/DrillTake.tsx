@@ -567,7 +567,7 @@ function TouchIcon({ k }: { k: TouchMark }) {
   );
 }
 
-export function AlongLegend({ other, lang, graded = false, marks = [], touch = [] }: { other: 'L' | 'R' | null; lang?: Lang; /** The keyboard heard that hand too: it was graded, with the same marks (bothHands.ts). */ graded?: boolean; /** The mark kinds on the staff after a take. */ marks?: readonly MarkKind[]; /** The touch marks on the staff after a take. */ touch?: readonly TouchMark[] }) {
+export function AlongLegend({ other, lang, graded = false, marks = [], touch = [], land = [] }: { /** The landing marks on the staff (LandingPatches). */ land?: readonly LegendItem[]; other: 'L' | 'R' | null; lang?: Lang; /** The keyboard heard that hand too: it was graded, with the same marks (bothHands.ts). */ graded?: boolean; /** The mark kinds on the staff after a take. */ marks?: readonly MarkKind[]; /** The touch marks on the staff after a take. */ touch?: readonly TouchMark[] }) {
   const he = lang === 'he';
   const items: LegendItem[] = [];
   if (other) {
@@ -575,6 +575,7 @@ export function AlongLegend({ other, lang, graded = false, marks = [], touch = [
     const mine = other === 'R' ? (he ? 'רק יד שמאל' : 'Left hand only') : he ? 'רק יד ימין' : 'Right hand only';
     items.push({ id: 'mine', mark: <Head along={false} />, label: <b>{graded ? (he ? 'שתי הידיים נבדקו' : 'Both hands counted') : mine}</b> });
   }
+  items.push(...land);
   for (const k of marks) items.push({ id: k, mark: <MarkIcon k={k} />, label: MARK_WORDS[he ? 'he' : 'en'][k] });
   for (const k of touch) items.push({ id: `t-${k}`, mark: <TouchIcon k={k} />, label: TOUCH_WORDS[he ? 'he' : 'en'][k] });
   if (!items.length) return null;

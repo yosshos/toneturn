@@ -348,6 +348,24 @@ function wanted(t: Take): { ev: Ev[]; improvised: boolean } {
   // ("a bar of rest between phrases": three bars played, one silent — more silence is judged thin, stageMeasure restBars)
   const breathe = (d.goal.improv.cards as readonly string[]).includes('rest-bar');
   const line = perfectLine(d).filter((n) => (!rest || bar(n.beat) % (rest.play + rest.rest) < rest.play) && (!breathe || bar(n.beat) % 4 !== 3));
+  // (a motif to develop: it comes back as it was given in the learner's bars of its own chord, whatever its notes are)
+  const motif = d.goal.stage?.motif;
+  if (motif?.length) {
+    const len = (bar(Math.max(...motif.map((n) => n.beat))) + 1) * d.meter;
+    const sym = (b: number) => d.goal.stage!.scales.find((x) => b >= x.at - 1e-6 && b < x.at + x.beats - 1e-6)?.sym;
+    const back: Ev[] = [];
+    const taken = new Set<number>();
+    for (const [a, z] of d.goal.stage!.windows)
+      for (let b = a; b + len <= z + 1e-6; ) {
+        if (!motif.every((n) => sym(b + n.beat) === sym(n.beat))) b += d.meter;
+        else {
+          back.push(...motif.map((n) => ({ beat: b + n.beat, dur: n.dur * 0.9, pitch: n.midi })));
+          for (let k = bar(b); k < bar(b + len); k++) taken.add(k);
+          b += len;
+        }
+      }
+    return { ev: [...written, ...line.filter((n) => !taken.has(bar(n.beat))), ...back].sort((x, y) => x.beat - y.beat), improvised: true };
+  }
   return { ev: [...written, ...line], improvised: true };
 }
 type Slip = 'neighbour' | 'missing' | 'stop';

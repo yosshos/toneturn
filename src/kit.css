@@ -646,7 +646,8 @@ button:where(.k-tap) { appearance: none; -webkit-appearance: none; margin: 0; pa
 html[data-taking] .k-tf { position: relative; display: flex; flex-direction: column; }
 /* a take block that draws its own line (DrillTake) lends it to the frame around it: the line is the frame's first row */
 html[data-taking] .k-tf > .k-tf:has(> .k-take-line) { display: contents; }
-html[data-taking] .k-tf > .k-tf:has(> .k-take-line) > .k-take-line { order: -1; }
+/* (a full phone screen: the score gives way, never this line — its second row stood under the sheet) */
+html[data-taking] .k-tf > .k-tf:has(> .k-take-line) > .k-take-line { order: -1; flex-shrink: 0; }
 html[data-taking] .k-tf > :not(.k-tf-keep):not(.score-view):not(.take-staff):not(.chord-chart):not(.drill-staff):not(.vl-score):not(.symbols-view):not(.ear-card):not(.fs-rhythm):not(.drum-score):not(.impro):not(.tx-live):not(.keys-diagram):not(.kd-legend):not(.mode-ear):not(.name-mode):not(.sung-staff):not(.score-clear-row):not(.wait-mode):not(.k-take-line):not(.k-legend-1):not(.k-res) { display: none; }
 /* TakeLine: what · tempo, and the Pause / Resume toggle at the line's end — one row of about 28 px */
 :root:root .k-take-line { display: flex; flex-wrap: nowrap; align-items: center; gap: var(--space-4); min-width: 0; min-height: 28px; margin: 0; font-size: var(--fs-md); line-height: var(--lh-tight); white-space: nowrap; color: var(--ink); }

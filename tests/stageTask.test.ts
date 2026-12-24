@@ -9,7 +9,7 @@ import { analyzeTake, expTimeMs } from '../src/engine/drills/analyze';
 import { stageRunsIn, STAGES } from '../src/engine/improv/stageLadder';
 import { stageSpecOf } from '../src/engine/improv/stageGen';
 import { probeLickIds, probeRuleOf, stageProbeDrill } from '../src/engine/improv/testProbe';
-import { barRoles, CARD_ASK, extraRule, failedIds, givenNotes, handKeys, leftJob, passKept, passLines, taskSentence } from '../src/engine/improv/stageTask';
+import { barRoles, CARD_ASK, extraRule, failedIds, givenNotes, keysNeeded, takeKeys, leftJob, passKept, passLines, taskSentence } from '../src/engine/improv/stageTask';
 import { ImproTake } from '../src/ui/ImproTake';
 import type { Drill, PlayedNote } from '../src/engine/drills/types';
 import { chordToneLine, perfectLine, played, type LineNote, soloSpec } from './helpers/stagePerfect';
@@ -40,14 +40,14 @@ describe('the task', () => {
     const { d: right } = probes.find((p) => p.code === '0a')!;
     // Improvisation: the right hand alone; Solo piano's row: the same task over a left hand
     expect(leftJob(right)).toBeNull();
-    expect(handKeys(right, 0)).toMatchObject({ split: null, left: [], right: [60, 62, 64, 65, 67, 69, 71] });
+    expect(takeKeys(right, 0)).toMatchObject({ split: null, left: [], right: [60, 62, 64, 65, 67, 69, 71] });
     expect(passLines(right)[0].en).toBe('at least one note in every IMPROVISE bar, no notes in REST');
     const d = generate(soloSpec(right.spec));
     expect(taskSentence(d).en).toBe('Make up a melody for 2 bars, then rest 2 bars.');
     expect(plain(taskSentence(d).he)).toBe('המציאו מנגינה לשתי תיבות, ואז נוחו שתי תיבות.');
     expect(barRoles(d)).toEqual(['improvise', 'improvise', 'rest', 'rest', 'improvise', 'improvise', 'rest', 'rest']);
     expect(leftJob(d)!.en).toBe('one C in every bar');
-    expect(handKeys(d, 0)).toMatchObject({ split: 60, right: [60, 62, 64, 65, 67, 69, 71] });
+    expect(takeKeys(d, 0)).toMatchObject({ split: 60, right: [60, 62, 64, 65, 67, 69, 71] });
     expect(passLines(d)[0].en).toBe('at least one right-hand note in every IMPROVISE bar, no right-hand notes in REST');
   });
   it('given bars show their notes: a call, a motif, a written passage; every bar has one role', () => {
@@ -76,7 +76,8 @@ describe('improvisation is the right-hand line (owner 2026-12-22): the left hand
         const s = renderToStaticMarkup(h(ImproTake, { drill: solo, heard: null, beat: -1, lang, colours: false, onColours: () => {} }));
         expect(s, code).not.toContain('data-impro-left');
         expect(plain(s), code).not.toMatch(/left hand|right-hand|יד שמאל|ביד ימין/i);
-        expect(s).toContain('data-impro-right="1"');
+        // (the small keyboard, where the key signature does not show the notes allowed)
+        expect(s.includes('data-impro-right="1"'), code).toBe(keysNeeded(solo));
       }
     }
     expect(without).toBeGreaterThan(60);

@@ -30,9 +30,12 @@ export type Quality = 'maj' | 'm7' | 'mtonic' | 'hd7' | 'dom' | 'dim7' | 'sus';
  * `V-sec` = a dominant resolving a fifth down to another dominant (D7 → G7); `V-sub` = a non-resolving dominant
  * brought in by a sub (the tritone sub, the backdoor ♭VII7). `I7` / `IV7` / `V7` = the blues' own dominants (tonic,
  * subdominant and dominant colour, classifyForm), `I7` also a held dominant of a modal vamp (Mixolydian) and `IV7` the
- * dorian vamp's IV7.
+ * dorian vamp's IV7. `V-triad` = a plain major triad on the V of a major key (or the ♭VII of a minor one), `V-triad-min` = on the V of a
+ * minor key, `v` = a minor V, `sus-min` = a sus on the V of a minor key: each takes the key's own notes (owner 2026-12-24: over D♭ in
+ * G♭ the scale was D♭'s own major scale, C where the key has C♭).
+ * `i-nat` = the tonic minor as the key signature has it (natural minor): the low levels' tonic (naturalTonic).
  */
-export type Fn = 'I' | 'IV' | 'ii' | 'iii' | 'vi' | 'i' | 'iM7' | 'i7' | 'iv' | 'iv7' | 'iiø' | 'V-maj' | 'V-min' | 'V-sec' | 'V-free' | 'V-sub' | 'dim' | 'sus' | 'I7' | 'IV7' | 'V7';
+export type Fn = 'I' | 'IV' | 'ii' | 'iii' | 'vi' | 'i' | 'i-nat' | 'iM7' | 'i7' | 'iv' | 'iv7' | 'iiø' | 'v' | 'V-triad' | 'V-triad-min' | 'V-maj' | 'V-min' | 'V-sec' | 'V-free' | 'V-sub' | 'dim' | 'sus' | 'sus-min' | 'I7' | 'IV7' | 'V7';
 
 export interface HarmonySpan extends ChordSpan {
   q: Quality;
@@ -91,6 +94,8 @@ export interface KeyCentre {
  *  minor key mixes all three: Levine, The Jazz Theory Book, the minor-key scales). */
 const MAJOR_KEY = [0, 2, 4, 5, 7, 9, 11];
 const MINOR_KEY = [0, 2, 3, 5, 7, 8, 9, 10, 11];
+/** A plain major or minor triad: a perfect 5th, no 6th, no 7th. */
+const plainTriad = (iv: number[]): boolean => has(iv, 7) && ![9, 10, 11].some((x) => has(iv, x));
 /** A chord's own tones (root, 3rd, 5th, 7th / 6th; the tensions above the octave left out) all sit in the key. */
 function diatonicIn(c: { root: number; iv: number[] }, k: KeyCentre): boolean {
   const set = k.minor ? MINOR_KEY : MAJOR_KEY;
@@ -278,6 +283,9 @@ export function bluesSpan(s: HarmonySpan, form: { kind: FormClass; tonic: number
  * quality (m6 → i, mMaj7 → iM7); a minor 6th on the 4th degree is the borrowed iv. A major chord on the local 4th
  * degree, or on the ♭6 of a minor key (Levine: ♭VImaj7 → Lydian), is a IV; else a I. `tonic` is the fallback
  * key when the chart has no cadence at all (minor when the chord on it is minor).
+ * A plain triad has no 7th to tell its function, so its degree in the local key does (owner 2026-12-24): ii, iii, vi, the iv and v of a
+ * minor key, a major triad on the V (Mixolydian; in minor the harmonic minor's notes) and on a minor key's ♭VII (Mixolydian), never its
+ * own root's scale as a tonic. A diminished triad is the vii° / ii° of its key (Locrian). A V7 of a minor key is a V-min wherever it goes next.
  * The chart's class comes first (classifyForm, from the chords; `meter` lays out its bars): a modal vamp's chords are
  * each their own centre (modalSpan); in a blues the form's own I7, IV7 and V7 (outside a ii–V) are I7 / IV7 / V7 and a
  * dominant falling a fifth into the blues I7 is a V→I; a blues has its bar-1 tonic as the fallback key.
@@ -288,8 +296,15 @@ export function harmonyOf(spans: ChordSpan[], tonic: number, meter = 4): Harmony
   const blues = form.kind === 'blues' || form.kind === 'minor-blues';
   const areas = keyAreas(spans);
   const onTonic = spans.find((s) => s.root === mod(tonic));
+  // (a minor 7th beside a passing cadence in minor, Am7 after A7 Dm7 in C: its degree in the chart's own major key)
+  const diatonicM7 = (s: ChordSpan): Fn | null => (onTonic && qualityOf(onTonic.iv) === 'maj' ? ((['iii', 'vi'] as const)[[4, 9].indexOf(mod(s.root - tonic))] ?? null) : null);
   // a blues has its own tonic (bar 1) whatever the caller passed; elsewhere the chart's tonic is the fallback key
   const fallback: KeyCentre = blues ? { tonic: form.tonic, minor: form.kind === 'minor-blues' } : { tonic: mod(tonic), minor: !!onTonic && ['m7', 'mtonic'].includes(qualityOf(onTonic.iv)) };
+  // (a triad reached from its own dominant, G7 C in F minor: a tonic of its own there, as keyAreas reads it for a V7)
+  const tonicised = (i: number) => {
+    const p = prevOther(spans, i);
+    return !!p && mod(p.root - spans[i].root) === 7 && has(p.iv, 4);
+  };
   return spans.map((s, i) => {
     const q = qualityOf(s.iv);
     const next = nextOther(spans, i);
@@ -313,19 +328,37 @@ export function harmonyOf(spans: ChordSpan[], tonic: number, meter = 4): Harmony
         const minorTarget = key.minor ? tdeg === 0 || tdeg === 5 : tdeg === 2 || tdeg === 4 || tdeg === 9;
         fn = nq === 'm7' || nq === 'mtonic' || nq === 'hd7' ? 'V-min' : nq === 'dom' || nq === 'sus' ? (minorTarget ? 'V-min' : 'V-sec') : nq === 'maj' ? 'V-maj' : 'V-free';
       }
-      else fn = 'V-free';
+      else fn = key.minor && deg === 7 ? 'V-min' : 'V-free';
     } else if (q === 'm7') {
       if (toNext === 5 && nq === 'dom') fn = 'ii';
-      else if (key.minor) fn = deg === 0 ? 'i7' : deg === 5 ? 'iv7' : 'ii';
+      else if (key.minor) fn = deg === 0 ? 'i7' : deg === 5 ? 'iv7' : deg === 7 && key.tonic === mod(tonic) ? 'v' : diatonicM7(s) ?? 'ii';
       else fn = deg === 4 ? 'iii' : deg === 9 ? 'vi' : deg === 5 ? 'iv7' : deg === 0 ? 'i7' : 'ii';
-    } else if (q === 'mtonic') fn = has(s.iv, 11) ? 'iM7' : deg === 5 ? 'iv' : 'i';
+    } else if (q === 'mtonic' && has(s.iv, 6) && !has(s.iv, 7)) fn = deg === (key.minor ? 2 : 11) ? 'iiø' : 'dim';
+    else if (q === 'mtonic') {
+      if (has(s.iv, 11)) fn = 'iM7';
+      // (the iv of a minor key keeps its ♭7, the key's own ♭3; the borrowed iv of a major key does not)
+      else if (deg === 5) fn = key.minor ? 'iv7' : 'iv';
+      else if (!plainTriad(s.iv)) fn = 'i';
+      else if (key.minor) fn = deg === 7 ? 'v' : 'i';
+      else fn = deg === 2 ? 'ii' : deg === 4 ? 'iii' : deg === 9 ? 'vi' : 'i';
+    }
     else if (q === 'hd7') fn = 'iiø';
     else if (q === 'dim7') fn = 'dim';
-    else if (q === 'sus') fn = 'sus';
+    else if (q === 'sus') fn = key.minor && deg === 7 ? 'sus-min' : 'sus';
+    else if (plainTriad(s.iv) && deg === 7 && !tonicised(i)) fn = key.minor ? 'V-triad-min' : 'V-triad';
+    else if (plainTriad(s.iv) && deg === 10 && key.minor) fn = 'V-triad';
     else fn = deg === 5 || (key.minor && deg === 8) ? 'IV' : 'I';
     return { ...s, q, fn, key };
   });
 }
+
+/**
+ * The tonic minor chords of a form as the key signature has them (owner 2026-12-24: natural minor at the low levels, where melodic
+ * minor's raised 6th and 7th were asked over the first minor drone). A plain triad or a m7 on the tonic of its minor key; a written
+ * 6th or major 7th (Cm6, Cm(maj7)) asks for its own note and stays. The V keeps its leading note.
+ */
+export const naturalTonic = (h: readonly HarmonySpan[]): HarmonySpan[] =>
+  h.map((s) => (!s.sub && (s.fn === 'i' || s.fn === 'i7') && s.key?.minor && s.root === s.key.tonic && !has(s.iv, 9) && !has(s.iv, 11) ? { ...s, fn: 'i-nat' as const } : s));
 
 export interface MenuEntry {
   mode: ModeId;
@@ -343,6 +376,7 @@ export const MENUS: Record<Fn, MenuEntry[]> = {
   // the tonic minor by the chord (research §1.3): melodic minor is THE sound for m6 / mMaj7; Dorian fits an m6 but
   // its ♭7 contradicts an mMaj7; harmonic minor's ♭6 clashes with the 6th of an m6, so it serves the mMaj7 only
   i: [{ mode: 'melodic-minor', min: 0 }, { mode: 'dorian', min: 1 }, { mode: 'minor-sixth-dim', min: 3 }],
+  'i-nat': [{ mode: 'aeolian', min: 0 }],
   iM7: [{ mode: 'melodic-minor', min: 0 }, { mode: 'harmonic-minor', min: 2 }, { mode: 'minor-sixth-dim', min: 3 }],
   // a tonic minor played as m7 (research §1.2, "i in a modal tune"): Dorian, minor pentatonic — no ♮7 scale
   i7: [{ mode: 'dorian', min: 0 }, { mode: 'minor-pentatonic', min: 1 }],
@@ -351,6 +385,11 @@ export const MENUS: Record<Fn, MenuEntry[]> = {
   // a minor iv m7 — the backdoor's iv (research S3) or the iv of a minor key (Levine): Dorian
   iv7: [{ mode: 'dorian', min: 0 }],
   iiø: [{ mode: 'locrian', min: 0 }, { mode: 'locrian-sharp2', min: 2 }],
+  // the key's own notes (owner 2026-12-24): a minor V in a minor key, a plain triad on the V, a sus on the V of a minor key
+  v: [{ mode: 'phrygian', min: 0 }],
+  'V-triad': [{ mode: 'mixolydian', min: 0 }],
+  'V-triad-min': [{ mode: 'phrygian-dominant', min: 0 }],
+  'sus-min': [{ mode: 'phrygian', min: 0 }],
   // owner 2026-11-22: altered over a V going to major from T2. The spec's "Lydian dominant (non-resolving)" in this
   // row is the non-resolving V (V-free / V-sub / V-sec below): a V that resolves to a major chord never takes it.
   'V-maj': [{ mode: 'mixolydian', min: 0 }, { mode: 'bebop-dominant', min: 1 }, { mode: 'altered', min: 2 }, { mode: 'diminished', min: 2 }],
@@ -428,7 +467,9 @@ const BY_SYMBOL: Record<Quality, ModeId[]> = {
  */
 export function menuFor(s: HarmonySpan, tier: number): ModeId[] {
   const iv = s.sub ? s.sub.iv : s.iv;
-  const fits = (m: ModeId) => scaleFitsChord(m, iv);
+  // (a plain IV triad: its raised 4th is the key's own 7th degree; the major scale of its own root, a flat too many, is for a
+  // written IVmaj7 only, where the sheet names it: owner 2026-12-24)
+  const fits = (m: ModeId) => scaleFitsChord(m, iv) && !(s.fn === 'IV' && m === 'ionian' && plainTriad(iv));
   const open = MENUS[s.fn].filter((e) => tier >= e.min && fits(e.mode)).map((e) => e.mode);
   if (open.length) return open;
   const any = MENUS[s.fn].find((e) => fits(e.mode));
@@ -776,13 +817,13 @@ export function subsWith(h: HarmonySpan[], devices: ReadonlySet<SubDevice>, tier
         if (r) return r;
       }
       // a passing diminished (S5) on the second half of a I going up a whole step to ii
-      if (on('dim') && s.fn === 'I' && next?.fn === 'ii' && mod(next.root - s.root) === 2 && s.beats >= 2) {
+      if (on('dim') && s.fn === 'I' && next?.fn === 'ii' && next.q === 'm7' && mod(next.root - s.root) === 2 && s.beats >= 2) {
         const hb = s.beats / 2;
         const r = fit([{ ...s, beats: hb }, { ...s, at: s.at + hb, beats: hb, sub: sp(s.root + 1, DIM7, LBL.dim, next.root, -1), q: 'dim7', fn: 'dim' }], next);
         if (r) return r;
       }
     }
-    if (level === 1 && on('vi7') && s.fn === 'vi' && next?.fn === 'ii') return fit([{ ...s, sub: sp(s.root, DOM7, LBL.vi7, s.root, 0), q: 'dom', fn: 'V-min' }], next);
+    if (level === 1 && on('vi7') && s.fn === 'vi' && s.q === 'm7' && next?.fn === 'ii') return fit([{ ...s, sub: sp(s.root, DOM7, LBL.vi7, s.root, 0), q: 'dom', fn: 'V-min' }], next);
     return null;
   };
   /** The bars a replacement's sub chords sound in. */

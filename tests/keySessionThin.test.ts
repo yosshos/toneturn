@@ -139,21 +139,27 @@ describe('the key session thins the click at the target (owner 2026-11-29)', () 
     const first = ph[0];
     // the take before: the target reached, with the full click; the coach names the click change
     expect(first[0].click).toBe('all');
-    expect(first[0].line).toMatch(/Target reached\. Same tempo\. The click only on 2 and 4\./);
+    // (after a stretch climb the change back to the goal tempo is said by the tempo itself)
+    expect(first[0].line).toMatch(/(Target reached\. Same tempo\.|^\S+\.) The click only on 2 and 4\./);
     expect(first[0].sayHe).toMatch(/הקליק רק על 2 ו־4/);
     expect(THIN_TAKES).toBe(3);
     expect(first.slice(1).map((r) => r.click)).toEqual(['24', '13', 'one']);
     // the same tempo throughout (no climb past the target), each one a raise by the extended rule
-    for (let k = 1; k < first.length; k++) {
-      expect(first[k].bpm).toBe(first[0].bpm);
-      expect(first[k].per).toBe(first[0].per);
+    for (let k = first[0].bpm === first[1].bpm ? 1 : 2; k < first.length; k++) {
+      expect(first[k].bpm).toBe(first[1].bpm);
+      expect(first[k].per).toBe(first[1].per);
       expect(isRaise({ nps: first[k - 1].nps, thin: first[k - 1].click }, { nps: first[k].nps, thin: first[k].click }, true)).toBe(true);
     }
     // the ladder done: the next take is another item / stage with the full click, which the line says
     const after = rows[first[first.length - 1].n];
     expect(after.item === first[0].item && after.code === first[0].code).toBe(false);
-    expect(after.click).toBe('all');
-    expect(first[first.length - 1].line).toMatch(/The click on every beat\./);
+    // (owner 2026-12-24, practice/handTurn.ts: a hand whose turn ended at its target plays its thinner click after the other hand's:
+    // then the line says the hand and its click)
+    if (after.click === 'all') expect(first[first.length - 1].line).toMatch(/The click on every beat\./);
+    else {
+      expect(after.code).toBe(first[1].code);
+      expect(first[first.length - 1].line).toMatch(/(Left|Right) hand\. The click only on/);
+    }
     // the count-in stays full on a sparse click (the timing cue rule)
     const t = first[1].take;
     const plan = clickPlan(subDrill(t.drill, t.play!.per), t.play!.bpm);
@@ -166,7 +172,7 @@ describe('the key session thins the click at the target (owner 2026-11-29)', () 
     const ph = phases(rows);
     expect(ph.length).toBeGreaterThan(0);
     expect(ph[0].slice(1).map((r) => r.click)).toEqual(['13', '24', 'one']);
-    expect(ph[0][0].line).toMatch(/Same tempo\. The click only on 1 and 3\./);
+    expect(ph[0][0].line).toMatch(/The click only on 1 and 3\./);
   });
 
   it('another item enters one level below the level reached on the item before', () => {
@@ -174,7 +180,8 @@ describe('the key session thins the click at the target (owner 2026-11-29)', () 
     for (const jazz of [true, false]) {
       const lad = clickLadder({ jazz });
       const { rows } = run({ tier: 5, root: 4, jazz, player: () => 'perfect' });
-      const ph = phases(rows);
+      // (a variation take between two thinned ones splits no phase)
+      const ph = phases(rows.filter((r) => !r.take.variation));
       expect(ph.length).toBeGreaterThan(1);
       for (let k = 1; k < ph.length; k++) {
         const last = lad.indexOf(ph[k - 1][ph[k - 1].length - 1].click);
@@ -222,7 +229,8 @@ describe('the key session thins the click at the target (owner 2026-11-29)', () 
         const next = rows[thin[thin.length - 1].n];
         const timeUp = !!thin[0].take.stageInfo?.closer && !!next?.take.stageInfo?.closing;
         expect(timeUp || thin.length === THIN_TAKES || thin[thin.length - 1].click === lad[lad.length - 1], `${item} ${thin.map((x) => x.click).join(',')}`).toBe(true);
-        expect(next.click).toBe('all');
+        // (or the other hand's thinner click, put off by its turn: practice/handTurn.ts)
+        if (next.click !== 'all') expect([next.code, next.item === item]).toEqual([thin[0].code, false]);
         expect(next.item === item && Math.abs(next.nps - thin[0].nps) < 1e-6).toBe(false);
       }
     }
@@ -260,7 +268,8 @@ describe('the key session thins the click at the target (owner 2026-11-29)', () 
     // one rung back, not tempo
     expect(rows[i + 1]).toMatchObject({ item: rows[i].item, bpm: rows[i].bpm, click: '24' });
     // the third thinned take (THIN_TAKES) done: the next form, the full click
-    expect(rows[i + 2].click).toBe('all');
+    // (or the other hand's own thinner click, put off by its turn)
+    if (rows[i + 2].item === rows[i].item) expect(rows[i + 2].click).toBe('all');
     expect(rows[i + 2].item === rows[i].item && rows[i + 2].bpm === rows[i].bpm).toBe(false);
   });
 

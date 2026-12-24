@@ -92,17 +92,19 @@ describe('replay: the owner’s Finger independence session (2026-12-22)', () =>
     if (PRINT) console.log(rows.map(line).join('\n'));
     // (♩63 → 65 → 63 → 65 → 67 before, in C and in G)
     let climbs = 0;
-    for (const id of ['fingers:five:0:R', 'fingers:five:7:R']) {
+    // (owner 2026-12-24, practice/handTurn.ts: the hand that has not just played opens the second key, and each hand has its turn)
+    const oneHand = [...new Set(rows.map((r) => r.item))].filter((x) => /^fingers:five:\d+:[RL]$/.test(x));
+    expect(new Set(oneHand.map((x) => x.split(':')[3]))).toEqual(new Set(['R', 'L']));
+    for (const id of oneHand) {
       const c = rows.filter((r) => r.item === id && working(r) && r.bpm > 54 && r.v === 'clean');
       expect(c.length, id).toBeGreaterThan(0);
       expect(c.length, id).toBeLessThanOrEqual(STRETCH_RUN);
       for (let i = 1; i < c.length; i++) climbs++, expect(c[i].bpm - c[i - 1].bpm, `${id} ${c[i - 1].bpm} → ${c[i].bpm}`).toBeGreaterThanOrEqual(5);
     }
     expect(climbs).toBeGreaterThan(0);
-    // hands together within six takes of the right hand, both keys counted
-    expect(rows.findIndex((r) => r.item.includes(':five:') && r.item.includes(':RL')), 'takes before hands together').toBeLessThanOrEqual(8);
+    // hands together within nine takes of the hands alone, both keys counted
+    expect(rows.findIndex((r) => r.item.includes(':five:') && r.item.includes(':RL')), 'takes before hands together').toBeLessThanOrEqual(9);
     expect(rows.some((r) => r.item === 'fingers:five:0:RL')).toBe(true);
-    expect(rows.some((r) => r.item === 'fingers:five:0:L')).toBe(false);
     expect(flat(rows).sec).toBeLessThan(120);
   });
 });
