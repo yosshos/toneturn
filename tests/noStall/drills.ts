@@ -313,7 +313,7 @@ export function runCoach(mod: CoachMod, profile: Profile, seed: number, o: { ses
         }
         const tgtB = !c.ks ? targetBpmOf(t.level, d) : 0;
         rows.push({ ...(nx.state.over ? { alone: true as const } : {}), s, n, item: d.itemId, sec, bpm: t.bpm, nps, tn: tnOf, ...(c.ks ? {} : { ti: (itemTargetBpm(d) * notesPerBeat(d)) / 60 }), shown, thin: t.thin, v, chal: !!t.challenge, warm: !!t.warm || !!t.declared || t.kind === 'warmup', ...(t.variation ? { vary: true } : {}), ...(t.stage === 'free' || t.stage === 'quarters' ? { meet: true } : {}), ...(tgtB > 0 ? { tgt: tgtB } : {}), ...(sv?.tempo ? { stage: t.level.id, target: sv.tempo.targetNps } : {}), ...(sv ? { done: sv.stages.filter((x) => x.state === 'done').length, strip: `${sv.title.en}|${sv.stages.map((x) => x.code).join(' ')}` } : {}), line: nx.line.en, end: nx.end, ...(t.own?.kind === 'slow' ? { slow: true } : {}), ...(nx.state.ownSlow?.stuck ? { stuck: true } : {}) });
-        if (TRACE === `${mod}${o.tier ?? ''}${o.fam ?? ''}:${profile}:${s}`) console.log(`#${n} ${d.itemId} ${t.stage ?? ''} ♩${shown} nps ${nps.toFixed(2)} tn ${tnOf.toFixed(2)} item ${((itemTargetBpm(d) * notesPerBeat(d)) / 60).toFixed(2)} ${t.thin ?? ''}${t.challenge ? ' CHAL' : ''}${t.warm ? ' warm' : ''} ${v} → "${nx.line.en}"`);
+        if (TRACE.endsWith(':*') ? `${mod}${o.tier ?? ''}${o.fam ?? ''}:${profile}` === TRACE.slice(0, -2) : TRACE === `${mod}${o.tier ?? ''}${o.fam ?? ''}:${profile}:${s}`) console.log(`#${n} ${d.itemId} ${t.stage ?? ''} ♩${shown} nps ${nps.toFixed(2)} tn ${tnOf.toFixed(2)} item ${((itemTargetBpm(d) * notesPerBeat(d)) / 60).toFixed(2)} ${t.thin ?? ''}${t.challenge ? ' CHAL' : ''}${t.warm ? ' warm' : ''} ${v} → "${nx.line.en}"`);
         if (ow && ownBefore) {
           const where = `${mod} session ${s + 1} take ${n} ${d.itemId}`;
           const k = ow.plan.kind;
@@ -433,7 +433,9 @@ export function check(rows: Row[], mod: string, profile: Profile): Violation[] {
     }
     for (const [item, vs0] of byItem) {
       // (a visit of warm-up takes only — a resumed run's last minute — is no climb visit: warm takes are no evidence, S1)
-      const vs = vs0.filter((v) => v.some((x) => !x.warm));
+      // (nor is one of thinned-click takes only: they hold the target's tempo by design and the thinner click is the raise, isRaise;
+      // a hand whose turn ended at its target plays them in its next turn, practice/handTurn.ts)
+      const vs = vs0.filter((v) => v.some((x) => !x.warm && !x.thin));
       if (vs.length < 3 || vs.some((v) => v.some((x) => x.v !== 'clean'))) continue;
       const top = (v: Row[]) => Math.max(...v.map((x) => x.nps));
       const first = top(vs[0]);

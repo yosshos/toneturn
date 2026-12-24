@@ -201,6 +201,8 @@ describe('the spiral, topic axis (By topic hub)', () => {
           const a = rows[i - 1];
           const b = rows[i];
           if (a.nps <= 0 || b.nps <= 0 || b.t.drill.itemId !== a.t.drill.itemId || b.t.challenge) continue;
+          // (a missed warm-up lowers nothing: the working tempo follows it whatever it did, SPEC-WARMUP W4)
+          if (a.t.warm) continue;
           if (a.v !== 'clean') expect(b.nps, `${p} take ${i}: ${a.v} at ${a.nps.toFixed(2)} → ${b.nps.toFixed(2)}`).toBeLessThanOrEqual(a.nps + 1e-6);
           else if (b.t.stage === null && !b.t.held && !b.t.thin) expect(b.nps, `${p} take ${i}: clean at ${a.nps.toFixed(2)}, then the same tempo`).not.toBeCloseTo(a.nps, 6);
         }

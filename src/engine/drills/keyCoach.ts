@@ -2005,7 +2005,7 @@ function ksAfterCore(fam: FamilyDef, c0: CoachState, take: CoachTake, m: TakeMet
       c.thin = { ...t, hold: false };
       reachDone(false);
       // the click comes back on every beat: said (a thinned take just ended)
-      if (t.lv > 0 && !dir.includes('clickAll')) dir = ['clickAll', ...dir];
+      if (t.lv > 0 && !c.thin?.hold && !dir.includes('clickAll')) dir = ['clickAll', ...dir];
     };
     if (clean) {
       ks.bad = 0;
