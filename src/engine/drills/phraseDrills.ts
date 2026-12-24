@@ -17,9 +17,10 @@ import type { NoteEvent } from '../lesson';
 import type { GuitarFamilyDef, GuitarLevelDef, GuitarStyle, Ev } from './guitar';
 import { finish as gFinish, place } from './guitar';
 import { drillOf, alt, type BN } from './bass';
-import { PHRASE_KINDS, PHRASE_LEVEL_NAME, PHRASE_OPTIONS, PHRASE_SWING, callBars, earPhrase, levelOfKind, phraseChart, phraseComp, phraseKeyLabel, swingBeat, type EarPhrase } from '../phraseEar';
+import { PHRASE_KINDS, PHRASE_LEVEL_NAME, PHRASE_OPTIONS, PHRASE_SWING, callBars, earPhrase, levelOfKind, phraseChart, compUnder, phraseKeyLabel, swingBeat, type EarPhrase } from '../phraseEar';
 import { mod12 } from '../bebopVocab';
 import { RANGES } from '../instrumentRanges';
+import { BOUNDARY_DEFAULTS, soundOf } from '../registry/owner';
 
 type T2 = { en: string; he: string };
 type Listen = NonNullable<Drill['listen']>;
@@ -64,12 +65,12 @@ function callOf(p: EarPhrase, inst: Inst, swing: boolean): { notes: Listen['note
   const at = bars * 4;
   const until = at - 1;
   const notes: Listen['notes'] = [];
-  for (const c of phraseComp(p, until, inst === 'bass' ? 48 : 36)) {
-    notes.push({ beat: r6(swingBeat(c.beat, swing)), dur: r6(c.dur), midi: inst === 'bass' ? c.shell : [c.root, ...c.shell], inst: 'piano', vel: 0.38 });
+  for (const c of compUnder(p, until, inst)) {
+    notes.push({ beat: r6(swingBeat(c.beat, swing)), dur: r6(c.dur), midi: c.midi, inst: 'piano', vel: 0.38 });
   }
   for (const n of p.notes) {
     const b = swingBeat(n.beat, swing);
-    notes.push({ beat: r6(b), dur: r6(Math.max(0.2, Math.min(n.dur * 0.92, at - 0.5 - b))), midi: [n.p], inst: inst === 'bass' ? 'bass' : 'piano', vel: 0.8 });
+    notes.push({ beat: r6(b), dur: r6(Math.max(0.2, Math.min(n.dur * 0.92, at - 0.5 - b))), midi: [n.p], inst: soundOf(inst).inst ?? BOUNDARY_DEFAULTS.instrumentDefault, vel: 0.8 });
   }
   notes.sort((a, b) => a.beat - b.beat);
   return { notes, windows: [[0, until]], at, bars };
@@ -215,7 +216,7 @@ export function callSound(drill: Drill, bpm: number, rate = 1): { events: NoteEv
   if (!L) return { events: [], length: 0 };
   const end = Math.max(0, ...L.windows.map((w) => w[1]));
   const events: NoteEvent[] = L.notes.flatMap((n) =>
-    n.perc ? [] : n.midi.map((m) => ({ midi: m, start: 0.05 + n.beat * beatS, duration: n.dur * beatS, velocity: n.vel ?? 0.5, ...(n.inst === 'bass' ? { inst: 'bass' as const } : {}) })),
+    n.perc ? [] : n.midi.map((m) => ({ midi: m, start: 0.05 + n.beat * beatS, duration: n.dur * beatS, velocity: n.vel ?? 0.5, ...soundOf(n.inst) })),
   );
   return { events, length: 0.05 + (end + 1) * beatS + 0.4 };
 }

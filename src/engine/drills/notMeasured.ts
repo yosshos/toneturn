@@ -4,20 +4,18 @@
 // skipped. Pure.
 
 import type { Drill, TakeMetrics } from './types';
-import { isDrumDrill, isGuitarDrill } from './events';
-import { specStoredAs } from '../registry/owner';
+import { onKit, onNeck, playsBassLine } from './events';
 
 type Bi = { en: string; he: string };
-
-const isBass = (d: Drill): boolean => specStoredAs(d.spec, 'bass');
 
 /** The one "not measured" line for a take of this drill on this input. */
 export function notMeasuredLine(drill: Drill, src: 'midi' | 'mic' | undefined): Bi {
   if (drill.sung)
     return { en: 'Not measured: tone quality (breathiness, resonance) and posture.', he: 'לא נמדדים: איכות הצליל (נשימתיות, תהודה) ויציבה.' };
-  if (isDrumDrill(drill)) return { en: 'Not measured: the sound of each stroke and posture.', he: 'לא נמדדים: הצליל של כל מכה ויציבה.' };
-  if (isBass(drill)) return { en: 'Not measured: tone and posture.', he: 'לא נמדדים: הצליל ויציבה.' };
-  if (isGuitarDrill(drill))
+  if (onKit(drill)) return { en: 'Not measured: the sound of each stroke and posture.', he: 'לא נמדדים: הצליל של כל מכה ויציבה.' };
+  // the bass line's time feel is measured (analysis/groove.ts)
+  if (playsBassLine(drill)) return { en: 'Not measured: tone and posture.', he: 'לא נמדדים: הצליל ויציבה.' };
+  if (onNeck(drill))
     return src === 'midi'
       ? { en: 'Not measured: tone, time feel (laying back or pushing) and posture.', he: 'לא נמדדים: הצליל, תחושת הזמן (מאחורי הפעמה או לפניה) ויציבה.' }
       : { en: 'Not measured: tone (buzz, muting), time feel (laying back or pushing) and posture. Chords are checked against the chord asked for, not string by string.', he: 'לא נמדדים: הצליל (זמזום, השתקה), תחושת הזמן (מאחורי הפעמה או לפניה) ויציבה. אקורדים נבדקים מול האקורד המבוקש, לא מיתר אחר מיתר.' };

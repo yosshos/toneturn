@@ -865,7 +865,7 @@ function genFeet(s: DrillSpec): Drill {
 
 // ───────────────────────────── dispatch + catalogue ─────────────────────────────
 
-export const isDrumFamily = (f: string): boolean => isKitFamily(f);
+export { isKitFamily as isDrumFamily };
 
 /** Build a drum drill (any 'd-' family). */
 export function generateDrums(spec: DrillSpec): Drill {

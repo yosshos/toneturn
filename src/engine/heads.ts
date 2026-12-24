@@ -11,7 +11,7 @@ import { HEADS, type Head } from '../content/heads';
 import { parseChart, type ChartChordEv } from './charts';
 import { moved, transposeTextIn, type Home } from './stdKey';
 import { QUAL, type VLChord, type VLQuality, type VLType } from './drills/voiceLead';
-import { BOUNDARY_DEFAULTS } from './registry/owner';
+import { BOUNDARY_DEFAULTS, profileOf } from './registry/owner';
 import type { IdsIn } from './registry';
 
 type T2 = { en: string; he: string };
@@ -108,7 +108,7 @@ function headIn0(h: Head, tonicKey: number, inst: HeadInstrument): HeadIn {
   const base = h.melody ? parseMelody(h.melody).notes.map((x) => ({ ...x, pitch: x.pitch + n })) : [];
   let notes = base;
   if (base.length) {
-    const [lo, hi] = inst === 'guitar' ? [62, 79] : [62, 86];
+    const [lo, hi] = profileOf(inst).range?.head ?? [62, 86];
     const over = (k: number) => base.reduce((a, x) => a + Math.max(0, lo - (x.pitch + k)) + Math.max(0, x.pitch + k - hi), 0);
     const k = [0, -12, 12].reduce((a, b) => (over(b) < over(a) ? b : a));
     notes = base.map((x) => ({ ...x, pitch: x.pitch + k }));

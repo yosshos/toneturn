@@ -9,7 +9,7 @@ import { STD_SOLO } from './bassNiche';
 import { JAZZ_STANDARDS, decodeGuitarStd } from './guitarJazz';
 import { CORE2_STANDARDS } from './guitarCore2';
 import type { DrillSpec } from './types';
-import { familyPrefixIs } from '../registry/owner';
+import { prefixProfile } from '../registry/owner';
 import { standardById } from '../standardsLib';
 
 type SpecLike = Pick<DrillSpec, 'family' | 'kind' | 'option'>;
@@ -24,7 +24,7 @@ function resolve(s: SpecLike): { id: string; mode: KeyMode } | null {
   const m = /^chart~std:([^~]+)~/.exec(s.kind);
   if (m) return { id: m[1], mode: 'shift' };
   if (fam === 'b-walk' && s.kind === 'standard') return at(BASS_STD, op) ? { id: at(BASS_STD, op)!.id, mode: 'own' } : null;
-  if (familyPrefixIs(fam, 'bass')) {
+  if (prefixProfile(fam).bassLine) {
     if (s.kind === 'std-solo') return at(STD_SOLO, op) ? { id: at(STD_SOLO, op)!.id, mode: 'own' } : null;
     if (s.kind === 'latin-jazz') return { id: op % 2 ? 'song-father' : 'blue-bossa', mode: 'own' };
     if (s.kind === 'rhythm-solo' || ((s.kind === 'uptempo' || s.kind === 'bebop') && op % 2)) return { id: 'rhythm-a', mode: 'abs' };

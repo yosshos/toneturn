@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { GAME_STEPS, gameForArea } from '../src/engine/path';
 import { COURSE_GAMES } from '../src/ui/courseRows';
 import { INST_KEYS, changeChords, changeKeyOf, rootsItem, walkChart } from '../src/engine/instGames';
-import { RIFF_ROOTS, makeRiff } from '../src/engine/riffEcho';
+import { makeRiff, riffRoots } from '../src/engine/riffEcho';
 import { JAZZ_WORKOUT_GAMES, WORKOUT_GAMES, suggestWorkout, workoutGame } from '../src/engine/workout2';
 import { JAZZ_GAMES } from '../src/engine/courses';
 import { gameVerified } from '../src/engine/verifiedContent';
@@ -99,7 +99,7 @@ describe('all 12 keys', () => {
   });
   it('Riff Echo: 12 roots per instrument', () => {
     for (const inst of ['bass', 'guitar', 'keys'] as const) {
-      expect(pcs(RIFF_ROOTS[inst])).toBe(12);
+      expect(pcs(riffRoots(inst))).toBe(12);
       expect(makeRiff(3, 2, inst).bars.length).toBeGreaterThan(0);
     }
   });

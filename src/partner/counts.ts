@@ -11,6 +11,7 @@ import { MATRIX_MODES, MATRIX_OCTAVES, MATRIX_SCALES, cellRequired, scaleCoverag
 import type { FamilyId } from '../engine/drills/types';
 import type { DepthLink } from './types';
 import type { IdsIn } from '../engine/registry';
+import { profileOf } from '../engine/registry/owner';
 
 export type InstrumentId = IdsIn<'inPartnerInstrument'>;
 export interface InstrumentDepth {
@@ -52,9 +53,9 @@ export function depthCounts(): DepthCounts {
       for (const lv of f.levels) {
         levels++;
         items += lv.specs.length;
-        const keys = id === 'drums' ? 1 : new Set(levelKeys(lv, 'fifths-up')).size;
+        const keys = !profileOf(id).range ? 1 : new Set(levelKeys(lv, 'fifths-up')).size;
         drills += lv.specs.length * keys;
-        if (id !== 'drums') {
+        if (profileOf(id).range) {
           pitched++;
           if (keys >= 12) tw++;
         }

@@ -2,6 +2,7 @@
 // player's chord vocabulary we find the keys in which every chord is known, or the key that needs just one new chord.
 // Pure.
 import type { SongDef } from '../content/songbook';
+import { mapInstruments } from './registry/owner';
 
 const SHARP = ['C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'A♯', 'B'];
 const FLAT = ['C', 'D♭', 'D', 'E♭', 'E', 'F', 'G♭', 'G', 'A♭', 'A', 'B♭', 'B'];
@@ -56,8 +57,7 @@ export function songFit(song: Pick<SongDef, 'chords' | 'minor' | 'key'>, known: 
 }
 
 /** The usual first chords, for the "chords I know" picker. */
-export const COMMON_CHORDS: { guitar: string[]; piano: string[] } = {
-  guitar: ['C', 'D', 'E', 'G', 'A', 'Am', 'Dm', 'Em', 'F', 'B7', 'E7', 'A7', 'D7', 'G7', 'C7', 'Bm', 'F♯m', 'B♭'],
-  piano: ['C', 'F', 'G', 'D', 'A', 'E', 'B♭', 'E♭', 'Am', 'Dm', 'Em', 'Bm', 'Gm', 'Cm', 'Fm', 'G7', 'C7', 'D7'],
-};
+const ON_A_NECK = ['C', 'D', 'E', 'G', 'A', 'Am', 'Dm', 'Em', 'F', 'B7', 'E7', 'A7', 'D7', 'G7', 'C7', 'Bm', 'F♯m', 'B♭'];
+const ON_KEYS = ['C', 'F', 'G', 'D', 'A', 'E', 'B♭', 'E♭', 'Am', 'Dm', 'Em', 'Bm', 'Gm', 'Cm', 'Fm', 'G7', 'C7', 'D7'];
+export const COMMON_CHORDS = mapInstruments('inLadderInst', (p) => (p.neck ? ON_A_NECK : ON_KEYS));
 export const keyName = (k: number, minor = false) => (FLAT_KEYS.has(mod(k + (minor ? 3 : 0))) ? FLAT : SHARP)[mod(k)] + (minor ? 'm' : '');

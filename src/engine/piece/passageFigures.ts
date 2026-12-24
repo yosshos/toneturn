@@ -37,10 +37,11 @@
 
 import type { Piece, PieceNote } from './score';
 import type { FamilyId } from '../drills/types';
-import { TAG_FAMILY, type TechniqueTag } from '../library/schema';
+import { tagFamilyOf, type TechniqueTag } from '../library/schema';
 import { rungTargetNps } from '../drills/stages';
 import { ARPEGGIO_FACTOR, type TierInst } from '../drills/tierBounds';
 import { levelOfD, pieceD, windowsOf } from './pieceDifficulty';
+import { BOUNDARY_DEFAULTS } from '../registry/owner';
 
 /** The tags the detector can find (a subset of TECHNIQUE_TAGS, the spec's table). */
 export const FIGURE_TAGS = ['scales', 'arpeggios', 'broken-chords', 'alberti', 'octaves', 'double-notes', 'trills', 'ornaments', 'repeated-notes', 'leaps', 'hand-crossing', 'voicing', 'polyphony-hand', 'independence', 'cross-rhythm', 'five-finger'] as const satisfies readonly TechniqueTag[];
@@ -66,7 +67,6 @@ export interface Figure {
 }
 
 /** Guitar pieces: only the figures with a guitar drill family (the rest need fingering the notes cannot show). */
-const GUITAR_FAMILY: Partial<Record<FigureTag, FamilyId>> = { scales: 'g-scales' as FamilyId, arpeggios: 'g-arps' as FamilyId, 'broken-chords': 'g-arps' as FamilyId };
 
 // ---------------------------------------------------------------- helpers
 
@@ -434,7 +434,7 @@ export interface FigureOpts {
 /** §2.9 (a) the technique figures of a piece, per passage (see the file head). Sorted by bar, then tag. */
 export function passageFigures(p: Piece, o: FigureOpts = {}): Figure[] {
   const target = o.target ?? p.tempo ?? 100;
-  const inst: TierInst = o.instrument === 'guitar' ? 'guitar' : 'piano';
+  const inst: TierInst = o.instrument ?? BOUNDARY_DEFAULTS.instrumentDefault;
   if (!p.notes.length || !p.bars.length) return [];
   const R = onsets(p.notes.filter((n) => n.hand === 'R'));
   const L = onsets(p.notes.filter((n) => n.hand === 'L'));
@@ -456,7 +456,7 @@ export function passageFigures(p: Piece, o: FigureOpts = {}): Figure[] {
   const spans = merge(hits.filter((h) => isFirst(h.from)));
   const out: Figure[] = [];
   for (const s of spans) {
-    const fam = inst === 'guitar' ? GUITAR_FAMILY[s.tag] : TAG_FAMILY[s.tag];
+    const fam = tagFamilyOf(s.tag, inst);
     if (!fam) continue;
     const nps = npsOf(s.ts, target);
     // the spec's speed floors: trills by alternation ≥ 6 n/s, repeated notes ≥ 4 n/s (written trills always count)

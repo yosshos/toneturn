@@ -1,22 +1,24 @@
 // Repertoire, one place for every piece (docs/SPEC-PRACTICE-IA-3.md §3, BUILD-PLAN-2026-11 phase 3). It absorbs
 // Charts & lead sheets, My pieces, My song and Ear's jazz standards; the engines stay (ChartPlayer, the piece coach,
 // My song, the course's measured ways) and open from the piece page.
-//   The list: tabs Foundations · Blues & progressions · Standards · Advanced · Mine, search, the next-goal card,
-//   "Add a piece" (lead sheet / score / my recording / type the chords).
+//   The list (owner-approved mockup 2026-12-24, layout A): the one Repertoire frame (RepFrame.tsx), the same as the Classical tab's.
+//   In a jazz tab the tunes stand by their own Level 0-8, a level's tunes beside the blues and progressions they are built on; what has
+//   no level stands under Songs. Form is the first filter (what is learned on a tune carries over by its form), then style, key and
+//   progress; a row's picture is the tune's home key. A course without repertoire levels keeps its four tiers in the same row.
 //   The piece page (SPEC-PATH-TODAY-PRACTICE §2, the one item page): name + status word, "where it sits" (its path
 //   node, or "later in your path"), "why today", the main button by the way in, then only the actions this piece has.
-// On a wide screen the list and the piece sit side by side. One phone screen each, no emoji.
+// On a wide screen the list and the piece sit side by side. No emoji.
 
 import { pieceInstOf } from '../engine/registry';
 import { repGoalFor } from '../engine/repStyleGoal';
-import { TitleText } from './BidiText';
+import { BidiText, TitleText } from './BidiText';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { REP_TIERS, repItem, repLeadsFrom, repLessonId, tierName, wayLabel, type RepCourse } from '../engine/repertoire';
 import { sortByStanding, type PieceStanding } from '../engine/library/browse';
 import { standingOf } from '../engine/piece/continue';
 import { STYLE_TEXT, type StyleId } from '../engine/styles';
 import type { ItemState } from '../engine/drills/types';
-import { chartOfPiece, entryStyle, libraryFor, mineEntries, mineMatches, parsePieceKey, pieceActions, pieceKeys, pieceStatus, recStatus, REP_TABS, scoreStatus, searchLib, tabName, whereInPath, type LibEntry, type MineFilter, type MyChartLike, type PieceAction, type RepTab } from '../engine/repLibrary';
+import { chartOfPiece, entryStyle, libraryFor, mineEntries, mineMatches, parsePieceKey, pieceActions, pieceKeys, pieceStatus, recStatus, scoreStatus, searchLib, tabName, whereInPath, type LibEntry, type MineFilter, type MyChartLike, type PieceAction, type RepTab } from '../engine/repLibrary';
 import type { ItemStatus } from '../engine/drills/itemStatus';
 import { CHART_TEMPLATES } from '../engine/charts';
 import type { CourseId } from '../engine/courses';
@@ -28,31 +30,33 @@ import { realTuneById, rightsTier, type RealTune } from '../content/realMusic';
 import { LeadSheetImport } from './ImprovRules';
 import { loadMemo, memoProgress, MEMO_STEPS, memoWords, moveTune, saveMemo, toggleMemoStep, TUNE_LISTS, tunesIn, type MemoState, type TuneList } from '../engine/practiceMethod';
 import { repHash, repViewOf, type RepView, type WayIn } from './practiceRoutes';
-import { myPieceCards, MyPiecesList, piecesInTrack, DELETE_ASK, DeleteAskText, deleteStoredPiece, loadPieces, openShelfPiece, type StoredPiece } from './Pieces';
+import { continueWords, myPieceCards, piecesInTrack, useMyPieceRows, type MyPieceCardRow, DELETE_ASK, DeleteAskText, deleteStoredPiece, loadPieces, openShelfPiece, type StoredPiece } from './Pieces';
 import { fillsLine, repGoalResults, repTabLevels, standardsMine } from './RepShelf';
 import { LevelName } from './LevelName';
+import { KeyTile, NextTile, RepCols, levelShown, RepFrame, shortTitle, towardLevel, useFrameWide, type FrameCard, type FrameHalf, type RepLv } from './RepFrame';
+import { chosenAt, openLevel, type ChosenAt } from '../engine/library/openLevel';
+import { FORMS, formOf, formWords, homeKeyOf, isFormTune, levelOfTune, STYLE_WORD, styleOf, type FormId } from '../engine/tuneFacts';
+import { MarksLegend, PieceMark } from './PieceMarks';
+import { statusWord } from '../engine/drills/itemStatus';
+import { levelLabel } from '../engine/levelLabel';
 import { RepLevels } from './RepLevels';
-import { Row, Rows } from './kit';
+import { GroupLabel, Pill, Row, Rows, Sheet, Tap } from './kit';
 import { ComposerPortrait } from './ComposerPortrait';
 import { libraryIdOf, libraryItem } from '../content/classicalLibrary';
 import type { TrackId } from '../engine/styles';
 import { pieceInstOfCourse } from '../engine/repertoireArea';
 import { planProgress } from '../engine/piece/coach';
 import { songs } from './MySong';
-import { PlaceSpark } from './PlaceSpark';
 import '../repertoire.css';
 import { Icon } from './icons';
-import { AssignMark, ItemHead, StatusLadder, TodayMark } from './ItemHead';
+import { AssignMark, ItemHead, TodayMark } from './ItemHead';
 import { assignedKeys, itemKey, useAssignFor, useMyAssigns, useTeaching } from './itemAssigns';
 import { pieceLadder } from '../engine/statusLadder';
 import type { ItemRef } from '../engine/itemAssign';
 import { isTypingTarget } from './typingTarget';
 import { ReportButton } from './ReportProblem';
 import { Button, Chip } from './kit';
-import { LineIcon } from './LineIcon';
-import { FoldGroup, useFoldGroups } from './FoldGroup';
 import { localDayOf } from '../engine/localDay';
-import { countNoun } from '../engine/plural';
 
 import { TunePage, type TuneCtx } from './TunePage';
 import { standardById } from '../engine/standardsLib';
@@ -97,6 +101,8 @@ export interface RepertoireProps {
   onShelfPiece?: (storedId: string) => void;
   /** IA 2026-12-07: the Jazz / Classical tabs above the list (RepTabs), where the course has a classical library. */
   tabs?: ReactNode;
+  /** The learner has this one track (no Classical tab beside it): every stored piece stands in this list. */
+  soleTrack?: boolean;
   /** SPEC-LICKS-IN-IMPROV §5.3: the licks of mine that fit a chart (its text) — shown with "Improvise on it". */
   licksFit?: (text: string) => { id: string; name: Bi; bars: number[]; key: string }[];
   /** SPEC-EAR-AND-READING §3.3: the player's strong channel — its way to learn a melody comes first. */
@@ -117,21 +123,31 @@ function useRepView(): RepView {
   }, []);
   return v;
 }
-/** Wide screens: the list and the piece side by side. */
-function useWide(): boolean {
-  const q = '(min-width: 960px)';
-  const [w, setW] = useState(() => typeof matchMedia !== 'undefined' && matchMedia(q).matches);
-  useEffect(() => {
-    if (typeof matchMedia === 'undefined') return;
-    const m = matchMedia(q);
-    const on = () => setW(m.matches);
-    m.addEventListener('change', on);
-    return () => m.removeEventListener('change', on);
-  }, []);
-  return w;
-}
 /** A piece opened from the list sits on its own history entry, so Back returns to the list. */
 let openedFromList = false;
+
+/** What the row over the tunes shows, and its filters: kept while the browser session lasts (a tune opened and Back finds the same list). */
+interface RepPick {
+  at?: ChosenAt | null;
+  form?: FormId;
+  style?: string;
+  /** The home key (0 = C). */
+  key?: number;
+  status?: 'started' | 'learned';
+}
+const PICK_KEY = 'toneturn.repertoire.view';
+function readPick(course: CourseId): RepPick {
+  try {
+    const v = JSON.parse(sessionStorage.getItem(`${PICK_KEY}.${course}`) ?? 'null') as RepPick | null;
+    return v && typeof v === 'object' ? v : {};
+  } catch {
+    return {};
+  }
+}
+const PROGRESS: Record<'started' | 'learned', Bi> = { started: { en: 'In progress', he: 'בעבודה' }, learned: { en: 'Learned', he: 'נלמדו' } };
+/** How many pieces the strip holds; a level with fewer tunes than FEW is followed by the next one. */
+const STRIP = 3;
+const FEW = 6;
 
 const KEY_NAME = ['C', 'D♭', 'D', 'E♭', 'E', 'F', 'G♭', 'G', 'A♭', 'A', 'B♭', 'B'];
 
@@ -139,7 +155,7 @@ export function RepertoireScreen(p: RepertoireProps) {
   const { lang, course, jazz, lessons, history: hist } = p;
   const he = lang === 'he';
   const view = useRepView();
-  const wide = useWide();
+  const wide = useFrameWide();
   const goalCourse: RepCourse = course;
   // SPEC-STYLE-FOCUS §4: the next-goal card follows the main style ("your third Brazilian piece"); jazz keeps the road
   // the standards learned on the Jazz tab (the tunes store) count, so a learned standard never leaves "Your first standard" up
@@ -156,12 +172,13 @@ export function RepertoireScreen(p: RepertoireProps) {
   // owner 2026-12-20: this tab's track (the Jazz tab beside Classical): My pieces and the level rows read only its pieces
   const tabTrack: TrackId | null = p.tabs ? 'jazz' : null;
   // owner 2026-12-20: the level header and the sub-area rows (repLadder's shelf, read after the first paint)
-  const [levels, setLevels] = useState<ReturnType<typeof repTabLevels>>(null);
+  const hasLevel = !!pieceInstOfCourse(course) && !!p.onShelfPiece;
+  const [levels, setLevels] = useState<RepLv | undefined>(hasLevel ? undefined : null);
   useEffect(() => {
-    if (!pieceInstOfCourse(course) || !p.onShelfPiece) return;
+    if (!hasLevel) return setLevels(null);
     const id = setTimeout(() => setLevels(repTabLevels(course, stored, tabTrack)), 0);
     return () => clearTimeout(id);
-  }, [course, stored, tabTrack, p.onShelfPiece]);
+  }, [course, stored, tabTrack, hasLevel]);
   // owner 2026-12-13: entering Repertoire lands at the top (never at the scroll of the screen before it)
   useEffect(() => {
     if (typeof window !== 'undefined' && typeof window.scrollTo === 'function') window.scrollTo(0, 0);
@@ -172,7 +189,8 @@ export function RepertoireScreen(p: RepertoireProps) {
       .then((ps) => {
         if (!alive) return;
         setStored(ps);
-        setScores(ps.map((x) => ({ id: x.id, title: x.piece.title, composer: x.piece.composer, progress: planProgress(x.plan, x.piece.bars.length), done: !!x.plan.done })));
+        // (beside the Classical tab a library piece stands there; here only what the learner added)
+        setScores(ps.filter((x) => !p.tabs || p.soleTrack || !x.libId).map((x) => ({ id: x.id, title: x.piece.title, composer: x.piece.composer, progress: planProgress(x.plan, x.piece.bars.length), done: !!x.plan.done })));
       })
       .catch(() => undefined);
     void songs
@@ -197,7 +215,15 @@ export function RepertoireScreen(p: RepertoireProps) {
   // §3.4 / §5.1: the marks in the list — part of today, assigned by the teacher
   const assignedSet = assignedKeys(useMyAssigns());
 
+  // the learner's own list of this tab: the Jazz tab's standards (the tunes store), else the stored pieces of the track
+  const mineRows: MyPieceCardRow[] = useMemo(
+    () => (!hasLevel ? [] : tabTrack === 'jazz' ? standardsMine(course) : myPieceCards(piecesInTrack(stored.filter((x) => pieceInstOf(x) === pieceInstOfCourse(course)), tabTrack), lang)),
+    [hasLevel, tabTrack, course, stored, lang],
+  );
   const statusOf = (e: LibEntry): ItemStatus => {
+    // (a standard played on its own page: the tunes store knows it, whatever the road's item says)
+    const own = e.std ? mineRows.find((r) => r.id === `std:${e.std}`) : undefined;
+    if (own) return own.learned ? 'closed' : 'learning';
     if (e.ref.kind === 'rep' && e.ref.course) return pieceStatus(hist, lessons, e.ref.course, e.ref.id);
     if (e.ref.kind === 'score') {
       const s = scores.find((x) => x.id === e.ref.id);
@@ -215,24 +241,28 @@ export function RepertoireScreen(p: RepertoireProps) {
   }, [hist]);
   const standingOfEntry = (e: LibEntry): PieceStanding => {
     const st = statusOf(e);
-    const at = e.ref.kind === 'rep' && e.ref.course ? (lastTake.get(repLessonId(e.ref.course, e.ref.id)) ?? null) : e.ref.kind === 'score' ? (() => { const sp = stored.find((x) => x.id === e.ref.id); return sp ? standingOf(sp).at ?? null : null; })() : null;
+    const own = e.std ? mineRows.find((r) => r.id === `std:${e.std}`)?.at : undefined;
+    const at = own ?? (e.ref.kind === 'rep' && e.ref.course ? (lastTake.get(repLessonId(e.ref.course, e.ref.id)) ?? null) : e.ref.kind === 'score' ? (() => { const sp = stored.find((x) => x.id === e.ref.id); return sp ? standingOf(sp).at ?? null : null; })() : null);
     return { status: st === 'closed' ? 'learned' : st === 'new' ? 'rest' : 'progress', at };
   };
   const byStanding = (xs: LibEntry[]): LibEntry[] => sortByStanding(xs, standingOfEntry);
   const tab: RepTab = view.tab ?? goal.next?.tier ?? 1;
-  // owner 2026-12-19 (the one fold rule of every list, ui/FoldGroup.tsx): only the tier the learner is on starts open;
-  // what they open by hand lasts the browser session; a tier the address names (a piece, My pieces after an add) opens
-  const fold = useFoldGroups<RepTab>(`repertoire.${course}`, goal.next?.tier ?? 1);
-  useEffect(() => {
-    if (view.tab !== undefined && !fold.isOpen(view.tab)) fold.toggle(view.tab);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [view.tab]);
-  const [tierAll, setTierAll] = useState<RepTab[]>([]);
-  const toggleTier = (t: RepTab) => {
-    const wasOpen = fold.isOpen(t);
-    fold.toggle(t);
-    if (!wasOpen) setView({ tab: t, ...(t === 'mine' && view.mine ? { mine: view.mine } : {}) });
+  // ── what the list shows: in a jazz tab the tunes by level (it opens at the level worked toward), elsewhere the four tiers
+  const byLevel = !!p.tabs;
+  const [pick, setPickRaw] = useState<RepPick>(() => readPick(course));
+  const setPick = (x: Partial<RepPick>) => {
+    const n = { ...pick, ...x };
+    setPickRaw(n);
+    try {
+      sessionStorage.setItem(`${PICK_KEY}.${course}`, JSON.stringify(n));
+    } catch {
+      /* private mode: the list simply starts at its level */
+    }
   };
+  const levelsHere = useMemo(() => [...new Set(lib.map(levelOfTune).filter((x): x is number => x !== null))].sort((a, b) => a - b), [lib]);
+  const opens = openLevel({ levels: levelsHere, toward: towardLevel(levels), level: levels?.level });
+  // (`#/repertoire/t/1`, the old Songs address, opens the songs)
+  const at: string | null = view.tab === 'mine' ? 'mine' : !byLevel ? String(tab) : view.tab === 1 ? 'songs' : (chosenAt(pick.at, opens) ?? (levels === undefined ? null : String(opens)));
   // SPEC-STYLE-FOCUS §4: the style filter opens on the first of my styles that has pieces here (else all styles) —
   // "here" = the tier the page opens on, so the first view is never an empty list (Foundations has no jazz pieces).
   const styleHas = (st: StyleId) => lib.some((e) => (tab === 'mine' || e.tab === tab) && entryStyle(e) === st);
@@ -247,20 +277,31 @@ export function RepertoireScreen(p: RepertoireProps) {
     if (push) location.hash = h.slice(1);
     else location.replace(h);
   };
+  // (a level is no tier: the address names a place only where one was chosen, so closing a piece finds the same level again)
+  const place = byLevel ? view.tab : tab;
   const openPiece = (key: string) => {
-    if (wide && !view.piece) return setView({ tab, mine: view.mine, piece: key });
+    if (wide && !view.piece) return setView({ tab: place, mine: view.mine, piece: key });
     openedFromList = true;
-    setView({ tab, mine: view.mine, piece: key }, !wide);
+    setView({ tab: place, mine: view.mine, piece: key }, !wide);
   };
+  const setAt = (id: string) => {
+    setQ('');
+    if (id === 'mine') return setView({ tab: 'mine', ...(view.mine ? { mine: view.mine } : {}) });
+    if (!byLevel) return setView({ tab: Number(id) as RepTab });
+    setPick({ at: { at: id, base: opens } });
+    if (view.tab) setView({});
+  };
+  const my = useMyPieceRows({ rows: mineRows, lang, onOpen: (id) => (id.startsWith('std:') ? openPiece(id) : p.onShelfPiece?.(id)), ...(tabTrack === 'jazz' ? { icon: (r: MyPieceCardRow) => <KeyTile std={r.id.slice(4)} /> } : {}) });
+  const [sheet, setSheet] = useState<'level' | 'form' | 'filters' | 'marks' | null>(null);
   const entry = view.piece ? (all.find((e) => e.key === view.piece) ?? entryOfKey(view.piece, p.myCharts)) : undefined;
   const closePiece = () => {
     const from = view.from ?? 'practice';
     if (from !== 'practice') return p.onLeavePiece(from);
     if (openedFromList && !wide) {
       openedFromList = false;
-      return window.history.length > 1 ? window.history.back() : setView({ tab, mine: view.mine });
+      return window.history.length > 1 ? window.history.back() : setView({ tab: place, mine: view.mine });
     }
-    setView({ tab, mine: view.mine });
+    setView({ tab: place, mine: view.mine });
   };
 
   if (memoFor) return <MemoPage lang={lang} id={memoFor.item?.id ?? memoFor.key} title={memoFor.title[lang]} memo={memo} setMemo={setMemo} onBack={() => setMemoFor(null)} onTopic={memoFor.item ? (topic) => p.onAction(memoFor, { k: 'way', way: { k: 'topic', topic, level: 1 } }) : undefined} />;
@@ -268,8 +309,10 @@ export function RepertoireScreen(p: RepertoireProps) {
 
   // SPEC-STANDARDS-LIBRARY v1.8 §13.2: a verified jazz tune of the library opens the tune page (Role cards, key choice)
   // (a library record, or a road item whose standard it is: the same tune, one page)
-  const tuneRec = entry && p.tuneCtx ? standardById(entry.ref.kind === 'std' ? entry.ref.id : entry.std) : undefined;
-  const piecePage = entry && tuneRec && tuneRec.kind === 'tune' && tuneRec.status === 'verified' && p.tuneCtx ? (
+  const rec = entry && p.tuneCtx ? standardById(entry.ref.kind === 'std' ? entry.ref.id : entry.std) : undefined;
+  // (any other record opens the piece page beside the list: alone it had no Back on a wide screen)
+  const tuneRec = rec?.kind === 'tune' && rec.status === 'verified' ? rec : undefined;
+  const piecePage = entry && tuneRec && p.tuneCtx ? (
     <TunePage
       key={entry.key}
       lang={lang}
@@ -297,212 +340,302 @@ export function RepertoireScreen(p: RepertoireProps) {
   // (the tune page is always alone: its Role cards take the width, three columns on a wide screen, as the mockup)
   if (piecePage && (!wide || (view.from ?? 'practice') !== 'practice' || tuneRec)) return piecePage;
 
+  // beside a piece the list has a phone's width: the same frame, one column
+  const beside = wide && !!piecePage;
+  const narrow = !wide || beside;
   const shown = q.trim() ? byStanding(searchLib(all, q)) : [];
   const row = (x: LibEntry) => {
     const st = statusOf(x);
+    // the tune's name first (what a player looks for); then its form, its style, and what it teaches
+    const facts = byLevel ? formWords(x, lang) : [];
+    const teaches = facts.length && /★/.test(x.teaches[lang]) ? [] : [x.teaches[lang]];
+    const style = byLevel ? undefined : entryStyle(x);
     return (
-      <li key={x.key}>
-        <button className={`rep-row st-${st} ${view.piece === x.key ? 'on' : ''}`} onClick={() => openPiece(x.key)} data-rep-item={x.ref.kind === 'rep' ? x.ref.id : x.key} data-rep-key={x.key}>
-          <span className="rep-row-text">
-            <b>
-              <TitleText text={x.item ? x.teaches[lang] : x.title[lang]} />
-            </b>
-            <small>
-              <TitleText text={x.item ? x.title[lang] : x.teaches[lang]} />
-              {/* SPEC-PRACTICE-IA-3 §3: each piece shows its style */}
-              {entryStyle(x) && <span className="rep-row-style" data-rep-row-style={entryStyle(x)!}> · {STYLE_TEXT[entryStyle(x)!][lang]}</span>}
-              {p.whyToday?.(x.key) && <TodayMark lang={lang} short />}
-              {assignedSet.has(itemKey({ k: 'piece', key: x.key })) && <AssignMark lang={lang} />}
-            </small>
+      <Row
+        key={x.key}
+        className={`lb-row${view.piece === x.key ? ' on' : ''}`}
+        icon={<KeyTile std={x.std} />}
+        name={
+          <span dir="auto">
+            <TitleText text={x.title[lang]} />
           </span>
-          <span className={`rep-mark st-${st}`} data-status={st}>
-            {st === 'new' ? '' : <StatusLadder ladder={pieceLadder(st, memoProgress(memo, x.item?.id ?? x.key).done >= MEMO_STEPS.length)} lang={lang} compact />}
-          </span>
-        </button>
-      </li>
+        }
+        hint={
+          <>
+            <BidiText text={[...facts, ...teaches].join(' · ')} />
+            {style && <span data-rep-row-style={style}> · {STYLE_TEXT[style][lang]}</span>}
+            {p.whyToday?.(x.key) && <TodayMark lang={lang} short />}
+            {assignedSet.has(itemKey({ k: 'piece', key: x.key })) && <AssignMark lang={lang} />}
+          </>
+        }
+        end={
+          st === 'new' ? undefined : st === 'closed' ? (
+            <span className="mp-end mp-ok" data-status={st}>
+              <PieceMark k="learned" lang={lang} />
+            </span>
+          ) : (
+            <span data-status={st}>
+              <Pill>{statusWord(st, lang)}</Pill>
+            </span>
+          )
+        }
+        chevron={false}
+        onClick={() => openPiece(x.key)}
+        data-rep-item={x.ref.kind === 'rep' ? x.ref.id : x.key}
+        data-rep-key={x.key}
+      />
     );
   };
-  const list = (
-    <main className="rep-screen rep-folds" data-repertoire={course} data-rep-tab={String(tab)}>
-      <header className="screen-head">
-        <button className="icon-btn" onClick={p.onBack} aria-label={he ? 'חזרה' : 'Back'}>
-          <Icon k="back" />
-        </button>
-        <h1 className="rep-title">{he ? 'רפרטואר' : 'Repertoire'}</h1>
-        <PlaceSpark place="repertoire" course={course} lang={lang} />
-        {/* 2026-12-12 (Hebrew at 390 px read a bare "+" under the title): the action is named on the button — "+ Add" */}
-        <button className="icon-btn rep-add-btn rep-add-l" onClick={() => setAdding(true)} aria-label={he ? 'להוסיף יצירה' : 'Add a piece'} title={he ? 'להוסיף יצירה' : 'Add a piece'} data-rep-add="1">
-          <Icon k="plus" size={16} />
-          <span aria-hidden="true">{he ? 'הוספה' : 'Add'}</span>
-        </button>
-        <ReportButton />
-      </header>
-      {p.tabs}
-      <label className="lb-search">
-        <LineIcon k="search" size={18} />
-        <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={he ? 'חיפוש יצירה' : 'Search a piece'} aria-label={he ? 'חיפוש יצירה' : 'Search a piece'} data-rep-search="1" />
-      </label>
-      {/* owner 2026-12-20: the Repertoire level of this tab's track and its sub-area rows first (owner 2026-12-20: "at the top, my level in repertoire, then the sub-areas"; they replace the "Toward Level N" lines) */}
-      {!q.trim() && levels && (
-        <RepLevels
-          course={course}
-          lang={lang}
-          level={levels.level}
-          placed={levels.placed}
-          subs={levels.subs}
-          track={tabTrack ?? 'all'}
-          picks={(sub, shelf) => (
-            <Rows className="rl-picks">
-              {shelf.picks.map((pk) => {
-                const tune = sub === 'standards' ? standardById(pk.exId.slice(pk.exId.lastIndexOf(':') + 1)) : undefined;
-                const it = tune ? undefined : libraryItem(libraryIdOf(pk.exId.replace(/^rep:/, '')) ?? '');
-                if (!tune && !it) return null;
-                return (
-                  <Row
-                    key={pk.exId}
-                    icon={it ? <ComposerPortrait k={it.composerKey} size={40} /> : undefined}
-                    name={<span dir="auto"><TitleText text={tune ? tune.title.en : it!.title[lang]} /></span>}
-                    hint={<><LevelName n={pk.tier} lang={lang} /> · <span className="rs-fills">{fillsLine(pk.fills, shelf.target, lang, it?.period)}</span></>}
-                    chevron={false}
-                    onClick={() => (tune ? openPiece(`std:${tune.id}`) : void openShelfPiece(it!.id, null, lang).then((id) => id && p.onShelfPiece!(id)))}
-                    data-rep-pick={pk.exId}
-                  />
-                );
-              })}
-            </Rows>
-          )}
-        />
-      )}
-      {/* owner 2026-12-20 (docs/mock-repertoire-etudes.html frame `mine`): My pieces under the level card — this tab's pieces only
-          (the Jazz tab: the learner's standards, its Repertoire being standards only) */}
-      {!q.trim() && p.onShelfPiece && pieceInstOfCourse(course) && (
-        <MyPiecesList
-          rows={tabTrack === 'jazz' ? standardsMine(course) : myPieceCards(piecesInTrack(stored.filter((x) => pieceInstOf(x) === pieceInstOfCourse(course)), tabTrack), lang)}
-          lang={lang}
-          onOpen={(id) => (id.startsWith('std:') ? openPiece(id) : p.onShelfPiece!(id))}
-        />
-      )}
-      {!q.trim() && tab !== 'mine' && (
-        <button className="rep-goal" onClick={() => goal.next && openPiece(`rep:${goalCourse}:${goal.next.id}`)} data-rep-goal={goal.id} disabled={!goal.next}>
-          <small>{he ? 'היעד הבא' : 'Next goal'}</small>
-          <b>{goal.title[lang]}</b>
-          {goal.now > 0 && (
-            <span className="rep-bar" aria-hidden="true">
-              <i style={{ width: `${(100 * goal.now) / Math.max(1, goal.target)}%` }} />
-            </span>
-          )}
-          <span className="rep-goal-foot">
-            {/* principle 3: never "0/5" — the count shows once the first piece is learned */}
-            {goal.now > 0 ? (
-              <span dir="ltr">
-                {goal.now}/{goal.target}
-              </span>
-            ) : (
-              <span />
-            )}
-            {goal.next && (
-              <span className="rep-next">
-                {he ? 'הבא: ' : 'Next: '}
-                {goal.next.title[lang]}
-              </span>
-            )}
-          </span>
-        </button>
-      )}
-      {!q.trim() && !p.tabs && (p.styles ?? []).some(styleHas) && (
-        <div className="chips rep-style-f" role="radiogroup" aria-label={he ? 'סגנון' : 'Style'} data-rep-style={styleF}>
-          {(p.styles ?? []).filter(styleHas).map((st) => (
-            <button key={st} role="radio" aria-checked={styleF === st} className={`chip ${styleF === st ? 'on' : ''}`} onClick={() => setStyleF(st)} data-rep-style-pick={st}>
-              {STYLE_TEXT[st][lang]}
-            </button>
-          ))}
-          <button role="radio" aria-checked={styleF === 'all'} className={`chip ${styleF === 'all' ? 'on' : ''}`} onClick={() => setStyleF('all')} data-rep-style-pick="all">
-            {he ? 'כל הסגנונות' : 'All styles'}
-          </button>
-        </div>
-      )}
-      {q.trim() ? (
-        shown.length ? (
-          <ul className="rep-list">{shown.map(row)}</ul>
-        ) : (
-          <div className="rep-empty" data-rep-empty="1">
-            <p>{he ? 'לא נמצאה יצירה.' : 'No piece found.'}</p>
+  const marksLink = (
+    <Button size="sm" variant="ghost" onClick={() => setSheet('marks')} data-library-marks="1">
+      {he ? 'מה הסימנים אומרים' : 'What the marks mean'}
+    </Button>
+  );
+  const cols = (halves: FrameHalf[], end: ReactNode = marksLink) => <RepCols lang={lang} narrow={narrow} halves={halves} end={end} />;
+  const noTune = (
+    <div className="lb-empty" data-rep-empty="1">
+      <p>{he ? 'לא נמצאה יצירה.' : 'No piece found.'}</p>
+    </div>
+  );
+  // ── the filters: form first; style, home key and progress in the one sheet
+  const under = (e: LibEntry) => ['learning', 'almost'].includes(statusOf(e));
+  const fits = (e: LibEntry) => (!pick.form || formOf(e) === pick.form) && (!pick.style || styleOf(e) === pick.style) && (pick.key === undefined || homeKeyOf(e) === pick.key) && (!pick.status || (pick.status === 'learned' ? statusOf(e) === 'closed' : under(e)));
+  /** A filter looks over every level (a level chosen with it on narrows it); with the last one off the list is back at its level. */
+  const filterBy = (x: Partial<RepPick>) => {
+    const n = { ...pick, ...x };
+    const on = (v: RepPick) => !!(v.form || v.style || v.key !== undefined || v.status);
+    const narrowed = on(pick) && !!pick.at && /^\d$/.test(pick.at.at);
+    setPick({ ...x, at: on(n) ? (narrowed ? pick.at : { at: 'all', base: opens }) : pick.at?.at === 'all' ? null : pick.at });
+    if (view.tab) setView({});
+  };
+  const atLevel = (n: number) => byStanding(lib.filter((e) => levelOfTune(e) === n && fits(e)));
+  // a level's tunes, and beside them the blues and the progressions tunes are built on
+  const halves = (n: number): FrameHalf[] => [
+    { key: `${n}:t`, name: he ? 'שירים' : 'Tunes', rows: atLevel(n).filter((e) => !isFormTune(e)).map(row) },
+    { key: `${n}:b`, name: he ? 'בלוז ומהלכים' : 'Blues and progressions', rows: atLevel(n).filter(isFormTune).map(row) },
+  ];
+  const active: { id: string; label: ReactNode; off: () => void }[] = [
+    ...(pick.form ? [{ id: 'form', label: FORMS.find((f) => f.id === pick.form)?.name[lang], off: () => filterBy({ form: undefined }) }] : []),
+    ...(pick.style ? [{ id: 'style', label: STYLE_WORD[pick.style]?.[lang] ?? pick.style, off: () => filterBy({ style: undefined }) }] : []),
+    ...(pick.key !== undefined ? [{ id: 'key', label: <bdi dir="ltr">{KEY_NAME[pick.key]}</bdi>, off: () => filterBy({ key: undefined }) }] : []),
+    ...(pick.status ? [{ id: 'status', label: PROGRESS[pick.status][lang], off: () => filterBy({ status: undefined }) }] : []),
+  ];
+  let body: ReactNode = null;
+  if (q.trim()) body = shown.length ? cols([{ key: 'found', name: he ? 'יצירות' : 'Pieces', rows: shown.map(row) }]) : noTune;
+  else if (at === 'mine') {
+    const own = byStanding(mine.filter((e) => mineMatches(e, mineF)));
+    const begun = hasLevel ? [] : byStanding(lib.filter((e) => statusOf(e) !== 'new'));
+    body = (
+      <>
+        {cols([
+          { key: 'progress', name: he ? 'בעבודה' : 'In progress', rows: hasLevel ? my.prog.map(my.going) : begun.filter(under).map(row) },
+          { key: 'learned', name: he ? 'נלמדו' : 'Learned', rows: hasLevel ? my.learned.map(my.row) : begun.filter((e) => !under(e)).map(row) },
+        ])}
+        <section className="rf-level" data-rep-section="mine">
+          <h2 className="rf-lh">{he ? 'מה שהוספתם' : 'Added by you'}</h2>
+          <div className="lb-chipwrap" role="group" aria-label={he ? 'סוג' : 'Kind'}>
+            {(['all', 'charts', 'mysong'] as MineFilter[]).map((f) => (
+              <Chip key={f} on={mineF === f} onClick={() => setView({ tab: 'mine', mine: f })} data-rep-mine={f}>
+                {MINE_NAME[f][lang]}
+              </Chip>
+            ))}
           </div>
-        )
-      ) : (
-        // SPEC-DESIGN-PASS §8.2: the tiers fold like the library's levels — the tier you are on open, the others folded
-        // and remembered on the device; a count of tunes (never "0/3") until the first one is learned
-        REP_TABS.map((t) => {
-          const inTab = t === 'mine' ? mine : byStanding(lib.filter((x) => x.tab === t && byStyle(x)));
-          const closed = t === 'mine' ? 0 : inTab.filter((x) => statusOf(x) === 'closed').length;
-          const isOpen = fold.isOpen(t);
-          const list = t === 'mine' ? byStanding(mine.filter((e) => mineMatches(e, mineF))) : inTab;
-          const count = t === 'mine' ? (!inTab.length ? (he ? 'דף אקורדים, תווים או הקלטה שלכם' : 'Your own charts, scores and recordings') : he ? (inTab.length === 1 ? 'יצירה אחת' : `${countNoun(inTab.length, 'יצירות', 'he')}`) : `${inTab.length} ${inTab.length === 1 ? 'piece' : 'pieces'}`) : he ? (inTab.length === 1 ? 'שיר אחד' : `${inTab.length} שירים`) : `${inTab.length} ${inTab.length === 1 ? 'tune' : 'tunes'}`;
-          return (
-            <FoldGroup
-              key={String(t)}
-              open={isOpen}
-              onToggle={() => toggleTier(t)}
-              className="rep-lv"
-              attrs={{ 'data-rep-section': String(t) }}
-              headAttrs={{ 'data-rep-tier': String(t) }}
-              title={tabName(t)[lang]}
-              hint={
-                <>
-                  {t !== 'mine' ? `${REP_TIERS[(t as number) - 1].blurb[lang]} · ` : ''}
-                  {count}
-                  {closed > 0 && (he ? ` · ${closed} נלמדו` : ` · ${closed} learned`)}
-                </>
-              }
-            >
-              {t === 'mine' && (
-                <div className="lb-chipwrap rep-mine-f" role="group" aria-label={he ? 'סוג' : 'Kind'}>
-                  {(['all', 'charts', 'mysong'] as MineFilter[]).map((f) => (
-                    <Chip key={f} on={mineF === f} onClick={() => setView({ tab: 'mine', mine: f })} data-rep-mine={f}>
-                      {MINE_NAME[f][lang]}
-                    </Chip>
-                  ))}
-                </div>
-              )}
-              {list.length ? (
-                <>
-                  <ul className="rep-list">{(tierAll.includes(t) || list.length <= 9 ? list : list.slice(0, 8)).map(row)}</ul>
-                  {list.length > 9 && (
-                    <Button size="sm" variant="ghost" block className="lb-more" onClick={() => setTierAll((xs) => (xs.includes(t) ? xs.filter((x) => x !== t) : [...xs, t]))} aria-expanded={tierAll.includes(t)} data-rep-more={String(t)}>
-                      {tierAll.includes(t) ? (he ? 'פחות' : 'Show fewer') : he ? `הצגת כל ה־${list.length}` : `Show all ${list.length}`}
-                    </Button>
-                  )}
-                </>
-              ) : (
-                // A first step instead of an empty list (SPEC-PRACTICE-IA-3 §8).
-                <div className="rep-empty" data-rep-empty="1">
-                  <p>{t === 'mine' ? (he ? 'עוד לא הוספתם יצירה. דף אקורדים, תווים, הקלטה שלכם או אקורדים בהקלדה.' : 'Nothing added yet. A lead sheet, a score, your own recording or typed chords.') : he ? 'לא נמצאה יצירה.' : 'No piece found.'}</p>
-                  {t === 'mine' && (
-                    <Button size="md" variant="primary" onClick={() => setAdding(true)} data-rep-add-first="1">
-                      {he ? 'להוסיף יצירה' : 'Add a piece'}
-                    </Button>
-                  )}
-                </div>
-              )}
-            </FoldGroup>
-          );
-        })
-      )}
-      <div className="rep-links">
-        <button className="link" onClick={() => setLists(true)} data-rep-lists="1">
-          {he ? 'שלוש הרשימות: יודעים · לומדים · הבא' : 'Three lists: know · learning · next'}
-        </button>
-        {p.onSongbook && (
-          <button className="link" onClick={p.onSongbook} data-rep-songbook="1">
-            {he ? 'כל שירי נחלת הכלל' : 'All public-domain songs'}
-          </button>
+          {own.length ? (
+            cols([{ key: `own-${mineF}`, name: MINE_NAME[mineF][lang], rows: own.map(row) }], null)
+          ) : (
+            // A first step instead of an empty list (SPEC-PRACTICE-IA-3 §8).
+            <div className="lb-empty" data-rep-empty="1">
+              <p>{he ? 'עוד לא הוספתם יצירה. דף אקורדים, תווים, הקלטה שלכם או אקורדים בהקלדה.' : 'Nothing added yet. A lead sheet, a score, your own recording or typed chords.'}</p>
+              <Button size="md" variant="primary" onClick={() => setAdding(true)} data-rep-add-first="1">
+                {he ? 'להוסיף יצירה' : 'Add a piece'}
+              </Button>
+            </div>
+          )}
+        </section>
+      </>
+    );
+  } else if (!byLevel) {
+    const inTab = byStanding(lib.filter((x) => x.tab === tab && byStyle(x)));
+    body = inTab.length && tab !== 'mine' ? cols([{ key: `t${tab}`, name: tabName(tab)[lang], note: REP_TIERS[tab - 1].blurb[lang], rows: inTab.map(row) }]) : noTune;
+  } else if (at === 'songs') {
+    const xs = byStanding(lib.filter((e) => levelOfTune(e) === null));
+    const pop = (e: LibEntry) => e.style === 'pop';
+    body = cols([
+      { key: 'songs', name: he ? 'שירים' : 'Songs', rows: xs.filter((e) => !pop(e)).map(row) },
+      { key: 'pop', name: he ? 'פופ ורוק' : 'Pop and rock', note: he ? 'אקורדים בלבד' : 'chords only', rows: xs.filter(pop).map(row) },
+    ]);
+  } else if (at === 'all') {
+    const ls = levelsHere.filter((n) => atLevel(n).length);
+    body = ls.length
+      ? ls.map((n, i) => (
+          <section key={n} className="rf-level" data-rep-section={n}>
+            <h2 className="rf-lh">{levelLabel(n, lang)}</h2>
+            {cols(halves(n), i ? null : marksLink)}
+          </section>
+        ))
+      : noTune;
+  } else if (at !== null) {
+    const n = Number(at);
+    // a level with few tunes is followed by the next one: the screen is never half empty
+    const next = levelsHere.find((x) => x > n);
+    const more = !narrow && !active.length && next !== undefined && Math.max(...halves(n).map((h) => h.rows.length)) < FEW ? next : null;
+    body = !atLevel(n).length ? (
+      noTune
+    ) : (
+      <>
+        <section key={n} className="rf-level" data-rep-section={n}>
+          {cols(halves(n))}
+        </section>
+        {more !== null && (
+          <section key={more} className="rf-level" data-rep-section={more}>
+            <h2 className="rf-lh">{levelLabel(more, lang)}</h2>
+            {cols(halves(more), null)}
+          </section>
         )}
-        {p.onClassical && !p.tabs && (
-          <button className="link" onClick={p.onClassical} data-rep-classical="1">
-            {he ? 'הספרייה' : 'The library'}
-          </button>
-        )}
+      </>
+    );
+  }
+  // ── the strip: what is in progress; an empty place takes the next goal
+  // principle 3: never "0/5" — the count shows once the first piece is learned
+  const goalLine = (
+    <>
+      {he ? 'היעד הבא' : 'Next goal'}
+      {goal.now > 0 && <> · {he ? `${goal.now} מתוך ${goal.target}` : `${goal.now} of ${goal.target}`}</>}
+    </>
+  );
+  const goalShare = goal.now / Math.max(1, goal.target);
+  const goalOpen = () => goal.next && openPiece(`rep:${goalCourse}:${goal.next.id}`);
+  const goalCard: FrameCard = { id: 'goal', icon: <NextTile />, title: goal.title[lang], ...(goal.now > 0 ? { share: goalShare } : {}), line: goalLine, label: `${he ? 'היעד הבא' : 'Next goal'}: ${goal.title[lang]}`, onOpen: goalOpen, data: { 'data-rep-goal': goal.id } };
+  const continueWord = (t: string) => (he ? `להמשיך את ${t}` : `Continue ${t}`);
+  const begunLib = hasLevel ? [] : byStanding(lib.filter(under));
+  const going: FrameCard[] = hasLevel
+    ? my.prog.slice(0, STRIP).map((r) => ({
+        id: r.id,
+        icon: r.std ? <KeyTile std={r.id.slice(4)} /> : <ComposerPortrait k={r.ck ?? ''} size={40} />,
+        title: <TitleText text={shortTitle(r.title)} />,
+        ...(r.std ? {} : { share: r.pct }),
+        line: r.std ? (
+          my.ago(r)
+        ) : (
+          <>
+            <bdi dir="ltr">{continueWords(r, lang).mark}</bdi> · {my.ago(r)}
+          </>
+        ),
+        label: continueWord(r.title),
+        onOpen: () => (r.id.startsWith('std:') ? openPiece(r.id) : p.onShelfPiece?.(r.id)),
+        data: { 'data-rep-continue': r.id },
+      }))
+    : begunLib.slice(0, STRIP).map((e) => ({ id: e.key, icon: <KeyTile std={e.std} />, title: <TitleText text={shortTitle(e.title[lang])} />, line: statusWord(statusOf(e), lang), label: continueWord(e.title[lang]), onOpen: () => openPiece(e.key), data: { 'data-rep-continue': e.key } }));
+  const chipGroup = <V extends string | number>(label: string, values: readonly V[], name: (v: V) => ReactNode, on: (v: V) => boolean, press: (v: V) => void, attr: `data-${string}`) => (
+    <>
+      <GroupLabel>{label}</GroupLabel>
+      <div className="lb-chipwrap" role="group" aria-label={label}>
+        {values.map((v) => (
+          <Chip key={v} on={on(v)} onClick={() => press(v)} {...({ [attr]: v } as Record<`data-${string}`, string | number>)}>
+            {name(v)}
+          </Chip>
+        ))}
       </div>
+    </>
+  );
+  const flip = <T,>(cur: T | undefined, v: T): T | undefined => (cur === v ? undefined : v);
+  const formChips = () =>
+    chipGroup(
+      he ? 'צורה' : 'Form',
+      FORMS.map((f) => f.id).filter((id) => lib.some((e) => formOf(e) === id)),
+      (id) => (
+        <>
+          {FORMS.find((x) => x.id === id)?.name[lang]} <span className="k-num">{lib.filter((e) => formOf(e) === id).length}</span>
+        </>
+      ),
+      (id) => pick.form === id,
+      (id) => (filterBy({ form: flip(pick.form, id) }), setSheet(null)),
+      'data-rep-form',
+    );
+  const fitting = lib.filter((e) => levelOfTune(e) !== null && fits(e)).length;
+  const sheets = (
+    <>
+      {sheet === 'level' && levels && (
+        <Sheet title={he ? 'הרמה שלך ברפרטואר' : 'Your repertoire level'} onClose={() => setSheet(null)} lang={lang} data-library-level-sheet="1">
+          <RepLevels
+            course={course}
+            lang={lang}
+            level={levels.level}
+            placed={levels.placed}
+            subs={levels.subs}
+            track={tabTrack ?? 'all'}
+            picks={(sub, shelf) => (
+              <Rows className="rl-picks">
+                {shelf.picks.map((pk) => {
+                  const tune = sub === 'standards' ? standardById(pk.exId.slice(pk.exId.lastIndexOf(':') + 1)) : undefined;
+                  const it = tune ? undefined : libraryItem(libraryIdOf(pk.exId.replace(/^rep:/, '')) ?? '');
+                  if (!tune && !it) return null;
+                  return (
+                    <Row
+                      key={pk.exId}
+                      icon={it ? <ComposerPortrait k={it.composerKey} size={40} /> : <KeyTile std={tune!.id} />}
+                      name={<span dir="auto"><TitleText text={tune ? tune.title.en : it!.title[lang]} /></span>}
+                      hint={<><LevelName n={pk.tier} lang={lang} /> · <span className="rs-fills">{fillsLine(pk.fills, shelf.target, lang, it?.period)}</span></>}
+                      chevron={false}
+                      onClick={() => (tune ? openPiece(`std:${tune.id}`) : void openShelfPiece(it!.id, null, lang).then((id) => id && p.onShelfPiece!(id)))}
+                      data-rep-pick={pk.exId}
+                    />
+                  );
+                })}
+              </Rows>
+            )}
+          />
+          <Rows>
+            <Row name={goal.title[lang]} hint={goalLine} icon={<NextTile />} {...(goal.next ? { onClick: () => void goalOpen() } : {})} chevron={false} data-rep-goal-row={goal.id} />
+          </Rows>
+        </Sheet>
+      )}
+      {sheet === 'form' && (
+        <Sheet title={he ? 'צורה' : 'Form'} onClose={() => setSheet(null)} lang={lang} data-rep-form-sheet="1">
+          {formChips()}
+        </Sheet>
+      )}
+      {sheet === 'filters' && (
+        <Sheet
+          title={he ? 'מסננים' : 'Filters'}
+          onClose={() => setSheet(null)}
+          lang={lang}
+          data-library-filters="1"
+          actions={
+            byLevel ? (
+              <Button size="lg" variant="primary" block onClick={() => setSheet(null)} data-library-filters-done="1">
+                {he ? (fitting === 1 ? 'הצגת שיר אחד' : `הצגת ${fitting} שירים`) : `Show ${fitting} ${fitting === 1 ? 'tune' : 'tunes'}`}
+              </Button>
+            ) : undefined
+          }
+        >
+          {byLevel ? (
+            <>
+              {narrow && formChips()}
+              {chipGroup(he ? 'סגנון' : 'Style', Object.keys(STYLE_WORD).filter((x) => lib.some((e) => styleOf(e) === x)), (x) => STYLE_WORD[x][lang], (x) => pick.style === x, (x) => filterBy({ style: flip(pick.style, x) }), 'data-rep-style-pick')}
+              {chipGroup(he ? 'סולם' : 'Home key', KEY_NAME.map((_, i) => i).filter((k) => lib.some((e) => homeKeyOf(e) === k)), (k) => <bdi dir="ltr">{KEY_NAME[k]}</bdi>, (k) => pick.key === k, (k) => filterBy({ key: flip(pick.key, k) }), 'data-rep-key-pick')}
+              {chipGroup(he ? 'התקדמות' : 'Progress', ['started', 'learned'] as const, (x) => PROGRESS[x][lang], (x) => pick.status === x, (x) => filterBy({ status: flip(pick.status, x) }), 'data-library-status')}
+            </>
+          ) : (
+            chipGroup<StyleId | 'all'>(he ? 'סגנון' : 'Style', [...(p.styles ?? []).filter(styleHas), 'all'], (x) => (x === 'all' ? (he ? 'כל הסגנונות' : 'All styles') : STYLE_TEXT[x][lang]), (x) => styleF === x, (x) => (setStyleF(x), setSheet(null)), 'data-rep-style-pick')
+          )}
+        </Sheet>
+      )}
+      {sheet === 'marks' && (
+        <Sheet title={he ? 'מה הסימנים אומרים' : 'What the marks mean'} onClose={() => setSheet(null)} lang={lang} data-library-info-sheet="1">
+          <p className="k-note lb-legend rf-leg">
+            <span className="rf-key">
+              <bdi dir="ltr">Gm</bdi>
+            </span>
+            <span>{he ? 'הסולם שהשיר כתוב בו.' : 'The home key of the tune.'}</span>
+          </p>
+          <p className="k-note lb-legend rf-leg">
+            <Pill>{statusWord('learning', lang)}</Pill>
+            <span>{he ? 'ניגנתם את השיר, והוא עוד לא נלמד.' : 'You have played it, and it is not learned yet.'}</span>
+          </p>
+          <MarksLegend lang={lang} className="lb-marks-legend" />
+        </Sheet>
+      )}
       {adding && <AddPieceSheet lang={lang} onClose={() => setAdding(false)} onAdd={(s) => (setAdding(false), p.onAdd(s))} onTemplate={(id) => (setAdding(false), p.onTemplate(id))} onSheets={(sh) => {
         const k = p.onSheets(sh);
         if (k) {
@@ -510,7 +643,90 @@ export function RepertoireScreen(p: RepertoireProps) {
           setView({ tab: 'mine', piece: k }, true);
         }
       }} />}
-    </main>
+    </>
+  );
+  // (a tab with no level to say shows its goal in the level's place, once)
+  const lv = levelShown(levels);
+  const styled = (p.styles ?? []).some(styleHas);
+  const list = (
+    <RepFrame
+      lang={lang}
+      narrow={narrow}
+      attrs={{ 'data-repertoire': course, 'data-rep-tab': at ?? '' }}
+      title={he ? 'רפרטואר' : 'Repertoire'}
+      onBack={p.onBack}
+      tabs={p.tabs}
+      search={{ value: q, onChange: setQ, hint: he ? 'חיפוש יצירה' : 'Search a piece', data: { 'data-rep-search': 1 } }}
+      onAdd={() => setAdding(true)}
+      onInfo={() => setSheet('marks')}
+      lv={lv}
+      onLevel={() => setSheet('level')}
+      goal={
+        lv !== null
+          ? null
+          : {
+              title: goal.title[lang],
+              share: goalShare,
+              line: (
+                <>
+                  {goalLine}
+                  {goal.next && <> · {goal.next.title[lang]}</>}
+                </>
+              ),
+              ...(goal.next ? { onOpen: () => void goalOpen() } : {}),
+              data: { 'data-rep-goal': goal.id },
+            }
+      }
+      cards={lv !== null && going.length < STRIP ? [...going, goalCard] : going}
+      going={hasLevel ? my.prog.length : begunLib.length}
+      mine={mineRows.length + (hasLevel ? 0 : lib.filter((e) => statusOf(e) !== 'new').length) + mine.filter((e) => e.ref.kind !== 'score' || !mineRows.some((r) => r.id === (e.ref as { id: string }).id)).length}
+      groups={
+        byLevel
+          ? [...levelsHere.map((n) => ({ id: String(n), name: levelLabel(n, lang), ...(n > 0 ? { short: String(n) } : {}), data: { 'data-library-level': n } })), { id: 'songs', name: he ? 'שירי פופ ועם' : 'Songs', data: { 'data-rep-tier': 1 } }]
+          : ([1, 2, 3, 4] as const).map((t) => ({ id: String(t), name: tabName(t)[lang], data: { 'data-rep-tier': t } }))
+      }
+      at={q.trim() ? null : at}
+      onAt={setAt}
+      you={byLevel && levels && levels.level !== null ? String(levels.level) : null}
+      filters={
+        byLevel
+          ? [
+              { id: 'form', label: he ? 'צורה' : 'Form', on: !!pick.form, onOpen: () => setSheet('form'), data: { 'data-rep-form-chip': 1 } },
+              { id: 'filters', label: he ? 'מסננים' : 'Filters', on: !!(pick.style || pick.key !== undefined || pick.status), onOpen: () => setSheet('filters'), data: { 'data-rep-filters-chip': 1 } },
+            ]
+          : styled
+            ? [{ id: 'filters', label: he ? 'סגנון' : 'Style', on: styleF !== 'all', onOpen: () => setSheet('filters'), data: { 'data-rep-filters-chip': 1, 'data-rep-style': styleF } }]
+            : []
+      }
+    >
+      {active.length > 0 && at !== null && (at === 'all' || /^\d$/.test(at)) && !q.trim() && (
+        <div className="lb-active" data-library-active={active.length}>
+          {active.map((a) => (
+            <Chip key={a.id} on onRemove={a.off} lang={lang} data-library-active-chip={a.id}>
+              {a.label}
+            </Chip>
+          ))}
+        </div>
+      )}
+      {body}
+      <div className="rf-foot">
+        {narrow && marksLink}
+        <Tap className="link" onClick={() => setLists(true)} data-rep-lists="1">
+          {he ? 'שלוש הרשימות: יודעים · לומדים · הבא' : 'Three lists: know · learning · next'}
+        </Tap>
+        {p.onSongbook && (
+          <Tap className="link" onClick={p.onSongbook} data-rep-songbook="1">
+            {he ? 'כל שירי נחלת הכלל' : 'All public-domain songs'}
+          </Tap>
+        )}
+        {p.onClassical && !p.tabs && (
+          <Tap className="link" onClick={p.onClassical} data-rep-classical="1">
+            {he ? 'הספרייה' : 'The library'}
+          </Tap>
+        )}
+      </div>
+      {sheets}
+    </RepFrame>
   );
   // Owner 2026-12-19: on a wide screen the pane appears with the first pick; before that the list takes the width.
   if (!wide || !piecePage) return list;

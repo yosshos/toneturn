@@ -6,10 +6,7 @@
 import { TECH_SPANS } from '../../content/library/techSpans';
 import { PIECE_FACTS } from '../../content/library/pieceFacts';
 import { FIGURE_TAGS, type Figure, type FigureTag } from '../piece/passageFigures';
-import { TAG_FAMILY, type LibraryMeta } from './schema';
-import type { FamilyId } from '../drills/types';
-
-const GUITAR: Partial<Record<FigureTag, FamilyId>> = { scales: 'g-scales' as FamilyId, arpeggios: 'g-arps' as FamilyId, 'broken-chords': 'g-arps' as FamilyId };
+import { tagFamilyOf, type LibraryMeta } from './schema';
 
 /** One stored figure: [tag, hand, from, to, tier, local tonic, minor (1), notes a second]. */
 export type TechSpanRow = [tag: FigureTag, hand: 'R' | 'L' | 'RL', from: number, to: number, tier: number, key: number, minor: 0 | 1, nps: number];
@@ -35,7 +32,7 @@ export function decodeRows(s: string | undefined): TechSpanRow[] {
 /** A stored row as a figure (the family by the record's instrument). */
 export function figureOfRow(r: TechSpanRow, instrument: 'piano' | 'guitar' = 'piano'): Figure | null {
   const [tag, hand, from, to, tier, key, minor, nps] = r;
-  const family = instrument === 'guitar' ? GUITAR[tag] : TAG_FAMILY[tag];
+  const family = tagFamilyOf(tag, instrument);
   if (!family) return null;
   return { tag, hand, from, to, tier, key, minor: minor === 1, nps, family, conf: 1 };
 }
@@ -50,7 +47,7 @@ export function figuresOfLibrary(m: Pick<LibraryMeta, 'id' | 'instrument' | 'lev
   for (const s of checked) {
     const tag = s.tag as FigureTag;
     const under = det.filter((f) => f.tag === tag && overlaps(s, f));
-    const family = m.instrument === 'guitar' ? GUITAR[tag] : TAG_FAMILY[tag];
+    const family = tagFamilyOf(tag, m.instrument);
     if (!family) continue;
     const best = under.sort((a, b) => b.tier - a.tier)[0];
     const tonic = PIECE_FACTS[m.id]?.t ?? 0;

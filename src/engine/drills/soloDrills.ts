@@ -31,6 +31,7 @@ import { spansOfVChords } from '../ruleCards';
 import { AABA_FORM, BLUES_FORM, RHYTHM_A_FORM, CHORUS_FORMS, assembleChorus, barsOf, planOf } from '../soloChorus';
 import { RANGES } from '../instrumentRanges';
 import { keyShortName } from '../keyNames';
+import { profileOf } from '../registry/owner';
 
 type T2 = { en: string; he: string };
 const t = (en: string, he: string): T2 => ({ en, he });
@@ -371,7 +372,7 @@ function freeGoal(chords: VChord[], windows: [number, number][], cards: string[]
 }
 
 /** The band under an improv take: swing comping (with a bass line unless the player is the bass) and swing drums. */
-const bandFor = (inst: Inst): Pick<Drill, 'band' | 'drums'> => ({ band: { style: 'swing', ...(inst === 'bass' ? {} : { bass: true }) }, drums: { groove: 'swing' } });
+const bandFor = (inst: Inst): Pick<Drill, 'band' | 'drums'> => ({ band: { style: 'swing', ...(profileOf(inst).bassLine ? {} : { bass: true }) }, drums: { groove: 'swing' } });
 
 // ───────────────────────────── keys: k-solo ─────────────────────────────
 

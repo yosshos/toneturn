@@ -16,6 +16,8 @@ import type { LevelDef } from './generate';
 import type { LadderArea } from './ladderAreas';
 import { tpDec } from './tpairDrills';
 import { overrideOf } from '../tierOverride';
+import type { TierInst } from './tierBounds';
+import { familyStored, mapInstruments } from '../registry/owner';
 
 type Spec = LevelDef['specs'][number];
 type Block = 'A' | 'S' | 'B' | 'C' | 'D' | 'E' | 'F' | 'G' | 'H' | 'R' | 'K';
@@ -601,19 +603,28 @@ const bassWalking = (): TopRung[] => {
 };
 
 /** Every rung of an instrument's §4 tables (both rows), in teaching order: area by area, the tier order inside. */
-export function topRungs(inst: 'piano' | 'guitar' | 'bass'): TopRung[] {
+export function topRungs(inst: TierInst): TopRung[] {
   const rs = writtenRungs(inst).map((r) => (r.min === PATH_LEVEL ? { ...r, min: rungLevel(r, inst) } : r));
-  return LADDER_AFTER[inst]?.(rs) ?? rs;
+  return ladderFor(inst)?.after?.(rs) ?? rs;
 }
-/** After the derivation: the piano's calibration pass and its speed-credit rungs (CALIBRATION-PIANO-GRADES §5, §8.2). */
-const LADDER_AFTER: Partial<Record<'piano' | 'guitar' | 'bass', (rs: TopRung[]) => TopRung[]>> = { piano: (rs) => [...calibratePiano(rs), ...pianoSpeedCredit()] };
 
 /** The §4 tables as written: a step a spec places carries PATH_LEVEL (tests/byKeyRungs.test.ts reads this form). */
-export function writtenRungs(inst: 'piano' | 'guitar' | 'bass'): TopRung[] {
-  if (inst === 'guitar') return [...guitarScales(), ...guitarHarmony(), ...guitarArps(), ...guitarIndep(), ...guitarLines()];
-  if (inst === 'bass') return [...bassScales(), ...bassArps(), ...bassWalking()];
-  return [...pianoScales(), ...pianoHarmony(), ...pianoArps(), ...pianoIndep(), ...pianoLines(), ...pianoLink()];
+export const writtenRungs = (inst: TierInst): TopRung[] => ladderFor(inst)?.written() ?? [];
+
+/** The ladders as content, none by an instrument's name: a ladder serves the instrument its families belong to. `after`: a
+ *  pass over the derived rungs (the piano's calibration and its speed-credit rungs, CALIBRATION-PIANO-GRADES §5, §8.2). */
+interface KeyLadder {
+  written: () => TopRung[];
+  after?: (rs: TopRung[]) => TopRung[];
 }
+const LADDERS: readonly KeyLadder[] = [
+  { written: () => [...pianoScales(), ...pianoHarmony(), ...pianoArps(), ...pianoIndep(), ...pianoLines(), ...pianoLink()], after: (rs) => [...calibratePiano(rs), ...pianoSpeedCredit()] },
+  { written: () => [...guitarScales(), ...guitarHarmony(), ...guitarArps(), ...guitarIndep(), ...guitarLines()] },
+  { written: () => [...bassScales(), ...bassArps(), ...bassWalking()] },
+];
+let ladderOwners: Map<string | null, KeyLadder> | null = null;
+/** An instrument's key ladder, or null (nothing written for it yet: an empty key session, never another instrument's). */
+const ladderFor = (inst: string): KeyLadder | null => (ladderOwners ??= new Map(LADDERS.map((l) => [familyStored(l.written()[0].fam), l]))).get(inst) ?? null;
 
 /**
  * The one derivation (owner 2026-12-18): a rung of a step whose level a spec sets opens at that level — the step's path
@@ -621,7 +632,7 @@ export function writtenRungs(inst: 'piano' | 'guitar' | 'bass'): TopRung[] {
  * earlier than its row opens (LATER_MINS). The ladder's tiers are Levels 0–8: a Beyond-Level-8 step (diploma content,
  * playable, never counted) sits on the top rung.
  */
-export function rungLevel(r: Pick<TopRung, 'id' | 'mode'>, inst: 'piano' | 'guitar' | 'bass'): number {
+export function rungLevel(r: Pick<TopRung, 'id' | 'mode'>, inst: TierInst): number {
   const o = overrideOf(r.id);
   if (!o) throw new Error(`topLadder: ${r.id} writes PATH_LEVEL but no spec sets its level (tierOverride.ts)`);
   const t = Math.min(o.t, TOP_RUNG);
@@ -707,15 +718,11 @@ function calibratePiano(rs: TopRung[]): TopRung[] {
 }
 
 /**
- * The later rungs' mins per instrument (§7): piano unchanged (Aeolian T1, melodic and modes T4, Phrygian / Locrian T5);
+ * The later rungs' mins per instrument (§7; registry `keySession.modesFrom`): piano unchanged (Aeolian T1, melodic and modes T4, Phrygian / Locrian T5);
  * guitar and bass by their syllabi — Dorian / Mixolydian G6 → T5, Lydian / Phrygian / melodic minor G7 → T6, Locrian
  * G8 → T7; the guitar Aeolian T4 (ABRSM G5); the bass major-row Aeolian is a view of the minor row's natural minor (T1).
  */
-export const LATER_MINS: Record<'piano' | 'guitar' | 'bass', Record<TopMode, number>> = {
-  piano: { aeolian: 1, melodic: 4, dorian: 4, mixolydian: 4, lydian: 4, phrygian: 5, locrian: 5 },
-  guitar: { aeolian: 4, melodic: 6, dorian: 5, mixolydian: 5, lydian: 6, phrygian: 6, locrian: 7 },
-  bass: { aeolian: 1, melodic: 6, dorian: 5, mixolydian: 5, lydian: 6, phrygian: 6, locrian: 7 },
-};
+export const LATER_MINS = mapInstruments('inLadderInst', (p): Record<TopMode, number> => p.keySession!.modesFrom);
 
 /** The open limit of a rung: `until`, else the top of its nps span, else none. */
 export const openUntil = (r: Pick<TopRung, 'until' | 'max' | 'steps'>): number | undefined => r.until ?? r.max ?? (r.steps?.length ? Math.max(...r.steps) : undefined);

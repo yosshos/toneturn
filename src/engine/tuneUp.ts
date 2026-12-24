@@ -4,11 +4,14 @@
 // Score: the cents left per round; 8 rounds. Pure.
 import type { IdsIn } from './registry';
 import { chordLabel } from './drills/chartCells';
+import { tuningById } from './fretboard';
+import { neckOf } from './registry/owner';
 
 export const ROUNDS = 8;
-/** Standard tuning, string 1 (high E) … 6 (low E), sounding MIDI. */
-export const OPEN = [64, 59, 55, 50, 45, 40];
-export const STRING_NAMES = ['E', 'B', 'G', 'D', 'A', 'E'];
+/** The open strings of the instrument's own tuning (registry `neck.tuning`), highest first, sounding MIDI. */
+export const openOf = (inst: TuneInst): number[] => tuningById(neckOf(inst)?.tuning).open;
+/** The guitar's, string 1 (high E) … 6 (low E). */
+export const OPEN = openOf('guitar');
 /** How far the peg can turn either way (cents) — wider than any detune, so the answer is never at an end. */
 export const PEG_RANGE = 70;
 
@@ -57,14 +60,13 @@ export function rng(seed: number): () => number {
 }
 
 /** Which reference a string can be tuned against with harmonics (pairs a fourth apart, not G–B, not low E). */
-export const harmonicOk = (s: number, inst: TuneInst = 'guitar') => (inst === 'bass' ? s >= 1 && s <= 3 : s === 1 || s === 3 || s === 4 || s === 5);
+export const harmonicOk = (s: number, inst: TuneInst = 'guitar') => gapBelow(openOf(inst), s) === 5;
+/** Semitones from a string down to the next one (NaN: the lowest has none). */
+const gapBelow = (open: number[], s: number): number => open[s - 1] - open[s];
 
-/** Final bass check: the bass course tunes a 4-string bass (G D A E, all fourths — no B-string exception). */
 export type TuneInst = IdsIn<'inTuneInst'>;
-export const BASS_OPEN = [43, 38, 33, 28];
-export const BASS_STRING_NAMES = ['G', 'D', 'A', 'E'];
-export const openOf = (inst: TuneInst) => (inst === 'bass' ? BASS_OPEN : OPEN);
-export const stringNamesOf = (inst: TuneInst) => (inst === 'bass' ? BASS_STRING_NAMES : STRING_NAMES);
+/** The strings' names, highest first (guitar E B G D A E; bass G D A E). */
+export const stringNamesOf = (inst: TuneInst): string[] => openOf(inst).map((m) => PC_NAME[m % 12]);
 
 export function roundFor(string: number, detune: number, kind: RefKind, inst: TuneInst = 'guitar'): TuneRound {
   const s = string;
@@ -78,7 +80,7 @@ export function roundFor(string: number, detune: number, kind: RefKind, inst: Tu
     // The lowest string has no lower one: fret it at the 5th and match the open string above.
     return { string: s, detune, kind: 'fret', refMidi: open[low - 2], toneMidi: open[low - 1] + 5, refString: low - 1, refFret: 0 };
   }
-  const fret = inst === 'guitar' && s === 2 ? 4 : 5;
+  const fret = gapBelow(open, s); // the 5th; the 4th under a string a major third up (the guitar's B)
   return { string: s, detune, kind: 'fret', refMidi: open[s] + fret, toneMidi: open[s - 1], refString: s + 1, refFret: fret };
 }
 

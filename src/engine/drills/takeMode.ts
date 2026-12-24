@@ -15,7 +15,7 @@ import type { Drill, ItemState } from './types';
 import { candidateModes, modeEvidence, MODE_LOG, pickMode, type Mode, type ModeCtx, type ModesDef } from '../presentationMode';
 import { SUB_AREA, STEP_SUB, type PianoSubId } from '../subAreas';
 import { isFromSymbols, stepClean, stepOfDrill, voicingClassOf, HARMONY_STEPS } from './symbolsView';
-import { isDrumDrill, isGuitarDrill } from './events';
+import { onKit, onNeck } from './events';
 import { chartOnlyHidden, declaredModes, hiddenHeard } from './channel';
 import { levelOfDrill } from './plan';
 import { contentTier } from '../contentTier';
@@ -31,7 +31,7 @@ export function stepModesOf(d: Drill): Mode[] | null {
   const declared = declaredModes(d);
   if (declared) return [...declared];
   // guitar / bass / drums / voice: the drill's own notation is the mode
-  if (isGuitarDrill(d) || isDrumDrill(d) || d.sung) return ['staff'];
+  if (onNeck(d) || onKit(d) || d.sung) return ['staff'];
   // written-only content: an improvisation, a trade, a piece part, a rhythm subject (§7.5)
   if (d.goal.improv || d.goal.free || d.goal.freeComp || d.spec.part) return ['staff'];
   return null;

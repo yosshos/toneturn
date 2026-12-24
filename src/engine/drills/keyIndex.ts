@@ -27,7 +27,7 @@ import { classifyOption, rowAdmits } from './tonality';
 import { BASS_STD } from './bass';
 import { STD_LADDER } from './bassNiche2';
 import { linkReady } from './switchFamily';
-import { BOUNDARY_DEFAULTS } from '../registry/owner';
+import { BOUNDARY_DEFAULTS, familyStored, keyFamilyPrefix, profileOf, storedCourse } from '../registry/owner';
 import type { IdsIn } from '../registry';
 import { localDayOf } from '../localDay';
 import { daysBetween, weekStartOf } from '../streak';
@@ -521,24 +521,37 @@ const T = (en: string, he: string) => ({ en, he });
  * longer opens every session as "the warm-up" — the key session leads with it only while it is a prerequisite (`must`,
  * keyCoach keySelect), else it rotates like any exercise; the warm-up is each item's own first take (tempo/warm.ts).
  */
-export function keyScaleOf(inst: LadderInst, minor: boolean, t: number): { fam: string; id: string; pick?: (sp: Spec) => boolean } {
-  if (inst === 'guitar')
-    return minor
-      ? t <= 3 ? { fam: 'g-scales', id: 'g-scales-1' } : t <= 4 ? { fam: 'g-scales', id: 'g-scales-13', pick: optIs(7) } : { fam: 'g-scales', id: 'g-scales-17' }
-      : { fam: 'g-scales', id: t <= 2 ? 'g-scales-3' : t <= 3 ? 'g-scales-4' : t <= 5 ? 'g-scales-5' : 'g-scales-9' };
-  if (inst === 'bass') {
-    if (!minor) return t <= 5 ? { fam: 'b-scale', id: 'b-scale-2' } : { fam: 'b-fret', id: 'b-fret-5' };
-    if (t <= 0) return { fam: 'b-scale', id: 'b-scale-1', pick: optIs(8) };
-    if (t <= 3) return { fam: 'b-scale', id: 'b-scale-3', pick: optIs(5) };
-    if (t <= 5) return { fam: 'b-scale', id: 'b-scale-7', pick: optIs(6) };
-    if (t <= 6) return { fam: 'b-scale', id: 'b-scale-7', pick: optIs(7) };
-    return { fam: 'b-scale', id: 'b-scale-12', pick: optIs(0) };
-  }
-  // (Levels 4–5 warm up on the 2-octave hands-together scale: the a-3rd / a-6th-apart scales (scales-8, scales-13) are
-  // Level 7–8 since CALIBRATION-PIANO-GRADES §5.2, and a warm-up is never above the learner's level)
-  const id = minor ? (t <= 1 ? 'scales-17' : t <= 5 ? 'scales-5' : 'scales-33') : t <= 1 ? 'scales-1' : t <= 5 ? 'scales-3' : 'scales-10';
-  return { fam: 'scales', id, pick: minor ? undefined : (sp) => !isMinorSp(sp) };
+export function keyScaleOf(inst: LadderInst, minor: boolean, t: number): KeyScale | null {
+  const r = KEY_SCALES.find((x) => x.minor === minor && t <= x.to && familyStored(x.fam) === inst);
+  return r ? { fam: r.fam, id: r.id, ...(r.pick ? { pick: r.pick } : {}) } : null;
 }
+type KeyScale = { fam: string; id: string; pick?: (sp: Spec) => boolean };
+const notMinorSp = (sp: Spec) => !isMinorSp(sp);
+/** The key scales as content: a row serves the instrument its family belongs to, up to tier `to`, the first that fits.
+ *  (Piano Levels 4–5 warm up on the 2-octave hands-together scale: the a-3rd / a-6th-apart scales (scales-8, scales-13) are
+ *  Level 7–8 since CALIBRATION-PIANO-GRADES §5.2, and a warm-up is never above the learner's level.) */
+const KEY_SCALES: readonly (KeyScale & { minor: boolean; to: number })[] = [
+  { minor: false, to: 1, fam: 'scales', id: 'scales-1', pick: notMinorSp },
+  { minor: false, to: 5, fam: 'scales', id: 'scales-3', pick: notMinorSp },
+  { minor: false, to: Infinity, fam: 'scales', id: 'scales-10', pick: notMinorSp },
+  { minor: true, to: 1, fam: 'scales', id: 'scales-17' },
+  { minor: true, to: 5, fam: 'scales', id: 'scales-5' },
+  { minor: true, to: Infinity, fam: 'scales', id: 'scales-33' },
+  { minor: false, to: 2, fam: 'g-scales', id: 'g-scales-3' },
+  { minor: false, to: 3, fam: 'g-scales', id: 'g-scales-4' },
+  { minor: false, to: 5, fam: 'g-scales', id: 'g-scales-5' },
+  { minor: false, to: Infinity, fam: 'g-scales', id: 'g-scales-9' },
+  { minor: true, to: 3, fam: 'g-scales', id: 'g-scales-1' },
+  { minor: true, to: 4, fam: 'g-scales', id: 'g-scales-13', pick: optIs(7) },
+  { minor: true, to: Infinity, fam: 'g-scales', id: 'g-scales-17' },
+  { minor: false, to: 5, fam: 'b-scale', id: 'b-scale-2' },
+  { minor: false, to: Infinity, fam: 'b-fret', id: 'b-fret-5' },
+  { minor: true, to: 0, fam: 'b-scale', id: 'b-scale-1', pick: optIs(8) },
+  { minor: true, to: 3, fam: 'b-scale', id: 'b-scale-3', pick: optIs(5) },
+  { minor: true, to: 5, fam: 'b-scale', id: 'b-scale-7', pick: optIs(6) },
+  { minor: true, to: 6, fam: 'b-scale', id: 'b-scale-7', pick: optIs(7) },
+  { minor: true, to: Infinity, fam: 'b-scale', id: 'b-scale-12', pick: optIs(0) },
+];
 
 /** A §4 rung (topLadder.ts) as a ladder rung. */
 const asRung = (r: TopRung): LadderRung => ({ ...r });
@@ -560,9 +573,9 @@ export const tpairOver = (ids: string[]) => (sp: LevelDef['specs'][number]): boo
  */
 export function laterRungs(group: 'major' | 'minor', inst: LadderInst = BOUNDARY_DEFAULTS.instrumentDefault): LadderRung[] {
   const views = topRungs(inst).filter((r) => r.mode && !r.credit && onRow(r, group)).map(asRung);
-  if (inst !== 'piano') return views;
-  // the piano's approach licks into the later rows (block C: the owner's licks, not an area ladder)
-  const L = LATER_MINS.piano;
+  if (familyStored(KEY_LICK_FAMILY) !== inst) return views;
+  // the approach licks into the later rows (block C: the owner's licks, not an area ladder), on the instrument they are written for
+  const L = LATER_MINS[inst];
   if (group === 'minor')
     return [...views, { fam: 'k-keylick', id: 'k-keylick-20', min: L.melodic, block: 'C', mode: 'melodic', tag: 'melodic', title: T('licks 1 and 2 into the triads and 7th chords', 'ליקים 1 ו־2 אל המשולשים והספטאקורדים') }];
   const aeolC = (id: string, min: number, title: { en: string; he: string }): LadderRung => ({ fam: 'k-keylick', id, min: Math.max(L.aeolian, min), block: 'C', mode: 'aeolian', tag: 'aeolian', off: 9, title });
@@ -575,6 +588,10 @@ export function laterRungs(group: 'major' | 'minor', inst: LadderInst = BOUNDARY
     ...MODES.map(([mode, o]): LadderRung => ({ fam: 'k-keylick', id: 'k-keylick-19', min: L[mode], pick: optIs(o), block: 'C', mode, tag: mode, title: T('approach lick 1 into the 7th chords', 'ליק גישה 1 אל הספטאקורדים') })),
   ];
 }
+
+/** The owner's approach licks in the key (SPEC-KEY-SESSION §C), and the family of harmonised scales (hear and continue). */
+const KEY_LICK_FAMILY = 'k-keylick';
+const HARM_FAMILY = 'k-sharm';
 
 /** The candidate rungs of a key, in teaching order (minor: the harmonic-minor rows), per instrument. */
 export function ladderRungs(group: 'major' | 'minor', inst: LadderInst = BOUNDARY_DEFAULTS.instrumentDefault): LadderRung[] {
@@ -589,13 +606,13 @@ export function ladderRungs(group: 'major' | 'minor', inst: LadderInst = BOUNDAR
  */
 function earRungs(minor: boolean, inst: LadderInst): LadderRung[] {
   const ctOpt = (sp: Spec) => (minor ? [1] : [0, 2]).includes(((sp as { option?: number }).option ?? 0) % 3);
-  const fam = inst === 'guitar' ? 'g-phrase' : inst === 'bass' ? 'b-phrase' : 'k-phrase';
+  const fam = `${keyFamilyPrefix(inst)}-phrase`;
   const title = { en: 'By ear: call and response in the key', he: 'בשמיעה: שאלה ותשובה בסולם' };
   // AUDIT-BY-EAR G17 (difficulty rises with the learner): on the piano the call follows the tier — each k-phrase step
   // opens at its content tier (contentTier.ts) and closes when the next one opens, so the block serves one step that
   // fits; the first step (one bar of chord tones) stays the entry below its own tier, as before.
   const out: LadderRung[] = fam === 'k-phrase' ? phraseEarRungs(minor, ctOpt, title) : [{ fam, id: `${fam}-1`, min: 0, pick: ctOpt, block: 'R', title }];
-  if (inst === 'piano') out.push({ fam: 'k-sharm', id: `k-sharm-${minor ? 8 : 7}`, min: 1, pick: optIs(minor ? 7 : 0), block: 'R', tag: 'hc', ear: 'continue' });
+  if (familyStored(HARM_FAMILY) === inst) out.push({ fam: HARM_FAMILY, id: `k-sharm-${minor ? 8 : 7}`, min: 1, pick: optIs(minor ? 7 : 0), block: 'R', tag: 'hc', ear: 'continue' });
   return out;
 }
 
@@ -654,7 +671,7 @@ function pianoSubRungs(): LadderRung[] {
 
 function ladderRungsOf(group: 'major' | 'minor', inst: LadderInst): LadderRung[] {
   const area = topRungs(inst).filter((r) => !r.mode && !r.credit && onRow(r, group)).map(asRung);
-  if (inst !== 'piano') return area;
+  if (familyStored(KEY_LICK_FAMILY) !== inst) return area;
   const minor = group === 'minor';
   const notMinor = (sp: LevelDef['specs'][number]) => !(sp as { minor?: boolean }).minor;
   const isMinor = (sp: LevelDef['specs'][number]) => !!(sp as { minor?: boolean }).minor;
@@ -842,14 +859,18 @@ export function rungClassSteps(fams: FamilyDef[], group: 'major' | 'minor', inst
   return steps;
 }
 
+/** Does the instrument's key session open each sub-area at the learner's own level in it (registry; the piano's gates)? */
+const opensBySubArea = (inst: string): boolean => !!profileOf(inst).keySession?.bySubArea;
+
 /** Every rung of a key open at the tier, built for that key: the warm-up scale, then the ladder's rungs (teaching order i). */
 export function openKeyRungs(fams: FamilyDef[], root: number, group: 'major' | 'minor', tier: number, opts: OpenKeyOpts = {}): { warm: LevelDef | null; built: BuiltRung[] } {
   const minor = group === 'minor';
   const inst = opts.instrument ?? 'piano';
   const t = Math.max(0, tier);
   const byId = (fam: string, id: string) => fams.find((f) => f.id === fam)?.levels.find((l) => l.id === id);
-  // B3: the piano warms up at its Scales gate (the warm-up is never above the learner's level in scales)
-  const piano = inst === 'piano';
+  // B3: an instrument whose sub-areas open one by one (the piano) warms up at its Scales gate (the warm-up is never above the
+  // learner's level in scales)
+  const piano = opensBySubArea(inst);
   const w = keyScaleOf(inst, minor, piano ? gateOf(opts.gates, 'scales', t) : t);
   const jazz = !!opts.jazz;
   /** The tier a rung's picks read: its sub-area gate on the piano (B3), else the tier. */
@@ -879,7 +900,7 @@ export function openKeyRungs(fams: FamilyDef[], root: number, group: 'major' | '
     const k = Array.isArray(l.keys) && l.keys.length < 12 && !l.keys.includes(k0) && POSITION_FAMS.has(fam) ? l.keys[root % l.keys.length] : k0;
     return { ...l, id: `key-${root}-${tag ? `${tag}-` : ''}${l.id}`, title, level: 0, specs, keys: [k] };
   };
-  const warm = make(w.fam, w.id, w.pick);
+  const warm = w && make(w.fam, w.id, w.pick);
   const warmSig = warm ? JSON.stringify(warm.specs) : '';
   const all = [...ladderRungs(group, inst), ...laterRungs(group, inst)];
   const tierOpens = (r: LadderRung, plus2: boolean) => t >= r.min - jazzShift(r, jazz, plus2) && (openUntil(r) === undefined || t <= openUntil(r)!) && (!r.jazz || jazz || t >= r.min);
@@ -912,7 +933,7 @@ export function openKeyRungs(fams: FamilyDef[], root: number, group: 'major' | '
     .filter((x): x is { i: number; rung: LadderRung; lvl: LevelDef } => !!x.lvl && !placedOut(x.rung, x.lvl))
     .map((x): BuiltRung => (piano && belowPlacement(x.rung, opts.gates) ? { ...x, below: true } : x))
     // the warm-up's own rung stays (rank and coverage count it) but is marked so it is not played twice
-    .map((x) => (warm && x.rung.fam === w.fam && x.rung.id === w.id && x.lvl.keys[0] === warm.keys[0] && JSON.stringify(x.lvl.specs) === warmSig ? { ...x, warm: true as const } : x));
+    .map((x) => (warm && w && x.rung.fam === w.fam && x.rung.id === w.id && x.lvl.keys[0] === warm.keys[0] && JSON.stringify(x.lvl.specs) === warmSig ? { ...x, warm: true as const } : x));
   // B5 (SPEC-PRACTICE-BY-SUBAREA §5.5): the improvisation ladder offers its frontier only — the first open stage not yet
   // at its target in this key (a, b, c … then the next level's), else the last; the stages are one climb, not a rung each
   // (each would owe its own week visits and crowd the other sub-areas out of the session)
@@ -935,7 +956,7 @@ export function openKeyRungs(fams: FamilyDef[], root: number, group: 'major' | '
     for (const k of [...stages].reverse()) if (k !== front) built.splice(k, 1);
   }
   // block G, language in the key (SPEC-DAILY-WORKOUT §6, phase 4): every lick of the pool in this key, after the ladder (piano)
-  if (inst === 'piano')
+  if (piano)
     // Q-OG-5 (owner 2026-12-01, PM §15.4 licks.today block G): library licks under the tier's ceiling (the interim
     // LICK_TIER = the library level); the player's own captured licks are exempt (their own choice)
     // B3: at the learner's level in Improvisation · vocabulary
@@ -968,10 +989,11 @@ const H_SCALE_OF: Record<number, Prereq> = {
   12: { fam: 'harris', id: 'harris-26' },
 };
 export function harrisPrereqOf(inst: LadderInst, r: Pick<LadderRung, 'fam' | 'id' | 'tag'>, sp: LevelDef['specs'][number]): Prereq | null {
+  if (familyStored(r.fam) !== inst) return null;
   const o = (sp as { option?: number }).option ?? 0;
   const kind = String((sp as { kind: string }).kind);
-  if (inst === 'piano' && ((r.tag === 'harris' && H_SHARM_ROWS.has(r.id)) || r.id === 'k-sharm-35')) return H_SCALE_OF[o] ?? null;
-  if (inst === 'guitar' && (r.id === 'g-harris-2' || r.id === 'g-harris-7' || (r.id === 'g-harm-9' && kind === 'hl-d24'))) return { fam: 'g-harris', id: 'g-harris-1' };
+  if ((r.tag === 'harris' && H_SHARM_ROWS.has(r.id)) || r.id === 'k-sharm-35') return H_SCALE_OF[o] ?? null;
+  if (r.id === 'g-harris-2' || r.id === 'g-harris-7' || (r.id === 'g-harm-9' && kind === 'hl-d24')) return { fam: 'g-harris', id: 'g-harris-1' };
   return null;
 }
 /**
@@ -982,7 +1004,7 @@ export function harrisPrereqOf(inst: LadderInst, r: Pick<LadderRung, 'fam' | 'id
  */
 export const HS_PREREQ_KEYS = 2;
 export function hsPrereqOf(inst: LadderInst, r: Pick<LadderRung, 'fam' | 'id'>, sp: LevelDef['specs'][number]): Prereq[] | null {
-  if (inst !== 'piano' || r.fam !== 'harris') return null;
+  if (familyStored(r.fam) !== inst || r.fam !== 'harris') return null;
   const kind = String((sp as { kind: string }).kind);
   const h16 = (x: LevelDef['specs'][number]) => String((x as { kind: string }).kind) === 'h16-chains';
   if (r.id === 'harris-27') return kind === 'h24-m6chain' ? [{ fam: 'harris', id: 'harris-16' }, { fam: 'harris', id: 'harris-18' }] : [{ fam: 'harris', id: 'harris-16' }];
@@ -1026,13 +1048,13 @@ export function prereqEstablished(fams: FamilyDef[], root: number, p: Prereq, it
  * prerequisite (the flow's entry, or not a cadence rung).
  */
 export function cadPrereqOf(inst: LadderInst, r: Pick<LadderRung, 'fam' | 'id'>, group: 'major' | 'minor'): Prereq[] | null {
-  if (inst !== 'piano' && inst !== 'guitar') return null;
+  if (familyStored(r.fam) !== inst) return null;
   const minor = group === 'minor';
   // each pick carries its pattern (`src`): the matrix's prerequisite memo tells the picks apart by it
   const k = (re: RegExp) => Object.assign((sp: LevelDef['specs'][number]) => re.test(String((sp as { kind: string }).kind)), { src: re.source });
   const tri = minor ? /set:iivi-m-triads~/ : /set:iivi-triads~/;
   const sev = minor ? /set:iivi-m-sevenths~/ : /set:iivi-sevenths~/;
-  if (inst === 'guitar') {
+  if (r.fam === 'g-cadlib' || r.fam === 'g-jazz') {
     // the flow on the neck, in the standard jazz-guitar order (shells before the drop 2 inversions): g-cadlib-11
     // (root-position triads) → 12 (root-position 7th grips) → the shells (g-jazz-1's ii–V–I shells, g-cadlib 1–3) →
     // 13 (triads and drop 2 in inversions) → the 4-note inversion voicings (drop 2, drop 3, rootless: g-cadlib 4–10)
@@ -1165,7 +1187,7 @@ export function keyLearner(fams: FamilyDef[], inst: LadderInst | 'drums', items:
   const m: PrereqMemo = ix.closed;
   const levelOf = (node: string): LevelDef | undefined => levelIndexOf(fams).get(node.replace(/^tech:/, ''));
   const learner: OfferLearner = {
-    course: inst === 'piano' ? 'keys' : inst,
+    course: storedCourse(inst),
     areas: {},
     items,
     ticked: new Set(),
@@ -1458,7 +1480,7 @@ export function keyLadderPicks(fams: FamilyDef[], root: number, group: FacetGrou
   // C24: the gated set only — the week's coverage counts what the session can serve, or a week can never complete
   const gatedOf = (bs: readonly BuiltRung[]) => bs.map((b) => (b.warm ? b : ready(b))).filter((b): b is BuiltRung => !!b);
   let gated = gatedOf(built);
-  const piano = inst === 'piano';
+  const piano = opensBySubArea(inst);
   // P5: a sub-area closed whole by an unmet Harmony prerequisite steers the session to the step that opens it
   if (piano) {
     const unlockIds = unlockStepsOf(built, gated, fams, items);

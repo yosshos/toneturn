@@ -11,6 +11,8 @@
 
 import type { FamilyId } from '../drills/types';
 import type { StyleId } from '../styles';
+import { familyStored, profileOf } from '../registry/owner';
+import { pieceInstOfInstrument } from '../registry';
 
 export type Bi = { en: string; he: string };
 export type LibraryType = 'piece' | 'etude';
@@ -116,6 +118,10 @@ export const TAG_FAMILY: Partial<Record<TechniqueTag, FamilyId>> = {
   'cross-rhythm': 'k-indep',
   'polyphony-hand': 'k-indep',
 };
+/** The same tags on a neck: the families of the guitar's figures (its other tags have none yet). */
+const NECK_TAG_FAMILY: Partial<Record<TechniqueTag, FamilyId>> = { scales: 'g-scales', arpeggios: 'g-arps', 'broken-chords': 'g-arps' };
+/** The family of a tag on an instrument: the one written for it, or none. */
+export const tagFamilyOf = (tag: TechniqueTag, inst: string): FamilyId | undefined => [TAG_FAMILY[tag], NECK_TAG_FAMILY[tag]].find((f) => !!f && familyStored(f) === inst);
 /** The technique families an étude may be linked to (keys course, Technique area). */
 export const ETUDE_FAMILIES: FamilyId[] = ['fingers', 'scales', 'arpeggios', 'advanced', 'k-indep', 'control', 'accomp'];
 
@@ -257,17 +263,18 @@ export function metaErrors(m: LibraryMeta): string[] {
   if (!m.technique?.length || m.technique.some((t) => !(TECHNIQUE_TAGS as readonly string[]).includes(t))) e.push('technique tags');
   if (!['unchecked', 'checked', 'fingered'].includes(m.qa)) e.push('qa status');
   if (m.timing !== 'strict' && m.timing !== 'flexible') e.push('timing style');
-  if (m.instrument !== 'piano' && m.instrument !== 'guitar') e.push('instrument');
-  // a piano étude is listed under its keys technique family; a guitar étude has none (yet)
-  if (m.type === 'etude' && m.instrument === 'piano' && !etudeFamilyOf(m)) e.push('an étude needs a technique family');
-  if (m.type === 'etude' && m.instrument === 'piano' && m.part !== 'fingers' && m.part !== 'figures') e.push('a piano étude needs a part (fingers or figures)');
+  if (!pieceInstOfInstrument(m.instrument)) e.push('instrument');
+  // a two-hand étude is listed under its technique family, by its kind; a one-hand (guitar) étude has none (yet)
+  const hands = profileOf(m.instrument).hands;
+  if (m.type === 'etude' && hands === 2 && !etudeFamilyOf(m)) e.push('an étude needs a technique family');
+  if (m.type === 'etude' && hands === 2 && m.part !== 'fingers' && m.part !== 'figures') e.push('a piano étude needs a part (fingers or figures)');
   if (m.excerpt && (!m.excerpt.en || !m.excerpt.he)) e.push('excerpt en + he');
   return e;
 }
 
 /** The étude's technique family: the explicit one, else the first tag that maps into a technique family. */
 export function etudeFamilyOf(m: Pick<LibraryMeta, 'type' | 'family' | 'technique'> & { instrument?: LibraryMeta['instrument'] }): FamilyId | undefined {
-  if (m.type !== 'etude' || (m.instrument && m.instrument !== 'piano')) return undefined;
+  if (m.type !== 'etude' || profileOf(m.instrument).hands !== 2) return undefined;
   if (m.family) return ETUDE_FAMILIES.includes(m.family) ? m.family : undefined;
   for (const t of m.technique) {
     const f = TAG_FAMILY[t];

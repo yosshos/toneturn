@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { repSearch } from './repSearch';
 
 // Owner 2026-12-13 (ornaments: two marks): the Minuet (it has ornament signs) played through the real coach in the page.
 // Cases: learned without its ornaments (both marks in the piece's status with their legend, "Add the ornaments" opens the
@@ -34,7 +35,7 @@ const setUp = async (page: Page) => {
     });
   });
   await page.goto('/?unlock=all#/classical');
-  await page.locator('[data-library-search]').fill('Anh. 114');
+  await (await repSearch(page, 'library')).fill('Anh. 114');
   await page.locator('[data-library-item="minuet-g-anh114"]').click();
   await page.getByRole('button', { name: /start|begin|להתחיל/i }).last().click({ timeout: 8000 }).catch(() => {});
   await expect(page.locator('[data-piece-practice]')).toBeVisible();
@@ -165,7 +166,7 @@ test('ornaments, two marks: learned without them, the add-ornaments step, fully 
     const he = lang === 'he';
     if (!he) {
       await page.goto('/?unlock=all#/classical');
-      await page.locator('[data-library-search]').fill('Anh. 114');
+      await (await repSearch(page, 'library')).fill('Anh. 114');
       await openPiece(page);
     }
     // ---- learned without the ornaments: both marks in the status, the legend, the way on
@@ -184,7 +185,7 @@ test('ornaments, two marks: learned without them, the add-ornaments step, fully 
 
     // ---- the library row: the learned mark, the legend under the list
     await page.goto('/?unlock=all#/classical');
-    await page.locator('[data-library-search]').fill('Anh. 114');
+    await (await repSearch(page, 'library')).fill('Anh. 114');
     await expect(page.locator('[data-library-item="minuet-g-anh114"] [data-library-mark="learned"]')).toBeVisible();
     await expect(page.locator('.lb-marks-legend')).toBeVisible();
     await shot(page, `library-learned-${lang}`);
@@ -206,7 +207,7 @@ test('ornaments, two marks: learned without them, the add-ornaments step, fully 
 
     // ---- the library row: fully learned
     await page.goto('/?unlock=all#/classical');
-    await page.locator('[data-library-search]').fill('Anh. 114');
+    await (await repSearch(page, 'library')).fill('Anh. 114');
     await expect(page.locator('[data-library-item="minuet-g-anh114"] [data-library-mark="full"]')).toBeVisible();
     await shot(page, `library-full-${lang}`);
     await openPiece(page);

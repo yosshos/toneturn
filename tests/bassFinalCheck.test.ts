@@ -10,7 +10,7 @@ import { chartOf, keyNameOf, PROGS } from '../src/engine/drills/bass';
 import { DEFAULT_DRILL_SETTINGS } from '../src/engine/drills/types';
 import { FAMILY_GLYPH, GAME_STEP_GLYPH, TOPIC_GLYPH } from '../src/ui/stepGlyphs';
 import { GLYPHS } from '../src/ui/Glyph';
-import { BASS_OPEN, makeRounds, midiHz, roundFor, toneHz } from '../src/engine/tuneUp';
+import { makeRounds, openOf, midiHz, roundFor, toneHz } from '../src/engine/tuneUp';
 import { voiceOf } from '../src/audio/piano';
 import { courseInstrumentOf, neckTuningOf } from '../src/storage/progress';
 import { LESSONS } from '../src/content/mini/instrument';
@@ -110,7 +110,7 @@ describe('bass in games and screens', () => {
       expect(Math.abs(toneHz(r, -r.detune) - midiHz(r.refMidi))).toBeLessThan(1e-9);
     }
     // the low E: fretted at 5 against the open A
-    expect(roundFor(4, 10, 'fret', 'bass')).toMatchObject({ toneMidi: BASS_OPEN[3] + 5, refMidi: BASS_OPEN[2] });
+    expect(roundFor(4, 10, 'fret', 'bass')).toMatchObject({ toneMidi: openOf('bass')[3] + 5, refMidi: openOf('bass')[2] });
     // the guitar is unchanged
     expect(makeRounds(7).every((r) => r.string >= 1 && r.string <= 6)).toBe(true);
   });

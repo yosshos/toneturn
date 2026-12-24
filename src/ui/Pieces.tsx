@@ -5,7 +5,7 @@ import { bidiLine, keepRanges, ltrRuns } from '../engine/drills/isoLatin';
 import { pieceInstOf, pieceInstOfInstrument } from '../engine/registry';
 import { BOUNDARY_DEFAULTS } from '../engine/registry/owner';
 import { pieceStageOf, stageLineOf } from './pieceStage';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { TitleText } from './BidiText';
 import { titleLen } from './titleFit';
 import { chalLabel, chalLine, overTargetLine, ownAfterLine, ownReachedLine, ownResolve } from '../engine/challenge';
@@ -126,6 +126,7 @@ import { guitarInputPref } from '../speech/guitarInput';
 import { PieceTab } from './PieceTab';
 import { flowFor, flowTask, heardOnMeet, listenCostsRead, initFlow, meet, memoryOpen, practiseFirst, recordPre, recordPreBoth, recordSpotPre, repeatOf, seedRepeatTempo, STAGES, stageOf, startMemory, stopMemory, withNextUp, type FlowEvent, type FlowState, type FlowTask, type PreStage, type StageId } from '../engine/piece/stages';
 import { ComposerPortrait } from './ComposerPortrait';
+import { surname } from './composerName';
 import { excerptOf, fullPieceOf, libraryFor, libraryIdOf, libraryItem, libraryPieceId, loadLibraryPiece } from '../content/classicalLibrary';
 import { carryExcerpt } from '../engine/piece/excerpt';
 import { TECHNIQUE_NAME, type LibraryItem } from '../engine/library/schema';
@@ -267,21 +268,17 @@ export const continuePieces = (ps: StoredPiece[], lang: 'en' | 'he'): ContinueRo
 export const MY_PIECES_MAX = 3;
 
 /**
- * "My pieces" (owner 2026-12-20, docs/mock-repertoire-etudes.html frame `mine`; it was "Continue" 2026-12-13, cards
- * 2026-12-18): the FIRST block of every repertoire list (Repertoire's tabs, the classical library, My pieces). Two lists:
- * In progress (the newest practice first; each row its share and when it was last practised, and a × that takes it off this
- * list: its progress stays, and it is back once practised), then Learned (the newest practice first). Each shows
- * MY_PIECES_MAX rows, then "Show all N". A row opens the piece. No piece begun, no block.
+ * The rows of "My pieces" (owner 2026-12-20): those in progress (the newest practice first; each its share and when it was last
+ * practised, and a × that takes it off: its progress stays, and it is back once practised), then the learned ones. Repertoire's
+ * tabs show them as its two columns (RepFrame.tsx), the Pieces screen as one block (MyPiecesList). A row opens the piece.
  */
-export function MyPiecesList({ rows, lang, onOpen, counting }: { rows: MyPieceCardRow[]; lang: 'en' | 'he'; onOpen: (id: string) => void; /** Tests pass it; else read from the stored pieces (RepShelf countingPieces). */ counting?: ReadonlyMap<string, Counting> }) {
+export function useMyPieceRows({ rows, lang, onOpen, counting, icon }: { rows: MyPieceCardRow[]; lang: 'en' | 'he'; onOpen: (id: string) => void; /** Tests pass it; else read from the stored pieces (RepShelf countingPieces). */ counting?: ReadonlyMap<string, Counting>; /** The row's picture where it is no composer's portrait (a tune's key). */ icon?: (r: MyPieceCardRow) => ReactNode }) {
   const stored = useCounting();
   const counts = counting ?? stored;
-  const [all, setAll] = useState<{ progress: boolean; learned: boolean }>({ progress: false, learned: false });
   // taken off "In progress" here: gone at once (the store keeps the time; the list reads it on its next load)
   const [gone, setGone] = useState<readonly string[]>([]);
   const prog = rows.filter((r) => !r.learned && !gone.includes(r.id));
   const learned = rows.filter((r) => r.learned);
-  if (!prog.length && !learned.length) return null;
   const he = lang === 'he';
   // "62% · today": the time after the share reads lower case in English (the line's second part)
   const ago = (r: MyPieceCardRow) => {
@@ -304,8 +301,8 @@ export function MyPiecesList({ rows, lang, onOpen, counting }: { rows: MyPieceCa
   const who = (r: MyPieceCardRow) =>
     r.composer ? (
       <span dir="auto" {...(r.etude ? { 'data-piece-mine-etude': 1 } : {})}>
-        <bdi>{r.composer}</bdi>
-        {r.etude ? <> · {he ? 'אטיוד' : 'Étude'}</> : r.cat ? <> · <bdi dir="ltr">{r.cat}</bdi></> : null}
+        <bdi>{r.ck ? surname(r.composer) : r.composer}</bdi>
+        {r.etude ? <> · {he ? 'אטיוד' : 'Étude'}</> : r.cat ? <> · <bdi dir="ltr" className="lb-nw">{r.cat}</bdi></> : null}
       </span>
     ) : undefined;
   const hint = (r: MyPieceCardRow) => {
@@ -324,7 +321,7 @@ export function MyPiecesList({ rows, lang, onOpen, counting }: { rows: MyPieceCa
     <Row
       key={r.id}
       className="mp-open"
-      icon={<ComposerPortrait k={r.ck ?? ''} size={40} />}
+      icon={icon ? icon(r) : <ComposerPortrait k={r.ck ?? ''} size={40} />}
       name={
         <span dir="auto">
           <TitleText text={r.title} />
@@ -357,6 +354,38 @@ export function MyPiecesList({ rows, lang, onOpen, counting }: { rows: MyPieceCa
       data-piece-mine-state={r.learned ? (r.full ? 'full' : 'learned') : 'progress'}
     />
   );
+  /** A piece in progress: its row with the × beside it (a standard has none). */
+  const going = (r: MyPieceCardRow) =>
+    r.std ? (
+      row(r)
+    ) : (
+      <div key={r.id} className="mp-row">
+        {row(r)}
+        <IconButton
+          className="mp-x"
+          icon={<LineIcon k="x" size={16} />}
+          label={he ? 'להסיר מ״בעבודה״' : 'Remove from In progress'}
+          onClick={() => {
+            setGone((g) => [...g, r.id]);
+            void hideFromInProgress(r.id);
+          }}
+          data-piece-mine-hide={r.id}
+        />
+      </div>
+    );
+  return { prog, learned, going, row, ago };
+}
+/** What the × does, in words (every mark has its words). */
+export const HIDE_NOTE = { en: '× removes a piece from In progress; its progress is kept and it comes back when you practice it.', he: '× מסיר יצירה מ״בעבודה״; ההתקדמות נשמרת והיא חוזרת כשמתרגלים אותה.' };
+
+/** "My pieces" as one block (the Pieces screen): In progress, then Learned, MY_PIECES_MAX rows each, then "Show all N". No piece
+ *  begun, no block. */
+export function MyPiecesList(p: Parameters<typeof useMyPieceRows>[0]) {
+  const { lang } = p;
+  const he = lang === 'he';
+  const [all, setAll] = useState<{ progress: boolean; learned: boolean }>({ progress: false, learned: false });
+  const { prog, learned, going, row } = useMyPieceRows(p);
+  if (!prog.length && !learned.length) return null;
   const list = (k: 'progress' | 'learned', xs: MyPieceCardRow[]) => {
     const open = all[k];
     const shown = open ? xs : xs.slice(0, MY_PIECES_MAX);
@@ -367,25 +396,7 @@ export function MyPiecesList({ rows, lang, onOpen, counting }: { rows: MyPieceCa
           <small>{xs.length}</small>
         </div>
         <Rows className="mp-rows">
-          {shown.map((r) =>
-            k === 'progress' && !r.std ? (
-              <div key={r.id} className="mp-row">
-                {row(r)}
-                <IconButton
-                  className="mp-x"
-                  icon={<LineIcon k="x" size={16} />}
-                  label={he ? 'להסיר מ״בעבודה״' : 'Remove from In progress'}
-                  onClick={() => {
-                    setGone((g) => [...g, r.id]);
-                    void hideFromInProgress(r.id);
-                  }}
-                  data-piece-mine-hide={r.id}
-                />
-              </div>
-            ) : (
-              row(r)
-            ),
-          )}
+          {shown.map(k === 'progress' ? going : row)}
         </Rows>
         {xs.length > MY_PIECES_MAX && (
           <Button size="sm" variant="ghost" className="mp-more" onClick={() => setAll((x) => ({ ...x, [k]: !open }))} aria-expanded={open} data-piece-mine-all={`${k}:${xs.length}`}>
@@ -403,7 +414,7 @@ export function MyPiecesList({ rows, lang, onOpen, counting }: { rows: MyPieceCa
       {prog.length > 0 && list('progress', prog)}
       {learned.length > 0 && list('learned', learned)}
       {/* every mark has its words: the ×, the learned marks (the percent is the share learned) */}
-      {prog.some((r) => !r.std) && <p className="k-note mp-note">{he ? '× מסיר יצירה מ״בעבודה״; ההתקדמות נשמרת והיא חוזרת כשמתרגלים אותה.' : '× removes a piece from In progress; its progress is kept and it comes back when you practice it.'}</p>}
+      {prog.some((r) => !r.std) && <p className="k-note mp-note">{HIDE_NOTE[lang]}</p>}
       {learned.length > 0 && <MarksLegend lang={lang} className="pc-marks-legend" />}
     </section>
   );

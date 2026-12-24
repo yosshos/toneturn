@@ -18,6 +18,12 @@ export interface ChangeEntry {
 /** Newest first. Keep entries short and player-facing. */
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.267.0',
+    date: '2026-12-24',
+    en: ['The hands now share the practice time in every module: a hand plays until it reaches its goal or for about two minutes, then the other hand takes the same exercise. The weaker hand gets more time.', 'Improvisation in minor, Levels 0 to 3: over a plain minor chord the scale is natural minor, shown and checked the same way.', 'When you are asked to bring a motif or a call back, its own notes always count as right.', 'Fixed: note names in improvisation and in Encore follow the chord and the key, for example G sharp in A minor and not A flat. The exported score too.', 'Fixed: in by-ear exercises with a click, an answer played exactly on time, right after the part you hear, was sometimes not counted.', 'Fixed: the timing check (latency) no longer comes back after a new version or a reload. Your last calibration is used again.'],
+    he: ['הידיים מתחלקות בזמן התרגול בכל מקום: יד מנגנת עד שהיא מגיעה ליעד או כשתי דקות, ואז היד השנייה מקבלת את אותו תרגיל. היד החלשה מקבלת יותר זמן.', 'אלתור במינור ברמות 0 עד 3: מעל אקורד מינורי פשוט הסולם הוא מינור טבעי, גם בתצוגה וגם בבדיקה.', 'כשמבקשים להחזיר מוטיב או משפט שקיבלתם, הצלילים שלו תמיד נחשבים נכונים.', 'תוקן: שמות הצלילים באלתור ובהדרן נכתבים לפי האקורד והסולם, למשל סול דיאז בלה מינור ולא לה במול. גם בקובץ התווים שמייצאים.', 'תוקן: בתרגילי שמיעה עם מטרונום, תשובה שנוגנה בדיוק בזמן, מיד אחרי מה ששומעים, לפעמים לא נספרה.', 'תוקן: כיול התזמון כבר לא חוזר אחרי גרסה חדשה או טעינה מחדש. הכיול האחרון שלכם חוזר לשימוש.'],
+  },
+  {
     version: '0.266.0',
     date: '2026-12-24',
     en: ['Improvisation: the notes to land on are marked on the staff, at their beat, as violet patches. They turn green or red only when the take ends.', 'The keyboard picture is now one tap away. It stays open where the key signature does not show the scale, as in blues and modes.', 'Fixed: over the V chord of a key, and other chords of the key, the scale shown and graded is now the key’s own. Right notes were marked wrong before.', 'Switching scales: the first note that changes is marked before you play.', 'With two chords in a bar, each chord name stands over its own beat.', 'A long result text stays inside its strip.'],

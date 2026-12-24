@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { repSearch } from './repSearch';
 
 // SPEC-SESSION-FRAME (chunk 2): the piece coach's ENTRY and EXIT. The stored Minuet is played through the real coach in the
 // page (the dev server's own modules: coach, summary, sessionFrame) — several past sessions, then today's — so the plan,
@@ -36,7 +37,7 @@ const setUp = async (page: Page) => {
     });
   });
   await page.goto('/?unlock=all#/classical');
-  await page.locator('[data-library-search]').fill('Anh. 114');
+  await (await repSearch(page, 'library')).fill('Anh. 114');
   await page.locator('[data-library-item="minuet-g-anh114"]').click();
   await page.getByRole('button', { name: /start|begin|להתחיל/i }).last().click({ timeout: 8000 }).catch(() => {});
   await expect(page.locator('[data-piece-practice]')).toBeVisible();

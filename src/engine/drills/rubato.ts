@@ -9,7 +9,7 @@ import { takeErrors, withErr } from '../verdict/take';
 import { errorsSay } from '../verdict/say';
 import { keyFault } from '../verdict/keyNotes';
 import { withOtherHand } from './otherHand';
-import { isDrumDrill } from './events';
+import { onKit } from './events';
 import type { Drill, ItemState, NoteResult, PlayedNote, TakeMetrics } from './types';
 import { freeGraces } from './grace';
 import { analyzeVoiceLeadTake } from './voiceLeadAnalyze';
@@ -44,7 +44,7 @@ export function hasRubato(drill: Drill): boolean {
   // Time and groove drills (a band behind the take, a form to follow, a click on 2 & 4 / off-beats / fading) are about
   // the time itself: they stay timed.
   const timeDrill = !!drill.drums || !!drill.form || (drill.click !== undefined && drill.click !== 'all') || !!drill.tempoMap?.length;
-  return !drill.untimed && !timeDrill && !isDrumDrill(drill) && (!drill.listen || isEchoCall(drill)) && !drill.write && !drill.drumWrite && drill.freeAbove === undefined && !drill.sung && drill.notes.length > 0;
+  return !drill.untimed && !timeDrill && !onKit(drill) && (!drill.listen || isEchoCall(drill)) && !drill.write && !drill.drumWrite && drill.freeAbove === undefined && !drill.sung && drill.notes.length > 0;
 }
 
 /** A quarter-note version makes sense: faster than quarters, one plain meter, no tempo map / swing / eighth pulse. */

@@ -31,7 +31,8 @@ import { keyFault, modeFault, modesNamed } from '../verdict/keyNotes';
 import { octaveLine, octaveOff, octaveOnlyLine, wholeOctave } from '../diagnose/octave';
 import { spellIn } from '../aids';
 import type { PitchClass } from '../pitch';
-import { specOnNeck } from '../registry/owner';
+import { neckOf, specOnNeck } from '../registry/owner';
+import type { InstrumentProfile } from '../registry';
 import { twoHandsOn } from '../registry';
 import { lickBeats, lickById } from '../licks';
 import { capturedNotes, insidePcs, measureStage, poolKindOf, stageFactors, stageLine, type StageGoal } from '../improv/stageMeasure';
@@ -580,13 +581,14 @@ interface Factor {
 }
 
 /**
- * Bass timing thresholds (BASS_CURRICULUM §4, BASS_AUDIT A7): mic SD ≤ 28 ms and CV ≤ .06 at every tempo (a 25 ms
- * frame clock can't do better at fast 16ths); MIDI the tempo-band thresholds, but never stricter than SD 20 / CV .06.
+ * The timing limits of an instrument with its own (registry `steadiness`; BASS_CURRICULUM §4, BASS_AUDIT A7): by microphone
+ * its fixed ones at every tempo (a 25 ms frame clock can't do better at fast 16ths); MIDI the tempo-band thresholds, but
+ * never stricter than its floor.
  */
-export function bassThresholds(band: number, mic: boolean): { cv: number; sd: number } {
-  if (mic) return { cv: 0.06, sd: 28 };
+export function steadinessLimits(s: NonNullable<InstrumentProfile['steadiness']>, band: number, mic: boolean): { cv: number; sd: number } {
+  if (mic) return s.mic;
   const th = thresholds(band);
-  return { cv: Math.max(0.06, th.cv), sd: Math.max(20, th.sd) };
+  return { cv: Math.max(s.midiFloor.cv, th.cv), sd: Math.max(s.midiFloor.sd, th.sd) };
 }
 
 /**
@@ -630,7 +632,7 @@ export function micUnmeasurable(drill: Pick<Drill, 'goal' | 'notes'> & { spec?: 
   const byEnergy = micTouchGoal(drill) !== null;
   const out: ('dynamics' | 'articulation' | 'pedal' | 'voicing')[] = [];
   // Voice leading on the piano: the microphone hears the chord, not which voicing (octave, inversion) was chosen.
-  if (drill.goal.vl && !drill.goal.vl.strings && drill.spec?.instrument !== 'guitar') out.push('voicing');
+  if (drill.goal.vl && !drill.goal.vl.strings && !neckOf(drill.spec?.instrument)) out.push('voicing');
   // One note, many chords (your own chords): which voicing was played needs MIDI too.
   if (drill.goal.ct) out.push('voicing');
   // Triad-pair voicings: which triad is on top needs MIDI.

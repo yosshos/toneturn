@@ -17,12 +17,12 @@
 //     (`earAreaLevel`), instrument rows from axisRank.ts (`instrumentAreaLevel`).
 
 import type { CourseId } from './courses';
-import { pieceInstOfCourse } from './registry';
+import { COURSE_DEFS, pieceInstOfCourse } from './registry';
 
 /** The skill scale: First steps (0) … Level 8; voice tops at 7 (§1, §2.3). */
 export const LEVEL_TOP = 8;
 export const VOICE_TOP = 7;
-export const topOf = (course: CourseId): number => (course === 'voice' ? VOICE_TOP : LEVEL_TOP);
+export const topOf = (course: CourseId): number => COURSE_DEFS[course].topTier;
 
 /** SM §4.4 `AxisStatus` (instrument areas). */
 export type AxisStatus = 'not-started' | 'started' | 'ranked' | 'band-ready' | 'material-top' | 'opens-later' | 'not-measured' | 'form-only';
@@ -397,8 +397,9 @@ export function gradeHint(course: CourseId, level: number | null, ear?: { syllab
     if (!ear?.syllabus || !ear.reliable) return null;
     return { board: 'ABRSM aural', grade: level >= 8 ? '8+' : HINT_GRADES[level], covers: true };
   }
-  if (course === 'voice') return level > VOICE_TOP ? null : { board: 'RSL Vocals', grade: HINT_GRADES[level], covers: false };
-  if (course === 'bass' || course === 'drums') return { board: 'RSL', grade: level >= 8 ? '8+' : HINT_GRADES[level], covers: false };
+  const { syllabus, topTier } = COURSE_DEFS[course];
+  if (level > topTier && topTier < LEVEL_TOP) return null;
+  if (syllabus !== 'ABRSM') return { board: syllabus, grade: level >= 8 ? '8+' : HINT_GRADES[level], covers: false };
   // owner 2026-12-13: Level N reads "≈ ABRSM N", as the checked piece labels (pieceLabels.ts) already map Grade N to Level N
   return { board: 'ABRSM', grade: level > 8 ? 'Diploma' : String(Math.floor(level)), covers: false };
 }

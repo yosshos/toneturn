@@ -44,7 +44,7 @@ import { gateFamilies } from '../verifiedContent';
 import { genLatinGuitar, guitarBrazilFamily, guitarGuajeoFamily } from './latinStyles'; // SPEC-JAZZ-NEIGHBOURS §2, §3
 import { genSoulGuitarDrill, guitarSoulFamily } from './soulStyles'; // SPEC-JAZZ-NEIGHBOURS §4
 import { realStrum } from './realChartDrills';
-import { familyPrefixIs, familyStoredAs } from '../registry/owner';
+import { BOUNDARY_DEFAULTS, familyStored, neckStored, prefixProfile, specProfile } from '../registry/owner';
 import { MAJOR_KEY_NAMES } from '../keyNames';
 import { isStraightStd } from '../standardsLib';
 
@@ -157,8 +157,7 @@ export interface Ev {
   notes: GN[];
 }
 
-const isBassFamily = (f: string): boolean => familyStoredAs(f, 'bass'); // the b- families and 'g-bass'
-const tuningOf = (s: DrillSpec): Tuning => tuningById(s.tuning ?? (isBassFamily(s.family) || s.instrument === 'bass' ? 'bass' : 'standard'));
+const tuningOf = (s: DrillSpec): Tuning => tuningById(s.tuning ?? specProfile(s).neck?.tuning);
 /** Fret (0–11) of pitch class pc on a string. */
 export const lowFret = (tu: Tuning, pc: number, str: number): number => mod(pc - tu.open[str - 1], 12);
 /** Same, but never the open string (1–12). */
@@ -426,7 +425,7 @@ export function guitarItemId(s: DrillSpec): string {
     ['pb', s.perBeat],
     ['sw', s.swing],
     // Bass course families: the tuning only moves notes between strings, so 4- and 5-string progress is one item.
-    ['tu', familyPrefixIs(s.family, 'bass') ? undefined : s.tuning],
+    ['tu', prefixProfile(s.family).bassLine ? undefined : s.tuning],
     ['st', s.stretch],
     ['in', s.instrument],
   ];
@@ -471,7 +470,7 @@ export function finish(spec: DrillSpec, tu: Tuning, evs: Ev[], o: Fin): Drill {
   }
   notes.sort((a, b) => a.beat - b.beat || a.pitch - b.pitch);
   const beats = r6(Math.max(...notes.map((n) => n.beat + n.dur)));
-  const spec2: DrillSpec = { ...spec, instrument: spec.instrument ?? (isBassFamily(spec.family) ? 'bass' : 'guitar') };
+  const spec2: DrillSpec = { ...spec, instrument: spec.instrument ?? neckStored(familyStored(spec.family)) ?? BOUNDARY_DEFAULTS.neckDefault };
   return {
     spec: spec2,
     itemId: guitarItemId(spec),
@@ -2540,7 +2539,7 @@ export function generateGuitar(spec: DrillSpec): Drill {
     case 'g-bass':
       return genBass(s, tu);
     default:
-      if (familyPrefixIs(s.family, 'bass')) return generateBass(s, tu);
+      if (prefixProfile(s.family).bassLine) return generateBass(s, tu);
       throw new Error(`Not a guitar family: ${s.family}`);
   }
 }
@@ -2609,7 +2608,8 @@ export function buildGuitarCatalog(): GuitarFamilyDef[] {
   const GE = sp('g-ear');
   const H = sp('g-harris');
   const TG = sp('g-theory');
-  const list: GuitarFamilyDef[] = [
+  // the guitar's own families, each graded by its table (guitarMeta.ts)
+  const graded: GuitarFamilyDef[] = [
     // AUDIT-6 Stage B (guitarFirst.ts): the first steps (grade 0) and one original riff per grade (1–5).
     guitarFirstFamily(),
     guitarRiffFamily(),
@@ -2838,6 +2838,9 @@ export function buildGuitarCatalog(): GuitarFamilyDef[] {
     guitarSoulFamily(LT, fam),
     // STAGE C (AUDIT-6 GA-4): speed, fusion and outside, chord-melody arranging, solo jazz guitar, Harris lines at tempo.
     ...guitarTopFamilies(LT, fam),
+  ];
+  // the other instruments' families, graded where they are written
+  const others: GuitarFamilyDef[] = [
     // The 0.4x starter bass family: superseded by the b-* course families below (BASS_CURRICULUM §10.1). Kept, retired,
     // so old item ids, badges and frozen path units (tech:g-bass-*) stay valid.
     {
@@ -2873,7 +2876,7 @@ export function buildGuitarCatalog(): GuitarFamilyDef[] {
   ];
   // The owner's rule: jazz / theory families (guitar and bass) in all 12 keys (keys12.ts), the listed keys first.
   // Hidden until verified (verifiedContent.ts): unconfirmed items / levels left out.
-  return gateFamilies(widenFamilies(list.map((f) => (f.instruments.includes('guitar') && !f.retired ? applyGuitarMeta(f) : f))));
+  return gateFamilies(widenFamilies([...graded.map(applyGuitarMeta), ...others]));
 }
 
 /** Distinct onsets per beat of a drill (notes per beat, chords counted once). */

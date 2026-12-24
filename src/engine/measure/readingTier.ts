@@ -18,6 +18,7 @@
 
 import type { Drill, ExpNote } from '../drills/types';
 import { READING_NPS_REF } from './readingRef';
+import { neckOf, profileOf } from '../registry/owner';
 
 export type ReadInstrument = 'piano' | 'guitar' | 'bass' | 'drums' | 'voice';
 
@@ -106,7 +107,7 @@ function onsetsOf(ns: readonly ExpNote[]): { beat: number; notes: ExpNote[] }[] 
 /** The staves a reader reads: piano by hand; one staff on the other instruments. */
 function staves(d: Drill, inst: ReadInstrument): ExpNote[][] {
   const ns = d.notes;
-  if (inst !== 'piano') return [ns];
+  if (profileOf(inst).hands === 1) return [ns];
   const r = ns.filter((n) => n.hand !== 'L');
   const l = ns.filter((n) => n.hand === 'L');
   return [r, l].filter((x) => x.length);
@@ -217,7 +218,7 @@ function limbsTier(ns: readonly ExpNote[]): number {
 function textureTier(parts: ExpNote[][], inst: ReadInstrument, meter: number): number {
   let t = 0;
   const sizes = parts.map((l) => Math.max(0, ...onsetsOf(l).map((o) => new Set(o.notes.map((n) => n.pitch)).size)));
-  if (inst === 'guitar' || inst === 'bass') return sizes[0] >= 3 ? 5 : sizes[0] === 2 ? 3 : 0;
+  if (neckOf(inst)) return sizes[0] >= 3 ? 5 : sizes[0] === 2 ? 3 : 0;
   if (sizes.some((s) => s >= 3)) return 8;
   if (sizes.some((s) => s === 2)) t = 3;
   if (parts.length >= 2) {
@@ -235,7 +236,7 @@ function textureTier(parts: ExpNote[][], inst: ReadInstrument, meter: number): n
 /** §3.3 the features beyond the table's columns: chromatic notes 4 | pedal 6 | tempo changes 7 | ornaments, grace notes 8. */
 function featureTier(d: Drill, inst: ReadInstrument, tonic: number, minor: boolean): number {
   let t = 0;
-  if (inst !== 'drums') {
+  if (profileOf(inst).range) {
     const scale = new Set(MAJOR.map((x) => (tonic + x + (minor ? 9 : 0)) % 12));
     if (minor) scale.add((tonic + 11) % 12); // the raised 7th of the minor key is diatonic for a reader
     if (d.notes.some((n) => !scale.has(((n.pitch % 12) + 12) % 12))) t = 4;
@@ -259,18 +260,18 @@ export function readingFeatures(d: Drill, inst: ReadInstrument): ReadingFeatures
     length: lengthTier(bars),
     features: featureTier(d, inst, k.tonic, k.minor),
   };
-  if (inst === 'drums') dims.texture = limbsTier(parts.flat());
+  const p = profileOf(inst);
+  if (!p.range) dims.texture = limbsTier(parts.flat()); // a kit: limbs, no pitches
   else {
     dims.keys = keyTier(k.fifths, k.minor);
-    if (inst === 'piano') {
+    if (p.hands === 2) {
       dims.position = Math.max(0, ...parts.map((l) => handPositionTier(l, k.tonic)));
       dims.hands = parts.length >= 2 ? 2 : 0;
       dims.texture = textureTier(parts, inst, meter);
-    } else if (inst === 'voice') dims.position = voiceRangeTier(parts[0] ?? []);
-    else {
+    } else if (p.neck) {
       dims.position = fretPositionTier(parts[0] ?? []);
       dims.texture = textureTier(parts, inst, meter);
-    }
+    } else dims.position = voiceRangeTier(parts[0] ?? []); // one line with no hand to place: its range
   }
   return { instrument: inst, bars, dims };
 }

@@ -9,19 +9,20 @@ import { noteAt, type NeckPos, type Tuning } from './fretboard';
 import { soundingOf } from './rotation';
 import { pcsOfChord } from './chordPcs';
 import { cellNotes, type RotationSheet, type SheetCell } from './rotationSheet';
+import { neckOfTuning } from './registry/owner';
 
 const mod = (n: number) => ((n % 12) + 12) % 12;
 
 /** Frets in a box: lo … lo + 4. */
 export const BOX_FRETS = 5;
 /** The highest fret a box may reach (guitar: the 15th; bass: the 12th, the octave). */
-export const maxFretOf = (t: Tuning): number => (t.instrument === 'bass' ? 12 : 15);
+export const maxFretOf = (t: Tuning): number => neckOfTuning(t.instrument).scaleFret;
 
 /** How the scale is laid out on the neck (owner 2026-11-24: the usual ways, a default by screen width, a choice):
  *  'box' — the 5-fret position (narrow screens); '3nps' — three notes per string (two for a pentatonic), guitar only;
  *  'full' — every scale note on the whole neck with the current position lit (wide screens). */
 export type NeckShape = 'box' | '3nps' | 'full';
-export const neckShapesFor = (t: Tuning): NeckShape[] => (t.instrument === 'bass' ? ['box', 'full'] : ['box', '3nps', 'full']);
+export const neckShapesFor = (t: Tuning): NeckShape[] => (neckOfTuning(t.instrument).threeNotes ? ['box', '3nps', 'full'] : ['box', 'full']);
 
 export type NeckRole = 'root' | 'chord' | 'colour' | 'scale';
 export interface NeckNote extends NeckPos {
@@ -149,7 +150,8 @@ export function cellBox(t: Tuning, c: SheetCell, sheet: RotationSheet, lo: numbe
   const marks = cellNotes(c, sheet);
   const ch = cellChord(c, sheet);
   const hiBox = lo + BOX_FRETS - 1;
-  const ps = shape === '3nps' && t.instrument !== 'bass' ? npsPositions(t, lo, marks.pcs) : shape === 'full' ? fullPositions(t, marks.pcs) : boxPositions(t, lo, marks.pcs);
+  const nps = shape === '3nps' && neckOfTuning(t.instrument).threeNotes;
+  const ps = nps ? npsPositions(t, lo, marks.pcs) : shape === 'full' ? fullPositions(t, marks.pcs) : boxPositions(t, lo, marks.pcs);
   const notes = ps.map((p): NeckNote => {
     const pc = mod(p.midi);
     const role: NeckRole = pc === ch.root ? 'root' : ch.pcs.includes(pc) ? 'chord' : marks.colour.includes(pc) ? 'colour' : 'scale';
@@ -162,7 +164,7 @@ export function cellBox(t: Tuning, c: SheetCell, sheet: RotationSheet, lo: numbe
       ...(shape === 'full' && (p.fret < lo || p.fret > hiBox) ? { out: true } : {}),
     };
   });
-  if (shape === '3nps' && t.instrument !== 'bass') {
+  if (nps) {
     const fs = notes.map((x) => x.fret);
     return { shape, lo: Math.min(...fs), hi: Math.max(...fs), notes };
   }

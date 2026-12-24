@@ -15,6 +15,7 @@
 import { handsServed } from './handsServed';
 import { defaultChannel, notationHidden } from './channel';
 import type { Drill, DrillSpec } from './types';
+import { profileOf } from '../registry/owner';
 
 type T2 = { en: string; he: string };
 
@@ -254,11 +255,11 @@ const SCALE_LIKE = /^(scale|mode|arpeggio|arp-)/;
  */
 export function variantParts(s: DrillSpec, siblings: readonly SiblingSpec[], perOk = true): T2[] {
   const out: T2[] = [];
-  const inst = s.instrument ?? 'piano';
-  if (inst === 'piano' && SCALE_LIKE.test(s.kind)) {
+  const two = profileOf(s.instrument).hands === 2;
+  if (two && SCALE_LIKE.test(s.kind)) {
     if (s.hands === 'RL') out.push(MOTION[s.motion ?? 'parallel'] ?? MOTION.parallel);
     out.push(OCTS[s.octaves ?? 2]);
-  } else if (inst === 'piano' && s.hands === 'RL' && siblings.some((x) => x.hands === 'RL' && (x.motion ?? 'parallel') !== (s.motion ?? 'parallel'))) {
+  } else if (two && s.hands === 'RL' && siblings.some((x) => x.hands === 'RL' && (x.motion ?? 'parallel') !== (s.motion ?? 'parallel'))) {
     out.push(MOTION[s.motion ?? 'parallel'] ?? MOTION.parallel);
   }
   if (perOk && siblings.some((x) => (x.perBeat ?? 2) !== (s.perBeat ?? 2)) && SPEC_PER[s.perBeat ?? 2]) out.push(SPEC_PER[s.perBeat ?? 2]);
@@ -311,7 +312,7 @@ function titleLessSaid(title: string, how: string[]): string {
 
 /** The hands line of a piano item (a guitar, a bass or a kit has no "hand" choice in the item; a sung item has none) or none. */
 function pianoHandsOf(drill: Drill): T2 | undefined {
-  return (drill.spec.instrument ?? 'piano') === 'piano' && !drill.sung ? HANDS[handsServed(drill)] : undefined;
+  return profileOf(drill.spec.instrument).hands === 2 && !drill.sung ? HANDS[handsServed(drill)] : undefined;
 }
 
 /** The brief of a task: two short lines (Hebrew and English), the kind, and whether the material waits for Ready. */

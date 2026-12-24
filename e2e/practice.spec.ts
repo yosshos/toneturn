@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { switchCourse } from './practice';
+import { repSearch } from './repSearch';
 
 // Practice tab (0.44): the hub (Songs, Technique, Games, Singing + tools) → the songbook, the games list and back;
 // the menu in groups; a Progress area opens its sheet instead of playing.
@@ -32,7 +33,7 @@ test.describe('practice hub', () => {
     await page.locator('[data-hub="repertoire"]').click();
     await expect(page.locator('[data-repertoire="guitar"]')).toBeVisible();
     // phase 3: the four tiers and Mine
-    await expect(page.locator('[data-rep-tier]')).toHaveCount(5);
+    await expect(page.locator('[data-library-level]').first()).toBeVisible();
     await page.locator('[data-rep-songbook]').click();
     await expect(page.locator('[data-drills="songs"]')).toBeVisible();
     expect(await page.locator('.song-drills li').count()).toBeGreaterThanOrEqual(16);
@@ -78,7 +79,7 @@ test.describe('practice hub', () => {
     await page.locator('[data-rep-tier="mine"]').click();
     await expect(page.locator('[data-rep-key^="chart:"]')).toHaveCount(1);
     // A standard's changes → play with the band → practise at the piano as a voicing drill, and back to the chart.
-    await page.locator('[data-rep-search]').fill('Autumn');
+    await (await repSearch(page, 'rep')).fill('Autumn');
     await page.locator('[data-rep-key]').first().click();
     await page.locator('[data-rep-way="chart"], [data-rep-action="band"]').first().click();
     await expect(page.locator('[data-chart-player]')).toBeVisible();

@@ -237,6 +237,32 @@ O('k-read-10', 'split (not moved)', T('k-read-10'), T('k-read-10'), 'red team: 6
 for i in ('k-sharm-45', 'k-sharm-46'): V.setdefault(i, dict(verdict='accept (target lowered)', lj=T(i), lc=T(i), why='red team: 4.0 notes a second at L3 against the L3 speed 2.7: the level stays (cells on one hand), the target is lowered to 80 (2.67 a second), as k-sharm-3 and -4 were'))
 O('k-gospel-12', 'accept (jazz only, target lowered)', 2, 6, 'jazz L2 (ABRSM early jazz grades, class A); the target was 3.33 a second against the L2 speed 2.2: lowered to 66')
 
+# ---- v0.4 (owner model 2026-12-24 night): the melodic Harris exercises are general figures, FIGURE x ORNAMENT x SCALE; the Harris scale
+# is met first as a plain scale (one new thing at a time) and then comes under figures already passed. Moves from the matrix:
+for _i, _l, _w in (('harris-1', 3, 'the major 6th-diminished scale as a plain scale: 2.5 notes a second is inside the L3 cap (2.7); the major scale itself opens at L2'),
+                   ('harris-25', 4, 'the minor 6th-diminished scale: one level after the major one'),
+                   ('harris-26', 5, 'the dominant 7th- and 7b5-diminished scales: one level after the minor one'),
+                   ('harris-19', 5, 'the pivot = a 7th chord arpeggiated in an inversion up the scale (owner); the 7th arpeggio opens at L4 and the inversion leap adds one level'),
+                   ('harris-20', 6, 'the pivot on the Harris scales (6 and diminished 7th): after the plain pivot (L5) and the Harris scale as a plain scale'),
+                   ('harris-21', 7, 'the pivot from every chord tone and its mirror: after the pivot on the Harris scale')):
+    O(_i, 'move (owner model v0.4)', _l, T0 if False else _l, _w)
+
+# ---- v0.5 (outside research HARRIS-ORDER-OUTSIDE-2026-12-24 where it has the better reason; owner decisions stand over it): moves, jazz track
+for _i, _l, _w in (('harris-26', 6, 'the dominant 7th-diminished scale is an advanced variation for jazz players, after the major and minor pair (owner 2026-12-24); the 7b5-diminished scale is a new part at L7'),
+                   ('k-dimcol-1', 4, 'research: lower one note of the diminished; the right-hand shape after the dominant 7th in inversions (L3)'),
+                   ('k-dimcol-2', 5, 'research and coordinator: raise one note, the twin of lowering one'),
+                   ('k-sixdim-13', 5, 'research: one minor 6th, three basses: a naming idea, easy to play'),
+                   ('k-sixdim-7', 5, 'research: the dominant b9 from the related diminished is in his basics'),
+                   ('k-sixdim-8', 6, 'research: ii-V-I in sixths, the first use in a progression'),
+                   ('k-sixdim-5', 6, 'research: diminished passing chords at 6'),
+                   ('k-sixdim-9', 7, 'research: a standard in sixths and diminished, the scale used in a tune'),
+                   ('k-sharm-38', 8, 'research: three voices (the step holds two ideas, split in section 11)'),
+                   ('k-sharm-36', 5, 'research: the sixth on the fifth at L5'),
+                   ('k-sharm-32', 6, 'research: minor ii-V-i voicings at 6 (the lines go to the improvisation path)'),
+                   ('k-harrisline-30', 8, 'research: no Level 9; the outline opens with its tune'),
+                   ('k-harrisline-10', 5, 'research: the outline of rhythm changes opens with the tune')):
+    O(_i, 'move (research v0.5)', _l, T(_i), _w)
+
 # ---------------------------------------------------------------- final levels and hours
 def level_of(r, track, after):
     i = r['id']
@@ -268,11 +294,12 @@ for r in D.values():
 
 # ---- 2026-12-24 evening: form-level splits, the Harris scale forms, parents of the 107 steps
 _ns = {}; exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'parents_data.py'), encoding='utf-8').read(), _ns)
-PARENT = _ns['P']; SCALE_FORMS = _ns['SCALE_FORMS']
+PARENT = _ns['P']; SCALE_FORMS = _ns['SCALE_FORMS']; OWNIDEA = _ns['OWNIDEA']; FORMGROUP = _ns['FORMGROUP']
 FORMSPLIT = {'arpeggios-13': [(1, lambda s: s['hands'] in ('R', 'L')), (4, lambda s: s['hands'] == 'RL')],
              'arpeggios-6': [(6, lambda s: s.get('octaves') == 4), (7, lambda s: s.get('octaves') != 4)],
              'arpeggios-15': [(7, lambda s: not s.get('minor')), (8, lambda s: bool(s.get('minor')))],
-             'scales-7': [(2, lambda s: s['hands'] in ('R', 'L')), (4, lambda s: s['hands'] == 'RL')]}
+             'scales-7': [(2, lambda s: s['hands'] in ('R', 'L')), (4, lambda s: s['hands'] == 'RL')],
+             'harris-26': [(6, lambda s: s.get('option') == 2), (7, lambda s: s.get('option') == 3)]}
 CAPFAM = ('scales', 'arpeggios', 'fingers', 'control', 'k-modes', 'k-mmhm')
 GRADE_NPS = [1.8, 2.0, 2.2, 2.7, 3.3, 4.0, 4.8, 5.3, 5.9]
 tchanges = []
@@ -307,7 +334,9 @@ def _recipe(q):
 _extra = []
 for q in list(rows):
     i = q['id']
-    if i in FORMSPLIT:
+    if i in SCALE_FORMS and q['track'] == 'classical':
+        q.update(L1='jazz only', anyN=None, handN=None, upN=None, newhand=None)
+    elif i in FORMSPLIT:
         r = D[i]
         for k, (L, flt) in enumerate(FORMSPLIT[i]):
             zero = dict(t=0, n=0, cells=0, req=0)
@@ -315,7 +344,7 @@ for q in list(rows):
             else: _extra.append(dict(q, L1=L, any0=zero, hand0=zero, virtual=True, formpart=1, formk=k, id=i, title=q['title'] + ' (form at L%d)' % L))
     elif i in SCALE_FORMS:
         if q['track'] == 'classical': q.update(L1='jazz only', anyN=None, handN=None, upN=None, newhand=None)
-        else: q.update(harrisform=1)
+        # v0.7: each Harris scale is an exercise of its own, closed in every key of its level by the normal rule (jazz only)
 rows.extend(_extra)
 # the content offered at each (sub, level, track) after the moves: which forms (red-team 5)
 for q in rows:
@@ -567,11 +596,11 @@ checks['targets'] = {i: tgt_of(D[i]) for i in D if D[i].get('sub')}
 def _plevel(par, kind):
     if kind == 'P': return int(re.sub(r'^V', '', par).split('.')[0])
     return D[par]['tier']
-OWN = {}; FORMOK = {}
+OWN = {i: 99 for i in OWNIDEA}; FORMOK = {}
 for i, (par, kind, conf) in PARENT.items():
-    d = abs((D[i]['tier'] or 0) - _plevel(par, kind))
+    d = 0 if i in _ns['LATE'] else abs((D[i]['tier'] or 0) - _plevel(par, kind))
     (OWN if d > 2 else FORMOK)[i] = d
-checks['rform'] = RFORM; checks['own'] = sorted(OWN); checks['own_gap'] = OWN
+checks['ownidea'] = {i: list(v) for i, v in OWNIDEA.items()}; checks['formgroup'] = {i: list(v) for i, v in FORMGROUP.items()}; checks['rform'] = RFORM; checks['own'] = sorted(OWN); checks['own_gap'] = OWN
 STAY = 'k-tpair-1 k-tpair-2 k-tpair-3 k-tpair-4 k-tpair-5 k-harrisline-10 k-harrisline-13 k-harrisline-14 k-harrisline-19 harris-7 harris-8 k-solo-5 jazz-5'.split()
 checks['stay'] = STAY
 checks['tchanges'] = tchanges
@@ -646,8 +675,46 @@ checks['keyfix'] = _keyfix
 _kb = (K.get('bass@8') or {}).get('requiredJazz') or 12
 _sp = dict(meter=4, beats=32, npb=1, startBpm=120, targetBpm=200)
 checks['bass8'] = dict(keys=_kb, hours=round(keyed(_sp, _kb)[0] / 3600, 2), note='walking quarter notes, 8 bars, 120 to 200 beats a minute (3.3 notes a second), keys of Bass at L8; Utah placement quotes 120 for shells and walking; the 200 target is a proposal (no source), an estimate')
+# ---- v0.4 melodic matrix: what is missing and has to be generated (estimates, same costing as the other new exercises)
+def addm(code, title, lv, a, b, bars, sub='lines', text=''):
+    addnew(code, title, 'MEL-NEW', True, lv, a, b, bars, sub, 'Technique', text or 'owner model 2026-12-24: figure x ornament x scale; a missing cell of the matrix', 'D')
+for _code, _fig, _lv in (('M-O1a', 'triad on every degree', 4), ('M-O1b', '3rds broken', 4), ('M-O2a', '7th chord on every degree', 5), ('M-O3a', 'pivot', 6)):
+    addm(_code, 'A half step below the first note: ' + _fig + ' (a wrap of the first note)', _lv, 60, 96, 4)
+for _code, _fig, _lv in (('M-O4a', 'triad on every degree', 5), ('M-O4b', '7th chord on every degree', 6), ('M-O4c', 'pivot', 7)):
+    addm(_code, 'A half step below each note: ' + _fig, _lv, 56, 88, 4)
+for _code, _fig, _lv in (('M-L2', '3rds broken', 7), ('M-L3', 'triad on every degree', 7), ('M-L4', '7th chord on every degree', 7), ('M-L5', 'pivot', 8), ('M-L6', 'chromatic scale on the beats', 8)):
+    addm(_code, 'Lydian dominant: ' + _fig + ' (one option in the scale list; the scale itself is k-mmhm-3, L6)', _lv, 60, 96, 4, 'lines')
+addm('M-H1', '1-2-3-5 cells on the four Harris scales', 4, 60, 100, 4, 'scales')
+addm('M-H2', '9th chords on every degree arpeggiated: the Harris scales', 6, 60, 92, 4, 'build')
+# the nine steps that mix ideas: each idea alone, one level before the mix (parts are named from the step title; the mix stays where it is)
+for _code, _id, _lv, _parts in (('M-S1', 'k-dimcol-4', 6, ['the note a tritone away moves up (7#5)', 'the note a tritone away moves down (7b5)']),
+                                ('M-S2', 'k-dimcol-5', 7, ['two neighbouring notes move: 13b9', 'the suspended 4th', '7#9']),
+                                ('M-S3', 'k-sharm-22', 6, ['borrowing from the chord above', 'borrowing from another diminished', 'passing through the scale']),
+                                ('M-S4', 'k-sharm-23', 6, ['borrowing while walking the scale', 'over ii-V-I and a turnaround']),
+                                ('M-S5', 'k-sixdim-6', (5, 6), ['minor 6th-diminished inversions', 'minor 6th-diminished borrowing']),
+                                ('M-S6', 'k-sharm-31', 7, ['borrowing: the minor 6th', 'borrowing: the tritone brother']),
+                                ('M-S7', 'k-sharm-29', 7, ['mixing the expressions per bar', 'the important minor as one sound over ii-V']),
+                                ('M-S8', 'k-sharm-42', 7, ['a substitute on each V: itself and the family', 'the important minor', "the tritone's minor"]),
+                                ('M-S9', 'k-sharm-26', 7, ['the four brothers', 'the four minor 6ths', 'all eight in drop 2'])):
+    for _n, _p in enumerate(_parts, 1):
+        addnew(_code + chr(96 + _n), 'Split of ' + _id + ' (idea alone): ' + _p, 'MEL-NEW', True, (_lv[_n - 1] if isinstance(_lv, tuple) else _lv), 60, 80, 4, 'connect' if _id.startswith(('k-sharm-2', 'k-sixdim', 'k-sharm-3', 'k-sharm-4')) and _id not in ('k-sharm-26',) else 'build', 'Harmony', 'owner model 2026-12-24: each idea alone, the mix last (the mix stays at its level)', 'D')
+
+for _code, _t, _lv, _sub in (('M-D1', 'Dominant 7th-diminished scale: broken 3rds, every other note (the differing notes shown at the first meeting)', 7, 'lines'),
+                             ('M-D2', 'Dominant 7th-diminished scale: every other note, three notes (not always a triad), with a half step below', 7, 'lines'),
+                             ('M-D3', 'Dominant 7th-diminished scale: 7th chords on every degree, chord and diminished in turn', 7, 'lines'),
+                             ('M-D4', 'Dominant 7th-diminished scale: the pivot', 8, 'lines'),
+                             ('M-D6', '7b5-diminished scale: broken 3rds and 7th chords, every other note', 8, 'lines')):
+    addm(_code, _t, _lv, 60, 96, 4, _sub)
+for _code, _t, _lv, _sub in (('M-A1', 'The scale up to the 7th and back, one bar (his unit for every outline)', 2, 'lines'),
+                             ('M-A2', 'Scale outline of a blues', 3, 'lines'),
+                             ('M-A3', '5-4-3-2 phrases (the 4 a three-note enclosure, the 3 a pivot; students report it, source for the name not found)', 5, 'lines')):
+    addm(_code, _t, _lv, 60, 100, 4, _sub)
+for _code, _id, _lv, _parts in (('M-S10', 'k-sharm-37', 6, ['the first movement', 'the next move', 'major - minor - minor/6']), ('M-S11', 'harris-9', 6, ['drop 3 (drop 2 stays in the step)'])):
+    for _n, _p in enumerate(_parts, 1):
+        addnew(_code + chr(96 + _n), 'Split of ' + _id + ' (idea alone): ' + _p, 'MEL-NEW', True, _lv, 60, 80, 4, 'build', 'Harmony', 'outside research: each idea alone', 'D')
 json.dump(dict(rows=rows, V=V, TGT=TGT, univ=univ, path=path, disp=disp, newx=newx, checks=checks, imp_today={k: v for k, v in imp_today.items()}), open(OUT + '/model.json', 'w', encoding='utf-8'), ensure_ascii=False, default=str)
 H = lambda x: round(x / 3600, 1)
 print('path hours', H(sum(p['t'] for p in path if not p['excluded'])), 'steps', len(path), 'excluded', [p['code'] for p in path if p['excluded']])
 print('today improv jazz hours by disposition', {k: (v[0], H(v[1])) for k, v in imp_today.items()})
+
 print('new', collections.Counter((x['pkg'], x['must']) for x in newx), 'hours must', H(sum(x['t'] for x in newx if x['must'])), 'nice', H(sum(x['t'] for x in newx if not x['must'])))

@@ -16,11 +16,12 @@
 // the phrase when it is shown or a take is graded, so a phrase saved under v1 reads v2 numbers on load.
 
 import type { Drill } from '../drills/types';
-import { LICK_Q, chordAt, type Lick, type LickChord, type LickInstrument } from '../licks';
+import { chordAt, LICK_Q, windowOf, type Lick, type LickChord, type LickInstrument } from '../licks';
 import { finalHand, phraseNeck, phrasePitches, planOf, type Hand } from './phrase';
 import { neckStats, singerRange, voiceStats, type Placed, type Range } from './placement';
 import { parseChord } from '../charts';
-import { BOUNDARY_DEFAULTS } from '../registry/owner';
+import { BOUNDARY_DEFAULTS, mapInstruments, profileOf, singsOn } from '../registry/owner';
+import { type NeckProfile } from '../registry';
 
 export const PHRASE_DIFF_V = 2;
 const mod = (n: number, m = 12) => ((n % m) + m) % m;
@@ -356,7 +357,7 @@ export function pianoCost(notes: DNote[]): number {
 }
 
 /** The instrument's reference note rate (notes / s): a graded G8 player's running lines. */
-export const NPS_REF: Record<LickInstrument, number> = { piano: 7, guitar: 5.5, bass: 4.5, voice: 3 };
+export const NPS_REF = mapInstruments('inLickInstrument', (p) => p.speed!.line);
 
 /** Notes per second at a tempo (onsets of both hands, chords once). */
 export const npsAt = (f: Pick<Features, 'density'>, bpm: number, onsetRate?: number) => ((onsetRate ?? Math.max(1, f.density)) * bpm) / 60;
@@ -373,6 +374,11 @@ export function tempoDemand(M: number, nps: number, inst: LickInstrument, trivia
 
 // ───────────────────────────── D for a phrase, a drill ─────────────────────────────
 
+/** A line instrument's playing window as a range (the voice reads its singer's instead). */
+const lineRange = (inst: LickInstrument): Range => {
+  const [low, high] = windowOf(inst);
+  return { low, high };
+};
 /** The model's input for a phrase in a key (one hand or both), as transposed and placed (§7.4). */
 export function phraseInput(l: Lick, key: number, hand: Hand = finalHand(l), inst: LickInstrument = BOUNDARY_DEFAULTS.instrumentDefault): DInput {
   const p = phrasePitches(l, key, inst);
@@ -380,13 +386,14 @@ export function phraseInput(l: Lick, key: number, hand: Hand = finalHand(l), ins
   if (hand !== 'L') l.notes.forEach((n, i) => notes.push({ midi: p.rh[i], beat: n[1], dur: n[2], hand: 'R' }));
   if (hand !== 'R') (l.lh ?? []).forEach((n, i) => notes.push({ midi: p.lh[i], beat: n[1], dur: n[2], hand: 'L' }));
   if (hand === 'L' && !l.lh?.length) l.notes.forEach((n, i) => notes.push({ midi: p.rh[i] - 12, beat: n[1], dur: n[2], hand: 'L' }));
-  if (inst !== 'piano') {
+  const prof = profileOf(inst);
+  if (prof.hands === 1) {
     // off the piano a phrase is its main line, placed on the neck (guitar / bass) or in the singer's range (voice)
     const line = notes.filter((n) => n.hand === 'R');
-    const nk = inst === 'guitar' || inst === 'bass' ? phraseNeck(l, key, inst) : null;
+    const nk = prof.neck ? phraseNeck(l, key, inst) : null;
     const neck = nk?.placed;
     const out = (line.length ? line : notes).map((n, i) => ({ ...n, midi: n.midi + (nk?.shift ?? 0), hand: 'R' as const, ...(neck?.[i] ? { string: neck[i].string, fret: neck[i].fret } : {}) }));
-    return { notes: out, chords: l.chords, tonic: mod(key), minor: l.minor, meter: l.meter ?? 4, ...(inst === 'voice' ? { range: singerRange() } : {}) };
+    return { notes: out, chords: l.chords, tonic: mod(key), minor: l.minor, meter: l.meter ?? 4, ...(prof.neck ? {} : { range: singsOn(inst) ? singerRange() : lineRange(inst) }) };
   }
   return { notes, chords: l.chords, tonic: mod(key), minor: l.minor, meter: l.meter ?? 4 };
 }
@@ -609,14 +616,9 @@ export function xpPreview(l: Lick, inst: LickInstrument = BOUNDARY_DEFAULTS.inst
 // Separate terms per instrument; the piano's pianoCost and its calibration are untouched. Each is 0–250 points on the
 // phrase as placed in that key (phrase.ts phraseNeck for guitar / bass, the singer's range for the voice).
 
-/** Guitar / bass weights (points at saturation). The bass's wider frets make stretches and low positions dearer. */
-export const W_NECK = {
-  guitar: { shifts: 70, shiftSize: 30, skips: 55, stretch: 45, high: 25, low: 0 },
-  bass: { shifts: 70, shiftSize: 30, skips: 50, stretch: 65, high: 15, low: 20 },
-};
-/** Neck cost parts (the "Why?" list): shifts per bar and their size, string skips per note, stretches per bar, frets. */
-export function neckParts(placed: Placed[], bars: number, inst: 'guitar' | 'bass'): Record<keyof (typeof W_NECK)['guitar'], number> {
-  const w = W_NECK[inst];
+/** Neck cost parts, by the neck's own weights (registry `neck.cost`: a bass's wider frets make stretches and low positions dearer) (the "Why?" list): shifts per bar and their size, string skips per note, stretches per bar, frets. */
+export function neckParts(placed: Placed[], bars: number, neck: NeckProfile): Record<keyof NeckProfile['cost'], number> {
+  const w = neck.cost;
   const st = neckStats(placed);
   const b = Math.max(1, bars);
   return {
@@ -629,11 +631,11 @@ export function neckParts(placed: Placed[], bars: number, inst: 'guitar' | 'bass
   };
 }
 /** Guitar / bass physical cost (0–250) of a line with its strings and frets. Notes without a place cost nothing. */
-export function neckCost(notes: DNote[], meter: number, inst: 'guitar' | 'bass'): number {
+export function neckCost(notes: DNote[], meter: number, neck: NeckProfile): number {
   const line = lineOf(notes.filter((n) => n.string !== undefined && n.fret !== undefined));
   if (line.length < 2) return 0;
   const end = Math.max(...notes.map((n) => n.beat + n.dur));
-  const parts = neckParts(line.map((n) => ({ string: n.string!, fret: n.fret! })), Math.ceil(end / meter - 1e-6), inst);
+  const parts = neckParts(line.map((n) => ({ string: n.string!, fret: n.fret! })), Math.ceil(end / meter - 1e-6), neck);
   return clamp(Object.values(parts).reduce((a, x) => a + x, 0), 0, 250);
 }
 
@@ -664,7 +666,8 @@ export function voiceCost(notes: DNote[], range: Range & { brk?: number }, bpm: 
 
 /** P per instrument (§10.3): piano (v1, pianoCost), guitar / bass on the neck, the voice in the singer's range. */
 export function physicalCost(inp: DInput, inst: LickInstrument, bpm: number | null = null): number {
-  if (inst === 'piano') return pianoCost(inp.notes);
-  if (inst === 'guitar' || inst === 'bass') return neckCost(inp.notes, inp.meter, inst);
+  const p = profileOf(inst);
+  if (p.hands === 2) return pianoCost(inp.notes);
+  if (p.neck) return neckCost(inp.notes, inp.meter, p.neck);
   return voiceCost(inp.notes, inp.range ?? singerRange(), bpm);
 }

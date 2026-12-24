@@ -3,6 +3,8 @@
 // (`hl-` is shared by the harmLadder steps and every Harris line kind). Every kind is listed by name; a kind not listed
 // under its family is `null` (the guard fails on it). The one pattern is the cadence id inside chart kinds (data from
 // the cadence library), while their voicing / mode part is a closed list. Pure.
+import { profileOf } from '../registry/owner';
+import type { TierInst } from './tierBounds';
 
 /** The areas of the table. `arp-nomax` = bass degree sequences and chords (bass arpeggios / chord tones, never nps
  *  rungs, row 8); `coverage` and `rhythm` are not key-ladder areas. */
@@ -117,9 +119,9 @@ export function areaOf(fam: string, kind: string, opt = 0, scale?: string): Ladd
 
 /** A spec's area on an instrument's ladder: bass has no line or harmony area (v15 §1.10) — line-jazz → scales,
  *  degree sequences → arpeggios; elsewhere `arp-nomax` is arpeggios too. */
-export function instAreaOf(inst: 'piano' | 'guitar' | 'bass', a: LadderArea): string {
+export function instAreaOf(inst: TierInst, a: LadderArea): string {
   if (a === 'arp-nomax') return 'arpeggios';
-  if (inst === 'bass' && a === 'line-jazz') return 'scales';
+  if (a === 'line-jazz' && profileOf(inst).bassLine) return 'scales';
   return a;
 }
 

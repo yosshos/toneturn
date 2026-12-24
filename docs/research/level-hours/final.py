@@ -13,7 +13,7 @@ vr = json.load(open(OUT + '/verdicts.json', encoding='utf-8')); VR = {x['id']: x
 D = {r['id']: r for r in json.load(open(S + '/steps.json', encoding='utf-8'))}
 K = json.load(open(S + '/steps-keys.json', encoding='utf-8'))
 rows, path, disp, newx, ck, V = m['rows'], m['path'], m['disp'], m['newx'], m['checks'], m['V']
-PAR = ck['parents']; CLS = ck['cls']; OWNS = set(ck['own']); TCH = {(x['id'], x['track']): x for x in ck['tchanges']}; RF = ck['rform']
+PAR = ck['parents']; CLS = ck['cls']; OWNS = set(ck['own']); TCH = {(x['id'], x['track']): x for x in ck['tchanges']}; OWNI = ck['ownidea']; FG = ck['formgroup']; RF = ck['rform']
 H = lambda s: s / 3600
 AR = ['Technique', 'Touch', 'Time', 'Harmony', 'Comping', 'Solo piano', 'Improvisation', 'By ear', 'Sight-reading', 'Repertoire (drills)']
 NOTE = {1: 'quarter', 2: 'eighth', 3: 'eighth triplet', 4: 'sixteenth', 0.25: 'whole', 0.5: 'half'}
@@ -40,7 +40,7 @@ def sheet(name, cols_, widths, data, wrap=()):
 R1 = lambda x: round(x, 2)
 # ---------------------------------------------------------------- totals
 tot = {tr: {c: byl(ag, tr, c) for c in cols} for tr in ('jazz', 'classical')}
-tot_prior = {'jazz': [3.4, 7.7, 12.3, 23.5, 31.6, 43.8, 55.3, 59.2, 72.5], 'classical': [2.3, 5.1, 6.9, 15.6, 17.2, 17.7, 16.9, 22.1, 17.7]}   # SPEC-LEVELS-2 v0.1
+tot_prior = {'jazz': [3.4, 7.7, 12.7, 23.8, 31.5, 44.7, 57.7, 58.6, 75.9], 'classical': [2.3, 5.2, 7.2, 15.8, 17.1, 18.1, 18.9, 20.4, 17.6]}   # SPEC-LEVELS-2 v0.3
 # improvisation at the research's own key counts (for the comparison only)
 path_r = sum(p.get('t_r', 0) for p in path if not p['excluded']) / 3600
 path_t = sum(p['t'] for p in path if not p['excluded']) / 3600
@@ -89,7 +89,7 @@ for q in rows:
     cls_t = c['today'] if c else q['src0']; cls_p = c['prop'] if c else q['src0']
     hn = q['newhand'] or q['handN']
     tc_ = TCH.get((i, tr)); bpm_p = m['TGT'].get(i) or (tc_['new_bpm'] if tc_ else None); t0 = tgt(r); t1 = tgt(r, bpm_p)
-    role = ('rotation form of ' + RF[i] + ': no hours of its own, one first meeting') if i in RF else 'own exercise: its parent is more than 2 levels away' if i in OWNS else 'virtual form row (form-level level)' if q.get('virtual') else ('form of the scale; first met as its own exercise (one key), then in the rotation' if (i in ('harris-1', 'harris-25', 'harris-26') and tr == 'jazz') else '')
+    role = ('rotation form of ' + RF[i] + ': no hours of its own, one first meeting') if i in RF else ('own exercise: an idea of its own (' + OWNI[i][0] + ')' if i in OWNI else 'own exercise: its parent is more than 2 levels away') if i in OWNS else 'virtual form row (form-level level)' if q.get('virtual') else ('form of the scale; first met as its own exercise (one key), then in the rotation' if (i in ('harris-1', 'harris-25', 'harris-26') and tr == 'jazz') else '')
     ex.append([q['area'], q['sub'], q['title'], i, tr, q['L0'] if not q.get('virtual') else '', fin, (V.get(i) or {}).get('verdict', 'stays'), kreq(q['sub'], q['L0'], tr) if not q.get('virtual') else '', kreq(q['sub'], L1, tr) if isinstance(L1, int) and L1 <= 8 else '', t0[0], t0[1], t0[2], t1[0] if bpm_p else 'same', t1[2] if bpm_p else 'same', forms_of(r), cls_t[0], cls_t[1], cls_p[0], cls_p[1], R1(H(q['any0']['t'])), R1(H(hn['t'])) if hn else 0, hn['n'] if hn else 0, role])
 for p in path:
     if p['excluded']: continue
@@ -120,8 +120,42 @@ chg += [['rule', 'improvisation keys', 'research key counts 2,3,3,3,5,7,9,12,12'
         ['sources', 'pentatonic, blues, Dorian, Mixolydian, Lydian: class D to A', '', 'ABJ / LCJ / RSL (check table)', '']]
 sheet('What changed', ['Id / kind', 'What', 'Before', 'Now', 'Why'], [16, 34, 40, 60, 90], chg, wrap=(2, 3, 4))
 # harris forms
-hd = [[i, D[i]['title'][:80], D[i]['tier'], ('path ' + par) if kind == 'P' else par, 'rule form' if kind == 'P' else 'technique form', ('OWN EXERCISE (parent more than 2 levels away, gap %d)' % ck['own_gap'][i] if i in OWNS else {'c': 'clear', 'w': 'weak: confirm', 'n': 'rule enters at L8'}[conf]) + (' | stays open at its old level' if i in ck['stay'] else '')] for i, (par, kind, conf) in sorted(PAR.items())]
-sheet('Harris forms (107)', ['Id', 'Title', 'Level today', 'Parent', 'Kind', 'Fit'], [16, 70, 8, 22, 16, 22], hd)
+def why_of(i, par, kind):
+    if i in FG: return FG[i][0], FG[i][1]
+    return ('path step ' + par if kind == 'P' else par), 'the same idea as the parent step; it changes the order, start, hand, range, register or key layout'
+hd = []
+for i in sorted(set(PAR) | set(OWNI)):
+    r = D[i]
+    if i in OWNI: dec, grp, why = 'EXERCISE OF ITS OWN (idea)', OWNI[i][0], OWNI[i][1]
+    elif i in OWNS: dec, (grp, why) = 'EXERCISE OF ITS OWN (parent more than 2 levels away, gap %d)' % ck['own_gap'][i], why_of(i, *PAR[i][:2])
+    else: dec, (grp, why) = 'form of ' + (PAR[i][0] if PAR[i][1] == 'T' else 'path ' + PAR[i][0]), why_of(i, *PAR[i][:2])
+    hd.append([i, r['title'][:80], r['tier'], dec, grp, why + (' | stays open at its old level' if i in ck['stay'] else '')])
+sheet('Harris 107 form or idea', ['Id', 'Title', 'Level today', 'Decision', 'Group', 'Why (one line)'], [16, 70, 8, 46, 34, 100], hd, wrap=(5,))
+# the harmony that stays its own, in the order it is met
+HARM = [('6th-diminished scales', 'harris-1', 'the scale, major'), ('6th-diminished scales', 'harris-25', 'minor 6th-diminished'), ('6th-diminished scales', 'harris-26', 'dominant diminished scales'),
+ ('chords of the 6th-diminished', 'harris-9', 'block chords, drop 2 / 3'), ('chords of the 6th-diminished', 'harris-10', 'minor 6th-diminished block chords'), ('chords of the 6th-diminished', 'k-sixdim-1', 'the scale of chords from every chord tone'), ('chords of the 6th-diminished', 'k-sharm-69', 'locked hands'), ('chords of the 6th-diminished', 'k-sixdim-3', 'oblique motion over a held bass'), ('chords of the 6th-diminished', 'k-sixdim-4', 'spreads in two hands'), ('chords of the 6th-diminished', 'k-sharm-41', 'shells on the 6th-diminished scales'),
+ ('the diminished lowered or raised', 'k-dimcol-1', 'lower one note: the four dominants'), ('the diminished lowered or raised', 'k-dimcol-2', 'raise one note: the four minor 6ths'), ('the diminished lowered or raised', 'k-dimcol-3', 'raise a whole step: 7b9 | one new idea'), ('the diminished lowered or raised', 'k-dimcol-4', 'one down, the tritone note moves: 7b5, 7#5, 13 | two ideas at once'), ('the diminished lowered or raised', 'k-dimcol-5', 'two neighbouring notes move: 13b9, sus4, 7#9 | three ideas at once'), ('the diminished lowered or raised', 'k-dimcol-6', 'colours in drop 2'), ('the diminished lowered or raised', 'k-dimcol-7', 'the run through the four brothers'),
+ ('borrowing', 'k-sharm-19', 'one voice steps and returns (soprano, alto, tenor, bass)'), ('borrowing', 'k-sharm-20', 'one voice: minor 6th, dominant 7th, 7b5 diminished scales'), ('borrowing', 'k-sixdim-2', 'one voice moves to the diminished'), ('borrowing', 'k-sharm-21', 'two voices together'), ('borrowing', 'k-sharm-22', 'from the chord above, from another diminished, through the scale | three ideas at once'), ('borrowing', 'k-sharm-23', 'while walking the scale, over ii-V-I and a turnaround | two ideas at once'), ('borrowing', 'k-sharm-24', 'in drop 2 | used before the three-voice step (-38) at the same level'), ('borrowing', 'k-sharm-25', 'in drop 3'), ('borrowing', 'k-sharm-38', 'three voices; the dominant root borrowed'), ('borrowing', 'k-sixdim-6', 'minor 6th-diminished: inversions and borrowing | two ideas at once'), ('borrowing', 'k-sharm-31', 'inside the substitutions | two ideas at once'),
+ ('moving between key centres', 'harris-13', 'four keys from one chord'), ('moving between key centres', 'k-keys-7', 'one diminished, four keys: I6, dim7, V7, I6'), ('moving between key centres', 'k-keys-8', 'from a ii-V-I through the common diminished'), ('moving between key centres', 'k-keys-9', 'the other two diminished chords: every key'), ('moving between key centres', 'k-keys-12', '6th-diminished lines from key to key'),
+ ('the elevator', 'k-sharm-33', 'major 6th-diminished, nine floors'), ('the elevator', 'k-sharm-40', 'minor 6th-diminished'),
+ ('the important minor', 'k-sharm-29', 'mixing the expressions; the important minor as one sound (the chord idea; its lines are harris-18) | two ideas at once'), ('the important minor', 'k-sharm-42', 'a substitute on each V of a tune | three ideas at once'),
+ ('the brothers as chords', 'k-ctx-3', 'a brother replaces the V, rootless comping'), ('the brothers as chords', 'k-sharm-39', 'the four related dominants over a shell'), ('the brothers as chords', 'k-sharm-26', 'eight expressions: four brothers, four minor 6ths, all eight in drop 2 | three ideas at once')]
+levf = {q['id']: (q['L1'] if isinstance(q['L1'], int) else q['L0']) for q in rows if q['track'] == 'jazz' and not q.get('virtual')}
+hm = []; first = {}
+for thr, i, note in sorted(HARM, key=lambda x: (x[0], 0)):
+    pass
+seq = {}
+for thr, i, note in HARM: seq.setdefault(thr, []).append((i, note))
+for thr, lst in seq.items():
+    for n, (i, note) in enumerate(lst, 1):
+        lv = levf.get(i)
+        if lv is None and i in D: lv = D[i]['tier']
+        prev = [levf.get(j) if levf.get(j) is not None else D[j]['tier'] for j, _ in lst[:n - 1] if j in D]
+        flag = []
+        if prev and isinstance(lv, int) and lv < max(prev): flag.append('MET BEFORE an earlier step of its thread (level %s after level %s)' % (lv, max(prev)))
+        if '|' in note: flag.append(note.split('|')[1].strip())
+        hm.append([thr, n, i, lv, D[i]['title'][:80] if i in D else '', note.split('|')[0].strip(), '; '.join(flag)])
+sheet('Harris harmony stays own', ['Thread', 'Order met', 'Id', 'Level final (jazz)', 'Title', 'What is new', 'Flag'], [30, 8, 14, 8, 70, 60, 60], hm, wrap=(4, 5, 6))
 sheet('Improvisation path', ['Step', 'Kind', 'Level', 'Title', 'Bars', 'Tempo', 'Keys (today set)', 'Takes', 'Hours (today keys)', 'Hours (research keys)'], [7, 11, 6, 50, 6, 12, 8, 7, 9, 9], [[p['code'], p['kind'], p['lv'], p['title'][:80], p['bars'], f"{p['start']} > {p['target']}", p['keys'], p['n_takes'], R1(H(p['t'])), R1(H(p.get('t_r', 0)))] for p in path if not p['excluded']])
 sheet('New exercises (estimates)', ['Code', 'Package', 'Priority', 'Exercise', 'Level', 'Tempo', 'Hours jazz', 'Hours classical'], [8, 14, 12, 60, 6, 10, 8, 8], [[x['code'], x['pkg'], 'must-have' if x['must'] else 'nice to have', x['title'], x['lv'], f"{x['start']} > {x['target']}" if x['target'] else '', R1(H(x['t'])), R1(H(x['tc'])) if x.get('both') else ''] for x in newx])
 # classes
