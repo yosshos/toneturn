@@ -71,7 +71,7 @@ import { staffBox } from '../engine/staffLayout';
 import { measureLabelGlyphs, type VfTextFormatterApi } from './vfTextMetrics';
 import { relieveLedgers } from '../engine/notation/ledgerRelief';
 import { reportError } from '../cloud/errlog';
-import { PAGE_ROW, TAKE_CAP_GAP, takeBarNeeds, takeBarUnits, takeHeadUnits, takeLayout, type LookPlan } from './lookLayout';
+import { PAGE_ROW, TAKE_CAP_GAP, TAKE_FLOOR_GAP, takeBarNeeds, takeBarUnits, takeHeadUnits, takeLayout, type LookPlan } from './lookLayout';
 import { pageRoom, ROOM_AGAIN, ROOM_READ, usePageRoom, useWide, type PageRoom, roomNow } from './pageRoom';
 
 /** VexFlow's accidental for an alteration (−2…2). */
@@ -399,6 +399,7 @@ function StaffScore({
   pageOf,
   part,
   writing = false,
+  running = false,
   onPlan,
   repeats,
   lang = 'en',
@@ -534,6 +535,8 @@ function StaffScore({
   fitNext?: boolean | /** A wide screen only: every line of the page in view (a lead sheet that turns its own pages). */ 'whole';
   /** A sheet written as it is played (an improvisation): one sheet for the whole take — its lines and its size are set once. */
   writing?: boolean;
+  /** The take plays on a page that has no take frame (play along with the band): every line of a 'whole' page stays in view. */
+  running?: boolean;
   /** A piece: the bars being played now (its own bar indexes) — a wide screen keeps all of them in view where it can. */
   part?: { from: number; to: number };
   /** Bars of the whole item when `from`..`to` is one page of it (a review): every page keeps the whole item's size. */
@@ -599,10 +602,11 @@ function StaffScore({
   // (what was played never changes the drawing: played heads and rings are a layer over it. A sheet written as it is played is
   // one sheet from its first bar to its last: its form, with room kept for eighths)
   const music = `${writing ? `w${piece.fifths}|${piece.bars.length}|${from}` : pieceSig}|${labelKey}|${grand}|${staffClef}|${perc}|${chordRow}|${octaveClef}`;
-  const { plan, mid, fit: fitSoFar, measured, settled } = useTakePlan({ on: wideOn, writing, plain: !labels?.size, box: wrap, whole: fitNext === 'whole', running: fadeAhead, bars: pageOf ?? last - from + 1, ...(part ? { part: { from: part.from - from, to: part.to - from } } : {}), barU: writing ? Math.max(barGuess, takeBarUnits(8)) : barGuess, fifths: perc ? 0 : piece.fifths, id: music });
+  const { plan, mid, fit: fitSoFar, measured, settled } = useTakePlan({ on: wideOn, writing, plain: !labels?.size, box: wrap, whole: fitNext === 'whole', running: fadeAhead || running, bars: pageOf ?? last - from + 1, ...(part ? { part: { from: part.from - from, to: part.to - from } } : {}), barU: writing ? Math.max(barGuess, takeBarUnits(8)) : barGuess, fifths: perc ? 0 : piece.fifths, id: music });
   const smallFig = !!labels?.size && smallOf(plan);
   const planKey = plan ? `${plan.k}|${plan.lines}|${plan.shown}` : '';
-  useEffect(() => onPlan?.(plan), [planKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  // (told again when the drawing's own measure makes its staves too small to read, or large enough)
+  useEffect(() => onPlan?.(plan), [planKey, !!plan && plan.scale * 10 < TAKE_FLOOR_GAP]); // eslint-disable-line react-hooks/exhaustive-deps
   // the geometry belongs to the piece it was measured on: a new piece with more bars must not read the old one's
   const [drawn, setDrawn] = useState<{ geo: ScoreGeometry; piece: Piece } | null>(null);
   const drawSig = useRef('');
