@@ -33,7 +33,7 @@ import { repHash, repViewOf, type RepView, type WayIn } from './practiceRoutes';
 import { continueWords, myPieceCards, piecesInTrack, useMyPieceRows, type MyPieceCardRow, DELETE_ASK, DeleteAskText, deleteStoredPiece, loadPieces, openShelfPiece, type StoredPiece } from './Pieces';
 import { fillsLine, repGoalResults, repTabLevels, standardsMine } from './RepShelf';
 import { LevelName } from './LevelName';
-import { KeyTile, NextTile, RepCols, RepFrame, shortTitle, towardLevel, useFrameWide, type FrameCard, type FrameHalf, type RepLv } from './RepFrame';
+import { KeyTile, NextTile, RepCols, levelShown, RepFrame, shortTitle, towardLevel, useFrameWide, type FrameCard, type FrameHalf, type RepLv } from './RepFrame';
 import { chosenAt, openLevel, type ChosenAt } from '../engine/library/openLevel';
 import { FORMS, formOf, formWords, homeKeyOf, isFormTune, levelOfTune, STYLE_WORD, styleOf, type FormId } from '../engine/tuneFacts';
 import { MarksLegend, PieceMark } from './PieceMarks';
@@ -351,7 +351,11 @@ export function RepertoireScreen(p: RepertoireProps) {
         key={x.key}
         className={`lb-row${view.piece === x.key ? ' on' : ''}`}
         icon={<KeyTile std={x.std} />}
-        name={<TitleText text={x.title[lang]} />}
+        name={
+          <span dir="auto">
+            <TitleText text={x.title[lang]} />
+          </span>
+        }
         hint={
           <>
             <BidiText text={[...facts, ...teaches].join(' · ')} />
@@ -633,6 +637,8 @@ export function RepertoireScreen(p: RepertoireProps) {
       }} />}
     </>
   );
+  // (a tab with no level to say shows its goal in the level's place, once)
+  const lv = levelShown(levels);
   const styled = (p.styles ?? []).some(styleHas);
   const list = (
     <RepFrame
@@ -645,10 +651,10 @@ export function RepertoireScreen(p: RepertoireProps) {
       search={{ value: q, onChange: setQ, hint: he ? 'חיפוש יצירה' : 'Search a piece', data: { 'data-rep-search': 1 } }}
       onAdd={() => setAdding(true)}
       onInfo={() => setSheet('marks')}
-      lv={levels}
+      lv={lv}
       onLevel={() => setSheet('level')}
       goal={
-        hasLevel
+        lv !== null
           ? null
           : {
               title: goal.title[lang],
@@ -663,7 +669,7 @@ export function RepertoireScreen(p: RepertoireProps) {
               data: { 'data-rep-goal': goal.id },
             }
       }
-      cards={hasLevel && going.length < STRIP ? [...going, goalCard] : going}
+      cards={lv !== null && going.length < STRIP ? [...going, goalCard] : going}
       going={hasLevel ? my.prog.length : begunLib.length}
       mine={mineRows.length + (hasLevel ? 0 : lib.filter((e) => statusOf(e) !== 'new').length) + mine.filter((e) => e.ref.kind !== 'score' || !mineRows.some((r) => r.id === (e.ref as { id: string }).id)).length}
       groups={

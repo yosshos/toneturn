@@ -15,7 +15,7 @@ import { FORMS, formOf, formWords, homeKeyOf, isFormTune, levelOfTune, styleOf }
 import { COURSE_IDS } from '../src/engine/courses';
 import { COURSE_NAV } from '../src/ui/courseRows';
 import { RepertoireScreen } from '../src/ui/Repertoire';
-import { leftWords, RepCols, RepFrame, shortTitle, towardLevel, type RepFrameProps } from '../src/ui/RepFrame';
+import { leftWords, levelShown, RepCols, RepFrame, shortTitle, towardLevel, type RepFrameProps } from '../src/ui/RepFrame';
 import type { RepSubRow } from '../src/ui/RepShelf';
 
 vi.stubGlobal('location', { hash: '#/repertoire' });
@@ -81,6 +81,18 @@ describe('the frame', () => {
     expect(html).toContain('data-rep-left="2 3"');
     expect(text(html)).toContain('For Level 2: 2 more pieces');
     expect(text(html)).toContain('For Level 3: 2 études');
+  });
+  it('no level and none to work toward (a course whose tunes have no rank yet): the goal stands there, never an empty level', () => {
+    expect(levelShown({ level: null, subs: [sub({ sub: 'standards', level: null, shelf: null })] })).toBeNull();
+    expect(levelShown({ level: 2, subs: [] })).not.toBeNull();
+    expect(levelShown(undefined)).toBeUndefined();
+  });
+  it('a new learner: "First steps", not "On the way to First steps"; on a phone with nothing in progress My pieces stays in the row', () => {
+    expect(text(frame({ lv: { level: null, subs: [sub({ level: null, shelf: shelf({ target: 0, need: 1, have: 0 }) })] } }))).toMatch(/First steps.*1 piece/);
+    expect(text(frame({ lv: { level: null, subs: [sub({ level: null, shelf: shelf({ target: 0, need: 1, have: 0 }) })] } }))).not.toContain('On the way');
+    const phone = frame({ narrow: true, cards: [] });
+    expect(phone).not.toContain('rf-cont');
+    expect((phone.match(/data-rep-tier="mine"/g) ?? []).length).toBe(1);
   });
   it('while the level is read the strip keeps its place; a course without levels shows its goal there', () => {
     expect(frame({ lv: undefined })).toMatch(/rf-lv" aria-hidden="true"/);

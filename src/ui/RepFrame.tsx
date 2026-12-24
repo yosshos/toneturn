@@ -111,21 +111,24 @@ function LevelPart({ lv, lang, narrow, onOpen }: { lv: NonNullable<RepLv>; lang:
       <Ring n={n ?? toward ?? 0} pale={n === null} share={slots.length ? slots.filter((x) => x === 'done').length / slots.length : 0} size={narrow ? 60 : 72} />
       <span className="rf-lv-tx">
         <b>
-          {n === null ? (
+          {n === null && toward ? (
             <>
               {he ? 'בדרך ל' : 'On the way to '}
-              <InlineLevel n={toward ?? 0} lang={lang} />
+              <InlineLevel n={toward} lang={lang} />
             </>
           ) : (
-            levelLabel(n, lang)
+            levelLabel(n ?? 0, lang)
           )}
         </b>
-        <Left subs={lv.subs} bare={n === null} lang={lang} />
+        <Left subs={lv.subs} bare={n === null && !!toward} lang={lang} />
       </span>
       <LineIcon k="chev" size={16} className="rf-go" />
     </Tap>
   );
 }
+
+/** The level as the strip shows it: undefined while it is read, null where the tab has neither a level nor a next one to say. */
+export const levelShown = (lv: RepLv | undefined): RepLv | undefined => (lv && lv.level === null && lv.placed === undefined && !lv.subs.some((s) => s.shelf) ? null : lv);
 
 /** The level the learner works toward in this tab: the lower next level of the sub-areas that hold it; none above the top. */
 export function towardLevel(lv: RepLv | undefined): number | null {
@@ -374,7 +377,9 @@ export function RepFrame(p: RepFrameProps) {
       </Tap>
     ) : null;
   const mineWord = he ? 'היצירות שלי' : 'My pieces';
-  const mineLink = narrow && p.mine !== null && (
+  // (a phone: My pieces stands over what is in progress; with nothing there it keeps its place in the row, as on a wide screen)
+  const mineOver = narrow && p.mine !== null && p.cards.length > 0;
+  const mineLink = mineOver && p.mine !== null && (
     <Button size="sm" variant="ghost" onClick={() => p.onAt('mine')} aria-pressed={p.at === 'mine'} data-rep-tier="mine">
       {mineWord}
       {p.mine > 0 && ` ${p.mine}`}
@@ -383,11 +388,11 @@ export function RepFrame(p: RepFrameProps) {
   const strip = (
     <div className={`rf-top${level && p.cards.length ? '' : ' one'}`}>
       {level}
-      {(p.cards.length > 0 || mineLink) && (
+      {p.cards.length > 0 && (
         <Cards
           head={
             <>
-              {p.going > 0 ? (he ? 'בעבודה' : 'In progress') : p.cards.length ? (he ? 'להתחיל מכאן' : 'Start here') : ''}
+              {p.going > 0 ? (he ? 'בעבודה' : 'In progress') : he ? 'להתחיל מכאן' : 'Start here'}
               {p.going > 0 && <span className="k-num">{p.going}</span>}
               {mineLink}
             </>
@@ -399,7 +404,7 @@ export function RepFrame(p: RepFrameProps) {
   );
   const chips = (
     <div className="rf-chips" ref={row} role="tablist" aria-label={he ? 'מה מוצג ברשימה' : 'What the list shows'} data-library-bar="1">
-      {!narrow && p.mine !== null && (
+      {!mineOver && p.mine !== null && (
         <>
           <Chip role="tab" on={p.at === 'mine'} onClick={() => p.onAt('mine')} data-rep-tier="mine">
             {mineWord}
