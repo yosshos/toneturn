@@ -112,7 +112,7 @@ import { namedOnce } from './coachBar';
 import { RESULT_READ_MIN_MS } from '../speech/talk';
 import { piano, store, tts } from './services';
 import { spokenMs, toniSays, useToniReady } from './takeVoice';
-import type { TakeVerdict } from '../speech/spokenTake';
+import { verdictSaid, type TakeVerdict } from '../speech/spokenTake';
 import { HF_OFF, HF_REVIEW_MS, listTail, useHandsFree } from './handsFree';
 import { pauseActivity, resumeActivity } from './activity';
 import { afterLineGapMs, untilRead, type LineOnScreen } from '../engine/piece/between';
@@ -4125,9 +4125,9 @@ function DrillRun({ onMode, subW, lang, ds, cal, queue, start, items, onTake, on
       const almost = m.verdict === 'almost';
       const gl = rg ? missGradeLine(rg, rr ? askedBpm(drill, rr.bpm) : undefined) : null;
       // a break suggested: the run pauses before the next count-in (Resume continues)
-      if (!rr || rr.step !== 'next') return hfSchedule(retryLine(ml, { from: bpm, to: rr ? rr.bpm : bpm, grade: rg?.grade, almost, gl }), false, () => (setRes(null), setAgain(true), setBpm(rr ? rr.bpm : bpm), setTake((t) => t + 1)), { rest: !!rg?.rest, bpm: rr ? rr.bpm : bpm, ...(rg?.rest || rg?.spot !== undefined ? {} : { next: { again: true, ...(rr && rr.bpm !== bpm ? { bpm: askedBpm(drill, rr.bpm), from: askedBpm(drill, bpm) } : {}) } }) });
+      if (!rr || rr.step !== 'next') return hfSchedule(retryLine(ml, { from: bpm, to: rr ? rr.bpm : bpm, grade: rg?.grade, almost, gl }), false, () => (setRes(null), setAgain(true), setBpm(rr ? rr.bpm : bpm), setTake((t) => t + 1)), { almost, rest: !!rg?.rest, bpm: rr ? rr.bpm : bpm, ...(rg?.rest || rg?.spot !== undefined ? {} : { next: { again: true, ...(rr && rr.bpm !== bpm ? { bpm: askedBpm(drill, rr.bpm), from: askedBpm(drill, bpm) } : {}) } }) });
       // (the same chart comes again: nothing to come back to)
-      return hfSchedule(same ? retryLine(ml, { from: bpm, to: bpm, grade: rg?.grade, almost, gl }) : RUN_LINES.comeBack(nextTx), false, goNext, { ...(passage ? { bpm } : {}), ...saidGoOn(nextD, passage, same) });
+      return hfSchedule(same ? retryLine(ml, { from: bpm, to: bpm, grade: rg?.grade, almost, gl }) : RUN_LINES.comeBack(nextTx), false, goNext, { almost, ...(passage ? { bpm } : {}), ...saidGoOn(nextD, passage, same) });
     }
     // (the same rule by hand: a clean take never lowers the tempo, a miss drops by the measured amount, "almost" holds)
     setBpm((b) => (m.verdict === 'clean' ? clampToStop(drill.itemId, Math.max(b, lad.next.bpm), fgStops.current) : rNext(b)));
@@ -4285,7 +4285,8 @@ function DrillRun({ onMode, subW, lang, ds, cal, queue, start, items, onTake, on
     const says = nx.end
       ? [...(dl?.voidLine ? (dl.voidLine.say ?? [dl.voidLine.en]) : [clean ? PHRASES.clean.en : `${missLine(mk).en.replace(/[.]$/, '')}.`]), ...(autoEnd ? [] : [PHRASES.done.en])]
       : nx.line.say?.length ? nx.line.say : nx.line.en.split(/(?<=[.!?])\s+/).filter((x) => x.trim());
-    const said: TakeVerdict = nx.end ? { clean, ...(autoEnd ? { last: true } : {}) } : { clean, ...(nx.rest || nx.spot !== undefined ? {} : saidNextOf(cTake, coachTake(coach, nx.state, { ...items, ...local.current }, ds.keyOrder, freeOk))) };
+    const v = verdictSaid(dl?.voidLine ? null : m.verdict);
+    const said: TakeVerdict = nx.end ? { ...v, ...(autoEnd ? { last: true } : {}) } : { ...v, ...(nx.rest || nx.spot !== undefined ? {} : saidNextOf(cTake, coachTake(coach, nx.state, { ...items, ...local.current }, ds.keyOrder, freeOk))) };
     const clock = new StartClock({ takeEndedAt: t0, gapMs: nx.spot !== undefined ? HF_REVIEW_MS : HF_REVIEW_MS + 300, read, lineMs: spokenMs('en', says, said), chained: true });
     cClock.current = nx.rest && !nx.end ? null : clock;
     // (ONE-ENGINE item 2: capped, as the shared hands-free loop — a speech that never settles cannot hold the count-in)
@@ -4325,7 +4326,9 @@ function DrillRun({ onMode, subW, lang, ds, cal, queue, start, items, onTake, on
   const saidNextOf = (now: CoachTake, raw: CoachTake): Pick<TakeVerdict, 'next'> => {
     const [a, b] = [askOfTake({ ...now, stage }), askOfTake(withOwn(raw))];
     const again = a.id === b.id;
-    return { next: { again, ...(again && a.bpm === b.bpm && a.pace === b.pace ? {} : { bpm: b.bpm, ...(again && a.unit === b.unit ? { from: a.bpm } : {}) }) } };
+    // (the same exercise in another note value, ♩60 after ♩60: "Shorter notes" on the screen, never "Faster")
+    const value = again && !!a.pace && !!b.pace && a.pace !== b.pace && (b.pace - a.pace) * ((b.bpm ?? 0) - (a.bpm ?? 0)) <= 0;
+    return { next: { again, ...(value ? { value: true as const } : {}), ...(!again && now.level.id === raw.level.id ? { more: true as const } : {}), ...(again && a.bpm === b.bpm && a.pace === b.pace ? {} : { bpm: b.bpm, ...(again && a.unit === b.unit ? { from: a.bpm } : {}) }) } };
   };
   /** S-100 / S-129: the coach steps aside into the loop (bars `from`…`to` of the take, about −10 %); its timer and voice
    *  stop until the loop ends (exitLoop resumes the session). */
@@ -4499,11 +4502,12 @@ function DrillRun({ onMode, subW, lang, ds, cal, queue, start, items, onTake, on
       }
       const n = ++hfMiss.current;
       const ml = missLine(smLine);
-      if (n < 3) return hfSchedule(RUN_LINES.noRush(ml), false, redo, { next: { again: true } });
+      const almost = m.verdict === 'almost';
+      if (n < 3) return hfSchedule(RUN_LINES.noRush(ml), false, redo, { almost, next: { again: true } });
       // the move-on of a free stage too (staff part 3: sight-reading hands-free): a fresh item at the end of its list goes
       // on with another passage by itself (listTail), never "that is the list" and a Play click
       const { tail: stageTail, passage: stagePassage, same } = listTail(queue[i + 1]?.title, isFreshCall(drill.spec), !!queue[i + 1] || drawsAnew(drill, generate));
-      return hfSchedule(same ? RUN_LINES.noRush(ml) : RUN_LINES.comeBack(stageTail), false, stagePassage ? () => ((hfMiss.current = 0), redo()) : () => go(i + 1, true), saidGoOn(queue[i + 1], stagePassage, same));
+      return hfSchedule(same ? RUN_LINES.noRush(ml) : RUN_LINES.comeBack(stageTail), false, stagePassage ? () => ((hfMiss.current = 0), redo()) : () => go(i + 1, true), { almost, ...saidGoOn(queue[i + 1], stagePassage, same) });
     }
   };
   // Piano fingering on the score: the review's "Other fingering?" and (the switch on) the next-key finger.

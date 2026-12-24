@@ -83,7 +83,7 @@ import { restHolds, restStep, type RestState } from '../engine/piece/feedback';
 import { spokenMs, toniSays, useToniReady } from './takeVoice';
 import { DOWN_LINES, downWhy, earnedLine, takeTransition, type TransitionIn } from '../engine/piece/transition';
 import { traceSpeech } from '../speech/tts';
-import type { TakeVerdict } from '../speech/spokenTake';
+import { verdictSaid, type TakeVerdict } from '../speech/spokenTake';
 import { lineOnScreen, usePainted } from './painted';
 import { activeMinutes, addTake, preLeftTake, dayMinutes, cleanTake, creditDay, pieceStreak, pieceSummary, playableOf, practiseBars, slowFirstBars, pushStat, resumable, sessionStartOf, statOf, streakLine, type PieceSession, type PieceSummaryData, type SummaryTake } from '../engine/piece/summary';
 import { SessionFrame } from './session/SessionFrame';
@@ -1972,7 +1972,7 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
     // (a line only read — Hebrew, the talk switch off, no voice yet — has its whole earned part in the toast: nothing is lost)
     const tr0 = takeTransition(tin);
     // (2026-12-23: Toni says the verdict, the move and the tempo; what else the coach's step tells — bars, a reason — is in the toast)
-    const verdict: TakeVerdict = o.take ? (last ? { clean: !!o.clean, last: true } : { clean: !!o.clean, again: tin.same }) : {};
+    const verdict: TakeVerdict = o.take ? ({ ...verdictSaid(o.clean ? 'clean' : (o.words?.verdict ?? o.strip?.graded) === 'almost' ? 'almost' : 'not'), ...(last ? { last: true } : { again: tin.same }) }) : {};
     const voiced = tts.speaksTake(tr0.line ? [tr0.line] : [], lang, verdict) && tr0.parts.slice(1).every((x) => tts.saysWhole(x));
     const tr = voiced ? tr0 : takeTransition({ ...tin, voiced: false });
     const ln = tr.line;

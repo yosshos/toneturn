@@ -180,11 +180,11 @@ export class HandsFreeLoop {
   }
   /** After a take: show and say `line`, then run `act` (the next take). `rest`: a break is suggested — held until Resume. `next`: what
    *  is asked next and its tempo, as the screen will ask it (said whatever the line's wording is). */
-  schedule(line: T2, clean: boolean | null, act: () => void, o0: { ahead?: boolean; rest?: boolean; bpm?: number; read?: LineOnScreen; next?: TakeVerdict['next'] } = {}) {
+  schedule(line: T2, clean: boolean | null, act: () => void, o0: { ahead?: boolean; rest?: boolean; bpm?: number; read?: LineOnScreen; next?: TakeVerdict['next']; almost?: boolean } = {}) {
     const last = !!this.d.timeUp?.(BLOCK_LAST_MS);
-    const o = last ? { ...(o0.read ? { read: o0.read } : {}) } as typeof o0 : o0;
+    const o = last ? { ...(o0.read ? { read: o0.read } : {}), ...(o0.almost ? { almost: true } : {}) } as typeof o0 : o0;
     this.act = act;
-    this.said = { clean, ...(last ? { last: true } : o.next ? { next: o.next } : {}) };
+    this.said = { clean, ...(o.almost ? { almost: true } : {}), ...(last ? { last: true } : o.next ? { next: o.next } : {}) };
     this.show = { line, clean, ...(o.ahead ? { ahead: true } : {}), ...(o.bpm ? { bpm: o.bpm } : {}), ...(o.read ? { read: o.read } : {}), ...(last ? { last: true } : {}) };
     this.clock = o.rest ? null : new StartClock({ takeEndedAt: this.now(), gapMs: this.d.gapMs ?? HF_REVIEW_MS + 300, read: o.read ?? null, lineMs: this.d.lineMs?.(line.en, this.said) ?? 0 });
     this.between.after([line.en], { rest: !!o.rest, ...(o.read ? { read: o.read } : {}) });
@@ -262,7 +262,7 @@ export function useHandsFree(lang: Lang, o: { defer?: (go: () => void) => boolea
     clock: (now: number) => loop.clock?.left(now) ?? null,
     /** "Now": the next take at once (a key, the pedal, a tap on the Next card); held by Pause: Resume. */
     go: () => (loop.paused ? loop.toggle() : loop.skip()),
-    schedule: (line: T2, clean: boolean | null, act: () => void, so: { ahead?: boolean; rest?: boolean; bpm?: number; next?: TakeVerdict['next'] } = {}) => loop.schedule(line, clean, act, { ...so, read: lineOnScreen(line[lang]) }),
+    schedule: (line: T2, clean: boolean | null, act: () => void, so: { ahead?: boolean; rest?: boolean; bpm?: number; next?: TakeVerdict['next']; almost?: boolean } = {}) => loop.schedule(line, clean, act, { ...so, read: lineOnScreen(line[lang]) }),
     stop: () => loop.stop(),
     skip: () => loop.skip(),
     /** Pause / Resume (the take frame's one toggle, design harvest 2026-12-21; the bar's own button does the same). */
