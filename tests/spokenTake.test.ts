@@ -192,7 +192,8 @@ describe('the voice and the screen say one thing', () => {
     }
     expect([verdictSaid('clean'), verdictSaid('almost'), verdictSaid(null)]).toEqual([{ clean: true }, { clean: false, almost: true }, { clean: null }]);
     // the screens hand on the take's own verdict, no copy of it
-    for (const f of ['src/ui/Drills.tsx', 'src/ui/Pieces.tsx']) expect(readFileSync(f, 'utf8')).toMatch(/verdictSaid\(/);
+    expect(readFileSync('src/ui/Drills.tsx', 'utf8')).toMatch(/verdictSaid\(/);
+    expect(readFileSync('src/ui/Pieces.tsx', 'utf8')).toMatch(/graded\) === 'almost' \? \{ almost: true \}/);
   });
   it('another note value at the same ♩ is no "Faster"', () => {
     const said = spokenTake(['Clean. Faster: ♩ = 60.'], has, { clean: true, next: { again: true, value: true, bpm: 60, from: 60 } });
