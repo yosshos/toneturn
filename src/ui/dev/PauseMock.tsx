@@ -260,7 +260,7 @@ export function PauseMock() {
                 ))}
               </span>
               <span className="wm-now">
-                <b>{drillMode ? tx('Technique', 'טכניקה') : tx('Repertoire', 'רפרטואר')}</b> <span>{tx('3 of 4', '3 מתוך 4')}</span>
+                <b>{drillMode ? tx('Scales', 'סולמות') : tx('Repertoire', 'רפרטואר')}</b> <span>{tx('3 of 4', '3 מתוך 4')}</span>
               </span>
               <span className="wm-time" dir="ltr">
                 4:35

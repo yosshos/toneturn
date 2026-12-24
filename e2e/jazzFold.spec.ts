@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { repSearch } from './repSearch';
 
 // SPEC-JAZZ-FOLD (owner 2026-11-19): the Jazz course is folded into the other courses. A player of the old Jazz course
 // lands in Ear & theory with jazz focus on, keeps everything, and finds the jazz steps on the
@@ -52,7 +53,7 @@ test.describe('the Jazz course folded into Ear (jazz focus)', () => {
     await page.goto('/#/arcade');
     await expect(page.locator('[data-hub="standards"]')).toHaveCount(0);
     await page.locator('[data-hub="repertoire"]').click();
-    await page.locator('[data-rep-search]').fill('Autumn');
+    await (await repSearch(page, 'rep')).fill('Autumn');
     await expect(page.locator('[data-rep-key^="rep:jazz:"]').first()).toBeVisible();
   });
 });

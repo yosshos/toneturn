@@ -78,9 +78,11 @@ describe('items 9 and 10: legends and one clean line', () => {
     expect(mc).toMatch(/ניקוי סימונים/);
     expect(mc).toMatch(/Clear marks/);
   });
-  it('the Repertoire list shows the essential dot\'s legend on the main screen', () => {
+  it('an essential piece says so in a word on its row (owner 2026-12-24: understood without a legend, never a dot)', () => {
     const src = readFileSync('src/ui/ClassicalLibrary.tsx', 'utf8');
-    expect(src).toMatch(/shown\.some\(\(x\) => x\.essential\) && essentialNote/);
+    expect(src).toMatch(/it\.essential && \(\s*<>\s*<EssentialTag lang=\{lang\} \/>/);
+    expect(src).toMatch(/'חיונית' : 'Essential'/);
+    expect(src).not.toContain('lb-ess');
   });
 });
 

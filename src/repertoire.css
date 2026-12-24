@@ -102,13 +102,12 @@
 .rep-tech > small { flex-basis: 100%; color: var(--ink-dim); }
 .rep-licks { margin: 6px 0 0; }
 
-/* §8: the tiers as folding sections (kit card + the library's lb-lv head) */
-
 /* ───────── the one Repertoire frame (ui/RepFrame.tsx; owner-approved mockup 2026-12-24, layout A): both tabs, every part in the same
    place and of the same size, so a change of tab moves nothing. `.rf-n`: one column (a phone, or the list beside an open piece) ───────── */
 .app.with-side:has(.rf:not(.rf-n)) { --main-max: 1120px; }
 .rf { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: var(--space-6); min-width: 0; padding-bottom: var(--space-8); }
-:root:root .rf > * { margin-block: 0; }
+:root:root :is(.rf, .rf-level) > * { margin-block: 0; }
+:root:root .rf-n .lb-row .k-row-tx small { -webkit-line-clamp: 3; }
 .rf-head { gap: var(--space-6); min-width: 0; }
 .rf-head .lb-title { flex: none; }
 .rf-tabs { flex: none; inline-size: 14rem; }
@@ -153,7 +152,7 @@
 :root:root .rf-line > .k-ib.on { background: var(--c2-soft); color: var(--c2-acc); }
 /* the list */
 .rf-level { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-5); }
-.rf-lh { margin: var(--space-2) var(--space-1) 0; font-size: var(--fs-xl); font-weight: var(--fw-semibold); line-height: var(--lh-tight); }
+.rf-lh { padding: var(--space-2) var(--space-1) 0; font-size: var(--fs-xl); font-weight: var(--fw-semibold); line-height: var(--lh-tight); }
 .rf-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-6); align-items: start; }
 .rf-col { min-width: 0; }
 .rf-col > h3 { display: flex; align-items: baseline; gap: var(--space-4); min-height: calc(var(--fs-base) * var(--lh-normal)); margin: 0 var(--space-1) var(--space-3); font-size: var(--fs-base); font-weight: var(--fw-semibold); line-height: var(--lh-normal); }

@@ -1,6 +1,7 @@
 // Repertoire's one frame (owner-approved mockup 2026-12-24, layout A), both tabs: the list opens at the level worked TOWARD; what the
 // learner chose stands until they rise; the strip says what is left in one line; the exercises too short to count are folded, not
 // gone; a tune's facts come from its record, and what has no level is never given one.
+import { readFileSync } from 'node:fs';
 import { createElement as h } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
@@ -90,6 +91,17 @@ describe('the frame', () => {
   it('a card names the piece shortly', () => {
     expect(shortTitle('Melody (Album for the Young, No. 1)')).toBe('Melody');
     expect(shortTitle('(vamp)')).toBe('(vamp)');
+  });
+});
+
+describe('the two hosts', () => {
+  it('a piece stands beside the list only once one is opened; before that the list takes the width (owner 2026-12-19)', () => {
+    const rep = readFileSync('src/ui/Repertoire.tsx', 'utf8');
+    expect(rep).toMatch(/if \(!wide \|\| !piecePage\) return list;/);
+    expect(rep).not.toContain('rep-pane-empty');
+  });
+  it('Back finds the same list: both keep their choice for the browser session', () => {
+    for (const f of ['src/ui/Repertoire.tsx', 'src/ui/ClassicalLibrary.tsx']) expect(readFileSync(f, 'utf8'), f).toMatch(/sessionStorage\.setItem\(/);
   });
 });
 
