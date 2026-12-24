@@ -1,8 +1,8 @@
-# SPEC-PIECE-PAUSE v0.2: the pause, the player's own time, and the mark "Holds"
+# SPEC-PIECE-PAUSE v0.3: the pause, the player's own time, and the mark "Holds"
 
-Doc status: draft — what a pause and a finished take offer in the piece coach, the two keys that answer, practice in free time, and the mark "Holds"; pictures and rules approved by the owner, corrected after the red team, not built (2026-12-24)
+Doc status: draft — what a pause and a finished take offer in the piece coach, the two keys that answer, practice in free time, and the mark "Holds"; pictures and rules approved by the owner, both red-team rounds answered, ready to build, not built (2026-12-24)
 
-Sources: two outside reviews (`docs/research/PIECE-COACH-REVIEW-A-2026-12-24.md`, `-B-`), the owner's decisions of 2026-12-24, the red team's round 1. Drawings: `#/dev/pausemock?s=<state>`. **Nothing here is built.** Numbers marked **guess** are read again from real use after 4 weeks (§8).
+Sources: two outside reviews (`docs/research/PIECE-COACH-REVIEW-A-2026-12-24.md`, `-B-`), the owner's decisions of 2026-12-24, the red team's two rounds. Drawings: `#/dev/pausemock?s=<state>`. **Nothing here is built.** Numbers marked **guess** are read again from real use after 4 weeks (§8).
 
 **The principle.** The coach leads. A pause hands the run to the player: from then on the coach changes no bars and no tempo, it only offers. It stays firm in one thing, the record: a stopped try never passes, a test is a test.
 
@@ -55,44 +55,49 @@ The first line that fits. All numbers are guesses.
 - **A reload brings the same strip back.** A small record on the device: what was played, the task's bars, the restart bar, his tempo, the marks, the time. It is good for 2 h, one session, and goes when a take starts.
 
 ### 1.6 The automatic start can be off
-- One quiet word on the strip while it waits: "Automatic start: off". Pause during the countdown opens the same strip with "Automatic start: on". The ordinary strip gains nothing.
+- One quiet word on the strip while it waits: "Automatic start: off". Pause during the countdown opens the same strip with "Automatic start: on" and the coach's card filled, so Space twice is a pause and then on with it. The ordinary strip gains nothing.
 - One synced setting (`autoStart`, on by default), read by the one loop between takes (`piece/between.ts`, `useHandsFree`). A rest question, a level test and a promotion round are unchanged.
 
 ## 2. The keys
 
 ### 2.1 One table
-"Free" = he may play it, and it starts nothing.
+"Free" = he may play it, and it starts nothing. Lowest and highest: with a learned range (§2.3).
 
 | State | Lowest key | Highest key | Any other key | Pedal | Space |
 |---|---|---|---|---|---|
 | A take, a count-in | music | music | music | music | Pause |
 | A take in his own time | music | music | music | music | Pause |
+| A take that is ready, or was not heard | starts it | starts it | starts it, as today | free, as today | starts it, as today |
+| The brief before an untimed pass | starts it | starts it | starts it, and is its first note, as today | free, as today | starts it, as today |
+| A first meeting, a reading look | free | free | free | starts it, as today | as today: only on the Start button |
 | Countdown after a take | start now | In my own time | start now | start now | Pause |
-| Paused | the left button | the right button | free | free | the right button |
-| Waiting (all other strips) | the left button | the right button | free | free | the right button |
-| "Fingering OK?" (its 3 s) | no | yes | free | yes, as today | yes, as today |
+| Paused, and every other strip that stands | the left button | the right button | free | free | the filled button |
+| "Fingering OK?" (its 3 s) | no | yes | closes the question, as today | a tap: yes, as today | yes, as today |
+| "Which hand?" | left | right | free, as today | free, as today | free, as today |
 | A rest question | as today | as today | as today | as today | as today |
 | Level test, counted round take | as today | as today | as today | as today | as today |
 
-- **Enter** presses the filled button. Today Space pauses the piece coach in the countdown but starts the next take in drills; from here it pauses in both.
-- **No learned range (§2.3), or no piano on MIDI:** no marks, and no key answers for the two buttons. Any key still starts the coach's take in the countdown.
-- **Without key answers** the pedal, or one pad or note on another instrument, starts the coach's take on a waiting strip, as today. On a pause it does not. A microphone never starts anything.
+- **Space and Enter are one:** on a strip that stands, both press the filled button. While something runs or counts down, Space pauses, in drills too (today it starts the next take there).
+- **A press the strip has taken goes nowhere else.** Today every listener gets every note, and a wait pass already listens during the countdown: the highest key would open "In my own time" and be its first wrong note. The strip therefore listens first and claims the press and its release; `WaitMode` and every other listener skip a claimed press. A key that starts a wait pass from the countdown stays its first note, as today.
+- **No learned range, or no keyboard on MIDI:** no marks, and no key answers for the two buttons. Any key still starts the coach's take in the countdown.
+- **Without key answers** the instrument's own start signal (§6b) starts the coach's take on a waiting strip, as today. On a pause it does not. A microphone never starts anything.
 - **Reading at sight:** the right button is "Next passage".
 - **A piece that uses the end key itself:** that button has no mark and answers to touch only.
 
 ### 2.2 When a press counts
-- **First the tail of the take ends:** nothing held and 1.2 s of quiet (`GoOnGate`), as today.
-- **On a pause and a waiting strip** the button lights as the key goes down and acts when it comes up. It must be a short press (up to 0.6 s, guess), with no other key from its start to its end. Another key puts the light out and nothing happens, so a scale up to the top of the keyboard presses nothing.
-- **In the countdown** the highest key and all others act at once; the lowest key and its white neighbour wait as in §2.4.
+- **On a strip that stands, 1.2 s of quiet come before every press of an end key,** not only after the take: nothing held, and no key pressed or let go in that time. `GoOnGate` cannot be used as it is: once its quiet has passed it goes on saying yes until a key is let go, so the second note of a slow scale would count. `twoKeys` starts its quiet again at every press and every release.
+- **The button lights as the key goes down and acts when it comes up.** It must be a short press (up to 0.6 s, guess), with no other key from its start to its end. Another key puts the light out and nothing happens. So neither a legato nor a detached scale to the top of the keyboard presses anything.
+- **In the countdown,** after the tail of the take (as today), the highest key and all others act at once; the lowest key and its white neighbour wait as in §2.4.
 - **The marks:** a small keyboard with its end key filled, and the words "Lowest key" / "Highest key". They name themselves. The countdown card says "Other keys: now". On a phone it says only "Starts by itself."
 
 ### 2.3 Which keys are the end keys
 - **Never assumed.** With no learned range there are no marks and no answers.
-- **Asked once,** on the first waiting strip with a MIDI keyboard, in the place of the fact line: "To use the piano here, press your highest key, then your lowest." The buttons work by touch meanwhile. It goes away with the strip and is not asked again by itself; Settings keeps its button.
-- **What is accepted:** two single presses, the second lower, at least 24 half steps apart (guess). When the two are not the ends of a common keyboard (25, 37, 49, 61, 73, 76 or 88 keys, any octave shift), it asks for them once more and takes them only when they repeat. Someone practicing on the pause would otherwise teach it a wrong range.
-- **Stored by the keyboard that sent the note.** Today the range is read under the chosen device or the first in the list (`Drills.tsx`), which is wrong with two keyboards, and a note does not carry its device. `midi.ts` knows the name where it binds each input and will hand it on.
-- **Asked again** when a note falls outside the stored range, or the octave shift changes.
-- The same exact end keys answer "Fingering OK?". Its wider zones (`answerZones`, up to 5 keys in) go.
+- **The question** stands on a waiting strip with a MIDI keyboard whose range is not known, in the place of the fact line: "To use the piano here, press your highest key, then your lowest." The buttons work by touch meanwhile. Unanswered, it goes with the strip and does not come back by itself for that keyboard; Settings keeps its button.
+- **Always the pair twice:** highest, lowest, then "Once more", highest, lowest. Each press alone, as in §2.2, and both times the same two keys, at least 24 half steps apart (guess). Someone practicing on the pause would otherwise teach it a wrong range. Settings, which takes any two presses today, uses the same steps.
+- **Rejected** when any note already heard from that keyboard since the app opened lies outside the pair.
+- **Dropped at once** when a note outside a stored range arrives, or the octave shift changes. The marks go, and the keyboard is a new one again: the question comes on the next waiting strip.
+- **Stored by the keyboard that sent the note.** Today the range is saved and read under the chosen device or the first in the list (`FingerCoachCard.tsx`, `Drills.tsx`), which is wrong with two keyboards, and a note does not carry its device. `midi.ts` knows the name where it binds each input and will hand it on; there it also keeps the lowest and highest note heard from each.
+- The same exact end keys answer "Fingering OK?" and "Which hand?". The wider zones (`answerZones`, up to 5 keys in) go.
 
 ### 2.4 "Fingering slipped" = the two lowest white keys together
 - It replaces the double press of the lowest key (`slipMarkAt`, the words `BRIEF.slipMark`, `BRIEF.retrain`).
@@ -103,16 +108,28 @@ The first line that fits. All numbers are guesses.
 ## 3. Three stops in one place: the tempo rests
 This replaces "three stops after errors = one take that was not clean" in practice (owner 2026-12-24).
 
-- **A stop never lowers a tempo.** It is kept, it breaks a run of clean takes, and it is counted for its bar.
-- **Counted per written bar of the break,** wherever the try began. The first and the second time through a repeat are the same bar.
-- **At the third stop** every ask of the coach over bars that hold this bar is capped: the whole run, a wider run, a bigger step. A challenge over it is not served.
+- **A stop never lowers a tempo.** It is kept, it breaks a run of clean takes, and it is counted for its place.
+- **A place is two neighbouring written bars at most.** Three stops are in one place when their bars lie within one written bar of each other, wherever the tries began: 17, 18, 17 is one place; 17, 18, 19 is not. The first and the second time through a repeat are the same bar.
+- **In a row:** each stop within 2 h of the one before (`STOPS_GAP_MS`, the session gap the count uses today). A take played to its end over the place starts the count again, clean or not, as today.
+- **At the third stop** every ask of the coach over bars that touch the place is capped: the whole run, a wider run, a bigger step. A challenge over it is not served.
 - **The cap** is the highest tempo the coach asked at those three stops (for a challenge its base tempo). His own + and − stay his: the cap binds the coach, not him.
-- **Released only by** a clean take, with the click, played from its start to its end, that holds the bar, at the cap or faster. His run from bar 13 counts. A take in his own time, one hand alone or a stopped take does not.
+- **Released only by** a clean take, with the click, played from its start to its end, that holds the whole place, at the cap or faster. It has no other end: not a new day, not a new session. His run from bar 13 counts. A take in his own time, one hand alone or a stopped take does not.
 - **One pure place, `engine/tempo/stopCap.ts`,** for pieces and drills. It reads the stops and the takes after them, so there is no second state that could disagree.
-- **Stored with the plan.** `plan.stops` exists (`at`, `from`, `to`, the last 20) and gains the bar and the asked tempo. A drill's item gets the same list. Two devices join their lists by time.
-- **New material every time** (reading at sight) has no bar that comes back: there the exercise at its tempo step counts, as today.
+- **Stored with what it belongs to.** A piece: `plan.stops` (today `at`, `from`, `to`, the last 20) gains the bar and the asked tempo. A drill: the same list on its item. Stops that hold a live cap, or belong to a count that is still open, are never trimmed. Two devices join their lists by time.
+- **Reading at sight** has no bar that comes back. Its place is the exercise at its tempo step, as `countKey` has it today, and its stops stand in the item's own list. The device's separate count (`storage/stopCounts.ts`) goes with step 6 of §9.
+- **Takes with no plan and no item** (drum games, Groove off, the rule steps, the loop on a few bars, the fingering run, piece variants): the stop is kept and nothing more. They have no tempo that climbs by the coach.
 
-Where it is read: a piece's tempo is written in one function (`balanced.ts` `taskOf`), which also feeds the spoken line, so the words and the take agree. The challenge has to be held back inside the scheduler: a task whose challenge was only removed no longer matches the scheduler's take and would count as evidence alone. Drills clamp in two places today for a fingering stop (`clampToStop`), and the coach run has a tempo of its own; all three read `stopCap`.
+**Where a piece's tempo is written,** and what the cap does there:
+
+| Place | Cap |
+|---|---|
+| `balanced.ts` `taskOf`: every take of the scheduler, and the spoken line that announces it | **yes** |
+| `coach.ts` `nextTask`: the review run of a learned piece, and the new "Holds" run | no: their tempo is what they test |
+| `stages.ts` `memoryTask`: from memory, at the target, at his own wish | no |
+| `stages.ts` `unmetFirst`: the untimed stages | no click, nothing to cap |
+| `balanced.ts` `pieceOwnTask`: his own tempo | no |
+
+The challenge has to be held back inside the scheduler: a task whose challenge was only removed no longer matches the scheduler's take and would count as evidence alone. Drills clamp in two places today for a fingering stop (`clampToStop`), and the coach run has a tempo of its own; all three read `stopCap` in step 6.
 
 In a level test and a counted round take nothing changes: a stop after errors is a try.
 
@@ -139,17 +156,19 @@ In a drill it goes beside the item's own free stage (`withStageTake`), never thr
 
 ### 6.1 What they mean
 - **Learned:** as today. One clean run of the whole piece at the target. The celebration and the credit.
-- **Holds / מחזיקה:** the piece is learned, **and** one more clean whole run
+- **Holds / מחזיקה:** the piece is learned, **and** one more clean whole run, whatever asked for it
   - on a later local day than the day it was learned,
   - with at least 8 h since the piece was last played (`MEMORY_COLD_H`, the app's own number), so playing past midnight does not give it,
   - at the target the piece was learned at or faster, also when the target was changed since.
 - It gives no credit and no level. Not through `isColdAt`: that returns the stored 2 h flag and knows no day, so an afternoon run after a morning one would have passed.
 
-### 6.2 A task of its own
-- **A new kind, `holds`.** Today a learned piece has only `review`, which moves the review plan at every run and is left out of the whole-run check.
-- **The same check as Learned:** clean, one continuous run, no weak part, the music gate. It is lifted out of `recordRep` so both read one function.
+### 6.2 The run
+- **One check, `holdsRun`:** the check of "Learned" (clean, one continuous run, no weak part, the music gate), lifted out of `recordRep` so both read one function, and the three conditions of §6.1.
+- **Any whole run that meets it gives the mark:** a review, the ornaments, the touch, a challenge, his own faster tempo, from memory. It is asked before `recordRep` parts into its kinds, because the review leaves early there, and in `take.ts` for a memory run, which never reaches `recordRep`.
+- **A kind of its own, `holds`,** for the run the offer starts. Today a learned piece has only `review`, which moves the review plan at every run and is left out of the whole-run check.
+- **Its tempo:** the target the piece was learned at, or today's when that is higher.
 - **The result is logged** with its kind. Clean: the mark. Not clean: nothing changes and nothing is said about the mark, and no reader takes it for a miss (as a missed challenge). The review plan (`maint`) is not touched either way.
-- **A review due the same day:** one run serves both. The review plan moves as it does today, and a clean run also gives the mark.
+- **A review due the same day:** one run serves both when both ask the same tempo. The review plan moves as it does today, and a clean run also gives the mark. When he has lowered the target since, the "Holds" run comes alone and the review stays due for another day.
 
 ### 6.3 Last played
 - **One function, `touchPiece(piece, at)`,** called by every module that plays the piece: a timed take, a free pass, own time, one hand, one bar, a challenge, a stopped take, a variant, the ornaments, memory, a teacher's section, and a library excerpt in reading.
@@ -163,7 +182,7 @@ In a drill it goes beside the item's own free stage (`withStageTake`), never thr
 ### 6.5 What it replaces
 - The words "Kept" / "נשמרת" and the pill "Refresh" / "לרענון", which today takes the place of "Learned" on the row. `kept` and `refresh` stay as ids for the teacher's snapshot; the Today card for an old piece stays, and the mark stays with it.
 - **Migration by the same rule, never by the old word.** The kept takes are read once: a run that meets §6.1 gives "Holds" with its own local day. An old "Kept" without one shows "Learned". No level and no credit moves.
-- **Stored:** `rep.holds` = the local day and the time; the target and local day of "Learned" beside it (for old pieces from the learning run in the log, which holds 2,000 takes).
+- **Stored:** `rep.holds` = the local day and the time; the target and local day of "Learned" beside it, written as it is earned. **Pieces learned before:** the day comes from the first learning run in the log (`RepLog.full`). Their target then cannot be read back, because a changed target moves the shares in the log with it (`retarget`), so today's target stands for it.
 
 | Place | Learned | Holds |
 |---|---|---|
@@ -172,6 +191,25 @@ In a drill it goes beside the item's own free stage (`withStageTake`), never thr
 | Today | the offer card | the old-piece card |
 
 Legend: "Holds: clean again on a later day, before practicing it". "Fully learned" stays a mark of its own.
+
+## 6b. For every instrument
+Bass, guitar, drums, singing and theory come onto these engines next. So:
+
+**Written once, for all:** the strip and its two sides, `pauseOffer`, the stop cap, the recording path of own time, the reload record, the workout hold, the automatic start, `touchPiece`, "Learned" and "Holds". A course with no pieces yet simply has nothing that can hold. Theory and ear questions have no takes, so no strip comes up there.
+
+**Declared by the instrument,** in the registry (`INSTRUMENT_DEFS`) and, for pieces, in its adapter (`PieceInstrument`):
+
+| Property | Keyboards | Strings on a neck | Kit | Voice, winds |
+|---|---|---|---|---|
+| `endKeys`: two keys that answer | yes | no | no | no |
+| `startSignal`, on MIDI: what starts the coach's take on a waiting strip | the end keys; the pedal while the range is unknown | a note, the pedal | a pad, the pedal | none |
+| by microphone | none | none | none | none |
+| `ownTime`: how a free take is followed | waits for each note (`waitMode`, exists) | by a free take that listens (`RubatoTake`); a guitar piece has none yet, so the word is not shown | none yet | none yet |
+| `hands` (exists): one part alone is a hand | yes | no: melody or bass | no | no |
+
+- **Nothing in the shared code may branch on an instrument's name.** Today the strip's input is worked out from the kind of drill in `Drills.tsx` and from `twoHandsOn` in `Pieces.tsx`; both read `startSignal` from here on.
+- A test fails when a new file of this spec, the strip or the loop between takes holds an instrument's id. `Pieces.tsx` has some of its own from before, in its words; this work adds none.
+- A new instrument fills its row, and the strip works.
 
 ## 7. Stage 2
 | | What | The rule | Reused |
@@ -191,6 +229,7 @@ There is no measurement of this rule yet. The numbers in v0.1 were of an app tha
 |---|---|---|
 | stops bad takes | break only | the size of the problem |
 | stops bad takes | break, and no rise after three (§3) | his tempo does not run away from that of the player who plays out: no more than one tempo step over it (guess) |
+| stops at bar 17, 18, 17, 18 in turn | §3 | the cap comes at the third stop, and stays until a clean take holds both bars |
 | always restarts from bar 13 | §3 | the whole run's tempo does not rise from it; the bars before 13 are still visited |
 | stops only challenges | §3 | the base tempo is neither raised nor lowered by it |
 | plays out, never stops | §3 | the same as today, take for take |
@@ -203,16 +242,16 @@ Each step is a release of its own. Tests in UTC and local time.
 
 | | Step | The learner sees | Tests |
 |---|---|---|---|
-| 1 | Data: `touchPiece`, the local day and target of "Learned", bar and tempo on `stops`, the merges, the input's name on a MIDI note | nothing | merges both ways, twice the same; every module that plays a piece calls `touchPiece` (a sweep) |
-| 2 | Pure rules: `restartBar`, `pauseOffer`, `stopCap`, `twoKeys`; the simulation of §8 | nothing | each rule's edges; pair landing at 5, 40 and 79 ms in both orders, 81 ms is no pair |
-| 3 | The pause strip in the piece coach by touch and Space, the cap on, the three-stops rule out in the same release, marks kept, the reload record, the workout hold | the strip | the played run (`stops.play.ts`): pause, again from bar 13, reload, the part's time up |
+| 1 | Data: `touchPiece`, the local day and target of "Learned", bar and tempo on `stops`, the merges, the input's name on a MIDI note, the declared properties of §6b | nothing | merges both ways, twice the same; every module that plays a piece calls `touchPiece` (a sweep) |
+| 2 | Pure rules: `restartBar`, `pauseOffer`, `stopCap`, `twoKeys`; the simulation of §8 | nothing | each rule's edges; pair landing at 5, 40 and 79 ms in both orders, 81 ms is no pair; a legato and a detached scale to the top, fast and slow; the cap at bars 17, 18, 17 and none at 17, 18, 19 |
+| 3 | The pause strip in the piece coach by touch and Space, the cap on and the old count off **for the piece coach only** (its host says so; the drills keep theirs), marks kept, the reload record, the workout hold | the strip | the played run (`stops.play.ts`): pause, again from bar 13, reload, the part's time up |
 | 4 | In my own time, pieces then drills | the third choice | plan, flow and item equal before and after, but for minutes and "last played" |
-| 5 | The two keys, the range question, the new slip mark, the automatic start | the key marks | every cell of §2.1; two keyboards; a scale to the top; a note outside the range; a level test unchanged |
-| 6 | The strip in drills, licks, Encore, workout parts, coached charts, the other instruments | the same strip everywhere | a sweep: no screen has an own pause bar or shows a count of pauses |
-| 7 | Holds | the mark and its offer | §6 case by case: same day, 7 h 59, past midnight, a free pass before it, a few notes before it, a changed target, a review the same day, a miss, two devices, an old "Kept" |
+| 5 | The two keys, the claimed press, the range question, the new slip mark, the automatic start | the key marks | every cell of §2.1; the highest key before a wait pass is no wrong note; two keyboards; a range taught by practicing is refused; a note outside drops it; a level test unchanged |
+| 6 | The strip in drills, licks, Encore, workout parts, coached charts, the other instruments. In the same release: the stops on the drill's item, their cap, reading's count on its item, and the old count deleted | the same strip everywhere | a sweep: no screen has an own pause bar or shows a count of pauses; no instrument's name in the shared files; the simulation again, drills |
+| 7 | Holds | the mark and its offer | §6 case by case: same day, 7 h 59, past midnight, a free pass before it, a few notes before it, a changed target up and down, a review the same day, a whole run of every kind, a miss, two devices, an old "Kept" |
 | 8–11 | Stage 2, one by one: microphone, one hand, to the end with hear my run, one bar | each | its own rule; no tempo or pass moves where §7 says so |
 
-**Deleted on the way:** step 3 the Resume / End session bars, the "Again" at the top of a paused screen, the tally (`STOPS_AS_ONE` in practice, `storage/stopCounts.ts`, the held take); step 5 the double press and the wide zones; step 7 the words Kept and Refresh.
+**Deleted on the way:** step 3 the Resume / End session bars, the "Again" at the top of a paused screen, the piece coach's held take; step 5 the double press and the wide zones; step 6 `STOPS_AS_ONE`, `storage/stopCounts.ts`, the held take in `useStops.ts`, and the tests that pin them (`stoppedTakesGuard`, `stoppedTakes`); step 7 the words Kept and Refresh.
 **Specs amended as each step ships:** SPEC-STOPPED-TAKES (rule 4), SPEC-FINGERING §3.4, §8.3, §14.3, SPEC-REPERTOIRE-READING §2.5, §2.7, SPEC-PIECE §2 (maintenance), SPEC-WORKOUT §5.
 
 ## 10. Completeness (the spec-check list)
@@ -220,12 +259,12 @@ Each step is a release of its own. Tests in UTC and local time.
 |---|---|
 | Step 0 | no threshold is tuned. One rule is replaced on the owner's word (§3), proved by §8 before it merges |
 | Evidence and pass (1–6) | unchanged. Own time, one hand, to the end and one bar add no way to pass |
-| Courses (7) | piano first; guitar, bass, drums and voice get the strip without key marks. Ear has no takes of this kind |
+| Courses (7) | piano first; the others by their declared properties (§6b) |
 | Input (9) | MIDI: all. Microphone: by touch. None: own time needs a keyboard, so the word is not shown |
 | Day 1 (10) | no fact line; the range question comes on the first waiting strip, never before a take |
 | Returner (11) | "Learned" and "Holds" stand; the Today card offers one run |
 | Gaming (15) | pausing before the end of a bad run never passes, and after three it no longer rises. Crawling in own time earns nothing. "Holds" needs another day |
-| Held back wrongly (16) | the cap is on one bar's spans only, and one clean take lifts it |
+| Held back wrongly (16) | the cap is on the spans of one place only, and one clean take lifts it |
 | Display (18, 19) | drawn at 1371 and 390 px, English and Hebrew |
 
 | Module | Pause strip | Own time | Automatic start |
@@ -236,4 +275,4 @@ Each step is a release of its own. Tests in UTC and local time.
 | Reading at sight | "Next passage" | – (the passage would be known) | yes |
 | Level test, counted round take, games, My song, transcribing | unchanged | – | unchanged |
 
-**Changed since v0.1:** the key table and the countdown's highest key; the cap in place of a miss; "Holds" as its own task with a day and 8 h; one recording path; the workout hold; the simulation in place of borrowed numbers.
+**Changed since v0.2:** the old count leaves in two steps; a place is two neighbouring bars; the range is always taught twice and dropped at the first note outside it; quiet before every end key; four more rows in the key table and the claimed press; Space is Enter; any whole run can give "Holds", at the tempo it was learned at; every place that writes a piece's tempo; one section for all instruments.
