@@ -11,6 +11,7 @@ import { levelDrills } from '../src/engine/drills/plan';
 import { analyzeTake, expTimeMs, setGradeTier } from '../src/engine/drills/analyze';
 import { analyzeGuitarTake } from '../src/engine/drills/guitarAnalyze';
 import { analyzeDrumTake, DRUM_TIERS, type DrumTakeHit } from '../src/engine/drills/drumAnalyze';
+import { missWhy } from '../src/engine/diagnose/missWhy';
 import { takeSpots } from '../src/engine/drills/takeSpots';
 import { missGrade, noTempoPenalty } from '../src/engine/tempo/step';
 import type { Drill, DrillCalibration, PlayedNote, TakeMetrics } from '../src/engine/drills/types';
@@ -92,7 +93,8 @@ describe('latency injection: grading stability under a residual shift of 0 / 8 /
           const m = analyzeTake(d, bpm, played, UN);
           if (!m.latUncal) bad.push(`${d.itemId}: the take does not say its timing was not calibrated`);
           if (m.verdict !== base.verdict) bad.push(`${d.itemId} sd ${sd} +${s}: ${base.verdict} -> ${m.verdict} (${m.why.en})`);
-          if (sd === 6 && takeSpots(d, m, played, bpm).spots.some((x) => x.kind === 'early' || x.kind === 'late')) bad.push(`${d.itemId} +${s}: a steady take has early / late marks`);
+          if (takeSpots(d, m, played, bpm).spots.some((x) => x.kind === 'early' || x.kind === 'late')) bad.push(`${d.itemId} +${s} sd ${sd}: early / late marks`);
+          if (sd === 60 && m.verdict !== 'clean' && /\b(?:late|early)\b/i.test(missWhy(m).en)) bad.push(`${d.itemId} +${s}: ${missWhy(m).en}`);
           if (/click/i.test(m.why.en)) bad.push(`${d.itemId} sd ${sd} +${s}: said against the click: ${m.why.en}`);
         }
       }

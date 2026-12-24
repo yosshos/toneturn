@@ -19,7 +19,8 @@ export const LIVE_LAG_MS = 80;
 export const NEEDLE_OF = 6;
 
 /** The window (ms) the marks and ticks are measured against — the same one the views use after the take. */
-export function markWindow(m: Pick<TakeMetrics, 'nps' | 'drum'> & Partial<Pick<TakeMetrics, 'sdRoom'>>): number {
+export function markWindow(m: Pick<TakeMetrics, 'nps' | 'drum'> & Partial<Pick<TakeMetrics, 'sdRoom' | 'latUncal'>>): number {
+  if (m.latUncal) return Infinity;
   return m.drum?.windowMs ?? (m.sdRoom ? m.sdRoom * 2 : undefined) ?? thresholds(tempoBand(m.nps)).sd * 2;
 }
 

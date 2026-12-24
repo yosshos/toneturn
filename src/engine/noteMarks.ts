@@ -48,7 +48,10 @@ export function marksPerHead(nHeads: number, item: { mark: NoteMark; dev: number
  * take that missed on time: the SD limit itself, so the notes that broke it are marked early / late where they are — the
  * staff shows the fault the line names. Older records without the limit: the tempo band's (as before).
  */
-export function markWin(m: Pick<TakeMetrics, 'nps' | 'sdLim' | 'timingFail' | 'verdict'> & Partial<Pick<TakeMetrics, 'sdRoom'>>): number {
+export function markWin(m: Pick<TakeMetrics, 'nps' | 'sdLim' | 'timingFail' | 'verdict'> & Partial<Pick<TakeMetrics, 'sdRoom' | 'latUncal'>>): number {
+  // (a route whose timing was not calibrated: the screen says early or late is not judged, so no note is marked so; the line says how
+  // steady the take was)
+  if (m.latUncal) return Infinity;
   const lim = sdLimOf(m) ?? thresholds(tempoBand(m.nps || 1)).sd;
   return m.timingFail && m.verdict !== 'clean' ? Math.max(20, lim) : Math.max(40, lim * 2);
 }

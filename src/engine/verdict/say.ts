@@ -14,6 +14,8 @@ export interface SayOpts {
   /** The place of a beat ("bar 3"). */
   where: (beat: number) => T2;
   profile?: VerdictProfileName;
+  /** The route's timing was not calibrated: a note off the take's own time is said so, never early or late. */
+  uncal?: boolean;
 }
 
 const iso = (s: string): string => `${FSI}${s}${PDI}`;
@@ -45,7 +47,7 @@ export function errorSay(e: TakeError, o: SayOpts): T2 {
     case 'restart':
       return put(`started again at ${g}`, `התחלה מחדש מ־${iso(g)}`);
     case 'time':
-      if (e.ms === undefined || e.ms === 0) return put(`${w} at the wrong moment`, `${iso(w)} לא בזמן`);
+      if (e.ms === undefined || e.ms === 0 || o.uncal) return put(`${w} at the wrong moment`, `${iso(w)} לא בזמן`);
       return e.ms > 0 ? put(`${w} late`, `${iso(w)} מאוחר`) : put(`${w} early`, `${iso(w)} מוקדם`);
   }
 }

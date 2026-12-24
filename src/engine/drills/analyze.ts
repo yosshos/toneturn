@@ -1310,7 +1310,7 @@ function analyzeTakeCore(drill: Drill, bpm: number, played0: PlayedNote[], cal: 
   const looseSev = rawSD / th.sd;
   // a take that ran loose as a whole is named by its time, measured against the limit (owner 2026-12-11), not by one of its notes
   const loose = looseSev > 1 && lateN * 2 > errors.n ? rawSD : null;
-  const said = loose !== null ? null : errorsSay(errors, { name: (p) => noteName(drill, p), where: (b) => barWhere(drill, b) });
+  const said = loose !== null ? null : errorsSay(errors, { name: (p) => noteName(drill, p), where: (b) => barWhere(drill, b), ...(cal?.uncal ? { uncal: true } : {}) });
   if (said) errors.say = said;
   const noteF: Factor | null = loose !== null ? { notes: true, sev: 1 + (errors.n / Math.max(1, nExp)) * 20, ...spreadSay(loose), aim: { en: `under ${Math.round(th.sd)} ms`, he: `מתחת ל־${Math.round(th.sd)} ms` } } : said ? { notes: true, sev: 1 + (errors.n / Math.max(1, nExp)) * 20, ...said.line, aim: said.aim } : null;
   // Where the errors gather (a section of the tune, another register): the line of a take whose notes are not clean, no measure.
