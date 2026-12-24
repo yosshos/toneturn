@@ -3120,7 +3120,7 @@ export function App() {
   const drillToday = useRef(false);
   /** SPEC-PRACTICE-SESSION §12: a workout block's coach run (a key ladder, an exercise through the keys, an item and its
    *  keys, a family, the warm-up), as long as the block. */
-  const coachInit = useRef<{ fam: FamilyDef; minutes: number; walk?: boolean; gate?: true; resumeKey?: string } | null>(null);
+  const coachInit = useRef<{ fam: FamilyDef; minutes: number; walk?: boolean; gate?: true; /** The step the run opens on (a dose: the last of its levels, dailyPlan.ts familyStepNow). */ startStep?: string; resumeKey?: string } | null>(null);
   /** A new run inside the technique screen (it is already open: "Practise this" from a key page) remounts it. */
   const [drillsNonce, setDrillsNonce] = useState(0);
   // back from a session: the screen it was opened on, at the place it stood (its lists fill in over a few frames). A touch
@@ -5788,7 +5788,7 @@ export function App() {
     const wr = wrunRef.current;
     const bi = wr ? wr.blocks.findIndex((x) => x.id === b.id) : -1;
     const leftMin = wr && bi >= 0 ? Math.max(1, Math.round(blockLeftMs(wr, bi) / 60000)) : b.minutes;
-    coachInit.current = fam ? { fam, minutes: leftMin, walk, ...(tg.kind === 'family' && tg.gate ? { gate: true as const } : {}), resumeKey: wr ? blockRunKey(wr, b) : `block:${today}:${b.id}` } : null;
+    coachInit.current = fam ? { fam, minutes: leftMin, walk, ...(tg.kind === 'family' && tg.gate ? { gate: true as const } : {}), ...(tg.kind === 'family' && tg.levels?.length ? { startStep: tg.levels[tg.levels.length - 1] } : {}), resumeKey: wr ? blockRunKey(wr, b) : `block:${today}:${b.id}` } : null;
     setDrillsNonce((n) => n + 1);
     go('drills');
     return true;

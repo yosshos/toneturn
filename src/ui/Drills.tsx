@@ -888,7 +888,7 @@ export interface DrillsProps {
   channel?: 'ear' | 'memory';
   /** SPEC-PRACTICE-SESSION §12: open straight in a workout block's coach run (a key, an exercise, an item, a family,
    *  the warm-up), as long as the block (`walk`: cell by cell, in order); its end calls onQueueDone. */
-  startCoach?: { fam: FamilyDef; minutes: number; walk?: boolean; /** A teacher's timed assignment: its end page waits for the player (no auto-advance). */ assign?: boolean; /** The teacher's note on the assignment: shown on the session's start page and under the coach's line. */ note?: string | null; /** The teacher's "exactly this exercise": the click stays on every beat. */ exact?: boolean; /** A family block asks the offer gate for its level (the improvisation stages). */ gate?: true; /** The block's key for the day (the session and the block): stopped, it continues there. */ resumeKey?: string } | null;
+  startCoach?: { fam: FamilyDef; minutes: number; walk?: boolean; startStep?: string; /** A teacher's timed assignment: its end page waits for the player (no auto-advance). */ assign?: boolean; /** The teacher's note on the assignment: shown on the session's start page and under the coach's line. */ note?: string | null; /** The teacher's "exactly this exercise": the click stays on every beat. */ exact?: boolean; /** A family block asks the offer gate for its level (the improvisation stages). */ gate?: true; /** The block's key for the day (the session and the block): stopped, it continues there. */ resumeKey?: string } | null;
   /** §12 "Practise this · N min": today's focus for the active course, and the session starts. */
   onPractiseThis?: (t: FocusTarget) => void;
   /** The session's length the action names (the daily length). */
@@ -1021,7 +1021,7 @@ function DrillsScreen({ starts, testClean, tested = false, lang, settings, onSet
     openStepIn
       ? (stepView(openStepIn, { k: 'hub' }, true) ?? { k: 'hub' })
       : startCoach
-      ? { k: 'run', queue: [], i: 0, from: { k: 'hub' }, coach: startCoach.fam, ladder: true, block: { minutes: startCoach.minutes, ...(startCoach.walk ? { walk: true } : {}), ...(startCoach.assign ? { assign: true, ...(startCoach.note ? { note: startCoach.note } : {}) } : {}), ...(startCoach.exact ? { exact: true } : {}), ...(startCoach.gate ? { gate: true as const } : {}) }, ...(startCoach.resumeKey ? { rk: startCoach.resumeKey } : {}) }
+      ? { k: 'run', queue: [], i: 0, from: { k: 'hub' }, coach: startCoach.fam, ladder: true, block: { minutes: startCoach.minutes, ...(startCoach.walk ? { walk: true } : {}), ...(startCoach.assign ? { assign: true, ...(startCoach.note ? { note: startCoach.note } : {}) } : {}), ...(startCoach.exact ? { exact: true } : {}), ...(startCoach.gate ? { gate: true as const } : {}) }, ...(startCoach.startStep ? { startStep: startCoach.startStep } : {}), ...(startCoach.resumeKey ? { rk: startCoach.resumeKey } : {}) }
       : startTest
       ? ds.instrument === 'drums' && !settings.drumKit?.done
         ? { k: 'kit' }
