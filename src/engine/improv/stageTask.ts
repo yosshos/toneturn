@@ -59,7 +59,13 @@ export const CARD_ASK: Record<string, T2> = {
 const lower = (s: string) => s.replace(/[.]$/, '').replace(/^[A-Z](?=[a-z])/, (c) => c.toLowerCase());
 /** "Inside" where no keyboard marks the notes: the key signature shows the scale (scaleHidden). */
 const IN_SCALE = T('stay on the notes of the scale', 'הישארו על צלילי הסולם');
-const askOf = (card: string, d?: Drill): T2 => (card === 'inside' && d && !scaleHidden(d) ? IN_SCALE : CARD_ASK[card]) ?? (RULE_CARDS[card] ? T(lower(RULE_CARDS[card].how.en), RULE_CARDS[card].how.he.replace(/[.]$/, '')) : T(card, card));
+/** What the app gave is inside too, where it holds a note the scale has not (stageMeasure insidePcs): said beside the scale. */
+const orGiven = (t: T2, d: Drill | undefined, on = ''): T2 => {
+  const g = d?.goal.stage;
+  if (!g?.scales.some((s) => s.given?.length)) return t;
+  return g.motif?.length ? T(`${t.en} or the motif’s own notes`, `${t.he} או ${on}צלילי המוטיב`) : T(`${t.en} or the call’s own notes`, `${t.he} או ${on}צלילי הקריאה`);
+};
+const askOf = (card: string, d?: Drill): T2 => (card === 'inside' ? orGiven(d && !scaleHidden(d) ? IN_SCALE : CARD_ASK.inside, d, 'על ') : CARD_ASK[card]) ?? (RULE_CARDS[card] ? T(lower(RULE_CARDS[card].how.en), RULE_CARDS[card].how.he.replace(/[.]$/, '')) : T(card, card));
 
 /** The take's own rules: a ladder chart's, else the stage's cards. */
 const cardsOf = (d: Drill): string[] => (d.goal.stage?.block ? d.goal.stage.block.rules : (d.goal.improv?.cards ?? []));
@@ -168,7 +174,10 @@ export function passLines(d: Drill): PassLine[] {
     const rest = r === 1 ? T(', except one rest bar', ', חוץ מתיבת מנוחה אחת') : r ? T(`, except ${r} rest bars at most`, `, חוץ ${countNoun(r, 'תיבות', 'he', 'מ')} מנוחה לכל היותר`) : T('', '');
     add('thin', T(`${n === 1 ? 'a note' : `${n} notes or more`} in every${barRoles(d).every((r) => r === 'improvise') ? '' : ' IMPROVISE'} bar${rest.en}`, `${n === 1 ? 'צליל אחד לפחות' : `${n} צלילים לפחות`} בכל ${barRoles(d).every((r) => r === 'improvise') ? 'תיבה' : 'תיבת אלתור'}${rest.he}`), ['thin', 'gap', 'notes']);
   }
-  if (!cards.includes('inside')) add('scale', scaleHidden(d) ? T(`the marked keys${share(L.inScale).en}`, `הקלידים המסומנים${share(L.inScale).he}`) : T(`notes of the scale${share(L.inScale).en}`, `צלילי הסולם${share(L.inScale).he}`));
+  if (!cards.includes('inside')) {
+    const t = orGiven(scaleHidden(d) ? T('the marked keys', 'הקלידים המסומנים') : T('notes of the scale', 'צלילי הסולם'), d);
+    add('scale', T(`${t.en}${share(L.inScale).en}`, `${t.he}${share(L.inScale).he}`));
+  }
   if (has('strongCt') || g.level >= 3) {
     const need = has('strongCt') ? L.strongCtStrict : L.strongCt;
     const beats = (d.meter || 4) === 4 ? T('beats 1 and 3', 'פעמות 1 ו־3') : (d.meter || 4) === 5 ? T('beats 1 and 4', 'פעמות 1 ו־4') : T('beat 1', 'פעמה 1');

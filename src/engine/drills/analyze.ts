@@ -34,7 +34,7 @@ import type { PitchClass } from '../pitch';
 import { specOnNeck } from '../registry/owner';
 import { twoHandsOn } from '../registry';
 import { lickBeats, lickById } from '../licks';
-import { capturedNotes, measureStage, poolKindOf, stageFactors, stageLine, type StageGoal } from '../improv/stageMeasure';
+import { capturedNotes, insidePcs, measureStage, poolKindOf, stageFactors, stageLine, type StageGoal } from '../improv/stageMeasure';
 import { lhAccomp } from '../improv/lhAccomp';
 import { ownComp } from '../improv/ownComp';
 import { servesLeftHand } from './handsServed';
@@ -459,7 +459,7 @@ export function improvChecks(drill: Drill, bpm: number, played0: PlayedNote[]): 
   const at = improvNotesAt(drill, bpm, played0);
   const notes = at.map((x) => x.note);
   const today = g.today ? lickById(g.today) : undefined;
-  const ctx = { notes, spans: g.spans, meter: drill.meter || 4, bpm, opt: { played: at.map((x) => x.raw), ...(drill.goal.stage ? { scales: drill.goal.stage.scales } : {}), ...(today ? { today } : {}), ...(g.licks ? { lickIds: g.licks } : {}), ...(g.closed ? { closedKeys: g.closed } : {}), ...(drill.freeAbove !== undefined ? { split: drill.freeAbove } : {}), ...(g.melody?.length ? { melody: g.melody } : {}) } };
+  const ctx = { notes, spans: g.spans, meter: drill.meter || 4, bpm, opt: { played: at.map((x) => x.raw), ...(drill.goal.stage ? { scales: drill.goal.stage.scales.map((s) => ({ at: s.at, beats: s.beats, pcs: insidePcs(s) })) } : {}), ...(today ? { today } : {}), ...(g.licks ? { lickIds: g.licks } : {}), ...(g.closed ? { closedKeys: g.closed } : {}), ...(drill.freeAbove !== undefined ? { split: drill.freeAbove } : {}), ...(g.melody?.length ? { melody: g.melody } : {}) } };
   const out: NonNullable<TakeMetrics['improv']> = [];
   for (const card of g.cards) {
     const c = checkCard(card, ctx);

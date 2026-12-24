@@ -555,7 +555,7 @@ export function genImprovStage(s: DrillSpec): Drill {
   // I7, IV7 and V7 (a minor blues: its i and iv), not on its ii–Vs, secondary dominants or substitutions. Never on a
   // Harris stage: Harris material takes no modes or scale overlays (owner rule, as with the subs)
   const bluesPcs = [0, 3, 5, 6, 7, 10].map((x) => mod12(formClass.tonic + x));
-  const scales = plan.map((p) => {
+  const scales: StageGoal['scales'] = plan.map((p) => {
     const root = p.span.sub ? p.span.sub.root : p.span.root;
     const cts = pcsOfChord(soundingOf(p.span));
     // a Harris stage: the chord's own tones plus the steps between them (no mode named); else the rotated scale
@@ -660,6 +660,14 @@ export function genImprovStage(s: DrillSpec): Drill {
   // without a comping hand (the quick studies with both hands: middle C)
   const lhPs = lhPart.notes.map((n) => n.pitch);
   const split = tuneLh ? PIANO_LH.split('written', lhPs) : !lhPlan ? undefined : st.lh === 'bassline' ? (f.kind === 'quick' && f.hands === 'RL' ? 60 : undefined) : PIANO_LH.split(lhPlan.kind, lhPs);
+  // what the app gave to bring back, vary or answer (the motif, the calls: never a written passage, which is only played on from): its
+  // notes are inside for the learner, over the chord they were given on, wherever it stands in the take (stageMeasure insidePcs)
+  const toUse = [...(motif ?? []), ...(calls ?? []).flatMap((c) => c.notes)];
+  for (const x of scales) {
+    const over = toUse.filter((n) => scales.find((s) => n.beat >= s.at - 1e-6 && n.beat < s.at + s.beats - 1e-6)?.sym === x.sym);
+    const extra = [...new Set(over.map((n) => mod12(n.midi)))].filter((pc) => !x.pcs.includes(pc)).sort((a, b) => a - b);
+    if (extra.length) x.given = extra;
+  }
   // targets for the target card at every change of chord
   const want = cards.map((c) => TARGET_CARDS[c]).find(Boolean) ?? (cards.includes('target-ct') ? null : undefined);
   const targets: StageGoal['targets'] = [];
@@ -674,7 +682,7 @@ export function genImprovStage(s: DrillSpec): Drill {
   // SPEC-FOCUS-NOTES: the mode over each chord, where the task names it or the sheet shows it (never on a Harris stage: no modes),
   // and whether it is played or only not contradicted (keyTable.ts MODAL_TASKS: the tune's own class, else the stage's)
   const named = level >= MODES_NAMED_FROM || (!tuneRec && namesMode(st.code));
-  const modes = harris || !named ? [] : modeSpans(scales.map((x) => ({ at: r6(x.at), beats: r6(x.beats), root: x.root, mode: x.mode as ModeId, cts: x.cts, sym: x.sym })), { meter, modal: isModalTask(form.std ?? st.code) });
+  const modes = harris || !named ? [] : modeSpans(scales.map((x) => ({ at: r6(x.at), beats: r6(x.beats), root: x.root, mode: x.mode as ModeId, cts: x.given ? [...x.cts, ...x.given] : x.cts, sym: x.sym })), { meter, modal: isModalTask(form.std ?? st.code) });
   // B6 (the trial rule "play the color notes"): what the scale over each dominant and each I span of 2+ beats adds to its function's plain one
   const colour: NonNullable<StageGoal['colour']> = harris
     ? []
