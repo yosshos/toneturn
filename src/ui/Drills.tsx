@@ -406,6 +406,7 @@ import { unconfirmedOf } from '../engine/practice/unconfirmedOf';
 import type { PlacedState } from '../engine/practice/unconfirmed';
 import { keySubGates, knownLevelsNow, practiceLevelsOf, useCourseView } from './courseProgress';
 import { known, knownLearner, knownLinesLevel, knownVocabLevel, lickChoices, lhLearnerOf, stageAcquired } from '../engine/known'; // SPEC-CONTENT-PREREQ A: the one "learned" rule
+import { playedKey } from '../engine/drills/playedKey';
 import { stepBand, subMarksOf, type StepBand, type SubMarks } from '../engine/practice/subMarks';
 import { AreaBarCard } from './LevelBar';
 import { LockIcon, NeedsLine, openStep, RunOpens } from './ClosedStep';
@@ -6215,8 +6216,9 @@ function SectionLevelTest({ autoBegin, lang, ds, lickBook, cal, items, onTake, o
     );
   }
   if (!probe || !unit || !drill) return null;
-  const minor = drillMinorOf(drill) || facetGroup(drill) === 'minor' || /minor/i.test(String((drill.spec as { scale?: string }).scale ?? ''));
-  const keyTxt = inst === 'drums' ? null : keyName(drillKeyOf(drill), minor);
+  // what is played, by its own name ("C phrygian", "B♭ chromatic"), never the key read as major (playedKey.ts)
+  const played = inst === 'drums' ? null : playedKey(drill);
+  const keyTxt = played?.key ?? null;
   const pc = prevChips.current;
   const freshKey = !!pc && !!keyTxt && pc.key !== `${drillKeyOf(drill)}` && !probe.firstOfUnit;
   const freshBpm = !!pc && pc.bpm !== drill.startBpm && !probe.firstOfUnit;
@@ -6296,7 +6298,8 @@ function SectionLevelTest({ autoBegin, lang, ds, lickBook, cal, items, onTake, o
         <ModeChip mode={probeMode === 'symbol' && !drill.chart?.length ? 'name' : probeMode} lang={lang} fresh={freshMode} />
         {keyTxt && (
           <span className={`lt2-pc${freshKey ? ' new' : ''}`}>
-            <bdi dir="ltr">{keyTxt.replace(/m$/, '')}</bdi> {minor ? tx.minor : tx.major}
+            <bdi dir="ltr">{keyTxt}</bdi>
+            {played?.name && ` ${played.name[lang]}`}
           </span>
         )}
         {!drill.untimed && !drill.rubatoOnly && (
