@@ -198,11 +198,6 @@ export const familyPrefixStored = (f: string): HubInst | null => {
   const c = familyPrefixCourse(f);
   return c ? mainStored(c) : null;
 };
-/** The family carries the course's prefix (`f.startsWith('<prefix>')` for each of the course's prefixes; 'g-bass' is a
- *  guitar prefix). */
-export const familyPrefixIs = (f: string, c: CourseId): boolean => familyPrefixCourse(f) === c;
-/** The family's true owner plays this stored instrument ('g-bass' → bass). */
-export const familyStoredAs = (f: string, stored: HubInst): boolean => familyStored(f) === stored;
 /** channelPlan.ts courseOfInstrument (legacy view): the course whose main instrument is stored as v (piano → keys, guitar,
  *  bass, drums); anything else (voice, undefined, a value with no row such as 'sax') → the legacy catch-all, keys. */
 export function storedCourse(v: string | undefined): CourseId {
