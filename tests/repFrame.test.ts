@@ -145,6 +145,12 @@ describe('the two hosts', () => {
     expect(none).toContain('data-library-active-chip="form"');
     expect(none).toContain('No piece found');
   });
+  it('a tune opened from a level: the address names no tier, so closing it finds that level; only the tune page stands alone', () => {
+    const rep = readFileSync('src/ui/Repertoire.tsx', 'utf8');
+    expect(rep).toMatch(/const place = byLevel \? view\.tab : tab;/);
+    expect(rep).not.toMatch(/setView\(\{ tab, /);
+    expect(rep).toMatch(/const tuneRec = rec\?\.kind === 'tune' && rec\.status === 'verified' \? rec : undefined;/);
+  });
   it('Back finds the same list: both keep their choice for the browser session', () => {
     for (const f of ['src/ui/Repertoire.tsx', 'src/ui/ClassicalLibrary.tsx']) expect(readFileSync(f, 'utf8'), f).toMatch(/sessionStorage\.setItem\(/);
   });

@@ -277,10 +277,12 @@ export function RepertoireScreen(p: RepertoireProps) {
     if (push) location.hash = h.slice(1);
     else location.replace(h);
   };
+  // (a level is no tier: the address names a place only where one was chosen, so closing a piece finds the same level again)
+  const place = byLevel ? view.tab : tab;
   const openPiece = (key: string) => {
-    if (wide && !view.piece) return setView({ tab, mine: view.mine, piece: key });
+    if (wide && !view.piece) return setView({ tab: place, mine: view.mine, piece: key });
     openedFromList = true;
-    setView({ tab, mine: view.mine, piece: key }, !wide);
+    setView({ tab: place, mine: view.mine, piece: key }, !wide);
   };
   const setAt = (id: string) => {
     setQ('');
@@ -297,9 +299,9 @@ export function RepertoireScreen(p: RepertoireProps) {
     if (from !== 'practice') return p.onLeavePiece(from);
     if (openedFromList && !wide) {
       openedFromList = false;
-      return window.history.length > 1 ? window.history.back() : setView({ tab, mine: view.mine });
+      return window.history.length > 1 ? window.history.back() : setView({ tab: place, mine: view.mine });
     }
-    setView({ tab, mine: view.mine });
+    setView({ tab: place, mine: view.mine });
   };
 
   if (memoFor) return <MemoPage lang={lang} id={memoFor.item?.id ?? memoFor.key} title={memoFor.title[lang]} memo={memo} setMemo={setMemo} onBack={() => setMemoFor(null)} onTopic={memoFor.item ? (topic) => p.onAction(memoFor, { k: 'way', way: { k: 'topic', topic, level: 1 } }) : undefined} />;
@@ -307,8 +309,10 @@ export function RepertoireScreen(p: RepertoireProps) {
 
   // SPEC-STANDARDS-LIBRARY v1.8 §13.2: a verified jazz tune of the library opens the tune page (Role cards, key choice)
   // (a library record, or a road item whose standard it is: the same tune, one page)
-  const tuneRec = entry && p.tuneCtx ? standardById(entry.ref.kind === 'std' ? entry.ref.id : entry.std) : undefined;
-  const piecePage = entry && tuneRec && tuneRec.kind === 'tune' && tuneRec.status === 'verified' && p.tuneCtx ? (
+  const rec = entry && p.tuneCtx ? standardById(entry.ref.kind === 'std' ? entry.ref.id : entry.std) : undefined;
+  // (any other record opens the piece page beside the list: alone it had no Back on a wide screen)
+  const tuneRec = rec?.kind === 'tune' && rec.status === 'verified' ? rec : undefined;
+  const piecePage = entry && tuneRec && p.tuneCtx ? (
     <TunePage
       key={entry.key}
       lang={lang}
