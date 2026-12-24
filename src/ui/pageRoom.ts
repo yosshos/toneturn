@@ -181,6 +181,9 @@ export function heldRoom(was: HeldRoom, now: Parameters<typeof settleRoom>[1], a
   s.epoch++;
   return { ...s, r: settleRoom(null, read()), took: { sig, t: at.t }, wait: null };
 }
+/** The room of an element as it was last read: a reading is ahead of the render that follows it. */
+const ROOMS = new WeakMap<Element, PageRoom>();
+export const roomNow = (el: Element | null): PageRoom | undefined => (el ? ROOMS.get(el) : undefined);
 /** Where nothing else says what is better there: a room a twelfth larger. */
 const larger = (held: PageRoom, now: PageRoom): boolean => now.h > held.h * 1.08 + 2 || now.w > held.w * 1.05 + 2;
 
@@ -225,6 +228,7 @@ export function usePageRoom(box: { current: HTMLElement | null }, on: boolean, l
       const anew = fresh;
       fresh = false;
       held = heldRoom(held, { w, h, taking, slack, win: `${innerWidth}x${innerHeight}|${cs.getPropertyValue('--side-w')}`, ...(Number.isFinite(row) ? { pageRow: row } : {}) }, { t: performance.now(), live: document.documentElement.hasAttribute('data-take-live'), anew, stale: worse.current });
+      if (held.r) ROOMS.set(el, held.r);
       setRoom(held.r);
       window.clearTimeout(timer);
       if (held.again) timer = window.setTimeout(read, held.again);

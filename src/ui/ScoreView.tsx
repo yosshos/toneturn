@@ -71,7 +71,7 @@ import { measureLabelGlyphs, type VfTextFormatterApi } from './vfTextMetrics';
 import { relieveLedgers } from '../engine/notation/ledgerRelief';
 import { reportError } from '../cloud/errlog';
 import { PAGE_ROW, TAKE_CAP_GAP, takeBarNeeds, takeBarUnits, takeHeadUnits, takeLayout, type LookPlan } from './lookLayout';
-import { pageRoom, ROOM_AGAIN, ROOM_READ, usePageRoom, useWide, type PageRoom } from './pageRoom';
+import { pageRoom, ROOM_AGAIN, ROOM_READ, usePageRoom, useWide, type PageRoom, roomNow } from './pageRoom';
 
 /** VexFlow's accidental for an alteration (−2…2). */
 const VF_ACC_OF: Record<number, string> = { [-2]: 'bb', [-1]: 'b', 0: '', 1: '#', 2: '##' };
@@ -220,7 +220,7 @@ function useTakePlan(o: {
   // are drawn — other music, another part of the piece, another width or a room read afresh sets them again, nothing else does.
   const key = room?.taking ? `${o.id}|${partKey}|${Math.round(room.w)}|${room.win}` : '';
   if (held.current.key !== key) held.current = { key, keep: null };
-  const now = (): LookPlan | null => (o.on && room ? layOut(room, held.current.keep) : null);
+  const now = (r: PageRoom | null = room): LookPlan | null => (o.on && r ? layOut(r, held.current.keep) : null);
   return {
     plan: now(),
     mid: room?.taking ? room.h : null,
@@ -231,7 +231,9 @@ function useTakePlan(o: {
       const was = m.at.get(at);
       // (the tallest page of a review sets the size, so its pages keep one size)
       m.at.set(at, { h: Math.max(h, was?.h ?? 0), min: Math.max(minBar, was?.min ?? 0) });
-      return now();
+      // (the room as last read, not as this render had it: a score drawn in the moment the take frame came up was set for the page
+      // before it, and stayed so; 2026-12-24)
+      return now(room && (roomNow(o.box.current) ?? room));
     },
     settled: (p) => {
       if (held.current.key && !held.current.keep) held.current.keep = { k: p.k, bar: p.bar ?? o.barU };
