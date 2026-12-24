@@ -8,6 +8,7 @@
 
 import type { DrillSpec, FamilyId, ItemState } from './drills/types';
 import type { IdsIn } from './registry';
+import { idsIn, instField, mapInstruments, profileOf } from './registry/owner';
 
 type T2 = { en: string; he: string };
 export type LadderInst = IdsIn<'inLadderInst'>;
@@ -20,8 +21,9 @@ export interface TuneStep {
 }
 const S = (family: FamilyId, kind: string, en: string, he: string, keys12 = false): TuneStep => ({ family, kind, name: { en, he }, ...(keys12 ? { keys12 } : {}) });
 
-export const TUNE_LADDERS: Record<LadderInst, TuneStep[]> = {
-  piano: [
+/** The steps as content, each ladder in teaching order; a ladder serves the instrument whose tune family opens it. */
+const LADDER_STEPS: readonly TuneStep[][] = [
+  [
     S('k-tune', 'tn-root', 'Roots', 'שורשים'),
     S('k-tune', 'tn-guide', 'Guide tones', 'צלילים מנחים'),
     S('k-tune', 'tn-shell', 'Shells', 'שלדים'),
@@ -31,7 +33,7 @@ export const TUNE_LADDERS: Record<LadderInst, TuneStep[]> = {
     S('k-tune', 'tn-melcomp', 'Melody and comp', 'מנגינה וליווי'),
     S('k-tune', 'tn-rootless', 'Rootless in all 12 keys', 'בלי שורש בכל 12 הסולמות', true),
   ],
-  guitar: [
+  [
     S('g-tune', 'tn-root', 'Roots', 'שורשים'),
     S('g-tune', 'tn-shell', 'Shells', 'שלדים'),
     S('g-tune', 'tn-rootless', 'Rootless drop 2', 'דרופ 2 בלי שורש'),
@@ -39,26 +41,28 @@ export const TUNE_LADDERS: Record<LadderInst, TuneStep[]> = {
     S('g-tune', 'tn-melcomp', 'Chord-melody on the changes', 'אקורד-מלודיה על המהלך'),
     S('g-tune', 'tn-shell', 'Shells in all 12 keys', 'שלדים בכל 12 הסולמות', true),
   ],
-  bass: [
+  [
     S('b-tune', 'tn-root', 'Roots', 'שורשים'),
     S('b-tune', 'tn-two', 'Two-feel', 'בשתיים'),
     S('b-tune', 'tn-walk', 'Walking', 'בס מהלך'),
     S('b-tune', 'tn-appr', 'Walking with approaches', 'בס מהלך עם צלילי גישה'),
     S('b-tune', 'tn-walk', 'Walking in all 12 keys', 'בס מהלך בכל 12 הסולמות', true),
   ],
-};
-export const ladderInstOf = (family: FamilyId): LadderInst | null => (family === 'k-tune' ? 'piano' : family === 'g-tune' ? 'guitar' : family === 'b-tune' ? 'bass' : null);
+];
+export const TUNE_LADDERS = mapInstruments('inLadderInst', (p): TuneStep[] => LADDER_STEPS.find((l) => l[0].family === p.families.tunes) ?? []);
+export const ladderInstOf = (family: FamilyId): LadderInst | null => idsIn('inLadderInst').find((i) => profileOf(i).families.tunes === family) ?? null;
 
 /** The drill spec of a step for a head (HEADS index) in a key. */
 export function stepSpec(step: TuneStep, inst: LadderInst, headIdx: number, key: number): DrillSpec {
-  const walk = inst === 'bass' && (step.kind === 'tn-walk' || step.kind === 'tn-appr');
+  const { bassLine, hands } = profileOf(inst);
+  const walk = bassLine && (step.kind === 'tn-walk' || step.kind === 'tn-appr');
   return {
     family: step.family,
     kind: step.kind,
     key,
-    hands: inst === 'piano' ? 'RL' : 'R',
+    hands: hands === 2 ? 'RL' : 'R',
     option: headIdx * 16,
-    ...(inst === 'piano' ? {} : { instrument: inst }),
+    ...instField(inst),
     ...(walk ? { perBeat: 1 } : {}),
     tempo: walk ? 80 : 60,
   } as DrillSpec;

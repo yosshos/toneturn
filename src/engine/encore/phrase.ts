@@ -15,7 +15,7 @@ import type { BeatNote } from './detect';
 import { tuningById } from '../fretboard';
 import { instrumentCtx, neckPlace, neckStats, singerRange, voiceOctave, type NeckResult, type Range } from './placement';
 import { suggestFingers } from './fingering';
-import { BOUNDARY_DEFAULTS } from '../registry/owner';
+import { BOUNDARY_DEFAULTS, instField, mapInstruments, neckOf, neckOfTuning, profileOf, singsOn } from '../registry/owner';
 import { withSig } from '../drills/exerciseSig';
 import { localDayOf } from '../localDay';
 import { chordLabel, type ChordParts } from '../drills/chartCells';
@@ -228,7 +228,7 @@ export const phraseBars = (l: Lick) => {
 // ───────────────────────────── the plan (§7.1–7.3) ─────────────────────────────
 
 /** Note-rate ceiling per instrument (notes / s, §7.1). */
-export const NPS_CEIL: Record<LickInstrument, number> = { piano: 16, guitar: 14, bass: 12, voice: 8 };
+export const NPS_CEIL = mapInstruments('inLickInstrument', (p) => p.speed!.ceiling);
 /** Onsets per beat (both hands, chords counted once): the phrase's density. */
 export function onsetsPerBeat(l: Lick): number {
   const on = new Set([...l.notes, ...(l.lh ?? [])].map((n) => Math.round(n[1] * 1000)));
@@ -275,7 +275,7 @@ export const shiftTo = (home: number, key: number): number => {
 
 /**
  * Sounding pitches of a phrase in a key: moved by the shortest interval, then (one common octave for both hands, so the
- * hands keep their distance) the octave that keeps the right hand around C4–C6 and the left around C2–C4 on the piano,
+ * hands keep their distance) the octave that keeps the right hand around C4–C6 and the left around C2–C4 on two hands,
  * or inside the instrument's window. The home key stays where it was played unless that is out of range.
  */
 export function phrasePitches(l: Lick, key: number, inst: LickInstrument = BOUNDARY_DEFAULTS.instrumentDefault, range?: { low: number; high: number } | null): { rh: number[]; lh: number[] } {
@@ -283,7 +283,8 @@ export function phrasePitches(l: Lick, key: number, inst: LickInstrument = BOUND
   const t = tonic4(home) + shiftTo(home, key);
   const rh0 = l.notes.map((n) => t + n[0]);
   const lh0 = (l.lh ?? []).map((n) => t - 12 + n[0]);
-  const [lo, hi] = inst === 'piano' ? [21, 108] : windowOf(inst, inst === 'voice' ? (range ?? singerRange()) : range);
+  const two = profileOf(inst).hands === 2;
+  const [lo, hi] = two ? [21, 108] : windowOf(inst, singsOn(inst) ? (range ?? singerRange()) : range);
   const cen = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null);
   let best = 0;
   let bestCost = Infinity;
@@ -294,7 +295,7 @@ export function phrasePitches(l: Lick, key: number, inst: LickInstrument = BOUND
     const rc = cen(r);
     const lc = cen(L);
     let place = 0;
-    if (inst === 'piano') {
+    if (two) {
       if (rc !== null) place += Math.max(0, 57 - rc) + Math.max(0, rc - 86);
       if (lc !== null) place += Math.max(0, 33 - lc) + Math.max(0, lc - 62);
     } else if (rc !== null) place += Math.abs(rc - (lo + hi) / 2) * 0.2;
@@ -366,12 +367,13 @@ export const AS_PLAYED_TOLERANCE = 1.6;
  */
 export function phraseDrill(l: Lick, key: number, hand: Hand = finalHand(l), o: { inst?: LickInstrument; startBpm?: number; band?: boolean } = {}): Drill {
   const inst = o.inst ?? 'piano';
-  if (inst !== 'piano' && hand !== 'R') hand = 'R';
+  const prof = profileOf(inst);
+  if (prof.hands === 1 && hand !== 'R') hand = 'R';
   const k = mod(key);
   const ps = phrasePitches(l, k, inst);
   const names = phraseNames(l, k);
   const named = (h: 'rh' | 'lh', i: number) => (names ? { spell: names[h][i] } : {});
-  const neck = inst === 'guitar' || inst === 'bass' ? phraseNeck(l, k, inst) : null;
+  const neck = prof.neck ? phraseNeck(l, k, inst) : null;
   const chordToneOf = (semi: number, beat: number) => {
     if (!l.chords.length) return undefined;
     const c = l.chords[chordAt(l.chords, beat)];
@@ -379,10 +381,10 @@ export function phraseDrill(l: Lick, key: number, hand: Hand = finalHand(l), o: 
   };
   const notes: ExpNote[] = [];
   // §5.6: suggested piano fingering when the plan asks for it (the player's own numbers in the home key win)
-  const fg = inst === 'piano' && planOf(l).fingering ? phraseFingers(l, k) : null;
+  const fg = prof.hands === 2 && planOf(l).fingering ? phraseFingers(l, k) : null;
   const fin = (f: number | undefined) => (f ? { finger: f } : {});
   // MEASUREMENT-AUDIT G14: a piano phrase from a recorded take keeps the model's velocity and its detached notes
-  const mdl = (mk: PhraseMark | null | undefined) => (inst === 'piano' && mk ? { ...(mk.vel !== undefined ? { modelVel: mk.vel } : {}), ...(mk.stac ? { stac: true } : {}) } : {});
+  const mdl = (mk: PhraseMark | null | undefined) => (prof.touch && mk ? { ...(mk.vel !== undefined ? { modelVel: mk.vel } : {}), ...(mk.stac ? { stac: true } : {}) } : {});
   if (hand !== 'L') l.notes.forEach((n, i) => notes.push({ pitch: ps.rh[i] + (neck?.shift ?? 0), beat: n[1], dur: n[2], hand: 'R', chordTone: chordToneOf(n[0], n[1]), ...named('rh', i), ...(neck ? tabOf(neck, i) : fin(fg?.rh[i])), ...mdl(l.marks?.[i]) }));
   if (hand !== 'R' && l.lh) l.lh.forEach((n, i) => notes.push({ pitch: ps.lh[i], beat: n[1], dur: n[2], hand: 'L', chordTone: chordToneOf(n[0], n[1]), ...named('lh', i), ...fin(fg?.lh[i]), ...mdl(l.lhMarks?.[i]) }));
   // a one-hand phrase practiced "left": its notes an octave down in the left hand
@@ -408,7 +410,7 @@ export function phraseDrill(l: Lick, key: number, hand: Hand = finalHand(l), o: 
   const plan = planOf(l);
   const p = pickupOf(l);
   const drill: Drill = withSig({
-    spec: { family: 'licks', kind: `lick:${l.id}`, key: k, hands: hand, swing: (l.swing ?? (l.straight ? 0.5 : 0.62)) > 0.54, ...(minor ? { minor: true } : {}), ...(inst === 'guitar' || inst === 'bass' ? { instrument: inst, tuning: tuningOf(inst).id } : {}) },
+    spec: { family: 'licks', kind: `lick:${l.id}`, key: k, hands: hand, swing: (l.swing ?? (l.straight ? 0.5 : 0.62)) > 0.54, ...(minor ? { minor: true } : {}), ...(prof.neck ? { ...(instField(inst) as Pick<Drill['spec'], 'instrument'>), tuning: tuningOf(inst).id } : {}) },
     itemId: phraseItemId(l, inst, k, hand),
     title: { en: `${l.name.en} · ${kn}`, he: `${l.name.he} · ${kn}` },
     notes,
@@ -419,7 +421,7 @@ export function phraseDrill(l: Lick, key: number, hand: Hand = finalHand(l), o: 
     startBpm: Math.max(30, Math.round(o.startBpm ?? plan.startBpm)),
     ...(l.chords.length ? { chart: phraseChart(l, k) } : {}),
     // one phone screen: a phrase longer than two bars shows two lines at a time, following the take
-    ...(inst === 'voice' ? { sung: true } : {}),
+    ...(singsOn(inst) ? { sung: true } : {}),
     // MEASUREMENT-AUDIT B2: graded against the phrase's own measured swing (0.58, 0.72 …), not always the triplet's 2/3
     ...(l.swing !== undefined && l.swing > 0.54 ? { swingRatio: l.swing } : {}),
     ...(o.band && l.chords.length ? { band: { style: 'swing' as const, bass: true } } : {}),
@@ -481,7 +483,7 @@ export function pianoKeyCost(pitches: number[]): number {
 }
 export function keyCost(l: Lick, key: number, inst: LickInstrument = BOUNDARY_DEFAULTS.instrumentDefault): number {
   const p = phrasePitches(l, key, inst);
-  if (inst !== 'piano') return instKeyCost(l, key, inst, p.rh);
+  if (profileOf(inst).hands === 1) return instKeyCost(l, key, inst, p.rh);
   return (pianoKeyCost(p.rh) * l.notes.length + pianoKeyCost(p.lh) * (l.lh?.length ?? 0)) / Math.max(1, l.notes.length + (l.lh?.length ?? 0));
 }
 
@@ -490,7 +492,7 @@ export function keyOrder(l: Lick, plan: PhrasePlan = planOf(l), inst: LickInstru
   const home = l.homeKey ?? 0;
   const chosen = plan.keys === 'all' ? Array.from({ length: 12 }, (_, i) => i) : plan.keys.map((k) => mod(k));
   const set = new Set(chosen);
-  if (inst === 'voice') {
+  if (singsOn(inst)) {
     const ok = keysInRange(l);
     if (ok.length) for (const k of [...set]) if (!ok.includes(k)) set.delete(k);
   }
@@ -695,8 +697,7 @@ export function autoName(ctx: LickContext | 'free', key: number, minor: boolean,
 // ───────────────────────────── guitar, bass and voice (v2, §7.4, §13.7) ─────────────────────────────
 
 /** The tuning a phrase is placed on: the course's guitar / bass tuning (Encore sets it from the settings). */
-export const tuningOf = (inst: 'guitar' | 'bass') => tuningById(inst === 'bass' ? instrumentCtx().bassTuning : instrumentCtx().guitarTuning);
-const MAX_FRET: Record<'guitar' | 'bass', number> = { guitar: 19, bass: 17 };
+export const tuningOf = (inst: LickInstrument) => tuningById(profileOf(inst).bassLine ? instrumentCtx().bassTuning : instrumentCtx().guitarTuning);
 const tabOf = (neck: NeckResult, i: number): Partial<ExpNote> => {
   const p = neck.placed[i];
   if (!p) return {};
@@ -709,10 +710,11 @@ const tabOf = (neck: NeckResult, i: number): Partial<ExpNote> => {
  * playable fingering; `plan.position === 'per-key'` chooses each key's fingering on its own. Open strings in other keys
  * only when the home key used them.
  */
-export function phraseNeck(l: Lick, key: number, inst: 'guitar' | 'bass'): NeckResult & { shift: number } {
+export function phraseNeck(l: Lick, key: number, inst: LickInstrument): NeckResult & { shift: number } {
   const tu = tuningOf(inst);
+  const maxFret = neckOfTuning(tu.instrument).phraseFret;
   const home = l.homeKey ?? 0;
-  const base = { open: tu.open, maxFret: MAX_FRET[inst] };
+  const base = { open: tu.open, maxFret };
   const hp = phrasePitches(l, home, inst).rh;
   const homeRes = neckPlace(hp, { ...base, allowOpen: true, perKey: true });
   if (mod(key) === mod(home)) return { ...homeRes, shape: 'same', shift: 0 };
@@ -724,7 +726,7 @@ export function phraseNeck(l: Lick, key: number, inst: 'guitar' | 'bass'): NeckR
   if (perKey || first.shape === 'same') return first;
   // the shape that does not fit in this octave (below the nut, say) may fit an octave up or down: same fingers
   const lo = Math.min(...tu.open);
-  const hi = Math.max(...tu.open) + MAX_FRET[inst];
+  const hi = Math.max(...tu.open) + maxFret;
   for (const sh of [12, -12]) {
     const q = ps.map((p) => p + sh);
     if (!q.length || Math.min(...q) < lo || Math.max(...q) > hi) continue;
@@ -742,7 +744,7 @@ export function keysInRange(l: Lick, range?: Range | null): number[] {
   return Array.from({ length: 12 }, (_, k) => k).filter((k) => voiceOctave(l.notes.map((n) => t + shiftTo(home, k) + n[0]), r).fits);
 }
 /** Keys at the target that make a phrase "yours": 12; for the voice every key in the singer's range (at least 1). */
-export const keysNeeded = (l: Lick, inst: LickInstrument = BOUNDARY_DEFAULTS.instrumentDefault): number => (inst === 'voice' ? Math.max(1, keysInRange(l).length) : 12);
+export const keysNeeded = (l: Lick, inst: LickInstrument = BOUNDARY_DEFAULTS.instrumentDefault): number => (singsOn(inst) ? Math.max(1, keysInRange(l).length) : 12);
 
 /**
  * The easiest-first order's awkwardness off the piano (§7.3): guitar / bass — the placed line's shifts, string skips,
@@ -750,11 +752,12 @@ export const keysNeeded = (l: Lick, inst: LickInstrument = BOUNDARY_DEFAULTS.ins
  */
 export function instKeyCost(l: Lick, key: number, inst: LickInstrument, pitches: number[]): number {
   if (!pitches.length) return 0;
-  if (inst === 'guitar' || inst === 'bass') {
+  const on = neckOf(inst);
+  if (on) {
     const st = neckStats(phraseNeck(l, key, inst).placed);
-    return Math.round(((st.shifts * 1 + st.skips * 0.3 + st.stretch * 0.5) / Math.max(1, st.n) + st.high * 0.4 + (inst === 'bass' ? st.low * 0.1 : 0)) * 1000) / 1000;
+    return Math.round(((st.shifts * 1 + st.skips * 0.3 + st.stretch * 0.5) / Math.max(1, st.n) + st.high * 0.4 + st.low * on.lowFret) * 1000) / 1000;
   }
-  if (inst === 'voice') {
+  if (singsOn(inst)) {
     const r = singerRange();
     const mid = (r.low + r.high) / 2;
     const half = Math.max(1, (r.high - r.low) / 2);
@@ -765,4 +768,4 @@ export function instKeyCost(l: Lick, key: number, inst: LickInstrument, pitches:
 }
 
 /** A phrase as one instrument practices it: off the piano a two-hand phrase is its main line (the right hand). */
-export const forInstrument = (l: Lick, inst: LickInstrument): Lick => (inst !== 'piano' && l.lh?.length ? { ...l, lh: undefined } : l);
+export const forInstrument = (l: Lick, inst: LickInstrument): Lick => (profileOf(inst).hands === 1 && l.lh?.length ? { ...l, lh: undefined } : l);

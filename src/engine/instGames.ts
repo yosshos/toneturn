@@ -9,14 +9,14 @@ import type { NoteEvent } from './lesson';
 import { gradeSlots, type Slot, type SlotGrade, type SlotMark } from './takeSlots';
 import { analyzeTake } from './drills/analyze';
 import type { Drill, ExpNote, FamilyId, PlayedNote, TakeMetrics } from './drills/types';
-import { BOUNDARY_DEFAULTS, familyNeckStored, keyFamilyPrefix } from './registry/owner';
+import { BOUNDARY_DEFAULTS, courseStored, familyNeckStored, keyFamilyPrefix, profileOf, soundOf } from './registry/owner';
 import type { KeyInstrument } from './analysis/keyMastery';
 import { QUALITY_INTS, type ChordQuality } from './chordRecognize';
 import { pcsAbove } from './chordPcs';
 import { chordStack } from './voicing/build';
 import { chordSymbol } from './chordFinder';
 import { rng } from './topicKit';
-import { earPhrase, phraseComp } from './phraseEar';
+import { compUnder, earPhrase } from './phraseEar';
 import type { CourseWith } from './registry';
 import { courseRangeKey, RANGES } from './instrumentRanges';
 
@@ -108,12 +108,12 @@ export function playbackItem(seed: number, level: number, inst: PlaybackInst = '
     const op = Math.floor(rnd() * top.ops);
     const [lo, hi] = PB_REG(inst);
     const p = earPhrase(top.kind, key, op, lo, hi, `playback:${lv}:${seed}`);
-    const backing = phraseComp(p, Infinity, inst === 'bass' ? 48 : 36).map((c) => ({ at: c.beat, len: c.dur, midi: inst === 'bass' ? c.shell : [c.root, ...c.shell] }));
+    const backing = compUnder(p, Infinity, courseStored(inst)).map((c) => ({ at: c.beat, len: c.dur, midi: c.midi }));
     const notes = p.notes.map((n) => ({ midi: n.p, at: n.beat, len: n.dur }));
     return { game: 'playback', level: lv, key, cue: [], notes, rhythm: true, swing: true, inst, backing };
   }
   const it = basePlayback(seed, lv);
-  if (inst !== 'bass') return { ...it, inst };
+  if (!profileOf(courseStored(inst)).bassLine) return { ...it, inst };
   // The bass: two octaves down (the bass line of level 4 is already in its register).
   const down = (m: number) => (m >= 52 ? m - 24 : m);
   return { ...it, inst, notes: it.notes.map((n) => ({ ...n, midi: down(n.midi) })) };
@@ -224,7 +224,7 @@ export function hearEvents(it: HearItem, bpm: number, t0 = 0, bass = false): { e
   for (const b of it.backing ?? []) for (const m of b.midi) ev.push({ midi: m, start: t + swungBeat(b.at, !!it.swing) * beat, duration: Math.max(0.15, b.len * beat), velocity: 0.36 });
   for (const n of it.notes) {
     const start = t + swungBeat(n.at, !!it.swing) * beat;
-    ev.push({ midi: n.midi, start, duration: Math.max(0.15, n.len * beat * 0.9), velocity: 0.7, ...(it.inst === 'bass' ? { inst: 'bass' as const } : {}) });
+    ev.push({ midi: n.midi, start, duration: Math.max(0.15, n.len * beat * 0.9), velocity: 0.7, ...soundOf(courseStored(it.inst)) });
   }
   const last = it.notes[it.notes.length - 1];
   return { events: ev, end: t + (last ? (last.at + last.len) * beat : 0) };

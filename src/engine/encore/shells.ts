@@ -8,6 +8,7 @@
 
 import type { Lick, LickChord, LickNote } from '../licks';
 import { ledShells } from '../voicing/build';
+import { profileOf } from '../registry/owner';
 
 const mod = (n: number, m = 12) => ((n % m) + m) % m;
 
@@ -42,7 +43,7 @@ export function shellLh(l: Pick<Lick, 'chords' | 'homeKey'>): LickNote[] {
 }
 
 /** Whether "LH shells" can be offered: a piano phrase in one hand (or already with shells) over a chart. */
-export const canShell = (l: Lick): boolean => (l.instrument ?? 'piano') === 'piano' && l.chords.length > 0 && (!!l.lhShells || !l.lh?.length) && l.notes.length > 0;
+export const canShell = (l: Lick): boolean => profileOf(l.instrument).hands === 2 && l.chords.length > 0 && (!!l.lhShells || !l.lh?.length) && l.notes.length > 0;
 
 /** The phrase with the shells as its left hand, or without them again (the right hand's progress is kept). */
 export function withShells(l: Lick, on: boolean): Lick {

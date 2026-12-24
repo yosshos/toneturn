@@ -8,16 +8,14 @@ import { styleOfLevel } from './styles';
 import { type StyleFocus } from './styleFocus';
 import { pathStyleRank } from './trackRecord';
 import { guitarAddOnsOf } from './drills/guitarMeta';
-import { drumFamilies } from './drills/drums';
-import { kitHiddenLevels } from './drumAcoustic';
-import { hiddenBassLevels, pianoMicHiddenLevels, type DrumMic, levelDrills, levelStars, shownFamilies, targetBpmOf } from './drills/plan';
+import { families, hiddenLevels, levelDrills, levelStars, shownFamilies, targetBpmOf, type DrumMic } from './drills/plan';
 import { itemPassIn } from './practice/passUnion';
 import { gateDrills, instOfFamily } from './drills/offerLevel';
 import type { Drill, DrillSettings, FamilyId, ItemState } from './drills/types';
 import { ladderStepById, stepCatalogue, stepStars, VOCAL_PROGRAMS, type PathFacts } from './path';
 import { voiceStartNow } from './voiceFamilies';
 import { inChannel, STEP_CHANNEL, stepChannelOf, type StepChannel } from './stepChannel';
-import { courseStored } from './registry/owner';
+import { courseStored, singsIn } from './registry/owner';
 import { closeBelowPlaced } from './placedClosure';
 import { subOf } from './subAreas';
 import { contentTier } from './contentTier';
@@ -59,7 +57,7 @@ export function pathGuitarAddOns(ds: Pick<DrillSettings, 'guitarAddOns' | 'guita
  * (ladderHiddenFor), the rest stay open in Practice.
  */
 export function ladderFamiliesFor(course: CourseId, _ds: DrillSettings, bassTuning?: string, drumMic?: DrumMic): string[] {
-  if (course === 'voice') return VOCAL_PROGRAMS.map((p) => p.id);
+  if (singsIn(course)) return VOCAL_PROGRAMS.map((p) => p.id);
   const instrument = courseStored(course);
   if (!instrument) return [];
   // The upright track only for an upright / fretless bass (BASS_AUDIT B16); its families otherwise stay in Drills.
@@ -94,8 +92,7 @@ export function styleHiddenLevels(course: CourseId, focus: StyleFocus): string[]
 function styleHiddenUncached(course: CourseId, focus: StyleFocus): string[] {
   const inst = courseStored(course);
   if (!inst) return [];
-  const fams = inst === 'piano' ? catalog() : guitarCatalog().filter((f) => f.instruments.includes(inst));
-  return fams.flatMap((f) => f.levels.filter((l) => pathStyleRank(focus, styleOfLevel(l, f), course) < 0).map((l) => l.id));
+  return families(inst).flatMap((f) => f.levels.filter((l) => pathStyleRank(focus, styleOfLevel(l, f), course) < 0).map((l) => l.id));
 }
 
 /**
@@ -106,9 +103,8 @@ function styleHiddenUncached(course: CourseId, focus: StyleFocus): string[] {
  */
 export function ladderHiddenFor(course: CourseId, bassTuning?: string, drumMic?: DrumMic, pianoMicOnly?: boolean, _ds?: unknown, focus?: StyleFocus): string[] {
   const byStyle = focus ? styleHiddenLevels(course, focus) : [];
-  if (course === 'drums') return [...kitHiddenLevels(drumFamilies(), drumMic), ...byStyle];
-  if (course === 'keys') return [...(pianoMicOnly ? pianoMicHiddenLevels() : []), ...byStyle];
-  return [...(course === 'bass' ? hiddenBassLevels(bassTuning) : []), ...byStyle];
+  const inst = courseStored(course);
+  return [...(inst ? hiddenLevels(inst, { bassTuning, drumMic, pianoMicOnly }) : []), ...byStyle];
 }
 
 /**

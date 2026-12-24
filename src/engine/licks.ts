@@ -17,7 +17,7 @@ import { parseChart } from './charts';
 import { qualityOfIntervals } from './lickDetect';
 import { tuningById } from './fretboard';
 import { fromLeitner, fsrsInit, fsrsReview, nextInterval, type FsrsCard } from './fsrs';
-import { BOUNDARY_DEFAULTS } from './registry/owner';
+import { BOUNDARY_DEFAULTS, familyStored, instField, neckOf, profileOf, singsOn, soundOf } from './registry/owner';
 import type { IdsIn } from './registry';
 import { withSig } from './drills/exerciseSig';
 
@@ -436,10 +436,10 @@ export function lickProblems(l: Lick): string[] {
 
 /** Playable window (sounding MIDI) and its centre per instrument; the voice uses the player's range. */
 export function windowOf(inst: LickInstrument, range?: { low: number; high: number } | null): [number, number] {
-  if (inst === 'guitar') return [43, 79];
-  if (inst === 'bass') return [28, 60];
-  if (inst === 'voice') return range && range.high - range.low >= 7 ? [range.low, range.high] : [55, 72];
-  return [55, 86];
+  const p = profileOf(inst);
+  if (singsOn(inst) && range && range.high - range.low >= 7) return [range.low, range.high];
+  const [lo, hi] = (p.range ?? profileOf(BOUNDARY_DEFAULTS.instrumentDefault).range!).lick;
+  return [lo, hi];
 }
 
 /** The lick's pitches in a key, placed in the instrument's register (the octave whose middle sits nearest the window's). */
@@ -546,19 +546,22 @@ export function lickTarget(l: Lick): number {
 /** The band's tempo when the lick is used over a band (Use it, improvise with it). */
 export const lickBand = (l: Lick): number => lickBandBpm(lickStart(l), lickTarget(l));
 
-export const lickItemId = (l: Lick, inst: LickInstrument, key: number) => (l.src && inst === 'piano' ? l.src.item.replace('{k}', String(mod(key))) : `lick:${l.id}:${inst}:${mod(key)}`);
+/** A line of a technique family on the instrument the family is written for: there it is the family's own drill and item. */
+export const familyLine = (l: Lick, inst: string): boolean => !!l.src && familyStored(String((l.src.spec as { family?: string }).family)) === inst;
+
+export const lickItemId = (l: Lick, inst: LickInstrument, key: number) => (l.src && familyLine(l, inst) ? l.src.item.replace('{k}', String(mod(key))) : `lick:${l.id}:${inst}:${mod(key)}`);
 
 /** The lick as a drill in a key on an instrument: the take, the ladder, the ✓/✗ marks and the chart all come from the drills engine. */
 export function lickDrill(l: Lick, key: number, inst: LickInstrument = BOUNDARY_DEFAULTS.instrumentDefault, o: { range?: { low: number; high: number } | null; tuning?: string; band?: boolean } = {}): Drill {
   const k = mod(key);
-  // a line of a technique family: on the piano, the family's own drill (one progress with its level)
-  if (l.src && inst === 'piano') {
+  // a line of a technique family: on its own instrument, the family's own drill (one progress with its level)
+  if (l.src && familyLine(l, inst)) {
     const d = generate({ ...(l.src.spec as unknown as DrillSpec), key: k });
     return o.band ? { ...d, band: { style: 'swing' as const, bass: true } } : d;
   }
   const ps = lickPitches(l, k, inst, o.range);
-  const guitar = inst === 'guitar' || inst === 'bass';
-  const tu = guitar ? tuningById(o.tuning ?? (inst === 'bass' ? 'bass' : 'standard')) : null;
+  const on = neckOf(inst);
+  const tu = on ? tuningById(o.tuning ?? on.tuning) : null;
   const neck = tu ? placeOnNeck(ps, tu.open) : null;
   const notes: ExpNote[] = l.notes.map((n, i) => {
     const c = l.chords[chordAt(l.chords, n[1])];
@@ -578,7 +581,7 @@ export function lickDrill(l: Lick, key: number, inst: LickInstrument = BOUNDARY_
   const goal: DrillGoal = { evenness: false, hands: false };
   const sig = ROOT_FLAT[minor ? mod(k + 3) : k];
   return withSig({
-    spec: { family: 'licks', kind: `lick:${l.id}`, key: k, hands: 'R', swing: !l.straight, ...(guitar ? { instrument: inst as 'guitar' | 'bass', tuning: tu!.id } : {}) },
+    spec: { family: 'licks', kind: `lick:${l.id}`, key: k, hands: 'R', swing: !l.straight, ...(tu ? { ...instField(inst as 'guitar' | 'bass'), tuning: tu.id } : {}) },
     itemId: lickItemId(l, inst, k),
     title: { en: `${l.name.en} · ${kn}`, he: `${l.name.he} · ${kn}` },
     notes,
@@ -588,7 +591,7 @@ export function lickDrill(l: Lick, key: number, inst: LickInstrument = BOUNDARY_
     goal,
     startBpm: lickStart(l),
     chart: lickChart(l, k),
-    ...(inst === 'voice' ? { sung: true } : {}),
+    ...(singsOn(inst) ? { sung: true } : {}),
     ...(o.band ? { band: { style: lickBandStyle(l), bass: true } } : {}),
   });
 }
@@ -651,7 +654,7 @@ export function nextLickKey(l: Lick, inst: LickInstrument, items: Record<string,
 export function lickSound(d: Drill, bpm: number, rate = 1): { events: { midi: number; start: number; duration: number; velocity: number; inst?: 'bass' }[]; length: number } {
   const beatS = 60 / Math.max(20, bpm * rate);
   const sw = (b: number) => (d.spec.swing && Math.abs(b - Math.floor(b) - 0.5) < 1e-6 ? Math.floor(b) + 2 / 3 : b);
-  const events = d.notes.map((n) => ({ midi: n.pitch, start: 0.05 + sw(n.beat) * beatS, duration: Math.max(0.12, n.dur * beatS * 0.92), velocity: 0.75, ...(d.spec.instrument === 'bass' ? { inst: 'bass' as const } : {}) }));
+  const events = d.notes.map((n) => ({ midi: n.pitch, start: 0.05 + sw(n.beat) * beatS, duration: Math.max(0.12, n.dur * beatS * 0.92), velocity: 0.75, ...soundOf(d.spec.instrument) }));
   return { events, length: 0.05 + d.beats * beatS + 0.4 };
 }
 

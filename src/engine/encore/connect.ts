@@ -7,7 +7,7 @@ import type { RatingEvent } from '../rating';
 import { bookAfterTake, dueLicks, type Lick, type LickBook, type LickInstrument } from '../licks';
 import { capXp, completionBonus, dailyCap, keyBonus, novelty, phraseDifficulty, takeXp, type Stage } from './difficulty';
 import { finalHand, isPhrase, keyPassed, keysNeeded, nextKey, passedKeys, phraseItemId, phraseRank, planOf, type Hand } from './phrase';
-import { BOUNDARY_DEFAULTS } from '../registry/owner';
+import { BOUNDARY_DEFAULTS, profileOf } from '../registry/owner';
 
 const mod = (n: number) => ((n % 12) + 12) % 12;
 const dayOf = (iso: string) => {
@@ -109,7 +109,8 @@ export function phraseTake(o: {
  */
 export function phraseEvent(l: Lick, key: number, difficulty: number, m: Pick<TakeMetrics, 'verdict' | 'accuracy'>, at: string, sessionId: string, index: number, inst: LickInstrument = BOUNDARY_DEFAULTS.instrumentDefault): RatingEvent {
   const home = mod(key) === (l.homeKey ?? 0);
-  const tech: NonNullable<RatingEvent['tags']>[number] = inst === 'voice' ? { skill: 'singing', sub: 'singing/line', w: 0.25 } : { skill: 'instrument', sub: `instrument/${inst}-tech`, w: 0.25 };
+  const { counts } = profileOf(inst);
+  const tech: NonNullable<RatingEvent['tags']>[number] = { skill: counts.skill, sub: counts.line, w: 0.25 };
   const tags: NonNullable<RatingEvent['tags']> = [tech, { skill: 'timing', sub: 'timing/speed', w: 0.1 }];
   if (!home) tags.push({ skill: 'transpose', sub: 'transpose/keys', w: 0.1 });
   else tech.w += 0.1;

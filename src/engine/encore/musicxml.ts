@@ -10,6 +10,8 @@ import type { Lick, LickInstrument } from '../licks';
 import { LICK_Q } from '../licks';
 import { staffStep } from '../improv/spelling';
 import { barEndBeat, phraseBars, phraseBeats, phraseKeyOf, phraseNames, phrasePitches, phraseRoot, pickupOf } from './phrase';
+import { profileOf } from '../registry/owner';
+import { INSTRUMENT_DEFS } from '../registry';
 
 const mod = (n: number) => ((n % 12) + 12) % 12;
 /** Divisions per quarter note: sixteenths, triplets and thirty-seconds stay exact (as the assignment code's ticks). */
@@ -94,6 +96,9 @@ function staffEvents(notes: { midi: number; beat: number; dur: number; name?: st
   });
 }
 
+/** A one-staff clef (registry `clef`), its octave below when the instrument sounds lower than written. */
+const clefXml = (c: { sign: 'G' | 'F'; octave: 0 | -1 }): string => `<clef><sign>${c.sign}</sign><line>${c.sign === 'G' ? 2 : 4}</line>${c.octave ? `<clef-octave-change>${c.octave}</clef-octave-change>` : ''}</clef>`;
+
 /** The phrase in a key as a MusicXML document. */
 export function phraseMusicXml(l: Lick, o: { key?: number; inst?: LickInstrument; title?: string; bpm?: number } = {}): string {
   const key = mod(o.key ?? l.homeKey ?? 0);
@@ -102,7 +107,8 @@ export function phraseMusicXml(l: Lick, o: { key?: number; inst?: LickInstrument
   // (named by its chords: the signature its staff has, G♭ and not F♯, so the names stand on it)
   const fifths = names ? phraseKeyOf(key, !!l.minor).fifths : keyFifths(key, !!l.minor);
   const pp = phrasePitches(l, key, inst);
-  const piano = inst === 'piano';
+  const prof = profileOf(inst);
+  const piano = prof.hands === 2;
   const rh = l.notes.map((n, i) => ({ midi: pp.rh[i], beat: n[1], dur: n[2], name: names?.rh[i] }));
   const lh = (l.lh ?? []).map((n, i) => ({ midi: pp.lh[i], beat: n[1], dur: n[2], name: names?.lh[i] }));
   // off the piano: one line (the right hand; a left-hand-only phrase as itself)
@@ -123,13 +129,7 @@ export function phraseMusicXml(l: Lick, o: { key?: number; inst?: LickInstrument
   const clefs: string[] =
     staves.length === 2
       ? ['<clef number="1"><sign>G</sign><line>2</line></clef>', '<clef number="2"><sign>F</sign><line>4</line></clef>']
-      : inst === 'guitar'
-        ? ['<clef><sign>G</sign><line>2</line><clef-octave-change>-1</clef-octave-change></clef>']
-        : inst === 'bass'
-          ? ['<clef><sign>F</sign><line>4</line><clef-octave-change>-1</clef-octave-change></clef>']
-          : mean(staves[0].map((n) => n.midi)) >= 57
-            ? ['<clef><sign>G</sign><line>2</line></clef>']
-            : ['<clef><sign>F</sign><line>4</line></clef>'];
+      : [clefXml(prof.clef ?? { sign: mean(staves[0].map((n) => n.midi)) >= 57 ? 'G' : 'F', octave: 0 })];
   const chords: { at: number; name: string; q: string }[] = [];
   let ca = 0;
   for (const c of l.chords) {
@@ -138,7 +138,6 @@ export function phraseMusicXml(l: Lick, o: { key?: number; inst?: LickInstrument
   }
   const title = o.title ?? (typeof l.name === 'string' ? (l.name as string) : l.name.en || l.name.he);
   const bpm = Math.round(o.bpm ?? l.plan?.goalBpm ?? l.playedBpm ?? 100);
-  const instName: Record<LickInstrument, string> = { piano: 'Piano', guitar: 'Guitar', bass: 'Bass', voice: 'Voice' };
 
   const noteXml = (pitch: number | null, ticks: [number, string, boolean, boolean], o2: { name?: string; chord?: boolean; staff?: number; tieStart?: boolean; tieStop?: boolean }) => {
     const [d, type, dot, trip] = ticks;
@@ -203,6 +202,6 @@ export function phraseMusicXml(l: Lick, o: { key?: number; inst?: LickInstrument
     '<?xml version="1.0" encoding="UTF-8"?>\n' +
     '<!DOCTYPE score-partwise PUBLIC "-//Recordare//DTD MusicXML 4.0 Partwise//EN" "http://www.musicxml.org/dtds/partwise.dtd">\n' +
     `<score-partwise version="4.0"><work><work-title>${esc(title)}</work-title></work><identification><encoding><software>The 7th Sense</software></encoding></identification>` +
-    `<part-list><score-part id="P1"><part-name>${instName[inst]}</part-name></score-part></part-list><part id="P1">${measures.join('')}</part></score-partwise>\n`
+    `<part-list><score-part id="P1"><part-name>${INSTRUMENT_DEFS[inst].name.en}</part-name></score-part></part-list><part id="P1">${measures.join('')}</part></score-partwise>\n`
   );
 }

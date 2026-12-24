@@ -7,7 +7,7 @@ import type { DynName } from './courseSocial';
 import type { NoteEvent } from './lesson';
 import { defaultGroups, parseMeter } from './drills/timeline';
 import { rng } from './topicKit';
-import { BOUNDARY_DEFAULTS, neckCourse } from './registry/owner';
+import { BOUNDARY_DEFAULTS, courseStored, neckCourse, soundOf } from './registry/owner';
 import type { CourseWith } from './registry';
 import { countInBarsFor } from './drills/timeline';
 
@@ -118,7 +118,7 @@ export const eighthMs = (bpm: number) => 30000 / bpm;
 /** The riff as sound events (seconds from `t0`), with the bass samples for the bass course. */
 export function riffEvents(r: Riff, bpm: number, inst: RiffInstrument, t0 = 0): NoteEvent[] {
   const e = eighthMs(bpm) / 1000;
-  return r.notes.map((n) => ({ midi: n.midi, start: t0 + n.at * e, duration: n.len * e * 0.9, velocity: n.accent ? 0.82 : 0.62, ...(inst === 'bass' ? { inst: 'bass' as const } : {}) }));
+  return r.notes.map((n) => ({ midi: n.midi, start: t0 + n.at * e, duration: n.len * e * 0.9, velocity: n.accent ? 0.82 : 0.62, ...soundOf(courseStored(inst)) }));
 }
 
 /** Clicks on the group starts (accent on each bar's 1), a count-in bar first; times in seconds from the timeline start. */

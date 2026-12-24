@@ -11,7 +11,7 @@ import { quantise, splitHands, type QuantMode } from './quantise';
 import { autoName, defaultPlan, isPhrase, makePhrase, phraseRank, PHRASE_PREFIX, tonic4, withPickup, type PhraseDraft } from './phrase';
 import { phrasesOf } from './connect';
 import { parseChart } from '../charts';
-import { BOUNDARY_DEFAULTS } from '../registry/owner';
+import { BOUNDARY_DEFAULTS, lickStored } from '../registry/owner';
 
 const mod = (n: number) => ((n % 12) + 12) % 12;
 
@@ -73,7 +73,7 @@ export function patternToPhrase(c: CustomDrill, id: string, now = new Date().toI
     ctx: 'free',
     meter: d.meter === 3 ? 3 : 4,
     swing: 0.5,
-    instrument: c.instrument === 'guitar' || c.instrument === 'bass' ? c.instrument : 'piano',
+    instrument: lickStored(c.instrument) ?? BOUNDARY_DEFAULTS.instrumentDefault,
     playedBpm: c.goalBpm ?? Math.round((c.startBpm ?? d.startBpm) * 1.25),
     source: { kind: 'pattern', drillId: c.id },
     createdAt: now,
@@ -195,7 +195,7 @@ export function draftFrom(t: EncoreTake, s: TrimState, chords: PhraseDraft['chor
     meter: s.meter,
     swing: s.quant === 'swing' ? s.swing : 0.5,
     pickup: 0,
-    instrument: t.instrument === 'drums' ? 'piano' : t.instrument,
+    instrument: lickStored(t.instrument) ?? BOUNDARY_DEFAULTS.instrumentDefault,
     playedBpm: s.bpm,
     asPlayed: s.quant === 'played',
     source: t.kind === 'record' ? { kind: 'record', takeId: t.id } : { kind: 'take', takeId: t.id, fromBeat: s.from, toBeat: s.to },

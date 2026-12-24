@@ -19,6 +19,8 @@ import type { Piece } from '../piece/score';
 import { chunkDrill, barLabel } from '../piece/toDrill';
 import { LIB_KIND } from '../measure/readingPool';
 import { npsRef, readingNpb, type ReadInstrument } from '../measure/readingTier';
+import { instField, profileOf } from '../registry/owner';
+import { type PieceInstrumentId } from '../registry';
 
 export interface ExcerptWindow {
   from: number;
@@ -39,12 +41,12 @@ export function decodeWindows(s: string | undefined): ExcerptWindow[] {
 export const windowsOf = (libId: string): ExcerptWindow[] => decodeWindows(READ_WINDOWS[libId]);
 
 /** The reading family of a piece instrument (the excerpt's item family). */
-export const EXCERPT_FAMILY: Record<'piano' | 'guitar', FamilyId> = { piano: 'k-read' as FamilyId, guitar: 'g-reading' as FamilyId };
+const excerptFamily = (inst: PieceInstrumentId): FamilyId => profileOf(inst).families.reading as FamilyId;
 
 /** The excerpt's item id: `<family>:lib:0:<hands>:<libId>:<from>-<to>` (patternIdOf drops the `0`). */
-export const excerptItemId = (inst: 'piano' | 'guitar', libId: string, w: Pick<ExcerptWindow, 'from' | 'to'>, hands: string): string => `${EXCERPT_FAMILY[inst]}:${LIB_KIND}:0:${hands}:${libId}:${w.from}-${w.to}`;
+export const excerptItemId = (inst: 'piano' | 'guitar', libId: string, w: Pick<ExcerptWindow, 'from' | 'to'>, hands: string): string => `${excerptFamily(inst)}:${LIB_KIND}:0:${hands}:${libId}:${w.from}-${w.to}`;
 /** Any excerpt item of this piece (whatever its hands part): played already. */
-const excerptPrefix = (inst: 'piano' | 'guitar') => `${EXCERPT_FAMILY[inst]}:${LIB_KIND}:0:`;
+const excerptPrefix = (inst: 'piano' | 'guitar') => `${excerptFamily(inst)}:${LIB_KIND}:0:`;
 
 export interface ExcerptPick {
   item: LibraryItem;
@@ -93,7 +95,7 @@ export function excerptDrill(p: Piece, pick: ExcerptPick, inst: 'piano' | 'guita
   const barsHe = barLabel(p, pick.w.from, pick.w.to, 'he').replace(/(\d+\s*–\s*\d+)/g, '⁦$1⁩');
   return {
     ...base,
-    spec: { ...base.spec, family: EXCERPT_FAMILY[inst], kind: LIB_KIND, key: 0, ...(inst === 'guitar' ? { instrument: 'guitar' as const } : {}) },
+    spec: { ...base.spec, family: excerptFamily(inst), kind: LIB_KIND, key: 0, ...instField(inst) },
     itemId,
     title: { en: `${pick.item.composer.en.split(' ').pop()} · ${bars}`, he: `${pick.item.composer.he.split(' ').pop()} · ${barsHe}` },
     startBpm: bpm,
