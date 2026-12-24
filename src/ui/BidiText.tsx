@@ -12,7 +12,7 @@ export function BidiText({ text: raw0, rtl, bdiTempos }: { text: string; bdiTemp
   const hebrew = (rtl ?? rtlPage()) || /[֐-׿]/.test(raw0);
   const raw = hebrew ? isoDashRanges(isoPatterns(raw0, rtl ?? rtlPage())) : keepPatterns(raw0);
   // a key name with its sign ("G♭") in a Hebrew text is one LTR run wherever it comes from (isoKeyNames)
-  const text = isoListSeps(isoKeyNames(raw));
+  const text = isoListSeps(isoKeyNames(raw, rtl ?? rtlPage()));
   // a tempo that came without its isolate ("♩92" bare in a Hebrew line showed "92♩") gets it here (isoTempos); then a tempo
   // keeps with the word before it: never alone on a line of its own (glueTempo)
   const isolated = isoTempos(text, rtl ?? rtlPage());

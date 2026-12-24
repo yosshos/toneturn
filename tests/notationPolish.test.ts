@@ -125,6 +125,9 @@ describe('4. a key name with its sign is one LTR run in Hebrew', () => {
     expect(isoKeyNames('G♭ מז׳ור: בטרצות יחד, עולה ויורד')).toBe(`${FSI}G♭${PDI} מז׳ור: בטרצות יחד, עולה ויורד`);
   });
   it('whole runs at once, signs inside isolates left alone, runs without a sign untouched, English untouched', () => {
+    // (a bare key beside the take's glyphs, on a Hebrew page: it read "♭G")
+    expect(isoKeyNames('G♭', true)).toBe(`${FSI}G♭${PDI}`);
+    expect(isoKeyNames('G♭')).toBe('G♭');
     expect(isoKeyNames('ב-E♭ A♭ ואז')).toBe(`ב-${FSI}E♭ A♭${PDI} ואז`);
     expect(isoKeyNames('B♭–E♭ בשורה')).toBe(`${FSI}B♭–E♭${PDI} בשורה`);
     expect(isoKeyNames('ii–V–I ב-C')).toBe('ii–V–I ב-C');
@@ -133,6 +136,6 @@ describe('4. a key name with its sign is one LTR run in Hebrew', () => {
     expect(isoKeyNames(`F♯m מינור ב-⁦♩80⁩`)).toBe(`${FSI}F♯m${PDI} מינור ב-⁦♩80⁩`);
   });
   it('every Hebrew text shown through <BidiText> passes through it (the drill title, its subtitle parts)', () => {
-    expect(src('src/ui/BidiText.tsx')).toMatch(/const text = isoListSeps\(isoKeyNames\(raw\)\);/);
+    expect(src('src/ui/BidiText.tsx')).toMatch(/const text = isoListSeps\(isoKeyNames\(raw, rtl \?\? rtlPage\(\)\)\);/);
   });
 });

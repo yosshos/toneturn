@@ -49,8 +49,9 @@ export const glueTempo = (he: string): string =>
  * (so "E♭ A♭" keeps its order); runs already isolated are left alone, and runs without such a sign ("ii–V–I", "C7")
  * are not touched (their order already holds). The one helper for this: <BidiText> applies it to every Hebrew text.
  */
-export const isoKeyNames = (he: string): string =>
-  /[֐-׿]/.test(he)
+/** `rtl`: the text stands in a right-to-left line with no Hebrew letter of its own (a bare "G♭" beside the take's glyphs). */
+export const isoKeyNames = (he: string, rtl = false): string =>
+  rtl || /[֐-׿]/.test(he)
     ? he
         .split(/([⁦⁧⁨][^⁩]*⁩)/)
         .map((part, i) => (i % 2 ? part : part.replace(/(?<![A-Za-z0-9♭♯#°ø+/])[A-Za-z][A-Za-z0-9♭♯#°ø+/𝄫𝄪]*(?:[ –](?!\d+[-–]\d)[A-Za-z0-9♭♯#][A-Za-z0-9♭♯#°ø+/𝄫𝄪]*)*/gu, (m) => (/[♭♯°ø𝄫𝄪]/u.test(m) ? `${FSI}${m}${PDI}` : m))))
