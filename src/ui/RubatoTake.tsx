@@ -116,8 +116,6 @@ export function RubatoTake({ stops, drill, lang, cal, onDone, onBeat, autoStart 
     const current = (): PlayedNote[] => (guitar && !byMidi && frames.length ? detectOnsets(frames, onsetOptsFor(drill)) : guitar && byMidi ? placeMidiGuitar(chNotes, midi.opts.guitarChannels, tuningOpen()).played : notes);
     // B5: a guitar take in free time keeps the guitar checks (strums, unclear onsets, bends) — guitarFree.ts.
     const guitarFree = (d: Drill, played: PlayedNote[]) => analyzeGuitarFree(d, played, byMidi ? [] : frames, byMidi && bends.length ? { pitchTrace: bendTrace(chNotes, bends) } : {});
-    /** The written beat the now-cue waits on. */
-    const waitsAt = (played: PlayedNote[]) => (guitar && !drill.goal.vl && !drill.goal.ct ? guitarFreeProgress(drill, played) : freeProgress(drill, played));
     const finish = () => {
       if (finished) return;
       finished = true;
@@ -267,7 +265,7 @@ export function RubatoTake({ stops, drill, lang, cal, onDone, onBeat, autoStart 
         if (played.length >= drill.notes.length / 2 && performance.now() - lastAt > QUIET_MS) finish();
         return;
       }
-      const at = waitsAt(played);
+      const at = guitar && !drill.goal.vl && !drill.goal.ct ? guitarFreeProgress(drill, played) : freeProgress(drill, played);
       onBeat?.(Math.min(at, drill.beats - 0.001));
       if (at >= drill.beats) return void window.setTimeout(finish, 600);
       if (played.length >= drill.notes.length / 2 && performance.now() - lastAt > QUIET_MS) finish();
@@ -287,7 +285,7 @@ export function RubatoTake({ stops, drill, lang, cal, onDone, onBeat, autoStart 
       setOn(false);
       onBeat?.(-1);
       const played = current();
-      stop.end(why, { played, reach: waitsAt(played), src: byMidi ? 'midi' : 'mic', nc: input.notComparable, grade: (d) => (!guitar || d.goal.vl || d.goal.ct ? analyzeFree(d, played) : guitarFree(d, played)) });
+      stop.end(why, { played, src: byMidi ? 'midi' : 'mic', nc: input.notComparable, grade: (d) => (!guitar || d.goal.vl || d.goal.ct ? analyzeFree(d, played) : guitarFree(d, played)) });
     });
     doneRef.current = finish;
   };

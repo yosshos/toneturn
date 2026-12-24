@@ -200,7 +200,7 @@ describe('wiring (Pieces.tsx)', () => {
     expect(p).toMatch(/if \(pc\) return apply\(pc\.pl, pc\.fl, true\)/);
     // End session and Back go to the summary through one boundary
     expect(p).toMatch(/const sum = summarise\(cur\.pl, cur\.fl, s\);/);
-    expect(p).toMatch(/const back = \(\) => \(dropFrame\(\), summary \|\| !hasTakes\(\) \? leave\(\) : endSession\(\)\)/); // Back also drops the held take frame (Pause keeps it, 12-18)
+    expect(p).toMatch(/const back = \(\) => \(dropFrame\(\), takeHeld\(\), summary \|\| !hasTakes\(\) \? leave\(\) : endSession\(\)\)/); // Back also drops the held take frame (Pause keeps it, 12-18)
   });
   it('owner 2026-12-21: Pause and Resume are ONE kit button in one place; Pause drops the marks this screen holds', () => {
     // one toggle (the same element in the tree for both states), never a Pause up top and a second Resume button elsewhere

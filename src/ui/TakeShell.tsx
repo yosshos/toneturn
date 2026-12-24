@@ -23,7 +23,7 @@ import { GameDebrief } from './session/GameDebrief';
 import { activityInnerClock, clickNotice, type ActivityClick } from '../engine/drills/timeline';
 import { gameTierBpm } from '../engine/tempo/start';
 import type { PlayedNote } from '../engine/drills/types';
-import { partOfOther } from '../engine/takes/stopped';
+import { partOfOther } from '../engine/stoppedTake';
 import { midi } from '../speech/midi';
 import { keepStop } from './recKeep';
 

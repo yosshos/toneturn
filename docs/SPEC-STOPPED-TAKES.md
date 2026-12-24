@@ -14,7 +14,7 @@ Owner decisions of 2026-12-23 (all five rules approved). Before: Pause then Resu
 Never: a stored pass, a level or a learned piece lowered; a note not yet due graded as missed; an id or a pass threshold changed.
 
 ## 2. How the part is judged
-One pure module, `src/engine/takes/stopped.ts`; one hook in the take components, `src/ui/useStops.ts`; one way out for a screen, the `stops` prop (required by the type).
+One pure module, `src/engine/stoppedTake.ts`; one hook in the take components, `src/ui/useStops.ts`; one way out for a screen, the `stops` prop (required by the type).
 
 - The take component's own grader runs on the drill cut at the stop; the errors are the one count (SPEC-TAKE-VERDICT, `verdict/count.ts`). The piece coach counts on its own time limits (`piecePartErrors`), a coached chart in chords struck.
 - **The part ends with the last key played**, not with the press on Pause: the silence before the press is the stop itself. A written note still open at or after that last onset leaves: it was not due, or it belongs to the chord being struck.
@@ -61,7 +61,7 @@ One pure module, `src/engine/takes/stopped.ts`; one hook in the take components,
 | The app in the background | the take goes on as before; the page being closed is leaving |
 | "Too hard" and "Stop here" in the level test in a take | the take is ended first; after errors it is the probe's try (one try, never two) |
 | Pause on the third stop | the paused screen is as on any Pause: nothing is said. Resume shows the result of the take first ("Not yet", "3 stopped tries count as one take: C instead of D, bar 3", the count of all three), then the next take counts in at its tempo |
-| Left on that Pause | a drill: the count stays at two. A piece: End session and Back record the take first |
+| Left on that Pause, by any way in the app (End session, Back, the menu; in a drill the page closed too) | the take is recorded first: the third stop made it, leaving does not unmake it |
 | Reload | the count is on the device (`storage/stopCounts.ts`) |
 | A new tempo on the same passage | still the same passage |
 | A fresh passage under the same item | by ear: another passage, its own count (a stop replays the same call). Reading: §3 |
@@ -73,7 +73,17 @@ One pure module, `src/engine/takes/stopped.ts`; one hook in the take components,
 - Not in My recordings: that is the learner's shelf of takes.
 
 ## 6. Acceptance
-- [ ] The pure rule: kept, cut, counted, reset, session gap, every way out (`tests/stoppedTakes.test.ts`)
-- [ ] Each host kind: the drill's item, the coach, the piece plan, the level test, the round (`tests/stoppedTakesHosts.test.ts`)
-- [ ] Every take component reports its stops (`tests/stoppedTakesGuard.test.ts`)
-- [ ] The tempo of a player who stops bad takes does not run away from that of one who plays them out (`tests/stoppedTakesSim.test.ts`)
+- [x] The pure rule: kept, cut, counted, reset, session gap, every way out (`tests/stoppedTakes.test.ts`)
+- [x] Each host kind: the drill's item, the coach, the piece plan, the level test, the round (`tests/stoppedTakesHosts.test.ts`)
+- [x] Every take component reports its stops (`tests/stoppedTakesGuard.test.ts`)
+- [x] Played in the app: three stops, the paused screen, the result with Resume, the tempo after it; a drill and a piece, both languages, 1371 and 390 px (`e2e/play/stops.play.ts`)
+- [x] The tempo of a player who stops bad takes does not run away from that of one who plays them out (`tests/stoppedTakesSim.test.ts`)
+
+**Measured 2026-12-24** (8 simulated players of one skill, tempo asked ÷ their own speed; `unseen` = the app before this spec):
+
+| | plays out | one accident in five | stops bad takes | stops bad takes, unseen |
+|---|---|---|---|---|
+| One item on its ladder, 40 min | 1.17 | 1.17 | 1.12 | 1.25 |
+| By topic, days 4 to 10 | 1.01 | 1.03 | 1.06 | 1.26 |
+
+Day by day the stopping player goes 0.88, 0.98, 1.09, 1.11, 1.09, 1.06, 1.04, 1.01, 1.08, 1.05: it rises with the others and does not go on rising. With three as the number, stopping still wins about 5 % of tempo by topic and loses 4 % on one ladder. A simulation, not a player: the number stays a guess until real stops are read.

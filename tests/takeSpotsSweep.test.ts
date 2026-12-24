@@ -221,7 +221,7 @@ describe('wiring: the result view and the coach line read the spots', () => {
   const src = (f: string) => readFileSync(join(__dirname, '..', f), 'utf8');
   it('Drills reads the take again, marks the staff with it, names the fault in every miss line', () => {
     const s = src('src/ui/Drills.tsx');
-    expect(s).toMatch(/const spots = readSpots\(m, diagPlayed \?\? _played, clickBpm\)/);
+    expect(s).toMatch(/const spots = whole \? readSpots\(m, diagPlayed \?\? _played, clickBpm\) : null/);
     expect(s).toMatch(/shown: shownResult\(withDiag\(mLine, dg\), spots\)/);
     expect(s).toMatch(/coachNext\(mLine, drillXp\(m\)/);
     expect(s).toMatch(/missLine\(mLine\)/);

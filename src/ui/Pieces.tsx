@@ -69,7 +69,7 @@ import { SessionOffNote } from './CrossCredit';
 import { localDay, type Settings } from '../storage/progress';
 import { AlongLegend, DrillTake, MarkLegend } from './DrillTake';
 import { stopRunningTake, type StopHost } from './useStops';
-import { partOf } from '../engine/takes/stopped';
+import { partOf } from '../engine/stoppedTake';
 import { useTakeFrame } from './takeFrame';
 import { TouchLines } from './TouchLines';
 import { ScoreView } from './ScoreView';
@@ -1546,7 +1546,7 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
       speech.current?.abort();
       if (timer.current) window.clearTimeout(timer.current);
       // left without Back (the menu, another route): the session is closed and its minutes booked now
-      if (tookHere.current && extra.current.session?.takes.length) closeRef.current();
+      if (heldTake.current || (tookHere.current && extra.current.session?.takes.length)) closeRef.current();
     };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   // owner 2026-12-05: every take counts in — one bar, two below ♩ = 60 (a slow bar is long to find the tempo in)
@@ -1722,6 +1722,8 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
   /** The session closed and its minutes booked once — on Back / Done, and when the screen goes away another way (the
    *  menu, another route: 2026-12-08, 17 minutes left unbooked until the piece was opened again). */
   const closeOut = () => {
+    // (on the Pause of a third stop: its take is the session's too, whatever way the screen goes)
+    takeHeld();
     between.current?.stop();
     const cur = pending.current ?? { pl: plan, fl: flow };
     speech.current?.abort();

@@ -7,7 +7,7 @@ import { makeStops, stopRunningTake, type StopHost, type StopNote } from '../src
 import { clearTraces, loadStops } from '../src/storage/takeTraces';
 import { setStopTally, stopTally } from '../src/storage/stopCounts';
 import { setDetailSink, type TakeDetail } from '../src/engine/takeDetail';
-import { passageOf, partOf, type StopWhy } from '../src/engine/takes/stopped';
+import { passageOf, partOf, type StopWhy } from '../src/engine/stoppedTake';
 import { analyzeTake, expTimeMs } from '../src/engine/drills/analyze';
 import { applyTake, newItem, passCold, stopBreak } from '../src/engine/drills/ladder';
 import { applyDrillTake } from '../src/engine/drills/exerciseGroup';
@@ -56,6 +56,7 @@ describe('the hook (rules 1 to 5)', () => {
       s.stop(bad, 'leave');
       s.stop([]);
     }
+    await new Promise((r) => setTimeout(r, 30));
     const kept = await loadStops();
     expect(kept.map((x) => [x.kind, x.why, x.err])).toEqual(['practice', 'test', 'free'].flatMap((k) => [[k, 'pause', 0], [k, 'leave', 1]]));
     expect(rows.map((r) => r.verdict)).toEqual(Array(6).fill('stopped'));

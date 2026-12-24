@@ -22,9 +22,9 @@ describe('the latency gate in the Licks trainer and the piece coach', () => {
     expect(useIt).toContain("midiOn ? 'midi' : inst !== 'piano' ? 'mic' : null");
   });
   it('the lick drill takes (Drills’ run) and the piece coach’s timed takes are DrillTakes (gated there; untimed wait mode is not)', () => {
-    expect(src('Drills.tsx')).toMatch(/<DrillTake (?:look=\{\w+\} )?ctlSlot=\{ctlSlot\} key=\{`\$\{drill\.itemId\}/);
+    expect(src('Drills.tsx')).toMatch(/<DrillTake stops=\{stops\} (?:look=\{\w+\} )?ctlSlot=\{ctlSlot\} key=\{`\$\{drill\.itemId\}/);
     const pc = src('Pieces.tsx');
-    expect(pc).toMatch(/<DrillTake\s+key=\{`\$\{task\.chunk\}/);
+    expect(pc).toMatch(/<DrillTake\s+stops=\{stops\}\s+key=\{`\$\{task\.chunk\}/);
     const dt = src('DrillTake.tsx');
     expect(dt).toContain("const calNeeded = routeSt === 'needed' && !drill.untimed");
     expect(dt).toMatch(/autoGo = autoStart[^\n]*!calNeeded/);

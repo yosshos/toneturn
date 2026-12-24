@@ -2,14 +2,14 @@
 // kept with its mark, and counts for what the rules say and for nothing else.
 import { describe, expect, it } from 'vitest';
 import { analyzeTake } from '../src/engine/drills/analyze';
-import { analyzeFree, freeProgress } from '../src/engine/drills/rubato';
+import { analyzeFree } from '../src/engine/drills/rubato';
 import { eligible, TAKE_KIND, takeTrace } from '../src/engine/drills/tendency';
 import { EVIDENCE_KINDS } from '../src/engine/fingering/evidence';
 import type { Drill, PlayedNote } from '../src/engine/drills/types';
 import { missWhy } from '../src/engine/diagnose/missWhy';
 import { takeWords } from '../src/engine/resultWords';
 import { drillDetailOf, STOPPED, stoppedDetailOf } from '../src/engine/takeDetail';
-import { liveTally, partOf, passageOf, stopMark, stopOutcome, STOPS_AS_ONE, STOPS_GAP_MS, stoppedPart, stopRecord, type StopKind, type StoppedPart, type StopWhy } from '../src/engine/takes/stopped';
+import { liveTally, partOf, passageOf, stopMark, stopOutcome, STOPS_AS_ONE, STOPS_GAP_MS, stoppedPart, stopRecord, type StopKind, type StoppedPart, type StopWhy } from '../src/engine/stoppedTake';
 import { COLD_GAP_MS } from '../src/engine/measureSession';
 import { drillOf, lineNotes, perfect, STOP_BPM as BPM, wrongAt } from './stopFixtures';
 
@@ -58,11 +58,15 @@ describe('the part up to the stop (§2)', () => {
     expect(part(before, two)!.errors).toBe(1);
   });
   it('free time: the part ends at the note waited for', () => {
-    const free = (played: PlayedNote[]) => stoppedPart({ drill: D, bpm: 0, played, reach: freeProgress(D, played), grade: (x) => analyzeFree(x, played) })!;
+    const free = (played: PlayedNote[]) => stoppedPart({ drill: D, bpm: 0, played, grade: (x) => analyzeFree(x, played) })!;
     expect(free(upTo(12)).errors).toBe(0);
     expect(free(wrongAt(upTo(12), 4)).errors).toBe(1);
     expect(free(wrongAt(upTo(12), 11)).errors).toBe(1);
-    expect(free(upTo(12)).m!.perNote.length).toBeLessThanOrEqual(12);
+    // a note skipped, a start over: one error each, whatever was played after it
+    expect(free(upTo(12).filter((_, i) => i !== 5)).errors).toBe(1);
+    const over = [...upTo(5), ...upTo(12).map((p) => ({ ...p, on: p.on + 6 * BEAT, off: p.off! + 6 * BEAT }))];
+    expect(free(over).errors).toBe(1);
+    expect(free(upTo(12)).m!.perNote).toHaveLength(12);
   });
   it('a line with no written notes, or a grader that fails, is kept and not judged', () => {
     const stage = drillOf(lineNotes(8), { goal: { stage: {} } } as unknown as Partial<Drill>);

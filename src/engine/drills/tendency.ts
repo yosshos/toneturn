@@ -150,7 +150,7 @@ export interface TakeTrace {
    *  uploaded for calibration. */
   nc?: boolean;
   /** SPEC-STOPPED-TAKES (kind `stopped`): where it stopped and what was wrong before; the trace holds that part only. */
-  st?: import('../takes/stopped').StopMark;
+  st?: import('../stoppedTake').StopMark;
   /** Not a piano take (guitar / bass over MIDI or mic): recorded for calibration, never pooled (§2.5). */
   other?: boolean;
   kind: TakeKind;

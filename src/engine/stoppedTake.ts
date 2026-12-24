@@ -3,12 +3,13 @@
 // no module decides for itself. The part played is judged by the graders as they are (their errors: verdict/count.ts), on a
 // drill cut at the last key played: a note not yet due is no missing note, nor is what was left of the last chord. Pure.
 
-import type { Drill, PlayedNote, TakeMetrics } from '../drills/types';
-import { expTimeMs, isImprovised } from '../drills/analyze';
-import { lineOnly } from '../drills/handsServed';
-import { errorShare, type TakeErrors } from '../verdict/count';
-import { verdictOf } from '../verdict/bar';
-import { COLD_GAP_MS } from '../measureSession';
+import type { Drill, PlayedNote, TakeMetrics } from './drills/types';
+import { expTimeMs, isImprovised } from './drills/analyze';
+import { lineOnly } from './drills/handsServed';
+import { playedGroups } from './drills/rubato';
+import { errorShare, type TakeErrors } from './verdict/count';
+import { verdictOf } from './verdict/bar';
+import { COLD_GAP_MS } from './measureSession';
 
 /** Stops after errors in a row on one passage that count together as one take that was not clean.
  *  GUESS (owner 2026-12-23): to calibrate on the stops kept (storage/takeTraces.ts `stops`, the detail rows with `d.st`). */
@@ -73,7 +74,8 @@ const errorsOf = (m: TakeMetrics): number => m.errors?.n ?? Math.max(m.wrong, m.
 
 /**
  * The part of a take up to its stop. `grade` is the take component's own grader, called on the cut drill; `bpm` 0 = free time, then
- * `reach` is the beat of the next note its cursor waits for. `judge`: a module that counts on limits of its own (the piece coach).
+ * `reach` is the beat of the last note asked; not given, the part is read as far as its keys went: as many written onsets as were
+ * struck, or up to two more (notes skipped), whichever explains the keys with the fewest errors. `judge`: a module that counts on limits of its own (the piece coach).
  * Null when nothing was played (a stop in the count-in, or before the first note).
  *
  * The cut: the written notes up to half a beat past the last key (the graders' own match window: that key may be the next note,
@@ -83,6 +85,16 @@ const errorsOf = (m: TakeMetrics): number => m.errors?.n ?? Math.max(m.wrong, m.
 export function stoppedPart(x: { drill: Drill; bpm: number; played: readonly PlayedNote[]; grade: (d: Drill) => TakeMetrics | null; reach?: number; judge?: (m: TakeMetrics, d: Drill) => TakeErrors | null | undefined }): StoppedPart | null {
   const { drill, bpm } = x;
   if (!x.played.length) return null;
+  if (!(bpm > 0) && x.reach === undefined && drill.notes.length) {
+    const onsets = [...new Set(drill.notes.map((n) => n.beat))].sort((a, b) => a - b);
+    const struck = playedGroups([...x.played]).length;
+    let best: StoppedPart | null = null;
+    for (const k of new Set([struck - 1, struck, struck + 1].map((i) => Math.min(onsets.length - 1, i)))) {
+      const p = stoppedPart({ ...x, reach: onsets[k] });
+      if (p && (!best || (p.errors ?? Infinity) < (best.errors ?? Infinity))) best = p;
+    }
+    return best;
+  }
   const played = [...x.played].sort((a, b) => a.on - b.on);
   const lastOn = played[played.length - 1].on;
   const time = (beat: number): number => expTimeMs(drill, beat, bpm);

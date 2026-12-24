@@ -6,7 +6,7 @@
 import type { TakeTrace } from '../engine/drills/tendency';
 import type { DiagResult, DiagSite, Wv, WvN } from '../engine/diagnose';
 import type { TakeDetail } from '../engine/takeDetail';
-import type { StopRecord } from '../engine/takes/stopped';
+import type { StopRecord } from '../engine/stoppedTake';
 import { indexedKV, memoryKV, type KV } from './kv';
 
 /** The newest MAX traces, and none older than KEEP_DAYS (§2.4: 60–90 days on the device). */

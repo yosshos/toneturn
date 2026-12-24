@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import '../src/engine/topics';
 import { makeStops } from '../src/ui/useStops';
 import { setStopTally } from '../src/storage/stopCounts';
-import { passageOf } from '../src/engine/takes/stopped';
+import { passageOf } from '../src/engine/stoppedTake';
 import { catalog, generate } from '../src/engine/drills/generate';
 import { itemTargetBpm } from '../src/engine/drills/plan';
 import { analyzeTake, expTimeMs, notesPerBeat, setGradeTier } from '../src/engine/drills/analyze';
@@ -18,9 +18,15 @@ import { DEFAULT_DRILL_SETTINGS, type Drill, type ItemState, type PlayedNote, ty
 import { rng } from './levelTest/simHarness';
 
 setGradeTier(3);
-type Player = 'ends' | 'stops' | 'unseen';
+/** `ends` plays every take to its end; `stops` stops one at its first or second error and goes again; `unseen` does the same in the app as
+ *  it was before this rule; `accident` plays to the end, but one take in five is cut off by a phone while it is still clean. */
+type Player = 'ends' | 'stops' | 'unseen' | 'accident';
 const SCALES = catalog().find((f) => f.id === 'scales')!;
-const mean = (xs: readonly number[]) => xs.reduce((a, b) => a + b, 0) / Math.max(1, xs.length);
+/** (a session of new material in free time only asks no tempo: NaN, left out) */
+const mean = (xs0: readonly number[]) => {
+  const xs = xs0.filter((x) => Number.isFinite(x));
+  return xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : NaN;
+};
 
 /** A take as played: each written onset's chance of a wrong key grows with the speed over the player's own (`cap`, notes a second). */
 function perform(d: Drill, bpm: number, cap: number, r: () => number): { played: PlayedNote[]; errors: number[] } {
@@ -41,13 +47,15 @@ function screenTake(who: Player, d: Drill, bpm: number, cap: number, r: () => nu
   const { played, errors } = perform(d, bpm, cap, r);
   const endMs = expTimeMs(d, d.beats, bpm);
   const s = makeStops(() => ({ drill: d, bpm, stops: { kind: 'practice', onStop: (x) => x.effect === 'break' && on.stopped() }, onDone: (m) => on.done(m) }));
-  const at = errors[r() < 0.6 ? 0 : 1];
+  const first = r() < 0.6 ? 0 : 1;
+  const phone = r() < 0.2;
+  const at = who === 'accident' ? (phone ? Math.min(endMs * (0.3 + 0.5 * r()), errors[0] ?? Infinity) - 200 : undefined) : errors[first];
   if (who === 'ends' || at === undefined) {
     s.whole((m) => on.done(m))(analyzeTake(d, bpm, played), played);
     return endMs;
   }
   const heard = played.filter((n) => n.on <= at + 150);
-  if (who === 'stops') {
+  if (who !== 'unseen') {
     s.run((why) => s.end(why, { played: heard, grade: (x) => analyzeTake(x, bpm, heard), src: 'midi' }));
     s.stop('stop');
   }
@@ -75,17 +83,17 @@ function ladder(who: Player, seed: number, minutes: number): number {
   }
   return mean(asks.slice(-Math.ceil(asks.length / 3)));
 }
-/** By-topic coach sessions, five in a row two days apart: the last session's asks as a share of the player's own speed. */
-function coach(who: Player, seed: number): number {
+/** By-topic coach sessions two days apart: each session's asks (its second half) as a share of the player's own speed. */
+function coach(who: Player, seed: number, days: number): number[] {
   const r = rng(seed);
   const cap = 3.2;
   const items: Record<string, ItemState> = {};
-  let asks: number[] = [];
-  for (let day = 0; day < 5; day++) {
+  const out: number[] = [];
+  for (let day = 0; day < days; day++) {
     let ms = Date.parse('2026-12-01T08:00:00Z') + day * 48 * 3_600_000;
     const end = ms + 15 * 60_000;
     let c: CoachState = coachStart(SCALES, items, 'fifths-up', ms, { noProbe: true });
-    asks = [];
+    const asks: number[] = [];
     let over = false;
     while (ms < end && !over) {
       const t = coachTake(SCALES, c, items, 'fifths-up', () => true);
@@ -109,22 +117,38 @@ function coach(who: Player, seed: number): number {
         },
       });
     }
+    out.push(mean(asks.slice(-Math.ceil(asks.length / 2))));
   }
-  return mean(asks.slice(-Math.ceil(asks.length / 2)));
+  return out;
 }
 
-const SEEDS = Array.from({ length: 12 }, (_, i) => 101 + i * 37);
-/** How far over the other player's a stopper's tempo may sit: two ordinary steps of the tempo engine near a player's own speed. */
-const ROOM = 1.12;
+const SEEDS = Array.from({ length: 8 }, (_, i) => 101 + i * 37);
+const PLAYERS: readonly Player[] = ['ends', 'accident', 'stops', 'unseen'];
 
-describe('a player who stops bad takes against one who plays them out (§6)', () => {
-  for (const [name, f] of [['one item on its ladder, 40 minutes', (w: Player, s: number) => ladder(w, s, 40)], ['five by-topic sessions', coach]] as const)
-    it(`${name}: the tempo does not run away upward`, () => {
-      const by = (w: Player) => mean(SEEDS.map((s) => f(w, s)));
-      const [ends, stops, unseen] = [by('ends'), by('stops'), by('unseen')];
-      // eslint-disable-next-line no-console
-      console.log(`${name}: asks / own speed: ends ${ends.toFixed(3)}, stops ${stops.toFixed(3)}, stops unseen (before) ${unseen.toFixed(3)}`);
-      expect(stops).toBeLessThanOrEqual(ends * ROOM);
-      expect(unseen).toBeGreaterThan(stops);
-    });
+/** A session's tempo once the first days' climb is over. */
+const settled = (days: readonly number[]) => mean(days.slice(3));
+/** One ordinary tempo step near a player's own speed. */
+const STEP = 1.08;
+
+describe('a player who stops bad takes against one who plays them out (§6)', { timeout: 240_000 }, () => {
+  it('one item on its ladder, 40 minutes', () => {
+    const by = Object.fromEntries(PLAYERS.map((w) => [w, mean(SEEDS.map((s) => ladder(w, s, 40)))])) as Record<Player, number>;
+    // eslint-disable-next-line no-console
+    console.log(`SIM ladder: ${PLAYERS.map((w) => `${w} ${by[w].toFixed(3)}`).join(' | ')}`);
+    // no runaway: under the app that did not see stops, and nowhere over the player who plays everything out by a tempo step
+    expect(by.stops).toBeLessThan(by.unseen);
+    expect(by.stops).toBeLessThanOrEqual(by.ends * STEP);
+    // an accident costs nothing and earns nothing
+    expect(Math.abs(by.accident / by.ends - 1)).toBeLessThan(0.05);
+  });
+  it('ten by-topic sessions', () => {
+    const by = Object.fromEntries(PLAYERS.map((w) => { const xs = SEEDS.map((s) => coach(w, s, 10)); return [w, xs[0].map((_, d) => mean(xs.map((x) => x[d])))]; })) as Record<Player, number[]>;
+    // eslint-disable-next-line no-console
+    for (const w of PLAYERS) console.log(`SIM days ${w.padEnd(8)}: ${by[w].map((x) => x.toFixed(2)).join(' ')} | settled ${settled(by[w]).toFixed(3)}`);
+    // most of what stopping used to win is gone, and it does not grow from day to day
+    expect(settled(by.stops) - settled(by.ends)).toBeLessThan(0.5 * (settled(by.unseen) - settled(by.ends)));
+    expect(settled(by.stops)).toBeLessThanOrEqual(settled(by.ends) * STEP);
+    expect(mean(by.stops.slice(7))).toBeLessThanOrEqual(mean(by.stops.slice(3, 6)) * 1.03);
+    expect(Math.abs(settled(by.accident) / settled(by.ends) - 1)).toBeLessThan(0.05);
+  });
 });
