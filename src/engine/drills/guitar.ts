@@ -7,7 +7,7 @@
 import type { Drill, DrillGoal, DrillSettings, DrillSpec, ExpNote, FamilyId, GuitarAddOn, LevelExamTag } from './types';
 import type { FamilyDef, LevelDef, SpecTemplate } from './generate';
 import { noteAt, tuningById, type Tuning } from '../fretboard';
-import { SONGBOOK, songChords, songNotes } from '../../content/songbook';
+import { SONGBOOK, songChords, songStart } from '../../content/songbook';
 import { bassFamilies, generateBass } from './bass';
 import { BASS_PROBES } from './bassProbes';
 import { drumFamilies } from './drums';
@@ -1258,8 +1258,7 @@ function genChords(s: DrillSpec, tu: Tuning): Drill {
       // A public-domain song's chords (songbook): its real shapes, one down-strum per beat, in the song's key.
       const song = SONGBOOK[(s.option ?? 0) % SONGBOOK.length];
       const QM: Record<string, Q> = { maj: 'M', min: 'm', dim: 'm', dom7: '7', min7: 'm7', maj7: 'maj7' };
-      const first = songNotes(song).find((n) => n.semi !== null);
-      const pickup = first ? first.at : 0;
+      const pickup = songStart(song);
       for (const c of songChords(song)) {
         if (c.at + c.beats <= pickup) continue;
         const sh = chordShape(mod(key + c.root, 12), QM[c.quality] ?? 'M');
