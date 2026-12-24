@@ -9,6 +9,8 @@
 // signature are the right hand's; the ids and every other family's digest are unchanged.
 // Re-recorded 2026-12-23 (SPEC-FOCUS-NOTES), four families: the moving voice of a borrowed note named (k-sixdim, g-harm, g-harris), the
 // one-minute changes named in their own key (voicings). No note moved.
+// Re-recorded 2026-12-24, `k-switch` alone: the grey staff carries the asked staff's spelling (one spelling on both staves). Compared
+// drill by drill with 0.264 (348 drills): only that and the key-note marks were added.
 //
 // The second half checks the small replaced pieces against the straightforward versions they replaced (kept here as the
 // oracle, not in src): pcOptimum's numeric memo key, the guitar placement and drop-2 searches with early pruning.
