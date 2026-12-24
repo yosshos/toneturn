@@ -40,7 +40,7 @@ def sheet(name, cols_, widths, data, wrap=()):
 R1 = lambda x: round(x, 2)
 # ---------------------------------------------------------------- totals
 tot = {tr: {c: byl(ag, tr, c) for c in cols} for tr in ('jazz', 'classical')}
-tot_prior = {'jazz': [3.4, 7.7, 12.3, 23.5, 31.6, 43.8, 55.3, 59.2, 72.5], 'classical': [2.3, 5.1, 6.9, 15.6, 17.2, 17.7, 16.9, 22.1, 17.7]}   # SPEC-LEVELS-2 v0.1
+tot_prior = {'jazz': [3.4, 7.7, 12.7, 23.8, 31.5, 44.7, 57.7, 58.6, 75.9], 'classical': [2.3, 5.2, 7.2, 15.8, 17.1, 18.1, 18.9, 20.4, 17.6]}   # SPEC-LEVELS-2 v0.3
 # improvisation at the research's own key counts (for the comparison only)
 path_r = sum(p.get('t_r', 0) for p in path if not p['excluded']) / 3600
 path_t = sum(p['t'] for p in path if not p['excluded']) / 3600
