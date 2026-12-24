@@ -51,8 +51,10 @@ const CSS = `
 :root:root .pm-rec { inline-size: 20rem; }
 :root:root .pm-run { inline-size: 12rem; }
 :root:root .pm-run:not(.pm-main) { background: transparent; color: var(--ink-soft); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 32%, transparent); }
-/* lit: he has begun to play in the pause */
-:root:root .pm-quiet .k-btn.pm-lit { padding: var(--space-1) var(--space-6); border-radius: var(--radius-pill); background: var(--c2-soft); color: var(--c2-acc); }
+/* lit: he has begun to play in the pause (its place and size stay: nothing beside it moves) */
+:root:root .pm-quiet .k-btn.pm-lit { border-radius: var(--radius-pill); background: var(--c2-soft); color: var(--c2-acc); box-shadow: 0 0 0 var(--space-3) var(--c2-soft); }
+/* (nothing to clear in the middle of a take) */
+.pm[data-pause-mock='free'] .ml-clear { display: none; }
 .pm-free { display: flex; align-items: center; justify-content: space-between; gap: var(--space-8); height: 100%; box-sizing: border-box; padding-inline: var(--space-9) var(--space-4); border-radius: var(--radius-3xl); background: var(--card-2); }
 .pm-free > p { margin: 0; display: grid; gap: var(--space-1); }
 .pm-free b { font-size: var(--fs-result); font-weight: var(--fw-semibold); line-height: var(--lh-tight); }
@@ -132,8 +134,8 @@ function FreeStrip({ total }: { total: number }) {
       className={`pm-strip ${TF_KEEP}`}
       lang={lang}
       verdict={bad ? 'almost' : 'clean'}
-      line={twice ? tx('You already play it at about ♩70', 'אתה כבר מנגן את זה בערך ב־♩70') : bad ? barLine(PLACE, 2)[lang] : tx('All the notes, in your own time', 'כל הצלילים, בזמן שלך')}
-      count={bad ? [errorsLine({ wrong: 2, total }, 0)?.[lang], pace, stop].join(' · ') : twice ? tx('Clean twice in your own time', 'נקי פעמיים בזמן שלך') : [pace, tx('no stops', 'בלי עצירות')].join(' · ')}
+      line={twice ? tx('You already play it at about ♩70', 'אתם כבר מנגנים את זה בערך ב־♩70') : bad ? barLine(PLACE, 2)[lang] : tx('All the notes, in your own time', 'כל הצלילים, בזמן שלכם')}
+      count={bad ? [errorsLine({ wrong: 2, total }, 0)?.[lang], pace, stop].join(' · ') : twice ? tx('Clean twice in your own time', 'נקי פעמיים בזמן שלכם') : [pace, tx('no stops', 'בלי עצירות')].join(' · ')}
       note={twice ? <Button size="sm" variant="ghost" className="pm-hear">{again}</Button> : null}
     >
       <Tap className="pm-b pm-main pm-rec" data-pm="rec">
@@ -304,6 +306,8 @@ export function PauseMock() {
       {tx('Again', 'שוב')}
     </Button>
   );
+  // (the result of a take in his own time waits for him: there is nothing running to pause)
+  const head = paused ? again : free && s !== 'free' ? null : toggle;
   /** The written notes of what is played (a passage: its two bars). */
   const part = drill ? drill.notes.length : (p?.notes.filter((n) => n.bar >= from && n.bar <= to).length ?? 1);
   // the take's own block keeps its place under the strip (path.css .pc-take / .pc-res): the score has one height in every state
@@ -371,7 +375,7 @@ export function PauseMock() {
         <main className={`panel-screen pieces pc-practice pc-fit pm ${drillMode ? 'pm-drill' : ''} ${TF}`} data-pause-mock={s} data-pm-ready={drillMode || p ? 1 : 0}>
           {drill ? (
             <>
-              <TakeLine className={TF_KEEP} what={drill.title[lang]} {...(free ? {} : { bpm: s === 'after' ? 61 : 76, target: 96 })} toggle={paused ? again : toggle}>
+              <TakeLine className={TF_KEEP} what={drill.title[lang]} {...(free ? {} : { bpm: s === 'after' ? 61 : 76, target: 96 })} toggle={head}>
                 {free && <span className="pm-then">{tx('no tempo', 'בלי טמפו')}</span>}
               </TakeLine>
               <TakeStaff drill={drill} lang={lang} fingering live={heard} beat={paused ? (drill.meter || 4) * (s === 'eighth' ? 2.75 : 1.5) : -1} />
@@ -379,7 +383,7 @@ export function PauseMock() {
           ) : (
             p && (
               <>
-                <div className={`pc-pausebar ${TF_KEEP}`}>{paused ? again : toggle}</div>
+                <div className={`pc-pausebar ${TF_KEEP}`}>{head}</div>
                 <TakeLine className={`pc-task ${TF_KEEP}`} what={small ? tx('Where it broke', 'איפה שזה נשבר') : tx('Full run', 'ריצה מלאה')}>
                   <span dir={he ? 'rtl' : 'ltr'}>
                     {range} ·{' '}
@@ -396,7 +400,7 @@ export function PauseMock() {
                     )}
                   </span>
                   {s === 'detour' && <span className="pm-then">
-                      <BidiText text={tx('then your run again, bars 1–32, ♩84', 'אחר כך שוב הריצה שלך, תיבות ⁨1–32⁩, ♩84')} />
+                      <BidiText text={tx('then your run again, bars 1–32, ♩84', 'אחר כך שוב הריצה שלכם, תיבות ⁨1–32⁩, ♩84')} />
                     </span>}
                 </TakeLine>
                 <ScoreView piece={p} lang={lang} part={{ from, to }} rangeFrom={from} rangeTo={to} marks={marks} cursorBeat={at} activeBar={s === 'free' ? BAD : at === null ? null : p.bars.findIndex((b) => b.start + b.beats > at)} focusKey={1} />
