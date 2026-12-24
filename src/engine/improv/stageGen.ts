@@ -24,12 +24,12 @@ import { withSig } from '../drills/exerciseSig';
 import { servesLeftHand } from '../drills/handsServed';
 import { chordLabel } from '../drills/chartCells';
 import { IMPROV_LEVELS, parseChart, transposeChart } from '../charts';
-import { assignScales, bluesSpan, soundingOf, classifyForm, harmonyOf, spanColours, subRootName, MENUS, modeKey, scalePcs, type Fn, type HarmonySpan, type ModeStats } from '../rotation';
+import { assignScales, bluesSpan, soundingOf, classifyForm, harmonyOf, naturalTonic, spanColours, subRootName, MENUS, modeKey, scalePcs, type Fn, type HarmonySpan, type ModeStats } from '../rotation';
 import { MODE_NAMES, type ModeId } from '../modes';
 import { pcsOfChord } from '../chordPcs';
 import { TARGET_CARDS, targetPcs, tonesOf } from '../ruleCards';
 import { applyVariant, tierDevices, type VariantDensity } from '../harmony/variant';
-import { cardsFor, LH_RHYTHM_BY_GROUP, NO_SUBS_GROUPS, MODES_NAMED_FROM, STAGES, STAGE_FAMILY, STD_TONIC, stagePlayLevel, stageStepId, type ImprovStage, type StageFeel } from './stageLadder';
+import { cardsFor, LH_RHYTHM_BY_GROUP, NO_SUBS_GROUPS, MELODIC_TONIC_FROM, MODES_NAMED_FROM, STAGES, STAGE_FAMILY, STD_TONIC, stagePlayLevel, stageStepId, type ImprovStage, type StageFeel } from './stageLadder';
 import { capRung, defaultLhComp, lhRungFor, minRhythm, PIANO_LH, RHYTHM_PATTERN, rungOf, type LhComp, type LhCompProfile, type LhLearner, type LhPattern, type LhRungKind, type LhTakeCtx } from './lhRung';
 import { HAND_CARDS } from './lhAccomp';
 import { chartDrillData, COMP_HITS } from '../drills/chartDrills';
@@ -459,6 +459,8 @@ export function stageHarmony(st: ImprovStage, form: { spans: Span[]; meter: numb
   const grp = groupOf(form.std);
   const level = stagePlayLevel(st);
   if (st.chart === undefined && subsAllowed({ level, given: st.given, harris, part: 'solo' }) && !(grp && NO_SUBS_GROUPS.includes(grp))) h = applyVariant(h, tierDevices(rotTierOf(level)), `T${rotTierOf(level)}` as VariantDensity, key, form.meter);
+  // (a stage or a tune that names its mode, a vamp and a blues keep their own: verdict/keyTable.ts MODAL_TASKS)
+  if (level < MELODIC_TONIC_FROM && !harris && formClass.kind !== 'minor-blues' && !namesMode(st.code) && !isModalTask(form.std ?? st.code)) h = naturalTonic(h);
   return { formClass, h };
 }
 

@@ -332,6 +332,7 @@ export const FN_NAME: Record<Fn, L> = {
   iii: { en: 'iii', he: 'הדרגה השלישית' },
   vi: { en: 'vi', he: 'הדרגה השישית' },
   i: { en: 'the minor tonic (m6)', he: 'טוניקה מינורית עם סקסטה' },
+  'i-nat': { en: 'the minor tonic (natural minor)', he: 'טוניקה מינורית, מינור טבעי' },
   iM7: { en: 'the minor tonic (mMaj7)', he: 'טוניקה מינורית עם ספטימה גדולה' },
   i7: { en: 'the minor tonic (m7)', he: 'טוניקה מינורית עם ספטימה קטנה' },
   iv: { en: 'the minor iv', he: 'רביעית מינורית שאולה' },
