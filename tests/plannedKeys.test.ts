@@ -145,3 +145,16 @@ describe('the keys the plan chooses are the keys of the level', () => {
     expect(own.keys[0]).toBe(10);
   });
 });
+
+describe('the reading dose (item 2)', () => {
+  it('is never more than one level above the player', () => {
+    for (let level = 0; level <= 8; level++)
+      for (let i = 0; i < 60; i++) {
+        const o = { instrument: 'piano' as const, items: {}, order: 'fifths-up' as const, tier: level || null, key: (i * 5) % 12, day: dayOf(i) };
+        const lv = sightLevelOf(o)!;
+        expect(contentTier(lv.id), `Level ${level} day ${i} ${lv.id}`).toBeLessThanOrEqual(level + 1);
+        const d = sightDrill(o)!;
+        expect(keySet('reading', Math.min(8, level + 1), (d.spec as { minor?: boolean }).minor ? 'minor' : 'major')).toContain(d.spec.key);
+      }
+  });
+});

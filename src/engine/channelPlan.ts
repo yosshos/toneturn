@@ -376,7 +376,9 @@ function tieredSight(fam: FamilyDef, o: SightOpts & { tier: number | null }, di:
   const want = Math.min(8, base + (di % 3 === 2 ? 1 : 0));
   const dist = (i: number) => (ct[i] === null ? 99 : Math.abs(ct[i]! - want));
   const turn = (i: number) => (((i - di) % n) + n) % n;
-  const order = fam.levels.map((_, i) => i).sort((a, b) => dist(a) - dist(b) || turn(a) - turn(b));
+  // never a step more than one level above the learner's (it served a Level 3 step to Level 0: the excerpt's own tier alone was read)
+  const near = fam.levels.map((_, i) => i).filter((i) => (ct[i] ?? 99) <= base + 1);
+  const order = (near.length ? near : fam.levels.map((_, i) => i)).sort((a, b) => dist(a) - dist(b) || turn(a) - turn(b));
   const miss = (t: number) => (t <= want ? want - t : t - want + 0.5);
   let best: { d: Drill; li: number; m: number } | null = null;
   for (const li of order) {
