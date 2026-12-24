@@ -567,7 +567,7 @@ export function ClassicalLibraryScreen({ lang, onBack, onOpen, onAdd, instrument
       ? 'כל היצירות בנחלת הכלל, בתווים שכתבנו בעצמנו ונבדקו תיבה אחר תיבה.'
       : 'Every piece is in the public domain, in our own engraving, checked bar by bar.';
   const essentialNote = (
-    <p className="k-note lb-legend">
+    <p className="k-note lb-legend rf-leg">
       <EssentialTag lang={lang} />
       <span>{he ? 'היצירות שכל רמה נשענת עליהן.' : 'The pieces each level builds on.'}</span>
     </p>

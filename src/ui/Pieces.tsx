@@ -125,6 +125,7 @@ import { guitarInputPref } from '../speech/guitarInput';
 import { PieceTab } from './PieceTab';
 import { flowFor, flowTask, heardOnMeet, listenCostsRead, initFlow, meet, memoryOpen, practiseFirst, recordPre, recordPreBoth, recordSpotPre, repeatOf, seedRepeatTempo, STAGES, stageOf, startMemory, stopMemory, withNextUp, type FlowEvent, type FlowState, type FlowTask, type PreStage, type StageId } from '../engine/piece/stages';
 import { ComposerPortrait } from './ComposerPortrait';
+import { surname } from './composerName';
 import { excerptOf, fullPieceOf, libraryFor, libraryIdOf, libraryItem, libraryPieceId, loadLibraryPiece } from '../content/classicalLibrary';
 import { carryExcerpt } from '../engine/piece/excerpt';
 import { TECHNIQUE_NAME, type LibraryItem } from '../engine/library/schema';
@@ -299,8 +300,8 @@ export function useMyPieceRows({ rows, lang, onOpen, counting, icon }: { rows: M
   const who = (r: MyPieceCardRow) =>
     r.composer ? (
       <span dir="auto" {...(r.etude ? { 'data-piece-mine-etude': 1 } : {})}>
-        <bdi>{r.composer}</bdi>
-        {r.etude ? <> · {he ? 'אטיוד' : 'Étude'}</> : r.cat ? <> · <bdi dir="ltr">{r.cat}</bdi></> : null}
+        <bdi>{r.ck ? surname(r.composer) : r.composer}</bdi>
+        {r.etude ? <> · {he ? 'אטיוד' : 'Étude'}</> : r.cat ? <> · <bdi dir="ltr" className="lb-nw">{r.cat}</bdi></> : null}
       </span>
     ) : undefined;
   const hint = (r: MyPieceCardRow) => {

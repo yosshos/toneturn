@@ -345,7 +345,7 @@ export function RepertoireScreen(p: RepertoireProps) {
     // the tune's name first (what a player looks for); then its form, its style, and what it teaches
     const facts = byLevel ? formWords(x, lang) : [];
     const teaches = facts.length && /★/.test(x.teaches[lang]) ? [] : [x.teaches[lang]];
-    const style = facts.length ? undefined : entryStyle(x);
+    const style = byLevel ? undefined : entryStyle(x);
     return (
       <Row
         key={x.key}

@@ -115,6 +115,8 @@
 .rf-tabs .rep-add-track { text-align: start; }
 :root:root .rf-search { margin: 0; }
 .rf-head .rf-search { flex: 1; }
+/* (the field's own frame shows the focus, once) */
+:root:root:root .rf-search .k-input:is(:focus, :focus-visible) { border: 0; outline: 0; box-shadow: none; }
 /* the strip */
 .rf-top { display: grid; grid-template-columns: minmax(0, 20rem) minmax(0, 1fr); grid-auto-rows: 6.25rem; gap: var(--space-6); }
 .rf-top.one { grid-template-columns: minmax(0, 1fr); }
@@ -178,3 +180,6 @@
 .rf-n .rf-c { flex: 0 0 76%; }
 .rf-n .rf-chips { overflow-x: auto; scrollbar-width: none; }
 .rf-n .rf-cols { grid-template-columns: minmax(0, 1fr); }
+/* a composer's page by collection, and what a search found: the rows in two columns where there is the width */
+.rf:not(.rf-n) :is(.lb-cpage, [data-library-results]) .lb-rows { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--space-11); }
+:root:root .rf:not(.rf-n) :is(.lb-cpage, [data-library-results]) .lb-rows > .k-row:nth-last-child(2):nth-child(odd) { border-bottom: 0; }
