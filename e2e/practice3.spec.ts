@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { repSearch } from './repSearch';
 
 // BUILD-PLAN-2026-11 phase 3 — Practice reorganised (SPEC-PRACTICE-IA-3, SPEC-PATH-TODAY-PRACTICE): the four places,
 // games below, the tools strip, "continue where I stopped"; one Repertoire for every piece (tabs + Mine, search, Add a
@@ -64,7 +65,8 @@ test.describe('phone', () => {
       await page.locator('[data-hub="repertoire"]').click();
       const rep = page.locator('[data-repertoire="keys"]');
       await expect(rep).toBeVisible();
-      await expect(page.locator('[data-rep-tier]')).toHaveCount(5);
+      // (layout A, 2026-12-24: the levels in one row, then Songs; My pieces beside what is in progress)
+      await expect(page.locator('[data-library-level]')).toHaveCount(9);
       await expect(page.locator('[data-rep-goal]')).toBeVisible();
       await page.screenshot({ path: `test-results/phase3-repertoire-phone-${lang}.png` });
       // Mine: a first step instead of an empty list
@@ -80,9 +82,10 @@ test.describe('phone', () => {
       await expect(sheet.locator('[data-rep-template]').first()).toBeVisible();
       await page.keyboard.press('Escape');
       // search across the tiers
-      await page.locator('[data-rep-search]').fill('blues');
+      await (await repSearch(page, 'rep')).fill('blues');
       await expect(page.locator('[data-rep-key]').first()).toBeVisible();
-      await page.locator('[data-rep-search]').fill('');
+      await (await repSearch(page, 'rep')).fill('');
+      await page.locator('[data-library-level="0"] button').click();
       // a piece page: status word, main button "Practise", only its own actions; Back returns to the list
       // a road item opens in the pane (a verified tune opens its own page, alone)
       await page.locator('[data-rep-item]').first().click();
@@ -143,10 +146,10 @@ test.describe('phone', () => {
     test.setTimeout(400_000);
     await seed(page, 'en');
     const cases: [string, string, string][] = [
-      ['/charts', '[data-rep-tier="mine"][aria-expanded="true"]', '#/repertoire/mine/charts'],
+      ['/charts', '[data-repertoire][data-rep-tab="mine"]', '#/repertoire/mine/charts'],
       ['/pieces', '[data-rep-mine="mysong"] [aria-pressed="true"]', '#/repertoire/mine/mysong'],
       ['/mysong', '[data-rep-mine="mysong"] [aria-pressed="true"]', '#/repertoire/mine/mysong'],
-      ['/songs', '[data-rep-tier="1"][aria-expanded="true"]', '#/repertoire/t/1'],
+      ['/songs', '[data-repertoire][data-rep-tab="songs"]', '#/repertoire/t/1'],
       ['/transcribe-coach', '[data-transcribe="levels"]', '#/ear-steps'],
       // owner 2026-12-19: no Licks route — the library opens Drills on Vocabulary, Mine is Encore, the ear steps their own
       ['/licks', '[data-vocab="lib"]', '#/drills'],
@@ -225,7 +228,7 @@ test.describe('wide', () => {
       await page.screenshot({ path: `test-results/phase3-practice-wide-${lang}.png` });
       await nav.locator('.sn-sub [data-nav="repertoire"]').click();
       // owner 2026-12-19: before the first pick the list takes the width (no empty pane); the pane comes with the pick
-      await expect(page.locator('[data-rep-tier="2"]')).toBeVisible({ timeout: 45_000 });
+      await expect(page.locator('[data-library-level="2"]')).toBeVisible({ timeout: 45_000 });
       await expect(page.locator('[data-rep-pane-empty]')).toHaveCount(0);
       // a road item opens in the pane (a verified tune opens its own page, alone)
       await page.locator('[data-rep-item]').first().click();

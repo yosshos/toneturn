@@ -51,10 +51,11 @@ describe('the "In syllabus" tag (sweep over the whole library)', () => {
     expect(syllabusOf('clementi-36-2-i')?.text).toBe('Trinity Grade 4');
     expect(syllabusOf('beyer-101-39')?.text).toBe('ABRSM Initial Grade B1');
   });
-  it('the library row shows the tag, its legend sits with the list legend and in the About sheet', () => {
+  it('the library row shows the tag; its legend is one press away on the list ("What the marks mean", owner-approved mockup 2026-12-24)', () => {
     const src = readFileSync('src/ui/ClassicalLibrary.tsx', 'utf8');
     expect(src).toMatch(/<SyllabusTag id=\{it\.id\}/);
-    expect((src.match(/<SyllabusLegend lang=\{lang\} \/>/g) ?? []).length).toBe(2);
+    expect((src.match(/<SyllabusLegend lang=\{lang\} \/>/g) ?? []).length).toBe(1);
+    expect(src).toMatch(/onClick=\{\(\) => setSheet\('info'\)\} data-library-marks="1"/);
     const pieces = readFileSync('src/ui/Pieces.tsx', 'utf8');
     expect(pieces).toMatch(/<SyllabusSource id=\{lib\.id\}/);
   });

@@ -578,6 +578,8 @@ The phone shows only statuses and actions. Nothing technical is visible until it
 
 ## 8. Library and repertoire
 
+> **Replaced 2026-12-24 (owner approved layout A for both tabs).** The list screens are one frame, `src/ui/RepFrame.tsx`, for Classical and Jazz: the level and what is in progress in one strip, one row that chooses My pieces or a level, the list in two halves. It opens at the level the player works toward (`src/engine/library/openLevel.ts`); this replaces the 2026-12-19 rule. The folding level sections (`foldRule.ts`, `FoldGroup.tsx`), the side column, the composer strip and the essential dot below no longer exist. An essential piece says so in a word. Études too short to count for a level are one row that opens. A filter looks over every level; a level chosen with it on narrows it. The data rules, the portraits (8.3) and the bundling plan (8.4) still hold.
+
 Mockup: `design-preview/pass/library.html` (en/he at 390, the Level sheet, wide).
 
 ### 8.1 Problem

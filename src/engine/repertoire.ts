@@ -98,7 +98,8 @@ const STD_HE: Record<string, string> = {
 const stdTitle = (id: string): Bi => {
   const s = std(id);
   if (!s) return { en: id, he: id };
-  const part = s.part.en.startsWith('Whole') ? null : s.part;
+  // (a title that already says its part, "Two-chord dorian vamp", does not say it twice)
+  const part = s.part.en.startsWith('Whole') || s.title.en.toLowerCase().includes(s.part.en.toLowerCase()) ? null : s.part;
   return { en: part ? `${s.title.en} (${part.en})` : s.title.en, he: (STD_HE[id] ?? s.title.en) + (part && !STD_HE[id] ? ` (${part.he})` : '') };
 };
 /** Hebrew text: chord sequences (I–vi–IV–V, ii–V–I) are isolated left-to-right (and kept unbroken) so the right-to-left line keeps their order. */

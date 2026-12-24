@@ -1,44 +1,41 @@
-// The classical library screen (SPEC-DESIGN-PASS §8, 2026-12-08): one search, the filter bar (Level · Composer ·
-// Filters as sheets), the composer strip with portraits, folding level sections (one open, remembered), a composer's page
-// grouped by collection, numeric order, and no horizontal overflow on a phone (320 px).
+// Repertoire's Classical tab (owner-approved mockup 2026-12-24, layout A): the row that chooses the list (My pieces, the levels), the
+// list in its two halves, a composer's page grouped by collection, the filters over every level, the search, and no horizontal
+// overflow on a phone (320 px). The choice comes back after a reload.
 import { expect, test } from '@playwright/test';
+import { repSearch } from './repSearch';
 
 for (const lang of ['en', 'he'] as const)
-  test(`classical library: levels fold, filter sheets, composer page, search (${lang})`, async ({ page }) => {
+  test(`classical library: the levels, the short exercises, composer page, filters, search (${lang})`, async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto(`/?unlock=all&lang=${lang}#/classical`);
     const lib = page.locator('[data-classical-library]');
     await expect(lib).toBeVisible({ timeout: 60_000 });
-    // no wall of chips: one filter bar of three chips; the filters sheet is closed
-    await expect(page.locator('[data-library-bar] .k-chip')).toHaveCount(3);
+    await expect(page.locator('[data-library-level]')).toHaveCount(9);
     await expect(page.locator('[data-library-filters]')).toHaveCount(0);
 
-    // one level section open (the first, before any level); owner 2026-12-19: its Pieces and Études sub-lists, the first 4
-    // rows each, then each sub-list's own "Show all"
-    const open = page.locator('[data-library-level-group] [aria-expanded="true"]');
-    await expect(open).toHaveCount(1);
-    const lv0 = page.locator('[data-library-level-group="0"]');
-    await expect(lv0.locator('[data-library-sub]')).toHaveCount(2);
-    expect(await lv0.locator('[data-library-item]').count()).toBeLessThanOrEqual(8);
-    await lv0.locator('[data-library-more="0:p"]').click();
-    expect(await lv0.locator('[data-library-item]').count()).toBeGreaterThan(8);
-    // open Level 1: remembered after a reload
-    await page.locator('[data-library-lv-toggle="1"]').click();
-    await expect(page.locator('[data-library-level-group="1"] [data-library-item]').first()).toBeVisible();
+    // one level on show (the one worked toward: the first, before any piece), its Pieces first, eight rows, then "Show all N"
+    const list = page.locator('[data-library-level-group]');
+    await expect(list).toHaveCount(1);
+    await expect(list).toHaveAttribute('data-library-level-group', '0');
+    expect(await list.locator('[data-library-item]').count()).toBeLessThanOrEqual(9);
+    await list.locator('[data-library-more]').click();
+    expect(await list.locator('[data-library-item]').count()).toBeGreaterThan(9);
+    // its Études, one press away
+    await list.locator('[data-rep-halves] button').nth(1).click();
+    await expect(list.locator('[data-library-etude]').first()).toBeVisible();
+    // Level 1: the exercises too short to count are one row that opens; the level is remembered after a reload
+    await page.locator('[data-library-level="1"] button').click();
+    await list.locator('[data-rep-halves] button').nth(1).click();
+    await expect(list.locator('[data-library-item="czerny-821-01"]')).toHaveCount(0);
+    await list.locator('[data-rep-fold]').click();
+    await expect(list.locator('[data-library-item="czerny-821-01"]')).toBeVisible();
     await page.reload();
-    await expect(page.locator('[data-library-level-group="1"] [data-library-item]').first()).toBeVisible();
+    await expect(list).toHaveAttribute('data-library-level-group', '1');
 
-    // the Level sheet: pick Level 2 → only that section, open; a removable chip under the bar
-    await page.locator('[data-library-level-chip] button').click();
-    await page.locator('[data-library-level-pick="2"]').click();
-    await expect(page.locator('[data-library-level-group]')).toHaveCount(1);
-    await expect(page.locator('[data-library-level-group="2"] [data-library-item]').first()).toBeVisible();
-    await expect(page.locator('[data-library-active-chip="level"]')).toBeVisible();
-    await page.locator('[data-library-active-chip="level"] .k-chip-x').click();
-    await expect(page.locator('[data-library-level-group]').nth(2)).toBeVisible();
-
-    // the composer strip → Bach's page, grouped by collection; the view comes back after a reload
-    await page.locator('.lb-strip [data-library-composer-open="Bach"]').click();
+    // the composers → Bach's page, grouped by collection; the view comes back after a reload
+    await page.locator('[data-library-filter]').click();
+    await page.locator('[data-library-composer-chip] button').click();
+    await page.locator('[data-library-composer-open="Bach"]').click();
     await expect(page.locator('[data-library-composer="Bach"]')).toBeVisible();
     expect(await page.locator('[data-library-collection]').count()).toBeGreaterThan(2);
     await page.reload();
@@ -47,7 +44,7 @@ for (const lang of ['en', 'he'] as const)
     await expect(page.locator('[data-library-composer="Bach"]')).toHaveCount(0);
 
     // search: a catalogue number written without a space, a composer, nothing found, reset
-    const search = page.locator('[data-library-search]');
+    const search = await repSearch(page, 'library');
     await search.fill('bwv846');
     await expect(page.locator('[data-library-results] [data-library-item]').first()).toBeVisible();
     await search.fill(lang === 'he' ? 'שופן' : 'chopin');
@@ -58,11 +55,12 @@ for (const lang of ['en', 'he'] as const)
     await expect(search).toHaveValue('');
 
     // the Filters sheet: études only → a chip under the bar; two filters → "Clear all"
-    await page.locator('[data-library-filter] button').click();
+    await page.locator('[data-library-filter]').click();
     await page.locator('[data-library-type="etude"] button').click();
     await page.locator('[data-library-essential] button').click();
     await page.locator('[data-library-filters-done]').click();
     await expect(page.locator('[data-library-active-chip="type"]')).toBeVisible();
+    await expect.poll(() => list.count()).toBeGreaterThan(3); // a filter looks over every level, wherever the list stood
     await page.locator('[data-library-clear-all]').click();
     await expect(page.locator('[data-library-active]')).toHaveCount(0);
 
