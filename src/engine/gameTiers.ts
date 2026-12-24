@@ -1239,7 +1239,8 @@ export function tierRating(game: string, ratings: Ratings, course: CourseId, cou
   return { r: c, provisional: true };
 }
 
-/** Which tier a game opens at, and how far up the player may pick. */
+/** Which tier a game opens at, and how far up the player may pick. A game never played opens at its first stage (owner 2026-12-24: the
+ *  course rating knows the skill, not this game's rules); how far up he may pick follows the rating, as before. */
 export function tierInfo(game: string, ratings: Ratings, state: GameTierState | undefined, course: CourseId, courses?: CourseId[]): TierInfo {
   const spec = tierSpec(game);
   const { r, provisional } = tierRating(game, ratings, course, courses);
@@ -1248,7 +1249,9 @@ export function tierInfo(game: string, ratings: Ratings, state: GameTierState | 
   const c = state?.cleared ? tierIndex(state.cleared) : -1;
   let open = Math.min(DYN_NAMES.length - 1, Math.max(i, c + 1));
   if (spec?.minTier) open = Math.max(open, tierIndex(spec.minTier));
-  return { game: spec?.game ?? game, open: DYN_NAMES[open], cleared: state?.cleared ?? null, max: tierAt(open + 1), rated: r === null ? null : tierOfRating(r), provisional, ...(spec?.minTier ? { minTier: spec.minTier } : {}) };
+  const max = tierAt(open + 1);
+  if (!state?.runs && c < 0) open = spec?.minTier ? tierIndex(spec.minTier) : 0;
+  return { game: spec?.game ?? game, open: DYN_NAMES[open], cleared: state?.cleared ?? null, max, rated: r === null ? null : tierOfRating(r), provisional, ...(spec?.minTier ? { minTier: spec.minTier } : {}) };
 }
 
 /** May the player pick tier t now? (any tier from the advanced minimum up to open + 1; a forced tier always). */
