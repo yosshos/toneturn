@@ -2862,7 +2862,7 @@ function ksAfterCore(fam: FamilyDef, c0: CoachState, take: CoachTake, m: TakeMet
   // 2026-12-11: with the measured diagnosis now always leading a miss, "back to" must not be the part that gives way)
   // ("Target reached." is the take's result: before the praise word)
   const pri = (p: LinePart, k: number): number => (p === 'free' || p === 'challenge' || p === 'pulse' || p === 'target' || p === 'backTo' ? 0 : 1 + k / 100);
-  const out = fitLine([vPart, { l: lim, must: true }, ...tail.map((p, k) => ({ l: line(p), ...(typeof p === 'string' && (HOW_PHRASES.has(p as PhraseId) || p === 'backTo') ? { must: true } : { pri: pri(p, k) }) })), { l: tempoPart ? line(tempoPart) : null, must: true }]);
+  const out = fitLine([vPart, { l: lim, must: true }, ...tail.map((p, k) => ({ l: line(p), ...(typeof p === 'string' && (HOW_PHRASES.has(p as PhraseId) || p === 'backTo' || (split && (p === 'left' || p === 'right'))) ? { must: true } : { pri: pri(p, k) }) })), { l: tempoPart ? line(tempoPart) : null, must: true }]);
   return { state: c, line: out, end: false, items: marks, ...(ceiling ? { ceiling } : {}), ...gx };
 }
 

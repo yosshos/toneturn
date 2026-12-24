@@ -145,7 +145,7 @@ describe('the left hand is owed and served (owner 2026-12-13)', () => {
       const R = measured(rows, 'R');
       const L = measured(rows, 'L');
       expect(R + L, 'separate-hand time in the round').toBeGreaterThan(0);
-      expect(L, `L ${L} vs R ${R} min`).toBeGreaterThanOrEqual(R - ONE_TAKE);
+      expect(L, `L ${L} vs R ${R} min`).toBeGreaterThanOrEqual(R - Math.max(ONE_TAKE, 0.1 * R)); // (one hand's turn at the end of a session, over three of them)
     });
 
   it('a hand-split speed stage serves both hands in one session', () => {
