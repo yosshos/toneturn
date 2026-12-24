@@ -30,6 +30,9 @@ Living list. Every remark the owner makes after listening goes in here the same 
 14. Pauses are breath, not holes: normally one to four beats, never more than a bar. [owner 12-24 for the fault; numbers: guess]
 15. The long phrase of a group carries the highest note or the densest rhythm; its end is the most settled landing. [practice]
 
+22. **Register: live in the comfortable middle; do not climb without a reason into the high part of the keyboard, where it turns shrill, least of all in long lines.** A high note is the peak of one phrase, reached and left soon, at most once or twice in a solo. [owner 12-24; comfortable = about C4 to A5, the peak up to about C6: guess]
+23. Choose each lick's octave by the line's own path and the register rule, not only by the nearest join. [practice]
+
 ## Articulation and sound
 16. Lines legato, accents on off-beats and on the top of a turn, soft notes leading up to them, the last note short or held by what it needs. [owner asked for articulation 12-24; details practice]
 17. Notes end with the instrument's own decay; several dynamic layers; a light room. [owner 12-24: the sound was cheap]
@@ -48,4 +51,4 @@ Living list. Every remark the owner makes after listening goes in here the same 
 
 ## What he said after each round
 - Round 1 (12-24): a reasonable start, in the right direction; faults: pauses, too few licks, one solo in straight eighths over swing, cheap sound, no time feel.
-- Round 2 (12-24): 1b straight time and 1b laid back, "both much better than before"; missing: variety in the length of the phrases (rule 9). 1b laid back more: the most human sounding of the three; the lay-back is what makes it less mechanical (rule 5). The piano version of 1b and the blues: the first two bars sat on the quarters, which is strange; missing hints of triplets or eighths, a small trill, anticipation (rules 20, 21).
+- Round 2 (12-24): 1b straight time and 1b laid back, "both much better than before"; missing: variety in the length of the phrases (rule 9). 1b laid back more: the most human sounding of the three; the lay-back is what makes it less mechanical (rule 5). The piano version of 1b and the blues: the first two bars sat on the quarters, which is strange; missing hints of triplets or eighths, a small trill, anticipation (rules 20, 21). Minor and turnaround: mostly the phrasing again (not only long lines of eighths), and in both the line climbs in places into a shrill part of the keyboard (rules 9, 22).
