@@ -37,16 +37,17 @@ test.describe('phone', () => {
   test.use({ viewport: { width: 390, height: 844 } });
 
   for (const lang of ['he', 'en'] as const) {
-    test(`Practice page (${lang}): four places plus the classical library and games as cards, the tools strip without the log; old rows gone`, async ({ page }) => {
+    test(`Practice page (${lang}): the course's places and games as cards, no Improvise on the piano, the tools strip without the log; old rows gone`, async ({ page }) => {
       await seed(page, lang);
       await open(page, lang, '/arcade');
       const hub = page.locator('[data-practice-hub]');
       await expect(hub).toBeVisible();
-      // IA 2026-12-07: Play / Train / Study; the classical library is Repertoire's Classical tab
-      await expect(hub.locator('.pt-places [data-hub]')).toHaveCount(7);
-      for (const k of ['repertoire', 'improv', 'drills', 'licks', 'games', 'lessons', 'puzzle']) await expect(hub.locator(`.pt-places [data-hub="${k}"]`)).toBeVisible();
+      // IA 2026-12-07: Play / Train / Study; the classical library is Repertoire's Classical tab. SPEC-IMPROV-FOLD D5 (owner
+      // 2026-12-20): the piano has no Improvise place, its improvisation is inside Drills (courseRows.ts)
+      await expect(hub.locator('.pt-places [data-hub]')).toHaveCount(6);
+      for (const k of ['repertoire', 'drills', 'licks', 'games', 'lessons', 'puzzle']) await expect(hub.locator(`.pt-places [data-hub="${k}"]`)).toBeVisible();
       await expect(hub.locator('[data-hub="games"]')).toBeVisible();
-      for (const k of ['charts', 'pieces', 'mysong', 'transcribe', 'standards', 'log']) await expect(page.locator(`[data-hub="${k}"]`)).toHaveCount(0);
+      for (const k of ['improv', 'charts', 'pieces', 'mysong', 'transcribe', 'standards', 'log']) await expect(page.locator(`[data-hub="${k}"]`)).toHaveCount(0);
       await expect(page.locator('details.pt-more')).toHaveCount(0);
       // §6.3: the course's strip (at most 3) and All tools last
       await expect(hub.locator('[data-hub-group="tools"] [data-hub="alltools"]')).toBeVisible();
@@ -215,9 +216,11 @@ test.describe('wide', () => {
       const nav = page.locator('[data-side-nav]');
       await expect(nav).toBeVisible();
       const order = await nav.locator('.sn-list > .sn-sec > .sn-row > .sn-item').evaluateAll((els) => els.map((e) => e.getAttribute('data-nav')));
-      // IA 2026-12-07: no Path entry (the path lives in Progress); Practice's children: Repertoire, Improvise, Drills, Encore, Games
+      // IA 2026-12-07: no Path entry (the path lives in Progress); Practice's children: Repertoire, Drills, Encore, Games and
+      // the lessons; no Improvise on the piano since 2026-12-20 (it is inside Drills, as on the Practice page)
       expect(order.slice(0, 3)).toEqual(['home', 'arcade', 'skills']);
-      for (const k of ['drills', 'encore', 'repertoire', 'improv', 'gamelist']) await expect(nav.locator(`.sn-sub [data-nav="${k}"]`)).toBeVisible();
+      for (const k of ['drills', 'encore', 'repertoire', 'gamelist']) await expect(nav.locator(`.sn-sub [data-nav="${k}"]`)).toBeVisible();
+      await expect(nav.locator('[data-nav="improv"]')).toHaveCount(0);
       await expect(nav.locator('[data-nav="log"]')).toHaveCount(0);
       await page.screenshot({ path: `test-results/phase3-practice-wide-${lang}.png` });
       await nav.locator('.sn-sub [data-nav="repertoire"]').click();

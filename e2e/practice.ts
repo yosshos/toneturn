@@ -15,8 +15,16 @@ export async function openGames(page: Page) {
 export async function switchCourse(page: Page, id: string) {
   await page.locator('[data-course-chip]:visible').first().click();
   const row = page.locator(`[data-course="${id}"]`);
-  if (!(await row.isVisible())) await page.locator('[data-course-add]').click();
+  await page.locator('.course-sheet').waitFor();
+  const fresh = !(await row.isVisible());
+  if (fresh) await page.locator('[data-course-add]').click();
   await row.click();
+  if (!fresh) return;
+  // SPEC-COURSE-ENTRY §2.1: a new course is only pending until its Tracks step is confirmed; one without that step joins at once
+  const entry = page.locator('[data-course-start]');
+  await entry.waitFor();
+  if ((await entry.getAttribute('data-course-start')) === 'tracks') await page.locator('[data-tracks-next]').click();
+  await page.locator('[data-course-start]:not([data-course-start="tracks"])').waitFor();
 }
 
 /**
