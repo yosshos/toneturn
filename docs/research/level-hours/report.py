@@ -14,8 +14,9 @@ def add(track, col, lv, area, sub, t, n=0, c=0):
     agg[(track, col, lv, area, sub)] += t; cntx[(track, col, lv, area, sub)] += n; stepc[(track, col, lv, area, sub)] += c
 for q in rows:
     tr = q['track']; a, s = q['area'], q['sub']
-    add(tr, 'today', q['L0'], a, s, q['any0']['t'], q['any0']['n'], 1)
-    add(tr, 'todayH', q['L0'], a, s, q['hand0']['t'], q['hand0']['n'], 1)
+    if not q.get('virtual'):
+        add(tr, 'today', q['L0'], a, s, q['any0']['t'], q['any0']['n'], 1)
+        add(tr, 'todayH', q['L0'], a, s, q['hand0']['t'], q['hand0']['n'], 1)
     if q['handN']:
         L = q['L1']
         add(tr, 'movesAny', L, a, s, q['anyN']['t'], q['anyN']['n'], 1)
