@@ -201,9 +201,9 @@ describe('MT1: N tracks, every course, by data (§4.1 item 5, §5)', () => {
     // levels; the tracked courses are the pick-many rows with tracks
     expect([...TRACK_COURSES]).toEqual(COURSE_IDS.filter((c) => COURSE_DEFS[c].pick === 'many' && COURSE_DEFS[c].tracks.length > 0));
     for (const c of COURSE_IDS) expect(scopeTableOf(c) !== null, c).toBe(TRACK_COURSES.includes(c));
-    // today's one table is the piano's: a second course with tracks must bring its own table (subAreas.ts scopeTableOf)
-    expect(TRACK_COURSES.length, 'a second course with tracks: add its scope table to scopeTableOf').toBe(1);
-    expect(scopeTableOf(TRACK_COURSES[0])).toBe(SUB_SCOPE);
+    // today's one table is the piano's: a second course with tracks must bring its own table (courseContent.ts subs.scope)
+    expect(TRACK_COURSES.length, 'a second course with tracks: add its scope table (courseContent.ts)').toBe(1);
+    expect(scopeTableOf(TRACK_COURSES[0])).toEqual(SUB_SCOPE);
     expect([...courseTrackIds(TRACK_COURSES[0])].sort()).toEqual(['classical', 'jazz']);
   });
 });

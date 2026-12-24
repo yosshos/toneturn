@@ -9,7 +9,7 @@
 // Per hand (owner 2026-12-12): keys whose other hand already passed form their own item, named with the hand still
 // missing — "Left-hand arpeggios in D" / "ארפג׳יו ביד שמאל ב־D".
 
-import { isSole, SUB_AREA, SUB_AREAS, type PianoSubId, type TrackLike } from '../subAreas';
+import { isSole, SUB_AREA, SUB_AREAS, type SubId, type TrackLike } from '../subAreas';
 import { levelLabel } from '../levelLabel';
 import { keyId, keyLabel, type KeyRef } from './keySets';
 import { contentAt } from './keyState';
@@ -30,7 +30,7 @@ export interface GapTarget {
 export interface KeyGap {
   /** The area row it belongs to. */
   area: string;
-  sub: PianoSubId;
+  sub: SubId;
   /** The level the keys are needed for. */
   level: number;
   /** The missing keys, in the set's order (one form per gap item: majors and minors are separate items). */
@@ -51,7 +51,7 @@ const SUB_ORDER = new Map(SUB_AREAS.map((s, i) => [s.id, i]));
 /** The step of a sub-area's level-L content that offers this key in this form (the lowest in STEP_SUB order); for a
  *  missing hand, a step with items for each hand first. A one-track learner's gap opens a step of their own track
  *  (`track`: subAreas.ts SoleTrack). */
-export function gapTarget(sub: PianoSubId, level: number, key: KeyRef, hand?: OneHand | null, track?: TrackLike): GapTarget | null {
+export function gapTarget(sub: SubId, level: number, key: KeyRef, hand?: OneHand | null, track?: TrackLike): GapTarget | null {
   const offers = contentAt(sub, level, isSole(track) ? track : undefined).filter((x) => x.forms.includes(key.minor ? 'minor' : 'major') && x.keys.includes(key.pc));
   const s = (hand ? offers.find((x) => x.eachHand) : undefined) ?? offers[0];
   return s ? { levelId: s.id, exerciseId: s.ex ?? s.id, key: key.pc, minor: key.minor, ...(hand ? { hand } : {}) } : null;
@@ -116,4 +116,4 @@ export function gapsText(gaps: readonly KeyGap[], lang: 'en' | 'he'): string {
 }
 
 /** The gaps of one sub-area (By topic's sub-area heading, chunk B2, renders these with NextGapsLine). */
-export const gapsOfSub = (gaps: readonly KeyGap[], sub: PianoSubId): KeyGap[] => gaps.filter((g) => g.sub === sub);
+export const gapsOfSub = (gaps: readonly KeyGap[], sub: SubId): KeyGap[] => gaps.filter((g) => g.sub === sub);

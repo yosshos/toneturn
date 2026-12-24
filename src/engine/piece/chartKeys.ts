@@ -9,7 +9,7 @@ import { tuneKeyOrder } from '../standardsLib/keys';
 import type { StandardEntry } from '../standardsLib';
 import type { KeyRef } from '../practice/keySets';
 import type { KeysLeft, PassLike } from '../practice/keyState';
-import type { PianoSubId } from '../subAreas';
+import type { SubId } from '../subAreas';
 import type { Home } from '../stdKey';
 
 /** The weak-key weighting cap: the most needed key leads at most this share of takes (§4.1). */
@@ -28,7 +28,7 @@ export interface ChartKeyPlan {
 const learnedIn = (item: string, k: KeyRef, passes: readonly PassLike[]) => passes.some((p) => p.exerciseId.startsWith(item) && p.key !== null && ((p.key % 12) + 12) % 12 === k.pc);
 
 /** The take key of a tune (§4.1) and the per-tune key view (§4.2). `item`: the tune's drill item prefix (chart~std:<id>~). */
-export function chartTakeKey(o: { entry: StandardEntry; sub: PianoSubId; level: number; seed: number; passes: readonly PassLike[]; item: string; lefts?: readonly KeysLeft[] }): ChartKeyPlan {
+export function chartTakeKey(o: { entry: StandardEntry; sub: SubId; level: number; seed: number; passes: readonly PassLike[]; item: string; lefts?: readonly KeysLeft[] }): ChartKeyPlan {
   const order = tuneKeyOrder(o.entry, o.sub, o.level, o.lefts);
   const keys = order.map((k) => ({ key: k, learned: learnedIn(o.item, k, o.passes) }));
   const learned = keys.filter((k) => k.learned).length;

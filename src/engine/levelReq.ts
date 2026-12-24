@@ -17,7 +17,7 @@ import { PASS_SHARE } from './drills/ladder';
 import { BENCH_NPS, COMBO_NPS } from './drills/stages';
 import { ARPEGGIO_FACTOR, type TierInst } from './drills/tierBounds';
 import { BOUNDARY_DEFAULTS } from './registry/owner';
-import { SUB_AREA, SUB_AREAS, type PianoSubId } from './subAreas';
+import { ALL_SUB_AREAS, SUB_AREA, type SubId } from './subAreas';
 import { routeById } from './drills/voicingRoutes';
 import type { ItemState } from './drills/types';
 import type { AxisCondition, TierChecks } from './axisRank';
@@ -57,8 +57,8 @@ export function slowAt(L: number, ballad = false): number | null {
   return ballad && row.ballad ? row.ballad : row.bpm;
 }
 /** R4 (owner Q2): the slow record is required only in Time — Pulse from Level 3, Subdivision from Level 4. */
-export const SLOW_FROM: Readonly<Partial<Record<PianoSubId, number>>> = { pulse: 3, subdivision: 4 };
-export const slowReq = (sub: PianoSubId, L: number): number | null => (SLOW_FROM[sub] !== undefined && L >= SLOW_FROM[sub]! ? slowAt(L) : null);
+export const SLOW_FROM: Readonly<Partial<Record<SubId, number>>> = { pulse: 3, subdivision: 4 };
+export const slowReq = (sub: SubId, L: number): number | null => (SLOW_FROM[sub] !== undefined && L >= SLOW_FROM[sub]! ? slowAt(L) : null);
 
 /** A take's tempo against its material (§2.3). `line`: single-line material (scales, arpeggios, five-finger figures,
  *  lines); `m`: the base's content tier; `targetNps`: the base's own target; `factor`: arpeggios, the instrument's
@@ -128,7 +128,7 @@ export function comboTier(v: ExprValue, m: ExprMaterial, t: TakeTempo): number |
 
 export type AnchorTag = 'V-web' | 'V-repo' | 'A' | 'I';
 export interface LevelReqRow {
-  sub: PianoSubId;
+  sub: SubId;
   L: number;
   /** (b) the other axes a mastered combination must hold (null: n/a, the sub-area's demand is not a combination). */
   k: number | null;
@@ -142,10 +142,10 @@ export interface LevelReqRow {
 }
 /** §4.9–§4.10: sub-areas whose own demand is not a combination (R3 n/a): building from a symbol, by ear, reading (R5
  *  marks instead), repertoire (its own judge; variants credit Touch or Time). */
-export const COMBO_NA: ReadonlySet<PianoSubId> = new Set<PianoSubId>(['build', 'melodic', 'harmonic', 'transpose', 'sing', 'reading', 'pieces', 'memory', 'etudes']);
+export const COMBO_NA: ReadonlySet<SubId> = new Set<SubId>(['build', 'melodic', 'harmonic', 'transpose', 'sing', 'reading', 'pieces', 'memory', 'etudes']);
 /** §4.1–§4.7 per-level anchors of the Touch and Time rows (the §1 cells), short; other rows use the common anchor. */
 const ETUDE_CITE = (n: 1 | 2) => `RCM Piano Syllabus 2022: ${n === 1 ? 'one étude (Levels 1–2)' : 'two technically contrasting études (Levels 3–10)'} [V-web]`;
-const ROW_CITE: Partial<Record<PianoSubId, string[]>> = {
+const ROW_CITE: Partial<Record<SubId, string[]>> = {
   // SPEC-ETUDES v0.4: one learned étude per level at Levels 0–2, two of contrasting kind from Level 3 (RCM études 1 / 2)
   etudes: [0, 1, 2, 3, 4, 5, 6, 7, 8].map((L) => ETUDE_CITE(L < 3 ? 1 : 2)),
   dynamics: ['A0-S f, p; T0-T mf', 'A1-S mf, mp, hairpins, accents', 'A2-S pp; T2-T f or p HT', 'T3-T f or p HT; offbeats [I]', 'T4-T dynamic + touch; cross-accents [I]', 'A5-S ff; T5-T', 'T6-T f / mf / p', 'T7-T cresc./dim. p–f–p', 'T8-S ff and pp, a level per hand'],
@@ -165,11 +165,11 @@ const tagsOf = (s: string): AnchorTag[] => {
   return out.size ? [...out] : ['I'];
 };
 let TABLE: LevelReqRow[] | null = null;
-/** The one requirement table: every gating piano sub-area × level from its first level to 8 (§4). */
+/** The one requirement table: every gating sub-area × level from its first level to 8 (§4). */
 export function levelReqTable(): LevelReqRow[] {
   if (TABLE) return TABLE;
   TABLE = [];
-  for (const s of SUB_AREAS) {
+  for (const s of ALL_SUB_AREAS) {
     if (!s.gates || s.first === null) continue;
     for (let L = s.first; L <= 8; L++) {
       const cite = ROW_CITE[s.id]?.[L] ?? (COMBO_NA.has(s.id) ? 'content ladder unchanged (§4.9–§4.10) [V-repo]' : L >= COMBO_FROM ? 'T4-T, T5-T, A6-T, T7-T, T8-T dynamic with touch; count [I]' : 'CAL ladder unchanged [V-repo]');
@@ -192,7 +192,7 @@ export interface ComboBase {
   targetBpm: number;
   mat: ExprMaterial;
   /** The base's piano sub-area (its step's row), when it has one. */
-  sub?: PianoSubId;
+  sub?: SubId;
   /** The base's instrument (absent: piano), for its own arpeggio factor (SPEC-TEMPO-ARC §5.7). */
   inst?: TierInst;
 }
@@ -209,7 +209,7 @@ export function cellAxis(id: string): ExprAxis | null {
   return a in AXIS_INFO ? a : null;
 }
 /** The piano sub-area a cell record counts in. */
-export const cellSub = (id: string): PianoSubId | undefined => {
+export const cellSub = (id: string): SubId | undefined => {
   const a = cellAxis(id);
   return a ? AXIS_INFO[a].sub : undefined;
 };
@@ -230,7 +230,7 @@ export interface CellRecord {
   tier: number;
   key: null;
   at: number;
-  sub: PianoSubId;
+  sub: SubId;
 }
 /**
  * R1: the cell records of a learner's combination items. Each clean counting take of a combination (`:x-` item,
@@ -238,8 +238,8 @@ export interface CellRecord {
  * passes at the highest tier t with ≥ 3 of its entries at ≥ t in ≥ 2 sessions, dated at the entry that completed it.
  * `skipSub`: sub-areas not measured on this input (Touch on the microphone). Only Touch and Time values write cells.
  */
-export function comboCells(items: Record<string, ItemState | undefined>, resolve: BaseResolver, o: { skipSub?: (s: PianoSubId) => boolean } = {}): CellRecord[] {
-  const units = new Map<string, { sub: PianoSubId; takes: { at: number; tier: number }[] }>();
+export function comboCells(items: Record<string, ItemState | undefined>, resolve: BaseResolver, o: { skipSub?: (s: SubId) => boolean } = {}): CellRecord[] {
+  const units = new Map<string, { sub: SubId; takes: { at: number; tier: number }[] }>();
   for (const st of Object.values(items)) {
     if (!st || !isExprId(st.itemId) || !st.passLog?.length) continue;
     const b = resolve(plainOfExpr(st.itemId), st);
@@ -295,7 +295,7 @@ export function parseAxisVariant(id: string): { plain: string; vars: { kind: Var
 /** The sub-area an axis variation's take credits (owner 2026-12-18): another octave, a hand split and an improvisation
  *  constraint the sub-area of the exercise they vary; a dotted rhythm Time (subdivision); a colour Harmony (the base's own
  *  Harmony sub-area, else Building chords, until SPEC-HARMONY-ORDER's teaches tags name the step). */
-export function axisVariantHome(kind: VarAxisKind, base: Pick<ComboBase, 'sub'>, value?: string): PianoSubId | null {
+export function axisVariantHome(kind: VarAxisKind, base: Pick<ComboBase, 'sub'>, value?: string): SubId | null {
   if (kind === 'rhy') return 'subdivision';
   // a voicing route credits its own stated sub-area (voicingRoutes.ts); the start voicing the alternating routes' (Connecting chords)
   if (kind === 'rte') return (value && routeById(value)?.sub) || 'build';
@@ -304,12 +304,12 @@ export function axisVariantHome(kind: VarAxisKind, base: Pick<ComboBase, 'sub'>,
   return base.sub ?? null;
 }
 /** `cell:var:<axis>:<sub>:<value>:<family>` — the unit is the axis value × the base family, in its home sub-area. */
-export const varCellId = (kind: VarAxisKind, sub: PianoSubId, value: string, family: string): string => `${CELL_PREFIX}var:${kind}:${sub}:${value}:${family}`;
+export const varCellId = (kind: VarAxisKind, sub: SubId, value: string, family: string): string => `${CELL_PREFIX}var:${kind}:${sub}:${value}:${family}`;
 /** The sub-area a `cell:var:` record counts in, or undefined. */
-export function varCellSub(id: string): PianoSubId | undefined {
+export function varCellSub(id: string): SubId | undefined {
   const p = id.startsWith(`${CELL_PREFIX}var:`) ? id.split(':') : null;
   const sub = p?.[3];
-  return sub && sub in SUB_AREA ? (sub as PianoSubId) : undefined;
+  return sub && sub in SUB_AREA ? (sub as SubId) : undefined;
 }
 /**
  * The cell records of the learner's axis-variation items (register, dotted rhythm, hand split, colour, improvisation
@@ -318,8 +318,8 @@ export function varCellSub(id: string): PianoSubId | undefined {
  * writer (ladder.ts applyTake); the cell is sub-area evidence at the base's content tier. It reads no base record and writes
  * none: the plain item's pass is frozen and never sees a variation take.
  */
-export function variantCells(items: Record<string, ItemState | undefined>, resolve: BaseResolver, o: { skipSub?: (s: PianoSubId) => boolean } = {}): CellRecord[] {
-  const units = new Map<string, { sub: PianoSubId; tier: number; takes: number[] }>();
+export function variantCells(items: Record<string, ItemState | undefined>, resolve: BaseResolver, o: { skipSub?: (s: SubId) => boolean } = {}): CellRecord[] {
+  const units = new Map<string, { sub: SubId; tier: number; takes: number[] }>();
   for (const st of Object.values(items)) {
     if (!st || !st.passLog?.length) continue;
     const pv = parseAxisVariant(st.itemId);
@@ -361,7 +361,7 @@ export const PIECE_CELL_VALUE = 'piece';
  */
 export interface DirectUnit {
   id: string;
-  sub: PianoSubId;
+  sub: SubId;
   tier: number;
   sessions: readonly number[];
   gate: number | null;
@@ -417,7 +417,7 @@ const masteredWhere = (ci: ComboItem, ok: (bpm: number) => boolean): boolean => 
 
 /** What a `combo` check counts: a material-owned sub-area (the base's sub-area; every axis counts toward k) or a Touch /
  *  Time sub-area (a value it credits; the other axes count, two different slots at Level 8). */
-export type ComboScope = { kind: 'material'; subs: ReadonlySet<PianoSubId> } | { kind: 'credited'; subs: ReadonlySet<PianoSubId> };
+export type ComboScope = { kind: 'material'; subs: ReadonlySet<SubId> } | { kind: 'credited'; subs: ReadonlySet<SubId> };
 /**
  * R3 at tier t: ≥ 1 combination item (1) on a base of content tier ≥ t − 2 in the scope (Touch / Time: the credited
  * value's record at comboTier ≥ t), (2) holding ≥ k_req(t) axes beyond the credited one, (3) mastered (VL §5.4), (4) by
@@ -439,7 +439,7 @@ export function comboMet(t: number, xs: readonly ComboItem[], scope: ComboScope)
 }
 /** R3 on the microphone (red team #13): waived for Technique, Harmony, Solo and Comping (Touch is not measured and a Time
  *  partner would couple them to Time). */
-export const MIC_WAIVED: ReadonlySet<PianoSubId> = new Set<PianoSubId>(['scales', 'arpeggios', 'fingers', 'hands', 'build', 'connect', 'comping', 'bass', 'lhharmony', 'chordmelody']);
+export const MIC_WAIVED: ReadonlySet<SubId> = new Set<SubId>(['scales', 'arpeggios', 'fingers', 'hands', 'build', 'connect', 'comping', 'bass', 'lhharmony', 'chordmelody']);
 /**
  * R3's waiver (red team B4: keyed on axes and input, never on items): a combination is offerable for the scope when a
  * built, measurable value can ride its material (the one pair table's sub-area × axis cell, pairMatrix.ts) — or, for a
@@ -461,19 +461,19 @@ export function comboSource(scope: ComboScope, o: { mic?: boolean } = {}): boole
 /** The R3 scope of a piano area (its rank is the area's, so one combination in any of these sub-areas meets it;
  *  Technique too since owner 2026-12-15). Build, By ear, Reading and Repertoire: n/a (COMBO_NA). */
 export const AREA_COMBO_SCOPE: Readonly<Record<string, ComboScope>> = {
-  touch: { kind: 'credited', subs: new Set<PianoSubId>(['dynamics', 'articulation', 'balance', 'pedal']) },
-  time: { kind: 'credited', subs: new Set<PianoSubId>(['pulse', 'subdivision', 'oddmeter']) },
-  harmony: { kind: 'material', subs: new Set<PianoSubId>(['connect']) },
-  comping: { kind: 'material', subs: new Set<PianoSubId>(['comping']) },
-  solo: { kind: 'material', subs: new Set<PianoSubId>(['bass', 'lhharmony', 'chordmelody']) },
-  technique: { kind: 'material', subs: new Set<PianoSubId>(['scales', 'arpeggios', 'fingers', 'hands']) },
+  touch: { kind: 'credited', subs: new Set<SubId>(['dynamics', 'articulation', 'balance', 'pedal']) },
+  time: { kind: 'credited', subs: new Set<SubId>(['pulse', 'subdivision', 'oddmeter']) },
+  harmony: { kind: 'material', subs: new Set<SubId>(['connect']) },
+  comping: { kind: 'material', subs: new Set<SubId>(['comping']) },
+  solo: { kind: 'material', subs: new Set<SubId>(['bass', 'lhharmony', 'chordmelody']) },
+  technique: { kind: 'material', subs: new Set<SubId>(['scales', 'arpeggios', 'fingers', 'hands']) },
 };
 /** Improvisation's concurrency is its constraint stack (variation.ts pickConstraints, K's improvisation column), not a
  *  `:x-` combination: the stage takes carry no expression value (coach.ts: no candidates on a stage take), so R3 is
  *  waived there until the constraint stacks write a record R3 can read (else Improvisation would stall at Level 3). */
-export const COMBO_WAIVED: ReadonlySet<PianoSubId> = new Set<PianoSubId>(['lines', 'vocabulary']);
+export const COMBO_WAIVED: ReadonlySet<SubId> = new Set<SubId>(['lines', 'vocabulary']);
 /** The R3 scope of one piano sub-area (null: n/a). */
-export function subComboScope(sub: PianoSubId): ComboScope | null {
+export function subComboScope(sub: SubId): ComboScope | null {
   if (COMBO_NA.has(sub) || COMBO_WAIVED.has(sub)) return null;
   const area = SUB_AREA[sub].area;
   return { kind: area === 'touch' || area === 'time' ? 'credited' : 'material', subs: new Set([sub]) };
@@ -538,7 +538,7 @@ export function slowItemsOf(items: Record<string, ItemState | undefined>, resolv
 }
 /** R4 at tier t for a Time sub-area: ≥ 1 slow record at S(t) or slower on material of content tier ≥ t − 2 (red team
  *  #17), clean and mastered (2 sessions ≥ 2 h apart, VL §5.4 read at the slow ♩ itself). */
-export function slowMet(t: number, xs: readonly SlowItem[], sub: PianoSubId): boolean {
+export function slowMet(t: number, xs: readonly SlowItem[], sub: SubId): boolean {
   const floor = slowReq(sub, t);
   if (floor === null) return true;
   return xs.some((s) => s.bpm <= floor && s.base.tier >= t - 2 && isMastered({ history: s.takes.filter((x) => x.bpm <= floor + 0.5).map((x) => ({ ...x, cv: 0 })) } as unknown as ItemState, s.bpm));
@@ -547,7 +547,7 @@ export function slowMet(t: number, xs: readonly SlowItem[], sub: PianoSubId): bo
  *  path writes no record), so R4 is waived everywhere until it is, as the band step is with no band source. */
 export const SLOW_SERVED = (): boolean => EXPR_ROWS.some((r) => r.built && r.axis === 'slow');
 /** The rank input of R4 for a set of Time sub-areas (the area: Pulse and Subdivision; a sub-area: itself). */
-export function slowChecks(subs: readonly PianoSubId[], ev: { slows: () => readonly SlowItem[] }): { conditions?: AxisCondition[]; tierChecks?: TierChecks } {
+export function slowChecks(subs: readonly SubId[], ev: { slows: () => readonly SlowItem[] }): { conditions?: AxisCondition[]; tierChecks?: TierChecks } {
   const gated = subs.filter((s) => SLOW_FROM[s] !== undefined);
   if (!gated.length || !SLOW_SERVED()) return {};
   // the area: met at t when every gated sub-area that asks at t has its record

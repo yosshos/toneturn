@@ -7547,6 +7547,8 @@ export interface LevelDef {
   nps?: [number, number];
   /** A fixed start → target tempo (♩) for every item (the pianist's ear: a calm call, no speed ladder to climb). */
   tempo?: [number, number];
+  /** Its place on the skill scale (0-8), where no rung, table or override gives one (contentTier.ts): a new family's levels. */
+  contentLevel?: number;
   /** SPEC-STYLE-FOCUS: the style this level belongs to (absent = the course's core). */
   style?: StyleId;
   /** SPEC-KEY-SESSION-2 §2: a stage of a rung in the key session (stages.ts) — the coach climbs a rung stage by stage. */

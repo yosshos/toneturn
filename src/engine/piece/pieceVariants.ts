@@ -16,7 +16,7 @@
 import type { TechniqueTag, TimingStyle } from '../library/schema';
 import type { StyleId } from '../styles';
 import type { Drill, ExpNote, FamilyId, ItemState } from '../drills/types';
-import type { PianoSubId } from '../subAreas';
+import type { SubId } from '../subAreas';
 import { SUB_AREA } from '../subAreas';
 import type { Piece } from './score';
 import { LRI, PDI } from '../drills/isoLatin';
@@ -201,7 +201,7 @@ export interface VariantPiece {
 }
 export interface VariantLearner {
   /** Working level per sub-area (courseProgress keySubGates). */
-  W: Partial<Record<PianoSubId, number>>;
+  W: Partial<Record<SubId, number>>;
   items: Record<string, ItemState>;
   mic: boolean;
   midi: boolean;
@@ -214,12 +214,12 @@ export interface VariantCand {
   id: VariantId;
   combo: ExprCombo;
   /** The sub-area each value credits (Touch or Time), in combo order. */
-  credits: PianoSubId[];
+  credits: SubId[];
   /** A feel exercise (swing, time feel): the copy says so, never "a style" (§6.1 rule 5). */
   feel: boolean;
 }
 
-const W0 = (L: VariantLearner) => (s: PianoSubId): number => L.W[s] ?? 0;
+const W0 = (L: VariantLearner) => (s: SubId): number => L.W[s] ?? 0;
 /** The pair table's pieces row: a variant of this axis, from this level (null: never on a piece). */
 const pieceCellFrom = (axis: ExprValue['axis']): number | null => {
   const c = pairCell('sub:pieces', axisSide(axis as MatrixAxis));
@@ -518,7 +518,7 @@ export const GLYPH_LEGEND: Record<VariantGlyph, T2> = {
   place: { en: 'Arrow: behind the beat', he: 'חץ: אחרי הפעמה' },
 };
 /** The credited sub-areas' English names, area first ("Time", "Subdivision"): each in its own isolate on screen. */
-export function creditNames(credits: readonly PianoSubId[]): { area: string; sub: string }[] {
+export function creditNames(credits: readonly SubId[]): { area: string; sub: string }[] {
   const seen = new Set<string>();
   const out: { area: string; sub: string }[] = [];
   for (const s of credits) {

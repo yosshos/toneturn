@@ -7,14 +7,14 @@
 import { keySet, type FormId, type KeyRef } from '../practice/keySets';
 import type { KeysLeft } from '../practice/keyState';
 import { suggestKeys } from '../practice/keyRound';
-import type { PianoSubId } from '../subAreas';
+import type { SubId } from '../subAreas';
 import type { StandardEntry } from './index';
 
 /** The key form a tune is written in: a minor tune reads the minor list, any other the major list. */
 export const tuneForm = (e: StandardEntry): FormId => (e.home.minor ? 'minor' : 'major');
 
 /** The keys the level's key set holds for the tune's mode (tonic pitch classes); empty when the mode has none yet. */
-export function tuneKeyTarget(e: StandardEntry, sub: PianoSubId, level: number): KeyRef[] {
+export function tuneKeyTarget(e: StandardEntry, sub: SubId, level: number): KeyRef[] {
   return keySet(sub, level, tuneForm(e)).map((pc) => ({ pc, minor: e.home.minor }));
 }
 
@@ -24,10 +24,10 @@ export function tuneKeyTarget(e: StandardEntry, sub: PianoSubId, level: number):
  * learner's key lines are given. No key is preferred or placed first for being the original; a session's keys are drawn
  * from this list by the shared rotation (spiral by key, lead rotation, weak-key weighting).
  */
-export function tuneKeyOrder(e: StandardEntry, sub: PianoSubId, level: number, lefts?: readonly KeysLeft[]): KeyRef[] {
+export function tuneKeyOrder(e: StandardEntry, sub: SubId, level: number, lefts?: readonly KeysLeft[]): KeyRef[] {
   const keys = tuneKeyTarget(e, sub, level);
   return lefts ? suggestKeys(keys, lefts) : keys;
 }
 
 /** True when the level opens at least one key of the tune's mode: otherwise the tune is a free extra, never required. */
-export const tuneIsRequired = (e: StandardEntry, sub: PianoSubId, level: number): boolean => tuneKeyTarget(e, sub, level).length > 0;
+export const tuneIsRequired = (e: StandardEntry, sub: SubId, level: number): boolean => tuneKeyTarget(e, sub, level).length > 0;

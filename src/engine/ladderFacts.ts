@@ -3,7 +3,6 @@
 
 import type { CourseId } from './courses';
 import { catalog, type LevelDef } from './drills/generate';
-import { guitarCatalog } from './drills/guitar';
 import { styleOfLevel } from './styles';
 import { type StyleFocus } from './styleFocus';
 import { pathStyleRank } from './trackRecord';
@@ -20,6 +19,7 @@ import { closeBelowPlaced } from './placedClosure';
 import { subOf } from './subAreas';
 import { contentTier } from './contentTier';
 import { difficultyTier } from './pathLadder';
+import { allFamilies } from './drills/catalogue';
 
 let DIFFS: Map<string, number> | null = null;
 /** A technique level's path rating (its placement by difficulty, levelPlacement.ts / path.ts). */
@@ -36,7 +36,7 @@ let LEVELS: Map<string, LevelDef> | null = null;
 export function techLevel(id: string): LevelDef | undefined {
   if (!LEVELS) {
     LEVELS = new Map();
-    for (const f of [...catalog(), ...guitarCatalog()]) for (const lv of f.levels) LEVELS.set(lv.id, lv);
+    for (const f of allFamilies()) for (const lv of f.levels) LEVELS.set(lv.id, lv);
   }
   return LEVELS.get(id);
 }
@@ -175,7 +175,7 @@ export function withLadderFacts(
   const set = (id: string, stars: number) => {
     if (stars > (steps[id]?.stars ?? 0)) steps[id] = { stars, at: steps[id]?.at ?? opts.at, times: Math.max(1, steps[id]?.times ?? 0), firstAt: steps[id]?.firstAt ?? opts.at };
   };
-  for (const fam of [...catalog(), ...guitarCatalog()]) {
+  for (const fam of allFamilies()) {
     if (!opts.families.includes(fam.id)) continue;
     const start = opts.start[fam.id as FamilyId] ?? 1;
     // SPEC-LEVEL-TEST §6.1: levels the playing test proved are Placed (hollow; practice confirms them): below the start

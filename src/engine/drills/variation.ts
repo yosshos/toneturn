@@ -18,7 +18,7 @@ import { keyFacet } from './keyFacet';
 import { keyLickFamily, type Lick, type Shape } from './keyLicks';
 import { AXIS_INFO, exprLabel, exprMark, fits, gradientsOk, materialOf, withExpr, type ExprCombo, type ExprMaterial, type ExprValue } from './expr';
 import { GAMMA_PRIOR, kCap, RHO_FLOOR, RHO_PRIOR } from './load';
-import type { PianoSubId } from '../subAreas';
+import type { SubId } from '../subAreas';
 import { achieved, reachedBpm, touched } from './achievement';
 import { startBpm } from '../tempo/firstTempo';
 import { itemTargetBpm } from './plan';
@@ -134,7 +134,7 @@ export interface VaryCtx {
   exprRoom?: (S: ExprCombo, next: ExprValue) => boolean;
   /** The learner's working level per sub-area (the pair table's △ cells read the weaker of a pair's two credited
    *  sub-areas, VL §2) and the item's material. */
-  exprWOf?: (sub: PianoSubId) => number;
+  exprWOf?: (sub: SubId) => number;
   exprM?: ExprMaterial;
   /** The other built axes the item takes (variationAxes axesFor). */
   axes?: AxisVar[];

@@ -10,7 +10,7 @@
 //   • start: a sub-area with no level yet: the lowest open level ("Start here: Level 1 steps"); null when it has a level.
 
 import { contentLevelsOf, subWindow } from './subGate';
-import type { PianoSubId } from '../subAreas';
+import type { SubId } from '../subAreas';
 
 export interface SubMarks {
   level: number | null;
@@ -19,7 +19,7 @@ export interface SubMarks {
   start: number | null;
 }
 
-export function subMarksOf(sub: PianoSubId, gate: number, level: number | null): SubMarks {
+export function subMarksOf(sub: SubId, gate: number, level: number | null): SubMarks {
   const w = subWindow(sub, gate);
   const now = w ? w.hi : null;
   let start: number | null = null;

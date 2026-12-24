@@ -20,7 +20,7 @@
 //     target, iim7 into a major target (W-iiVI; OMT2-4.14), as wave 4.
 //   - The minor tonic at the end of a minor route is im6 (the app's minor tonic, as the wave-4 minor rows).
 
-import type { PianoSubId } from '../subAreas';
+import type { SubId } from '../subAreas';
 
 type T2 = { en: string; he: string };
 const FSI = '⁨';
@@ -43,7 +43,7 @@ export interface VoicingRoute {
   chart: { major: string; minor?: string };
   /** The piano sub-area its takes credit (the spec's "Harmony: knowing voicings" = Building chords, "Voice leading" and
    *  "Progressions" = Connecting chords: the sub-area table has no other Harmony rows). */
-  sub: PianoSubId;
+  sub: SubId;
   /** The level it opens at in its sub-area (an axis value above the learner's level there is never offered): the content
    *  tier of the existing step that teaches what it needs — rootless A / B voicings-18 (L3); the rootless ii–V family
    *  k-cadlib-6 (L4); secondary dominants in rootless k-cadlib-31 (L5); secondary ii–Vs in rootless k-cadlib-34 (L6). */

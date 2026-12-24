@@ -12,7 +12,7 @@ import { onKit, onNeck } from '../drills/events';
 import { benchNps, FRESH_NPS, kindOrOwn, relatedCleanNps } from '../drills/stages';
 import { BOUNDARY_DEFAULTS } from '../registry/owner';
 import { levelOfDrill } from '../drills/plan';
-import { subOf, type PianoSubId } from '../subAreas';
+import { subOf, type SubId } from '../subAreas';
 import { ARC_UNITS, arcMaterialOf, arcMove, arcTrough, snapUpMark, TROUGH_MAX_SHARE, type ArcMaterial } from './arc';
 import { complexityOf } from './complexity';
 import { isEchoCall } from '../drills/echoFree';
@@ -54,7 +54,7 @@ export interface StartLearner {
 }
 /** The learner's level for a drill from the per-sub-area working levels (coach.ts CoachBackground.subW, the piano
  *  sub-area gates): the level of the drill's step's sub-area; undefined when unknown (another instrument, no gates). */
-export function learnerAt(subW: Partial<Record<PianoSubId, number>> | undefined, d: Drill): StartLearner | undefined {
+export function learnerAt(subW: Partial<Record<SubId, number>> | undefined, d: Drill): StartLearner | undefined {
   if (!subW) return undefined;
   const l = levelOfDrill(d);
   const sub = l ? subOf(l.id) : undefined;
