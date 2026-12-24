@@ -44,7 +44,7 @@ const CSS = `
 :root:root .pm-main { background: var(--accent); color: var(--accent-ink); }
 :root:root .pm-rec { inline-size: 20rem; }
 :root:root .pm-run { inline-size: 12rem; }
-:root:root .pm-run:not(.pm-main) { background: transparent; color: var(--ink-soft); box-shadow: inset 0 0 0 1px var(--line-strong); }
+:root:root .pm-run:not(.pm-main) { background: transparent; color: var(--ink-soft); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 32%, transparent); }
 .pm-then { color: var(--ink-soft); font-size: var(--fs-sm); white-space: nowrap; }
 .pm-map { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; }
 @media (max-width: 1023px) {
@@ -54,15 +54,15 @@ const CSS = `
   .pm .pm-strip .k-res-in { gap: var(--space-5); padding: var(--space-5); box-shadow: var(--shadow-pop); }
   :root:root .pm-strip .k-res-say { flex: 1 1 100%; }
   :root:root .pm-strip .k-res-acts { flex: 0 0 100%; flex-direction: column; height: auto; gap: var(--space-3); }
-  .pm-hear { display: none; }
   :root:root .pm-b { inline-size: 100%; min-height: 2.9rem; padding-block: var(--space-3); font-size: var(--fs-lg); }
   .pm-then { white-space: normal; }
 }
 `;
 
-/** Bar 17 of the Minuet (0-based 16) and where the run stopped. */
-const BAD = 16;
-const STOP = 13;
+/** The place in the piece as played (its repeats written out) of a printed bar. */
+const idx = (p: Piece | null, bar: number) => Math.max(0, p?.bars.findIndex((b) => b.number === String(bar)) ?? 0);
+/** Where each pause stopped, in printed bars: the first one in the bar that broke, the eighth never past bar 14, the good one later on. */
+const STOP = s === 'eighth' ? 14 : s === 'better' ? 21 : 17;
 
 function useMinuet(): Piece | null {
   const [p, setP] = useState<Piece | null>(null);
@@ -137,7 +137,7 @@ function Strip({ total }: { total: number }) {
         </Tap>
       )}
       <Tap className={`pm-b pm-run${rec ? '' : ' pm-main'}`} data-pm="run">
-        <span>{s === 'back' ? tx('My run again', 'חזרה לריצה שלי') : tx('Again, my run', 'שוב, הריצה שלי')}</span>
+        <span>{s === 'back' ? tx('Back to my run', 'חזרה לריצה שלי') : tx('Again, my run', 'שוב, הריצה שלי')}</span>
         {s === 'back' ? <small><BidiText text={tx('Bars 1–32, ♩84', 'תיבות 1–32, ♩84')} /></small> : hints && <small>{rec ? tx('Any other key', 'כל קליד אחר') : tx('Any key', 'כל קליד')}</small>}
       </Tap>
     </ResultStrip>
@@ -165,8 +165,9 @@ export function PauseMock() {
   const live = s === 'playing' || s === 'detour';
   const marks = useMemo<Map<number, NoteMark> | undefined>(() => {
     if (!p || s === 'playing' || s === 'detour' || s === 'back') return undefined;
-    const upto = s === 'result' ? 31 : s === 'better' ? 20 : STOP;
-    const at = s === 'result' ? BAD : 11;
+    const BAD = idx(p, 17);
+    const upto = s === 'result' ? p.bars.length : idx(p, STOP);
+    const at = s === 'result' ? BAD : s === 'better' ? -1 : upto;
     const m = new Map<number, NoteMark>();
     let left = 2;
     p.notes.forEach((n, i) => {
@@ -178,7 +179,7 @@ export function PauseMock() {
     // (the other slips of the finished run: the first right-hand note of some bars)
     if (s === 'result') {
       let more = errorsAllowed(p.notes.length);
-      for (let b = 3; b < 32 && more > 0; b += 3) {
+      for (let b = 2; b < p.bars.length && more > 0; b += 2) {
         const i = b === BAD ? -1 : p.notes.findIndex((n) => n.bar === b && n.hand === 'R');
         if (i >= 0) m.set(i, 'wrong'), more--;
       }
@@ -201,9 +202,12 @@ export function PauseMock() {
       });
     return { perNote, win: 100, mean: null, rows: [], streak: 0 } as unknown as LiveTake;
   }, [drill, live]);
-  const at = s === 'result' ? null : (p?.bars[s === 'better' ? 20 : s === 'detour' ? BAD : STOP]?.start ?? 0) + 1;
-  const from = s === 'detour' || s === 'back' ? BAD - 1 : 0;
-  const to = s === 'detour' || s === 'back' ? BAD : 31;
+  const BAD = idx(p, 17);
+  const at = s === 'result' || s === 'back' ? null : (p?.bars[idx(p, s === 'playing' ? 14 : STOP)]?.start ?? 0) + (s === 'detour' ? 1 : 2);
+  // (after a run: the score opens on the bars the coach offers, tinted as the next take's bars are)
+  const near = s === 'detour' || s === 'back' || s === 'result';
+  const from = near ? BAD - 1 : 0;
+  const to = near ? BAD : (p?.bars.length ?? 1) - 1;
   const range = s === 'detour' || s === 'back' ? tx('Bars 16–17', 'תיבות 16–17') : tx('Whole piece', 'כל היצירה');
   const toggle = <TakeToggle paused={false} lang={lang} onToggle={() => {}} className="pc-toggle" />;
   // paused, the one toggle stays where it is and says the strip's word: the same action, quiet (the filled button is the coach's)
@@ -274,7 +278,7 @@ export function PauseMock() {
             p && (
               <>
                 <div className={`pc-pausebar ${TF_KEEP}`}>{paused ? again : toggle}</div>
-                <TakeLine className={`pc-task ${TF_KEEP}`} what={tx('Full run', 'ריצה מלאה')}>
+                <TakeLine className={`pc-task ${TF_KEEP}`} what={s === 'detour' || s === 'back' ? tx('Where it broke', 'איפה שזה נשבר') : tx('Full run', 'ריצה מלאה')}>
                   <span dir={he ? 'rtl' : 'ltr'}>
                     {range} ·{' '}
                     {paused ? (
@@ -291,7 +295,7 @@ export function PauseMock() {
                       <BidiText text={tx('then your run again, bars 1–32, ♩84', 'אחר כך שוב הריצה שלך, תיבות 1–32, ♩84')} />
                     </span>}
                 </TakeLine>
-                <ScoreView piece={p} lang={lang} part={{ from, to }} rangeFrom={from} rangeTo={to} marks={marks} cursorBeat={at} activeBar={s === 'result' ? BAD : at === null ? null : p.bars.findIndex((b) => b.start + b.beats > at)} focusKey={1} />
+                <ScoreView piece={p} lang={lang} part={{ from, to }} rangeFrom={from} rangeTo={to} marks={marks} cursorBeat={at} activeBar={at === null ? null : p.bars.findIndex((b) => b.start + b.beats > at)} focusKey={1} />
               </>
             )
           )}
