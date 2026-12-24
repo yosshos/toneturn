@@ -47,7 +47,7 @@ import { afterMiss, CATCH_UP, dropNps, frustration, FRUSTRATION, justUnder, MIN_
 import { complexityOf } from '../tempo/complexity';
 import { barOfBeat } from './slice';
 import { pickSet, sessionSlots, type SelectCand } from './select';
-import { ACQUIRE_CLEAN, VISIT_EXTRA, VISIT_TAKES, distinctKeys, slotReturnBpm, spiralChallenge, spiralDone, spiralItem, spiralLeave, spiralMissed, spiralNote, spiralStart, spiralTake, spiralUnder, type Spiral, type SpiralMove } from './spiral';
+import { ACQUIRE_CLEAN, VISIT_EXTRA, VISIT_TAKES, distinctKeys, returnBpm, slotReturnBpm, spiralChallenge, spiralDone, spiralItem, spiralLeave, spiralMissed, spiralNote, spiralStart, spiralTake, spiralUnder, type Spiral, type SpiralMove } from './spiral';
 import { localDayOf } from '../localDay';
 import { exerciseOver, handServed, LIMIT_BACK, handShares, noteHandTake, openingHand, turnOver, type HandPlace, type HandState, type Hands, type OneHand } from '../practice/handTurn';
 import { baseLevel, eachHand, handOf, inEachHand, isTwin, otherHand, practisedMs, twinOf } from './eachHand';
@@ -1270,10 +1270,12 @@ function freshLap(level: LevelDef, c: CoachState, order: Order): void {
   c.hand = { ...c.hand, fin: c.hand.fin.filter((x) => !ids.has(x)), open: c.hand.open.filter((x) => !ids.has(x)) };
 }
 /** Go to item `k` of the step in this key: where it was left in this session, else its own start. */
-function toItem(c: CoachState, level: LevelDef, k: number, order: Order): void {
-  const p = c.hand?.place[itemOf(level, c, k, order)];
+function toItem(c: CoachState, level: LevelDef, k: number, items: Record<string, ItemState>, order: Order): void {
+  const id = itemOf(level, c, k, order);
+  const p = c.hand?.place[id];
   c.spec = k;
-  c.at = p?.at;
+  // (a miss never raises the tempo: one met since, in a review of the spot, caps it, as tempoOf does)
+  c.at = p?.at === undefined ? undefined : Math.min(p.at, missCap(items[id], sessionStartOf(c)));
   c.up = p?.up ?? 0;
   c.peak = p?.peak ?? 0;
   c.stall = p?.stall ?? 0;
@@ -1328,7 +1330,7 @@ function openOnHand(level: LevelDef, c: CoachState, items: Record<string, ItemSt
   };
   const want = openingHand(c.hand, { ex: level.id, shares: pairShares(level, c, c.spec, o, items, order, now), past: mine === 'R' ? { R: past(c.spec), L: past(o) } : { R: past(o), L: past(c.spec) }, dflt: mine });
   if (want === mine) return false;
-  toItem(c, level, o, order);
+  toItem(c, level, o, items, order);
   return true;
 }
 /**
@@ -1358,7 +1360,7 @@ function handTurn(fam0: FamilyDef, c0: CoachState, c: CoachState, take: CoachTak
     if (!turnOver(c.hand, { ex: level.id, h: mine, shares: pairShares(level, c, c.spec, o, items, order, now), left: left / (others + 1) })) return null;
     const oid = itemOf(level, c, o, order);
     c.hand = { ...c.hand, fin: c.hand.fin.filter((x) => x !== oid), open: [...c.hand.open.filter((x) => x !== take.drill.itemId), take.drill.itemId] };
-    toItem(c, level, o, order);
+    toItem(c, level, o, items, order);
     return 'hand';
   }
   // one hand by nature, or its other hand is done: another exercise after the exercise's part of the block (a list run only: By topic
@@ -1969,6 +1971,13 @@ function coachAfterCore(fam0: FamilyDef, c0: CoachState, take: CoachTake, m: Tak
       c.chal = { ...c0.chal, pending: { ...P, bpm: g.next, ep: g.ep, follow: g.ep.follow } };
       return next({ he: `קרוב. ${chalFollowLabel(g.next, 'he')}.`, en: `Close. ${chalFollowLabel(g.next, 'en')}.` });
     }
+    // (the hand's place after a challenge, as the rotation's slot has it: a clean one is where it left off, the return a notch under; a
+    // missed one costs nothing, the return stays under it)
+    if (c.hand) {
+      const at = c.hand.place[id]?.at;
+      const to = clean ? Math.max(at ?? 0, returnBpm(take.bpm, notesPerBeat(take.drill))) : at === undefined ? undefined : Math.min(at, justUnder(take.bpm));
+      if (to !== undefined) c.hand = { ...c.hand, place: { ...c.hand.place, [id]: { ...c.hand.place[id], at: to } } };
+    }
     const chEnd = { ...c0.chal };
     chalEnd(chEnd, c.takes, now, id, P.mod ?? 'topic');
     chalClose(g.ep, g, now);
@@ -2102,7 +2111,7 @@ function coachAfterCore(fam0: FamilyDef, c0: CoachState, take: CoachTake, m: Tak
       }
       c.at = undefined;
       if (nxt !== null) {
-        toItem(c, level, nxt, order);
+        toItem(c, level, nxt, items, order);
         return withCeil(next(said));
       }
       // one-key ladders (the key session) go to the next step; a family goes to its next key
@@ -2270,7 +2279,7 @@ function coachAfterCore(fam0: FamilyDef, c0: CoachState, take: CoachTake, m: Tak
     // (on the last step there is nothing harder to hurry to: every form of it is played)
     const spec1 = nxt;
     if (spec1 !== null) {
-      toItem(c, level, spec1, order);
+      toItem(c, level, spec1, items, order);
       // (too easy in one key is too easy in the others: they go on to the same harder item)
       if (tooEasy && c.spiral?.axis === 'topic') for (const x of c.spiral.slots) if (x.id !== String(c.keys[c.keyIdx]) && (x.spec ?? 0) < spec1) c.spiral = spiralItem(c.spiral, x.id, spec1);
       return next(praise);
@@ -2411,7 +2420,7 @@ function coachAfterCore(fam0: FamilyDef, c0: CoachState, take: CoachTake, m: Tak
   c.almost = 0;
   c.at = undefined;
   if (other !== null) {
-    toItem(c, level, other, order);
+    toItem(c, level, other, items, order);
     return next(RUN_LINES.comeBack());
   }
   c.spec = 0;

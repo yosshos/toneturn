@@ -243,7 +243,8 @@ export function pieceTake(x: PieceTakeIn): PieceTakeOut {
   const gross = inst.musicGraded(src) && ft.pre !== 'probe' ? grossLine(m.touch, lang) : null;
   if (ft.pre) {
     const stopped = m.hesitations > 1;
-    const r = recordPre(plan, flow, task.chunk, ft.pre, { acc: m.accuracy, stopped });
+    const on = played.map((n) => n.on);
+    const r = recordPre(plan, flow, task.chunk, ft.pre, { acc: m.accuracy, stopped, ...(on.length ? { ms: Math.max(...on) - Math.min(...on) } : {}) });
     return { ...base, kind: 'pre', gross, plan: r.plan, flow: r.flow, events: withNextUp(r.plan, r.flow, p, r.events, task) as FlowEvent[], res: { acc: m.accuracy, timingOk: true, stopped, errorBar: null }, clean: repClean({ acc: m.accuracy, timingOk: true, stopped }), why: null, whyEn: m.why?.en ?? null };
   }
   // notes first, then time against a fair, tempo-relative tolerance; the music layer never blocks a ladder take (judge.ts)

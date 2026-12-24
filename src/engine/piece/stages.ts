@@ -23,6 +23,7 @@ import { floorOf, fullRunsOf, nextTask, recordRep, recordSpotFree, repClean, typ
 import { balancedFirst, balancedStartAt, isBalanced } from './balanced';
 import { pieceFluentStart, pieceStartBpm, PIECE_START_SHARE, repeatStartBpm } from '../tempo/start';
 import type { Piece } from './score';
+import { noteHandTake, OTHER, turnOver, type HandState } from '../practice/handTurn';
 import { creditedReadingTier } from '../measure/readingTier';
 
 export type StageId = 'meet' | 'probe' | 'hands' | 'rubato' | 'ladder' | 'joins' | 'music' | 'runs' | 'memory' | 'review';
@@ -54,6 +55,9 @@ export interface ChunkFlow {
   R?: number;
   L?: number;
   rubato?: number;
+  /** Owner 2026-12-24 (practice/handTurn.ts, the one rule of every module): the time each hand has worked alone on the passage, while a
+   *  hand's clean pass is still owed. Dropped once both hands have theirs. */
+  hs?: HandState;
   /** The music layer (stage 6): good reps so far (a miss no longer resets it), passed, the touch line to work on. */
   music?: { streak: number; done: boolean; focus?: string };
 }
@@ -190,8 +194,17 @@ function ownPre(flow: FlowState, p: Piece, c: PlanState['chunks'][number]): PreS
   const s = cf(flow, c.id);
   if (s.probe === undefined) return 'probe';
   if (s.hands && bothHands(p, c.from, c.to)) {
-    if ((s.R ?? 0) < HS_PASSES) return 'hands-R';
-    if ((s.L ?? 0) < HS_PASSES) return 'hands-L';
+    const r = (s.R ?? 0) < HS_PASSES;
+    const l = (s.L ?? 0) < HS_PASSES;
+    // the right hand first; a hand whose clean pass does not come gives the turn to the other one after its share of time, and gets
+    // it back the same way (practice/handTurn.ts turnOver)
+    if (r && l) {
+      const h = s.hs?.run?.h ?? 'R';
+      const next = turnOver(s.hs, { ex: c.id, h, shares: { R: 1, L: 1 }, left: Infinity }) ? OTHER[h] : h;
+      return next === 'R' ? 'hands-R' : 'hands-L';
+    }
+    if (r) return 'hands-R';
+    if (l) return 'hands-L';
   }
   if ((s.rubato ?? 0) < rubatoNeed(s)) return 'rubato';
   return null;
@@ -368,7 +381,7 @@ export function freeStartBpm(plan: Pick<PlanState, 'target' | 'npb' | 'barFloor'
   return pieceStartBpm(plan.target, floorOf(plan, at), free, clean, startPct);
 }
 
-export function recordPre(plan: PlanState, flow: FlowState, chunkId: string, pre: PreStage, r: { acc: number; stopped?: boolean; bpm?: number | null }, o: { bar?: number; /** §3.1 (P5): the passage's reading tier and the time — a first read is kept when the flow reads first. */ read?: { tier: number; at: string } } = {}): { plan: PlanState; flow: FlowState; events: FlowEvent[] } {
+export function recordPre(plan: PlanState, flow: FlowState, chunkId: string, pre: PreStage, r: { acc: number; stopped?: boolean; bpm?: number | null; /** How long the pass took (ms). */ ms?: number }, o: { bar?: number; /** §3.1 (P5): the passage's reading tier and the time — a first read is kept when the flow reads first. */ read?: { tier: number; at: string } } = {}): { plan: PlanState; flow: FlowState; events: FlowEvent[] } {
   const s = { ...cf(flow, chunkId) };
   const ev: FlowEvent[] = [];
   const clean = repClean({ acc: r.acc, timingOk: true, stopped: r.stopped });
@@ -423,12 +436,14 @@ export function recordPre(plan: PlanState, flow: FlowState, chunkId: string, pre
       ev.push(fs.ev);
     }
   }
+  if (key !== 'rubato' && r.ms) s.hs = noteHandTake(s.hs, { ex: chunkId, hands: key, elapsed: (s.hs?.clock ?? 0) + r.ms, musicMs: r.ms });
   const of = pre === 'rubato' ? rubatoNeed(s) : HS_PASSES;
   if (clean) {
     s[key] = (s[key] ?? 0) + 1;
     if (s[key]! >= of) ev.push(pre === 'rubato' ? { k: 'rubatoDone', chunk: chunkId } : { k: 'handDone', chunk: chunkId, hand: key as 'R' | 'L' });
     else ev.push({ k: 'prePass', chunk: chunkId, stage: pre, n: s[key]!, of });
   } else ev.push({ k: 'preMiss', chunk: chunkId, stage: pre });
+  if ((s.R ?? 0) >= HS_PASSES && (s.L ?? 0) >= HS_PASSES) delete s.hs;
   return { plan: pl, flow: withChunk(flow, chunkId, s), events: ev };
 }
 
@@ -440,7 +455,7 @@ export function recordPre(plan: PlanState, flow: FlowState, chunkId: string, pre
  * passes (`o.bar`) are never merged. Events: one `handsBoth` in place of the hands' own lines; a free start and a stage
  * done stay.
  */
-export function recordPreBoth(plan: PlanState, flow: FlowState, chunkId: string, pre: 'hands-R' | 'hands-L', r: { acc: number; stopped?: boolean; bpm?: number | null }, together: { bpm: number | null }, o: Parameters<typeof recordPre>[5] = {}): { plan: PlanState; flow: FlowState; events: FlowEvent[] } {
+export function recordPreBoth(plan: PlanState, flow: FlowState, chunkId: string, pre: 'hands-R' | 'hands-L', r: { acc: number; stopped?: boolean; bpm?: number | null; ms?: number }, together: { bpm: number | null }, o: Parameters<typeof recordPre>[5] = {}): { plan: PlanState; flow: FlowState; events: FlowEvent[] } {
   let out = recordPre(plan, flow, chunkId, pre, r, o);
   if (o.bar !== undefined) return out;
   const key = (h: 'hands-R' | 'hands-L') => (h === 'hands-R' ? 'R' : 'L');

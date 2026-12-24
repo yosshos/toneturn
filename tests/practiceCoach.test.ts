@@ -67,7 +67,7 @@ describe('practice coach (scales)', () => {
   });
 
   // owner 2026-12-05 (one tempo rule, tempoRule.ts): every timed miss drops by the measured amount — never the same tempo
-  it('a miss: a little slower, then slower, then parked as a weak spot and on to the next key; the spot comes back', () => {
+  it('a miss: a little slower, then slower, then parked as a weak spot: the other hand, then on to the next key; the spot comes back', () => {
     // Skip the rubato: a player past it (items played at tempo before).
     let c = coachStart(fam, {}, order, 0, { noProbe: true });
     let items: Record<string, ItemState> = {};
@@ -84,7 +84,10 @@ describe('practice coach (scales)', () => {
     expect(MISSES_TO_PARK).toBe(3);
     c = r3.nx.state;
     expect(c.weak).toHaveLength(1);
-    expect(c.keys[c.keyIdx]).not.toBe(t0.drill.spec.key);
+    // (owner 2026-12-24, practice/handTurn.ts: a hand at its limit gives the turn to the other hand's form of the same exercise)
+    const t4 = coachTake(fam, c, r3.items, order);
+    expect(t4.drill.spec.key).toBe(t0.drill.spec.key);
+    expect([t0.drill.spec.hands, t4.drill.spec.hands].sort()).toEqual(['L', 'R']);
     items = r3.items;
     let back = false;
     for (let k = 0; k < 12 && !back; k++) {

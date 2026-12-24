@@ -28,7 +28,7 @@ export const HELD_K = 0.2;
 /** The same key again within REP_GAP_MS. */
 export const REP_W = 1.3;
 export const REP_GAP_MS = 250;
-/** The figures that tire a hand first (`riskOf`). */
+/** The figures that tire a hand first (handRisk.ts). */
 export const RISK_W = 1.5;
 /** The fast part's share, and the two fades (seconds). */
 export const FAST_SHARE = 0.6;
@@ -38,11 +38,6 @@ export const TAU_SLOW_S = 15 * 60;
 export const CAP0 = 240;
 /** The longest gap between two notes that still counts as playing (seconds). */
 const NOTE_MAX_S = 1;
-
-/** The kinds that load a hand most (spec §5.2: octaves, double 3rds and 6ths, tremolo, repeated chords, 10ths, held fingers). The one
- *  list: the smaller tempo step reads it too (tempo/step.ts `riskShare`). */
-const RISK_KINDS: ReadonlySet<string> = new Set(['octaves', 'tremolo', 'rep-chords', 'double-notes', 'held', 'ind-hold', 'hl-10', 'kx-boct', 'hl-fill', 'cc-oct']);
-export const riskOf = (d: { spec?: { kind?: unknown } }): boolean => RISK_KINDS.has(String(d.spec?.kind));
 
 /** One stroke of a hand: every key it struck together. */
 export interface Stroke {

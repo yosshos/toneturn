@@ -13,7 +13,8 @@ import { itemTargetBpm } from '../engine/drills/plan';
 import { itemHandOf } from '../engine/practice/passHand';
 import { readingTierOfDrill } from '../engine/measure/readingTier';
 import { COLD_GAP_MS } from '../engine/measure/sessionsAdapter';
-import { addStrokes, effortOf, fadeTo, figureOf, loadOf, noEffort, riskOf, strokesOf, type HandEffort, type LoadHand } from '../engine/handLoad';
+import { addStrokes, effortOf, fadeTo, figureOf, loadOf, noEffort, strokesOf, type HandEffort, type LoadHand } from '../engine/handLoad';
+import { loadRiskId } from '../engine/handRisk';
 import { dropCause, NEW_TAKES, type CauseTake } from '../engine/diagnose/dropCause';
 
 const KEY = 'toneturn.handLoad.v1';
@@ -146,7 +147,7 @@ export function noteHandLoad(o: LoadTakeIn): HandLoadRow | null {
     const v = mean(ss[h].map((x) => x.vel).filter((x) => x > 0));
     if (v > 0) vel = true;
     const before = fadeTo(mem[h], start);
-    const ws = effortOf(ss[h], { best, velNorm: norm, risk: riskOf(d) });
+    const ws = effortOf(ss[h], { best, velNorm: norm, risk: loadRiskId(d.itemId) });
     const after = addStrokes(before, ws, start);
     loads[h] = loadOf(before);
     row[h] = [ss[h].length, r2(ws.reduce((a, x) => a + x.w, 0)), r2(loadOf(before)), r2(loadOf(after))];

@@ -116,7 +116,8 @@ describe('the spiral, topic axis (By topic hub)', () => {
           let at = '';
           let acquired = false;
           for (const r of rows) {
-            if (r.t.stage !== null) continue;
+            // (an item's warm-up is no take of the visit, coach.ts spiralNext; each hand has its own since practice/handTurn.ts)
+            if (r.t.stage !== null || r.t.warm) continue;
             const k = `${r.t.level.id}:${r.t.drill.spec.key}`;
             if (k !== at) {
               at = k;

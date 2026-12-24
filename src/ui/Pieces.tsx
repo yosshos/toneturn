@@ -2110,7 +2110,7 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
     // owner 2026-12-18: a hand-separate pass whose keyboard heard both hands is graded on both (waitBoth, the one judge replayed);
     // both clean = one take passes this hand, the other hand and (hands done) the hands together: the flow skips those steps
     const bothOn = !!both && !sr && task.kind !== 'trouble' && (ft.pre === 'hands-R' || ft.pre === 'hands-L');
-    const r = sr ?? (bothOn && both!.clean && (ft.pre === 'hands-R' || ft.pre === 'hands-L') ? recordPreBoth(plan, flow, task.chunk, ft.pre, { acc, stopped, bpm: log?.bpm ?? null }, { bpm: both!.togetherBpm }, readOpt) : recordPre(plan, flow, task.chunk, ft.pre, { acc, stopped, bpm: log?.bpm ?? null }, task.kind === 'trouble' ? { bar: task.to } : readOpt));
+    const r = sr ?? (bothOn && both!.clean && (ft.pre === 'hands-R' || ft.pre === 'hands-L') ? recordPreBoth(plan, flow, task.chunk, ft.pre, { acc, stopped, bpm: log?.bpm ?? null, ...(log ? { ms: log.durMs } : {}) }, { bpm: both!.togetherBpm }, readOpt) : recordPre(plan, flow, task.chunk, ft.pre, { acc, stopped, bpm: log?.bpm ?? null, ...(log ? { ms: log.durMs } : {}) }, task.kind === 'trouble' ? { bar: task.to } : readOpt));
     const ok0 = repClean({ acc, timingOk: true, stopped });
     // a miss in the other hand: named (takeSpeech's one line carries the next step: the hand the flow asks next)
     const otherOf = ft.pre === 'hands-R' ? 'L' : 'R';
