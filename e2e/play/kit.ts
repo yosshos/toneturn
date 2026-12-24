@@ -223,7 +223,8 @@ export class Run {
         presses = [];
         overSince = 0;
       }
-      if (l.over) overSince ||= this.rows.length || 1;
+      // (the clock still shows the last block's time-up while the next one opens: a block is over only once it had a take)
+      if (l.over && this.blocks[this.blocks.length - 1]?.takes) overSince ||= this.rows.length || 1;
       // the block's time was up and the takes go on: past the take that was running and one more, it is a fault. The learner
       // then sits a take out, which lets the workout go on.
       if (overSince && this.rows.length > overSince + 1) {

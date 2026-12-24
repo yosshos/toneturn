@@ -84,6 +84,7 @@ import { briefAutoArmed } from '../engine/drills/taskBrief';
 import { theoryForDrill, type TheoryTarget } from './TheoryHelp';
 import { useLessonLink } from './LessonLink';
 import { takeCounting, takePlaying } from './takeClock';
+import { isAnswer } from '../engine/drills/callAnswer';
 import { holdPracticeScreen, holdTake } from './activity';
 import { holdPlayed, holdTaking } from './takeFrame';
 import { bothHandsOf } from '../engine/drills/bothHands';
@@ -1227,7 +1228,7 @@ export function DrillTake({ stops, line, drill: drillIn, bpm, lang, onDone, onBe
         if (useMidi) {
           // B7: a MIDI guitar — strings by channel (when it sends them), bends and vibrato from pitch bend.
           const g = midiGuitar();
-          const played = g.played.filter((p) => !drill.listen || !inBand(p.on));
+          const played = g.played.filter((p) => isAnswer(drill, bms, p, false));
           return { played, grade: (d) => analyzeGuitarTake(d, bpm, played, cal, [], { pitchTrace: g.trace }), log: (m) => logGuitarTake(drill, bpm, m as GuitarTakeMetrics, { input: g.strings ? 'midi-strings' : 'midi' }) };
         }
         const heard = drill.listen ? frames.filter((f) => !inBand(f.t)) : frames;
@@ -1238,7 +1239,7 @@ export function DrillTake({ stops, line, drill: drillIn, bpm, lang, onDone, onBe
       // PIANO_AUDIT A2: the microphone is flagged so a loudness / release / pedal goal can't pass on notes alone.
       const pianoMicTake = !useMidi;
       // Pianist's ear (k-ear): notes inside the call's bars are the app's call (or noodling), never the answer.
-      const answer = (ps: PlayedNote[]) => (drill.listen ? ps.filter((p) => !inBand(p.on)) : ps);
+      const answer = (ps: PlayedNote[]) => (drill.listen ? ps.filter((p) => isAnswer(drill, bms, p, pianoMicTake)) : ps);
       if (pianoChords) {
         const played = answer(scoreInformedNotes(drill, bpm, frames));
         return { played, grade: (d) => analyzeTake(d, bpm, played, cal, { mic: true }) };
