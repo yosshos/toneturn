@@ -180,7 +180,8 @@ describe('the key session thins the click at the target (owner 2026-11-29)', () 
     for (const jazz of [true, false]) {
       const lad = clickLadder({ jazz });
       const { rows } = run({ tier: 5, root: 4, jazz, player: () => 'perfect' });
-      const ph = phases(rows);
+      // (a variation take between two thinned ones splits no phase)
+      const ph = phases(rows.filter((r) => !r.take.variation));
       expect(ph.length).toBeGreaterThan(1);
       for (let k = 1; k < ph.length; k++) {
         const last = lad.indexOf(ph[k - 1][ph[k - 1].length - 1].click);

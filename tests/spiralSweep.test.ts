@@ -648,7 +648,8 @@ describe('cold check: a learner practising daily, the same start key, clean ever
     const day1 = T0 + 86_400_000;
     session(keyFam(items), items, () => 'clean', 120, KEY, T0);
     const rows = session(keyFam(items), items, () => 'clean', 120, KEY, day1);
-    expect(rows[0].t.warm || rows[0].t.stage !== null, 'the session opened at tempo').toBe(true);
+    // (or on a coordination stage, played at the comfort tempo: SPEC-KEY-SESSION-2 §3.6)
+    expect(rows[0].t.warm || rows[0].t.stage !== null || rows[0].t.stageInfo?.kind === 'coord', 'the session opened at tempo').toBe(true);
     const seen = new Set<string>();
     let checked = 0;
     for (const r of rows) {
