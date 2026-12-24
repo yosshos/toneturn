@@ -141,7 +141,7 @@ import { TrueFalseScreen } from './lazyScreens';
 import { FreezeToast, StreakSheet } from './Streak';
 import { canBuy, canBuyCosmetic, metRestDays, streakState, weekStartOf } from '../engine/streak';
 import { appearanceOf, resolvedTheme } from './themes';
-import { modesLevelFor, recommendFor } from '../engine/recommend';
+import { modesLevelFor, recommendFor, workoutSkill } from '../engine/recommend';
 import { Fragment, useCallback, useEffect, useRef, useState, useMemo, type ReactNode } from 'react';
 import { LESSON_ORDER, runLevelFor, runsWorkshop, type LessonDef, type LessonId, type Question, type SkillId } from '../engine/lesson';
 import type { SessionState } from '../engine/session';
@@ -265,7 +265,7 @@ import { hubTodayDrills, improvOffered, inKeyDrills, lickOffered, tasteBeyond } 
 import { blockLabel, blockSubName, FreshWorkoutContext, mapBlocksOf, nothingMeasured, setLabelCourse, WorkoutCard, WorkoutRunScreen, type DaCardInfo } from './Workout';
 import { WorkoutMap } from './WorkoutMap';
 import type { WorkoutDebriefProps } from './session/WorkoutDebrief';
-import { addSession, fillBlock, improvBlockTarget, isTodayTech, creditLive, markTried, noteRound, repeatsRound, roundSig, servedSteps, withConceptSkip, plusFive, areaMinutes, betweenNow, blockLeftMs, liveLeftMs, minutesOf, repertoireOpens, canRescale, clearBetween, contextSwap, extendLast, feedbackNudge, focusAreas, focusBlocks, focusIdOf, improvMode, markServed, parseFocus, reasonLine, rescale, sessionReason, targetFocusBlocks, total as blocksTotal, nextBlock, nextForBlock, nudgedRatings, runLeftMs, startRun, suggestWorkout, improvLevelToday, pieceWhyToday, teacherItems, teacherToday, openTeacherWork, teacherPick, workedToday, servedLesson, unitRemaining, unserved, waitingArea, withTeacher, type Block, type BlockTarget, type FocusMode, type FocusTarget, type RepPick, type SuggestInput, type WorkoutRun } from '../engine/workout2';
+import { addSession, endBlockEarly, reviewsDone, fillBlock, improvBlockTarget, isTodayTech, creditLive, markTried, noteRound, repeatsRound, roundSig, servedSteps, withConceptSkip, plusFive, areaMinutes, betweenNow, blockLeftMs, liveLeftMs, minutesOf, repertoireOpens, canRescale, clearBetween, contextSwap, extendLast, feedbackNudge, focusAreas, focusBlocks, focusIdOf, improvMode, markServed, parseFocus, reasonLine, rescale, sessionReason, targetFocusBlocks, total as blocksTotal, nextBlock, nextForBlock, nudgedRatings, runLeftMs, startRun, suggestWorkout, improvLevelToday, pieceWhyToday, teacherItems, teacherToday, openTeacherWork, teacherPick, workedToday, servedLesson, unitRemaining, unserved, waitingArea, withTeacher, type Block, type BlockTarget, type FocusMode, type FocusTarget, type RepPick, type SuggestInput, type WorkoutRun } from '../engine/workout2';
 import { closeness, improvCloseOf, slippingItems, weekAreaMinutes } from '../engine/sessionNeed';
 import { focusSheet, itemCells, rungCells, type CellState } from '../engine/drills/focusSheet';
 import { cellDue, cellItemIds, cellKey, keyMatrix, type MatrixCell } from '../engine/drills/keyMatrix';
@@ -2598,9 +2598,13 @@ export function App() {
     if (ref === null) return go('vocal');
     gate(`vocal:${ref}`, () => go('vocal'));
   };
-  const practiceSkill = (k: SkillId) => {
+  const practiceSkill = (k: SkillId): void => {
     const rec = recommendFor(k, ratingsOf(progress), (id) => lessonMastered(progress, id));
-    if (rec.kind === 'puzzle') return openPuzzle();
+    if (rec.kind === 'puzzle') {
+      // one puzzle a week: played already, the weakest skill with an exercise of its own opens instead
+      const other = progress.puzzles?.[weekId(new Date())] ? workoutSkill(ratingsOf(progress), (id) => lessonMastered(progress, id)) : null;
+      return other ? practiceSkill(other) : openPuzzle();
+    }
     if (rec.kind === 'runs-workshop') return openRuns();
     if (rec.kind === 'modes') return openModes(rec.level);
     if (rec.kind === 'absolute') return openAbsolute(1);
@@ -5544,17 +5548,21 @@ export function App() {
       return { title: blockLabel(t, tg, s.uiLang), open: () => false };
     }
     const ratings = ratingsOf(progress);
-    if (tg.kind === 'warmup' || tg.kind === 'mistakes') {
-      if (dueReviews(progress.review, new Date()).length > 0 && canReview()) return { title: t.review, open: () => openReview() };
-      return skillOpen(weakestSkill(ratings));
-    }
+    // the due reviews are done (or none can be asked): the block ends and its time is the next block's, never a filler
+    if (reviewsDone(r, reviewsLeft())) return workoutNext(endBlockEarly(r));
+    if (tg.kind === 'warmup' || tg.kind === 'mistakes') return { title: t.review, open: () => openReview() };
+    // free practice inside the workout: the weakest skill with an exercise of its own, never the weekly puzzle
+    const free = (available?: SkillId[]): { title: string; open: () => void; skill?: SkillId } => {
+      const k = workoutSkill(ratings, (id) => lessonMastered(progress, id), available);
+      return k ? skillOpen(k) : { title: blockLabel(t, tg, s.uiLang), open: () => endEarly(r) };
+    };
     // SPEC-PATH-ROLE §3: strengthen — an instrument course plays its opened technique levels (weak keys first, run from
     // the workout screen); otherwise the weakest opened ear / theory step, whose stars a clean run raises.
     if (tg.kind === 'strengthen') {
       if (instrumentCourse) return { title: blockLabel(t, tg, s.uiLang), open: () => go('workoutrun') };
       const st = strengthenStep(mview, mctx.facts);
       if (st && stepOpens(st.x.step)) return { title: nodeTitle(st.x.step, s, s.uiLang), open: () => openPathStep(st.x, st.unit, 'practice') };
-      return skillOpen(weakestSkill(ratings));
+      return free();
     }
     const nx = nextForBlock(b, pathView, servedSteps(r, s.conceptSkips));
     if (nx && 'step' in nx) {
@@ -5576,8 +5584,9 @@ export function App() {
     // Free practice (§9.1.3): the area's / skill's weakest skill, or the topic at its first level. W16: a sub-skill an
     // earlier block served today is skipped (unless every one of the area's was).
     if (tg.kind === 'area') {
-      const k = weakestSkill(ratings, unserved(DOMAINS.find((d) => d.id === tg.area)?.skills ?? [], r.served));
-      return { ...skillOpen(k), skill: k };
+      const mine = unserved(DOMAINS.find((d) => d.id === tg.area)?.skills ?? [], r.served);
+      const k = workoutSkill(ratings, (id) => lessonMastered(progress, id), mine);
+      return k ? { ...skillOpen(k), skill: k } : free(mine);
     }
     if (tg.kind === 'skill') return skillOpen(tg.skill);
     if (tg.kind === 'topic' && TOPIC_GEN[tg.topic]) return { title: `${TOPIC_GEN[tg.topic].title[s.uiLang]} · ${tg.level ?? 1}`, open: () => openTopic(tg.topic, tg.level ?? 1) };
@@ -5585,7 +5594,18 @@ export function App() {
     const unit = pathView.units.find((u) => u.status === 'current');
     // fix list 2026-12-02 item 17: never the lesson this session already served (a practice copy of it included)
     if (cur && unit && stepOpens(cur.step) && !servedLesson(cur.step.id, [...servedSteps(r, s.conceptSkips)])) return { title: nodeTitle(cur.step, s, s.uiLang), open: () => openConcept(cur, unit, r) };
-    return skillOpen(weakestSkill(ratings));
+    return free();
+  };
+  /** Is there a due mistake the review can still ask? */
+  const reviewsLeft = (): boolean => dueReviews(progress.review, new Date()).length > 0 && canReview();
+  /** A block with nothing (left) to do ends; its time joins the next block, which opens. */
+  const endEarly = (r: WorkoutRun, o: { direct?: boolean } = {}): void => {
+    workoutPending.current = null;
+    liveBlock.current = null;
+    const nr = endBlockEarly(r);
+    saveRun(nr);
+    if (!nr.finished) runCurrent(nr, o);
+    else go('workoutrun');
   };
   /**
    * `direct`: a hand-over between blocks (the countdown ran out, Go now, a block done or skipped): a block with a screen of
@@ -5594,6 +5614,7 @@ export function App() {
   const runCurrent = (r: WorkoutRun, o: { direct?: boolean } = {}): void => {
     // §5: a block whose time ran out shows its summary and the countdown first (the run screen)
     if (r.between && !r.finished) return go('workoutrun');
+    if (reviewsDone(r, reviewsLeft())) return endEarly(r, o);
     const nx = workoutNext(r);
     const tg = r.blocks[r.at]?.target;
     // owner 2026-11-25: a block stopped earlier today opens straight where it stopped (its intro says so; one press goes on)

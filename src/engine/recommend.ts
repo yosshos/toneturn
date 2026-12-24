@@ -2,7 +2,7 @@
 // hardest; the player's rating picks the rung. Placement also unlocks the path below that rung.
 
 import type { LessonId, SkillId } from './lesson';
-import { band, type Ratings } from './rating';
+import { band, SKILLS, weakestSkill, type Ratings } from './rating';
 
 /** Lessons that train a skill, easiest first. */
 export const SKILL_LADDER: Partial<Record<SkillId, LessonId[]>> = {
@@ -69,6 +69,16 @@ export function recommendFor(skill: SkillId, ratings: Ratings, mastered: (id: Le
     if (skill === 'sequences') return { kind: 'puzzle' };
   }
   return { kind: 'lesson', lessonId: ladder[i] };
+}
+
+/**
+ * The skill a workout block practises when it has nothing of its own: the weakest one with an exercise of its own. The weekly
+ * puzzle is one fixed set a week, so it is never a block's filler (it came back again and again until the block's time was up).
+ * Null: none of `available` has one.
+ */
+export function workoutSkill(ratings: Ratings, mastered: (id: LessonId) => boolean, available: SkillId[] = SKILLS): SkillId | null {
+  const own = available.filter((k) => recommendFor(k, ratings, mastered).kind !== 'puzzle');
+  return own.length ? weakestSkill(ratings, own) : null;
 }
 
 /** Path lessons a placement result opens: every rung below the player's level, for every measured skill. */

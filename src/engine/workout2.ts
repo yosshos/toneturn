@@ -1066,6 +1066,30 @@ export function absorbShort(r: WorkoutRun): WorkoutRun {
   }
   return out;
 }
+/**
+ * A block whose work is done before its time (the due reviews are all answered): it ends where it stands and the time left
+ * joins the next block; the last block ends the workout. A block never started leaves the run.
+ */
+export function endBlockEarly(r: WorkoutRun): WorkoutRun {
+  const b = r.blocks[r.at];
+  if (!b || r.finished) return r;
+  const left = Math.round(blockLeftMs(r) / 60000);
+  const used = r.used[b.id] ?? 0;
+  const blocks = r.blocks.slice();
+  const next = blocks[r.at + 1];
+  if (next && left > 0) blocks[r.at + 1] = { ...next, minutes: next.minutes + left };
+  let at = r.at;
+  if (used > 0) {
+    blocks[at] = { ...b, minutes: used / 60000 };
+    at += 1;
+  } else blocks.splice(at, 1);
+  return absorbShort(at >= blocks.length ? { ...r, blocks, at: blocks.length, finished: true } : { ...r, blocks, at });
+}
+/** A review block with nothing left to review (`reviews`: due items that can be asked now): it ends (endBlockEarly). */
+export const reviewsDone = (r: WorkoutRun, reviews: boolean): boolean => {
+  const k = r.finished ? undefined : r.blocks[r.at]?.target.kind;
+  return (k === 'warmup' || k === 'mistakes') && !reviews;
+};
 /** Path steps this run already opened (passed or not) or finished: none is offered again in the same run. */
 export const servedSteps = (r: WorkoutRun, skips: Readonly<Record<string, string>> | undefined): Set<string> => skippedSteps([...r.steps, ...(r.tried ?? [])], skips);
 export const markTried = (r: WorkoutRun, stepId: string): WorkoutRun => (r.tried?.includes(stepId) ? r : { ...r, tried: [...(r.tried ?? []), stepId] });
