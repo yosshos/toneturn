@@ -187,6 +187,22 @@ describe('long by-ear calls grow in chunks (AUDIT-BY-EAR §7.4)', () => {
     expect(chunkedFor(d, missed, T0 + 60_000).chunk!.len).toBe(chunkStart(n));
   });
 
+  // Coordinator 2026-12-24: by ear a learner who missed stayed at the same call, and one who had it stayed at it too
+  it('three misses in a row make the call shorter than its first chunk, a short call too; a clean one lets it grow again', () => {
+    const st = (...xs: [number, 0 | 1][]) => ({ takeLog: xs.map(([ck, ko], i) => ({ at: new Date(T0 + i * 60_000).toISOString(), ck, ko })) }) as unknown as ItemState;
+    const next = (n: number, ...xs: [number, 0 | 1][]) => nextChunkLen(st(...xs), n, T0 + xs.length * 60_000);
+    expect(next(8, [3, 0], [3, 0])).toBe(3);
+    expect(next(8, [3, 0], [3, 0], [3, 0])).toBe(2);
+    expect(next(8, [3, 0], [3, 0], [3, 0], [2, 0])).toBe(1);
+    expect(next(8, [3, 0], [3, 0], [3, 0], [2, 0], [1, 0])).toBe(1);
+    expect(next(8, [3, 0], [3, 0], [3, 0], [2, 1])).toBe(4);
+    // a call of three notes, heard whole: two of its notes after three misses; whole again once they are clean
+    expect(next(3, [3, 0], [3, 0])).toBe(3);
+    expect(next(3, [3, 0], [3, 0], [3, 0])).toBe(2);
+    expect(next(3, [3, 0], [3, 0], [3, 0], [2, 1])).toBe(3);
+    // a new session begins where every session does
+    expect(nextChunkLen(st([3, 0], [3, 0], [3, 0]), 8, T0 + 3 * 3_600_000)).toBe(chunkStart(8));
+  });
   it('the learner line says what is heard and what counts (he and en, short)', () => {
     const a = chunkLine({ len: 3, of: 9 });
     expect(a.en).toBe('First 3 of 9 notes. If clean, 5 notes next.');

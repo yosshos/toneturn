@@ -376,7 +376,7 @@ import { coolingDown, heatLevel, itemStatus, withCeiling, type ItemStatus } from
 import { askedBpm, keySessionLadder, subDrill, takePlay } from '../engine/drills/stages';
 import { withKeyLead, withKeyRound } from '../engine/practice/keyRound';
 import { hearingAllowance, overHearings } from '../engine/practice/hearings';
-import { chunkedFor, isChunkTake } from '../engine/drills/earChunks';
+import { callSize, chunkedFor, isChunkTake } from '../engine/drills/earChunks';
 import { keyPreferOf } from './courseProgress';
 import { linkOpenSides } from '../engine/drills/switchFamily';
 import { KS_MINUTES, ksPlan, stageView, startLine } from '../engine/drills/keyCoach';
@@ -3143,7 +3143,9 @@ function DrillRun({ onMode, subW, lang, ds, cal, queue, start, items, onTake, on
   const stayOf = (b: number) =>
     !drill || coach || round || atTarget
       ? null
-      : stayAfterClean({ itemId: drill.itemId, bpm: b, target: itemTargetBpm(drill), takes: count.current.takes, last: i >= queue.length - 1, single: solo, fresh: isFreshCall(drill.spec), reading: isReadingCall(drill.spec), timed: !drill.untimed });
+      : stayAfterClean({ itemId: drill.itemId, bpm: b, target: itemTargetBpm(drill), takes: count.current.takes, last: i >= queue.length - 1, single: solo, fresh: isFreshCall(drill.spec), reading: isReadingCall(drill.spec), timed: !drill.untimed, ...(drill.listen ? { earCleans: earRun.current.id === drill.itemId ? earRun.current.n : 0 } : {}) });
+  /** By ear: whole calls clean at the target, in a row (stepSession.ts EAR_CLEANS). */
+  const earRun = useRef<{ id: string; n: number }>({ id: '', n: 0 });
   const hfMiss = useRef(0);
   // SPEC-CLIMB-SYNC §9.2a: a list run's miss memory (misses in a row, the bars) and today's last clean speed per item
   const runMiss = useRef<MissRun | null>(null);
@@ -3795,7 +3797,9 @@ function DrillRun({ onMode, subW, lang, ds, cal, queue, start, items, onTake, on
   const done = (m00: TakeMetrics, _played: PlayedNote[], frames?: TakeFrames, diagPlayed?: PlayedNote[]) => {
     // AUDIT-BY-EAR G1 / G3: the take used up its fresh call (the next take draws a new one) and keeps its hearings and salt
     const fc = drill.spec.salt ? consumeFreshCall(drill.itemId) : null;
-    const m0: TakeMetrics = drill.spec.salt ? { ...m00, salt: drill.spec.salt, hearings: fc && fc.salt === drill.spec.salt ? fc.hearings : 1, ...(drill.chunk ? { ck: drill.chunk.len } : {}) } : m00;
+    // (the notes of the call it played: a whole short call too, so its misses are counted, earChunks.ts)
+    const earLen = drill.chunk?.len ?? callSize(drill);
+    const m0: TakeMetrics = drill.spec.salt ? { ...m00, salt: drill.spec.salt, hearings: fc && fc.salt === drill.spec.salt ? fc.hearings : 1, ...(earLen !== null ? { ck: earLen } : {}) } : m00;
     // SPEC-AREA-MEASURE §3.11: a take read at sight (its item's first contact) is judged by the sight profile, so the
     // fresh attempt the Sight-reading rank reads (ladder.ts c0) is REP §3.4's clean, not a drill's 100 %
     const sightTake = channelOf(drill, stateOf(drill)) === 'page-sight';
@@ -4071,10 +4075,12 @@ function DrillRun({ onMode, subW, lang, ds, cal, queue, start, items, onTake, on
     const rHold = m.verdict === 'almost' || (m.verdict === 'not' && (!rg || rg.grade === 'hold'));
     const rNext = (b: number) => (rHold || !rg ? b : Math.max(floorBpm(b, drill.startBpm), missBpm(b, rNpb, rg)));
     if (fgStop && !hfOn) setFgOfferStop(fgTd ? fgStop : null);
+    if (drill.listen) earRun.current = m.verdict === 'clean' && !isChunkTake(drill) && bpm >= itemTargetBpm(drill) - 0.5 ? { id: drill.itemId, n: (earRun.current.id === drill.itemId ? earRun.current.n : 0) + 1 } : { id: '', n: 0 };
     if (hfOn) {
       const nextD = queue[i + 1];
+      const earOver = m.verdict === 'clean' && !!drill.listen && stayOf(bpm) === 'done';
       // owner 2026-12-20: a fresh item at the end of its list goes on with a new passage by itself (listTail), no end-of-list line
-      const { tail: nextTx, passage, same } = listTail(nextD?.title, isFreshCall(drill.spec), !!nextD || drawsAnew(drill, generate));
+      const { tail: nextTx, passage, same } = listTail(nextD?.title, isFreshCall(drill.spec), !!nextD || (!earOver && drawsAnew(drill, generate)));
       const goNext = () => {
         if (!passage) return go(i + 1, true);
         hfMiss.current = 0;

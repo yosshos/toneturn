@@ -169,6 +169,9 @@ describe('the takes before an end', () => {
       expect(stayAfterClean({ ...fresh, itemId, bpm: 86, target: 120, takes: 1 })).toBe('climb');
       // (at the target: new music at that tempo)
       expect(stayAfterClean({ ...fresh, itemId, bpm: 120, target: 120, takes: 5 })).toBeNull();
+      // (by ear, two whole calls clean there in a row: the next thing; under the target it climbs whatever came before)
+      expect([1, 2].map((earCleans) => stayAfterClean({ ...fresh, itemId, bpm: 120, target: 120, takes: 5, earCleans }))).toEqual([null, 'done']);
+      expect(stayAfterClean({ ...fresh, itemId, bpm: 86, target: 120, takes: 5, earCleans: 2 })).toBe('climb');
     }
     expect(stayAfterClean({ ...fresh, itemId: 'k-read:r:0:RL', reading: true, bpm: 60, target: 90, takes: 1 })).toBeNull();
   });
