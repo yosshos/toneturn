@@ -75,6 +75,8 @@ import { drawTable, drawVaryFor, inRange, majorPcs, majorSpell, MAJOR_INTS, pars
 import { familyOnNeck, isKitFamily, neckOf, profileOf } from '../registry/owner';
 import { withSig } from './exerciseSig';
 import { INTERVALS_FIRST_POOL } from '../intervalPool';
+import { nameRaised } from './minorNames';
+import { leadingName } from '../improv/spelling';
 
 type T2 = { en: string; he: string };
 const t = (en: string, he: string): T2 => ({ en, he });
@@ -805,7 +807,7 @@ function arpChord(s: DrillSpec): { root: number; tones: number[]; name: T2 } {
       return {
         root: r,
         tones: CHORD.dim7,
-        name: t(`${keyName(r, true)}°7 (vii°7 of ${kn} minor)`, `${keyName(r, true)}°7 (vii°7 של ${kn} מינור)`),
+        name: t(`${leadingName(kn, keyName(r, true))}°7 (vii°7 of ${kn} minor)`, `${leadingName(kn, keyName(r, true))}°7 (vii°7 של ${kn} מינור)`),
       };
     }
     case 'arp-maj7':
@@ -2348,7 +2350,7 @@ function genHarris(s: DrillSpec): Drill {
       // way down — not how Harris taught it.) Option 1: the minor 6th-diminished scale (Cm6 + B°7 = C D E♭ F G A♭ A B).
       // Item ids are unchanged (h1-linear, no option = the major scale), so saved progress stays valid.
       const minor6 = s.option === 1;
-      const dimN = `${keyName(key + 11)}°7`;
+      const dimN = `${leadingName(keyName(key, minor6), keyName(key + 11))}°7`;
       if ((s.option ?? 0) >= 2) {
         // Options 2 / 3: the dominant 7th-diminished (C7 + B°7: C D E F G A♭ B♭ B) and the 7♭5-diminished scale
         // (C7♭5 + B°7: C D E F G♭ A♭ B♭ B) — the dominant's tones on the beats, up and down.
@@ -5423,7 +5425,7 @@ function sixDimDrill(s: DrillSpec): Drill {
   const dim = pcsAbove(key, [11, 2, 5, 8]);
   const chordAt = (k: number) => (mod(k, 2) === 0 ? home : dim);
   const h6 = minor ? `${keyName(key, true)}m6` : `${keyName(key)}6`;
-  const d7 = `${keyName(key + 11)}°7`;
+  const d7 = `${leadingName(keyName(key, minor), keyName(key + 11))}°7`;
   const sig = SIG[minor ? mod(key + 3, 12) : key];
   const op = s.option ?? 0;
   const N = (en: string, he: string) => t(`${h6} / ${d7}: ${en}`, `${h6} / ${d7}: ${he}`);
@@ -7210,10 +7212,6 @@ function generateNoIso(spec: DrillSpec): Drill {
   // SPEC-LH-FOUNDATIONS v0.2 §12.3: the RH rung, once, over the source item's LH and chord timeline
   if (spec.rung) return rungOf(generate({ ...spec, rung: undefined, rungOp: undefined, hands: 'RL' }), spec);
   const d = generateRaw(spec);
-  // S7 (2026-11-25): harmonic / melodic minor's raised degrees are written as sharps or naturals (G♯ in A minor, not A♭)
-  const kh = spec.family === 'k-sharm' && /^hl-/.test(spec.kind);
-  const raised = spec.scale === 'harmonic' || (kh && spec.option === 7) ? [11] : spec.scale === 'melodic' || (kh && spec.option === 8) ? [9, 11] : [];
-  if (raised.length && !d.sharps && profileOf(spec.instrument).hands === 2) d.sharps = raised.map((x) => mod(spec.key + x, 12));
   // voice-leading sweep part 3 (owner 2026-12-07): the style generators' progressions move minimally (the shared pass)
   if (guideShellsOf(spec) && d.freeAbove === undefined) guideShells(d.notes, chordAtOf(d));
   const nine = NINE[`${spec.family}:${spec.kind}`];
@@ -7233,6 +7231,8 @@ function generateNoIso(spec: DrillSpec): Drill {
   // improv mode: only the comping LH is led, below the split (the free right hand above `freeAbove` is not graded)
   else if (lead && d.freeAbove !== undefined) leadNotes(d.notes, { ...lead, hands: ['L'], lhHi: d.freeAbove - 1 });
   if ((spec.family === 'k-read' || spec.family === 'k-classic' || LENGTH_KINDS.has(spec.kind)) && !d.goal.lengths && !neckOf(d.spec.instrument)) d.goal = { ...d.goal, lengths: true };
+  // S7: a minor key's raised degrees are written raised (G♯ in A minor, not A♭), on every instrument
+  if (!isKitFamily(spec.family)) nameRaised(d);
   // SPEC-EAR-AND-READING §3.1: hear and continue (the key session's block R) — the first two segments heard, the rest by ear
   if (spec.ear === 'continue') return hearAndContinue({ ...d, spec: { ...d.spec, ear: 'continue' }, itemId: itemIdOf({ ...d.spec, ear: 'continue' }) });
   return d;

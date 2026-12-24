@@ -31,6 +31,7 @@ import { closeTopNear, dropVoicing } from '../voicing/build';
 import { ORDER_STEPS, orderStepEvents, type OrderStep } from './harmonyOrderSteps';
 import { chartKind } from './chartDrills';
 import { finish as gFinish, guitarItemId, MAX_FRET, type Ev, type GN, type GuitarLevelDef } from './guitar';
+import { leadingName } from '../improv/spelling';
 
 type T2 = { en: string; he: string };
 const t = (en: string, he: string): T2 => ({ en, he });
@@ -1686,7 +1687,7 @@ export function partDEvents(key: number, kind: string, option: number): { evs: D
     // the major 6 on the 5th over the root: G6 / F♯°7 scale of chords over a C bass (option 1: drop 2)
     const asks = onScale(V, H_SCALES[9]);
     const evs = withBass(ladderEvents(V, H_SCALES[9], o === 1 ? 'd2' : '7b', pitchIn(V, 59), 1), k);
-    return { evs, asks, title: t(`The sixth on the fifth: ${MAJ_N[V]}6 and ${MAJ_N[mod(V + 11, 12)]}°7 over ${MAJ_N[k]}${o === 1 ? ', drop 2' : ''}`, `השישית על הקווינטה: ${MAJ_N[V]}6 ו־${MAJ_N[mod(V + 11, 12)]}°7 מעל ${MAJ_N[k]}${o === 1 ? ', דרופ 2' : ''}`), sig: 0 };
+    return { evs, asks, title: t(`The sixth on the fifth: ${MAJ_N[V]}6 and ${leadingName(MAJ_N[V], MAJ_N[mod(V + 11, 12)])}°7 over ${MAJ_N[k]}${o === 1 ? ', drop 2' : ''}`, `השישית על הקווינטה: ${MAJ_N[V]}6 ו־${leadingName(MAJ_N[V], MAJ_N[mod(V + 11, 12)])}°7 מעל ${MAJ_N[k]}${o === 1 ? ', דרופ 2' : ''}`), sig: 0 };
   }
   if (kind === 'mv-first') {
     // Dm6 → B°7 → G7 → C6: from the m6 one voice falls a half step to the dim, the same voice falls again to the dominant
@@ -1706,7 +1707,7 @@ export function partDEvents(key: number, kind: string, option: number): { evs: D
         b += 2;
       }
     }
-    return { evs: out, title: t(`${MIN_N[mod(k + 2, 12)]}m6 → ${MAJ_N[mod(k + 11, 12)]}°7 → ${MAJ_N[V]}7 → ${MAJ_N[k]}6: ${NAMED_T.first.en}`, `${MIN_N[mod(k + 2, 12)]}m6 ← ${MAJ_N[mod(k + 11, 12)]}°7 ← ${MAJ_N[V]}7 ← ${MAJ_N[k]}6: ${NAMED_T.first.he}`), sig: 0 };
+    return { evs: out, title: t(`${MIN_N[mod(k + 2, 12)]}m6 → ${leadingName(MAJ_N[k], MAJ_N[mod(k + 11, 12)])}°7 → ${MAJ_N[V]}7 → ${MAJ_N[k]}6: ${NAMED_T.first.en}`, `${MIN_N[mod(k + 2, 12)]}m6 ← ${leadingName(MAJ_N[k], MAJ_N[mod(k + 11, 12)])}°7 ← ${MAJ_N[V]}7 ← ${MAJ_N[k]}6: ${NAMED_T.first.he}`), sig: 0 };
   }
   if (kind === 'mv-next') {
     // the dim on the key's root; each pair of neighbouring voices up a half step (a 6 chord), back, down (another 6), back
@@ -1739,7 +1740,7 @@ export function partDEvents(key: number, kind: string, option: number): { evs: D
       { pcs: I6, bass: V },
       { pcs: pcsAbove(k + 9, [0, 3, 7, 9]), bass: k + 6 },
     ];
-    return { evs: chain([...seq, ...seq.map((c) => ({ ...c }))]), title: t(`${MAJ_N[k]}6 – ${MAJ_N[mod(k + 11, 12)]}°7 – ${MAJ_N[k]}6/${MAJ_N[mod(k + 9, 12)]} – … – ${MIN_N[mod(k + 9, 12)]}m6/${MIN_N[mod(k + 6, 12)]}: ${NAMED_T.mmm.en}`, `${MAJ_N[k]}6 – ${MAJ_N[mod(k + 11, 12)]}°7 – ${MAJ_N[k]}6/${MAJ_N[mod(k + 9, 12)]} – … – ${MIN_N[mod(k + 9, 12)]}m6/${MIN_N[mod(k + 6, 12)]}: ${NAMED_T.mmm.he}`), sig: 0 };
+    return { evs: chain([...seq, ...seq.map((c) => ({ ...c }))]), title: t(`${MAJ_N[k]}6 – ${leadingName(MAJ_N[k], MAJ_N[mod(k + 11, 12)])}°7 – ${MAJ_N[k]}6/${MAJ_N[mod(k + 9, 12)]} – … – ${MIN_N[mod(k + 9, 12)]}m6/${MIN_N[mod(k + 6, 12)]}: ${NAMED_T.mmm.en}`, `${MAJ_N[k]}6 – ${leadingName(MAJ_N[k], MAJ_N[mod(k + 11, 12)])}°7 – ${MAJ_N[k]}6/${MAJ_N[mod(k + 9, 12)]} – … – ${MIN_N[mod(k + 9, 12)]}m6/${MIN_N[mod(k + 6, 12)]}: ${NAMED_T.mmm.he}`), sig: 0 };
   }
   if (kind === 'vl-ladder') {
     // Echols's voicing ladder (F1.6) up and down the 6th-dim scale of chords. Options: 0 thirds, 1 triads, 2 the upper

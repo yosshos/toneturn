@@ -19,6 +19,9 @@
 // And the written names of the quick studies' notes (2q 3q 4q 5q: G♯ in A minor, tests/improvSpelling.test.ts): with `spell` taken off the
 // notes the digest is the one pinned before; 43 notes of 18 of the 352 drills got a name, nothing else moved.
 // And G♯ minor's raised 7th over its own tonic (F𝄪, as over V7; it fell back to G): the names of 5 notes in two quick studies.
+// Re-recorded 2026-12-24, the families with minor keys on every instrument (tests/minorNames.test.ts): the raised 6th and 7th are written
+// raised (G♯ in A minor on guitar and bass, B♯ in C♯ minor), and the diminished chord on that note is named with it (F♯°7 under G). With
+// `spell`, `sharps` and `title` taken off, every family's digest is the one pinned before.
 //
 // The second half checks the small replaced pieces against the straightforward versions they replaced (kept here as the
 // oracle, not in src): pcOptimum's numeric memo key, the guitar placement and drop-2 searches with early pruning.
