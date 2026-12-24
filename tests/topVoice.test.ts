@@ -36,7 +36,8 @@ describe('what the flag on every chord\'s top note says', () => {
     expect(drillPiece(d).piece.notes.some((n) => n.accent)).toBe(false);
     expect(topDirection(d)?.en).toBe('Bring out the top voice');
     const m = analyzeTake(d, 72, play(d, 72, flat));
-    expect(missWhy(m).en).toMatch(/^Top voice not louder; aim 15 louder/);
+    expect(missWhy(m).en).toMatch(/^Top voice as loud as the rest \(velocity 70\); aim 15 louder/);
+    expect(missWhy(analyzeTake(d, 72, play(d, 72, (n) => (n.accent ? 64 : 70)))).en).toMatch(/^Top voice 6 softer than the rest; aim 15 louder/);
     expect(missWhy(m).he).toMatch(/^הקול העליון/);
     // (its amount is what it was: 14 are not enough, 16 are)
     const lead = (by: number) => analyzeTake(d, 72, play(d, 72, (n) => (n.accent ? 70 + by : 70))).verdict;

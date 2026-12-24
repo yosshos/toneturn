@@ -21,7 +21,7 @@ import { gradeAxes, lineAim } from './axisGrade';
 import { micTouchGoal, type EnvFrame } from './micTouch';
 import type { PedalEvent } from './pedal';
 import { ownOffset, steadyOffset } from '../latency';
-import { MT, longShort } from '../../i18n/measureText';
+import { MT, longShort, steadyShare } from '../../i18n/measureText';
 import { ALMOST_SEV, errorsAllowed, notesClean, verdictOf } from '../verdict/bar';
 import { driftOf, errorNotes, FAR_SDS, onsetSpread, takeErrors } from '../verdict/take';
 import { errorsSay, spreadSay } from '../verdict/say';
@@ -1398,9 +1398,9 @@ function analyzeTakeCore(drill: Drill, bpm: number, played0: PlayedNote[], cal: 
   if ((goal.dynamics === 'cresc' || goal.dynamics === 'dim-cresc') && r2 !== null && !touch.report.shape && !opts.mic) {
     F.push({
       sev: Math.max((1 - r2) / 0.2, 40 / Math.max(1, crescRange)),
-      en: `Crescendo not smooth (R² ${r1(r2 * 10) / 10}, range ${Math.round(crescRange)})`,
-      he: `הקרשנדו לא חלק (R² ${r1(r2 * 10) / 10}, טווח ${Math.round(crescRange)})`,
-      aim: { en: `R² 0.8+, range 40+`, he: `R² 0.8+, טווח 40+` },
+      en: `Crescendo not smooth: ${steadyShare(r2)} steady, a change of ${Math.round(crescRange)}`,
+      he: `הקרשנדו לא חלק: יציב ב־${steadyShare(r2)}, שינוי של ${Math.round(crescRange)}`,
+      aim: { en: `80% steady, a change of 40 or more`, he: `יציב ב־80%, שינוי של 40 ומעלה` },
     });
   }
   // G7: voicing graded per chord in touch.ts when the take has voiced chords; the take mean otherwise (a melody over Alberti).
@@ -1411,6 +1411,8 @@ function analyzeTakeCore(drill: Drill, bpm: number, played0: PlayedNote[], cal: 
     const sev = accentGap <= 0 ? 3 : need / accentGap;
     // owner rule (no discouraging zeros): a gap that rounds to 0 is said in words, never "0 louder"
     const gap = Math.max(0, Math.round(accentGap));
+    const under = Math.round(-accentGap);
+    const top = Math.round(mean(vel.filter((x) => x.accent).map((x) => x.v)));
     // (owner 2026-12-24: at Levels 0-3 and in the level test it is said, and costs nothing)
     if (opts.topAdvice) topAdvice = sev > 1 && !(opts.mic && micUnmeasurable(drill).includes('dynamics'));
     else F.push(
@@ -1418,8 +1420,8 @@ function analyzeTakeCore(drill: Drill, bpm: number, played0: PlayedNote[], cal: 
         ? {
             sev,
             // L-128: plain words, never a raw "(+0)" velocity gap; owner 2026-12-11: the gap measured and its aim
-            en: gap > 0 ? `Top voice ${gap} louder` : 'Top voice not louder',
-            he: gap > 0 ? `הקול העליון חזק ב־${gap}` : 'הקול העליון לא חזק מהשאר',
+            en: gap > 0 ? `Top voice ${gap} louder` : under > 0 ? `Top voice ${under} softer than the rest` : `Top voice as loud as the rest (velocity ${top})`,
+            he: gap > 0 ? `הקול העליון חזק ב־${gap}` : under > 0 ? `הקול העליון חלש מהשאר ב־${under}` : `הקול העליון חזק כמו השאר (עוצמה ${top})`,
             aim: { en: `${need} louder or more`, he: `חזק ב־${need} ומעלה` },
           }
         : {
