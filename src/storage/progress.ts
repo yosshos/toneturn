@@ -8,6 +8,7 @@ import { voidMarks } from '../engine/diagnose/void';
 import { activeLocale } from '../i18n/translate';
 import { LOCALES, localeInfo, type LocaleCode } from '../i18n/locales';
 import { addGameKeyTakes, isKeyGame, keyTakesOf } from '../engine/gameKeys';
+import { keyCellsOf } from '../engine/newGamesKit';
 import { coursesFromProfile, migrateExamCourse, migrateJazzCourse } from '../engine/courses';
 import { COURSE_DEFS } from '../engine/registry';
 import { defaultPacks, type Pack } from '../engine/path';
@@ -934,6 +935,10 @@ export function neckTuningOf(s: Pick<Settings, 'bassTuning' | 'tuning' | 'active
   const p = courseProfile(s.activeCourse);
   return p?.bassLine ? (bassTuningOf(s) ?? p.neck?.tuning) : s.tuning;
 }
+
+/** Does the player play an instrument with key cells (a keyboard, a guitar, a bass): the open course's, one of their other courses',
+ *  or one they told us of? */
+const playsAKeyInstrument = (s: Settings): boolean => keyCellsOf(s.activeCourse, [...(s.intake?.plays ?? []), ...(s.courses ?? [])]) !== null;
 
 /** The instrument the screens assume: an instrument course decides (keys / guitar / bass), else the profile's. */
 export function courseInstrumentOf(s: Pick<Settings, 'instrument' | 'activeCourse'>): Settings['instrument'] {
@@ -1920,6 +1925,7 @@ export class ProgressStore {
     const tool = opts.src === 'tool';
     takeEnded({ kind: 'game', game, detail: d, tool });
     const course = isTier(d.tier) && !tool ? await this.course() : undefined;
+    const feedsKeys = !tool && isKeyGame(game) && playsAKeyInstrument(await this.loadSettings());
     let p0: Progress | null = null;
     const next = await this.updateBadged({ chal: !tool, device: installId() }, (p) => {
       p0 = p;
@@ -1946,8 +1952,9 @@ export class ProgressStore {
         .filter((e) => !(p.ratingEvents ?? []).some((x) => x.id === e.id))
         .map((e) => ({ ...e, src: tool ? 'tool' : 'game' }));
       if (tool) return evs.length ? { ...p, bests, ...withEvents(p, evs) } : { ...p, bests };
-      // AUDIT-GAMES §1: a key-relative game's takes write key cells (key mastery), like drill takes.
-      const kt = isKeyGame(game) ? keyTakesOf(d) : null;
+      // AUDIT-GAMES §1: a key-relative game's takes write key cells (key mastery), like drill takes: of a player with an
+      // instrument that has them.
+      const kt = feedsKeys ? keyTakesOf(d) : null;
       const gameKeys = kt ? addGameKeyTakes(p.gameKeys, game, kt.inst, kt.takes, at) : p.gameKeys;
       const base: Progress = { ...p, bests, ...(pitchMemory ? { pitchMemory } : {}), ...(counts ? { counts } : {}), ...(gameKeys ? { gameKeys } : {}) };
       const next0: Progress = evs.length ? { ...base, ...withEvents(p, evs) } : base;
