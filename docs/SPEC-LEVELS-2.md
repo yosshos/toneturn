@@ -1,6 +1,6 @@
-# SPEC — Levels 2: the piano exercises over Levels 0-8 by one placement rule, with earned levels frozen, forms that rotate and a closing rule by hand (v0.5, 2026-12-24)
+# SPEC — Levels 2: the piano exercises over Levels 0-8 by one placement rule, with earned levels frozen, forms that rotate and a closing rule by hand (v0.6, 2026-12-24)
 
-Doc status: draft — v0.5 (the earlier harmonic ladder and the merges decided by the owner): the melodic Barry Harris steps as a figure x ornament x scale matrix with the major 6th-diminished a form of major, the minor 6th-diminished a form of harmonic and melodic minor only, the dominant pair and natural minor / Dorian variations; harmonic ladder; research compared; levels marked research await the owner (2026-12-24)
+Doc status: draft — v0.6: each Harris scale opens on a condition and an earliest level, and every figure on a Harris scale carries the scale's key note, which depends on the plain scale it is practised beside (section 11.10, 11.11); v0.5 matrix, variations and decided ladder and merges kept (2026-12-24)
 
 Docs only. This spec changes no app code. Code facts checked in this worktree: `progressView.ts` 646-647 (`retiered`: a stored pass is re-tiered to the step's current tier), `areaMap.ts` ~663 (`MOVED_LEVELS`, area and sub-area with `until`, the pattern to extend), `drills/ladder.ts` (`RECORD_MIN` 3, `recordPairOk`), `drills/gradeSpeeds.ts` (`levelGradeCap`: scales, arpeggios, fingers, control, k-modes, k-mmhm capped by content level), `practice/keyState.ts` (`requiredKeys` from the content offered at the level), `practice/keySets.ts` (`keySet` a fixed table by sub-area and level), `generate.ts` `genBlocked` (~3641, triads), `topLadder.ts` line 107 (`scales-35` is melodic minor). Numbers: `docs/research/level-hours/` (`redistribute.py`, `final.py`), table `piano-levels-final.xlsx`. Hours are an ideal pianist's and about 12% short of the real app (`calc.ts` skips the damping near the target).
 Resolution gate: `churn.py` is not in this worktree and was not run; the change re-places the catalogue by design, each build step is one release with its own replay.
@@ -91,22 +91,22 @@ The two dominant scales are not for chords only: they are bebop language and car
 
 **11.3 My additions (marked as mine).** (1) One new thing at a time: a figure is met plain, then its wrap, then on the Harris form (one level after the plain figure at least), then on a variation scale after its scale is met. (2) The half-step RULE on descending lines is about rhythm in improvising, not the wrap: `harris-14`, `-15`, `k-harrisline-3/-7/-12/-16/-33`, `k-hlfast-2/-3/-4`, `k-harrisline-21/-25/-28` stay rules of the improvisation path; the wrap is `harris-6`, `k-harrisline-2`, `harris-16` (in a progression). (3) Combinations rotate; the gate is as approved. (4) **No chords-first gate** (owner): the scale's linear role and its chords open side by side, neither waits (the v0.4 order B is gone).
 
-**11.4 The matrix in short (jazz; entry level each hand / hands together; sheet "v0.5 Melodic matrix", 152 cells).** Columns: major; the major 6th-diminished (a form); harmonic and melodic minor; the minor 6th-diminished (a form of those two only, after they are passed); Mixolydian; dominant 7th-diminished (a variation); Lydian dominant; 7♭5-diminished (a variation); natural minor and Dorian: the minor 6th-diminished as a variation. A single number: the same level for both hands. Notes a second = the grade cap of the opening level (arpeggio figures x0.78). Sources: the existing placement of the id where there is one, else judgement from our calibration (triads L3, 7th arpeggios L4); the research agrees to within one level (11.10).
+**11.4 The matrix in short (jazz; entry level each hand / hands together; sheet "v0.5 Melodic matrix", 152 cells).** Columns: major; the major 6th-diminished (a form); harmonic and melodic minor; the minor 6th-diminished (a form of those two only, after they are passed); Mixolydian; dominant 7th-diminished (a variation); Lydian dominant; 7♭5-diminished (a variation); natural minor and Dorian: the minor 6th-diminished as a variation. A single number: the same level for both hands. Notes a second = the grade cap of the opening level (arpeggio figures x0.78). Sources: the existing placement of the id where there is one, else judgement from our calibration (triads L3, 7th arpeggios L4); the research agrees to within one level (11.12).
 | Figure, wrap | major | major 6th-dim | harm. / mel. minor | minor 6th-dim | Mixolydian | dominant 7th-dim | Lydian dom. | 7♭5-dim | nat. minor, Dorian: variation |
 |---|---|---|---|---|---|---|---|---|---|
-| scale | 2 | 3 | 2 | 4 | 2 | 6 | 5 | 7 | 6 |
-| 3rds, every other note | 2/3 | 4/5 | 2/3 | 5/6 | 2/3 | 7/8 | 6/7 | 8 | 7/8 |
-| 3rds + half step below the first / each note | 3/4, 4/5 | 4/5, 5/6 | 3/4, 4/5 | 5/6 | 3/4, 4/5 | 7/8 | 6/7 | 8 | 7/8 |
-| 1-2-3-5 cells | 3/4 | 4/5 | 3/4 | 5/6 | 3/4 | 7/8 | 6/7 | 8 | 7/8 |
-| triad, three notes | 3/4 | 4/5 | 3/4 | 5/6 | 3/4 | 7/8 | 6/7 | 8 | 7/8 |
-| triad + half step first / each / enclosure | 4/5, 5/6, 5/6 | 5/6, 6/7, 6/7 | 4/5, 5/6, 5/6 | 5/6, 6/7, 6/7 | 4/5, 5/6, 5/6 | 7/8 | 6/7 | 8 | 7/8 |
-| 7th chord, four notes | 4/5 | 5/6 | 4/5 | 5/6 | 4/5 | 7/8 | 6/7 | 8 | 7/8 |
-| 7th chord + half step first / each | 5/6, 6/7 | 6/7, 7/8 | 5/6, 6/7 | 6/7, 7/8 | 5/6, 6/7 | 7/8 | 7/8 | 8 | 8 |
-| 7th inversions broken; 9th chord | 5/6 | 6/7 | 5/6 | 6/7 | 5/6 | 7/8 | 6/7 | 8 | 7/8 |
-| pivot | 5/6 | 6/7 | 5/6 | 6/7 | 5/6 | 7/8 | 6/7 | 8 | 7/8 |
-| pivot + half step first / each | 6/7, 7/8 | 7/8, 8 | 6/7, 7/8 | 7/8, 8 | 6/7, 7/8 | 8 | 7/8 | 8 | 8 |
-| chromatic scale on the beats | 5/6 | 6/7 | 5/6 | 6/7 | 5/6 | 7/8 | 6/7 | 8 | 7/8 |
-Rule behind every cell: a Harris form or a variation opens one level after the plain figure and after its own scale; a figure on a Harris scale never comes before that scale (checked, 11.10). Lydian dominant has no exercise today (scale L5). The enclosure stays on plain scales and on the forms (cells above), not on the variations.
+| scale | 2 | 3 | 2 | 4 | 2 | 6 | 6 | 7 | 6 |
+| 3rds, every other note | 2/3 | 4/5 | 2/3 | 5/6 | 2/3 | 7/8 | 7/8 | 8 | 7/8 |
+| 3rds + half step first / each note | 3/4, 4/5 | 4/5, 5/6 | 3/4, 4/5 | 5/6, 5/6 | 3/4, 4/5 | 7/8, 7/8 | 7/8, 7/8 | 8, 8 | 7/8, 7/8 |
+| 1-2-3-5 cells | 3/4 | 4/5 | 3/4 | 5/6 | 3/4 | 7/8 | 7/8 | 8 | 7/8 |
+| triad, three notes | 3/4 | 4/5 | 3/4 | 5/6 | 3/4 | 7/8 | 7/8 | 8 | 7/8 |
+| triad + half step first / each / enclosure | 4/5, 5/6, 5/6 | 5/6, 6/7, 6/7 | 4/5, 5/6, 5/6 | 5/6, 6/7, 6/7 | 4/5, 5/6, 5/6 | 7/8, 7/8, 7/8 | 7/8, 7/8, 7/8 | 8, 8, 8 | 7/8, 7/8, 7/8 |
+| 7th chord, four notes | 4/5 | 5/6 | 4/5 | 5/6 | 4/5 | 7/8 | 7/8 | 8 | 7/8 |
+| 7th chord + half step first / each | 5/6, 6/7 | 6/7, 7/8 | 5/6, 6/7 | 6/7, 7/8 | 5/6, 6/7 | 7/8, 7/8 | 7/8, 7/8 | 8, 8 | 7/8, 7/8 |
+| 7th inversions broken (9th chord the same) | 5/6 | 6/7 | 5/6 | 6/7 | 5/6 | 7/8 | 7/8 | 8 | 7/8 |
+| pivot | 5/6 | 6/7 | 5/6 | 6/7 | 5/6 | 7/8 | 7/8 | 8 | 7/8 |
+| pivot + half step first / each | 6/7, 7/8 | 7/8, 8 | 6/7, 7/8 | 7/8, 8 | 6/7, 7/8 | 7/8, 8 | 7/8, 8 | 8, 8 | 7/8, 8 |
+| chromatic scale on the beats | 5/6 | 6/7 | 5/6 | 6/7 | 5/6 | 7/8 | 7/8 | 8 | 7/8 |
+Rule behind every cell: a Harris form or a variation opens one level after the plain figure and after its own scale; a figure on a Harris scale never comes before that scale (checked, 11.12). Lydian dominant: the scale is `k-mmhm-3` at L6 (the existing placement stands); its figures have no exercise today. The enclosure stays on plain scales and on the forms (cells above), not on the variations.
 **How a wrap falls in the bar [C].** Triad (three notes) + half step = 4 notes: eighths, the approach note on the upbeat before each beat. Every other note (two notes) + half step = 3 notes: eighth-note triplets, one cell a beat. 7th chord or pivot (four notes) + half step = 5 notes: no natural fit; a pickup eighth then four eighths. On an 8-note scale the plain figures come out even (3rds 16 notes an octave, chords 32); with a wrap 3rds make 24 (two bars of triplets), triads 32, chords 40 (five bars). The take starts with a pickup (the approach note falls before the beat); the grader and the count-in need a pickup start: **not built, to check in the take frame**.
 
 **11.5 Every step is placed (sheet "v0.5 Placement of steps", 223 ids).** 44 in a matrix cell, 27 rules or lines of the improvisation path, 69 harmonic rungs, 83 outside the matrix with a reason (voicings, comping rhythm, triad pairs, licks, tune contexts, improvisation stages). No id is lost; nothing open today closes. "Drop" (research) means: no longer asked, still open: the 3rds, 6ths and 10ths apart on the Harris scales (`scales-39`). Moves of the melodic side: `harris-1` 4 to 3, `harris-25` 5 to 4, `harris-26` 6 (the dominant 7th-diminished scale; the 7♭5 scale is a new part at 7), `harris-19` 7 to 5, `harris-20` 7 to 6, `harris-21` 8 to 7. The pivot inside a line stays one improvisation rule (`k-solo-6`, L7, with `harris-22/-23/-24`, `k-tune-13`, `k-istage-44` its forms). The chromatic runs and the two-voice chromatic scale are forms of the chromatic figure. Merges **(decided)**: about 40 lines that are one exercise in another tempo, hand or range become forms (scales note by note 11 lines; scale of chords; enclosure; the half-step rules; chromatic scale; borrowing one voice; brothers as lines; colours); no id closes; not costed in the hours (a form costs one first meeting per key, already in the model for the 88 forms).
@@ -142,17 +142,60 @@ The nine mixed steps are split (22 parts, each idea alone, the mix last): `k-six
 |---|---|---|---|---|---|---|---|---|---|---|
 | hours jazz, today | 3.2 | 4.8 | 13.8 | 18.4 | 27.6 | 37.4 | 62.9 | 60.0 | 108.1 | 336 |
 | hours jazz, v0.4 | 3.4 | 7.7 | 12.7 | 23.9 | 32.4 | 45.8 | 63.3 | 67.1 | 75.9 | 332 |
-| hours jazz, v0.5 | 3.4 | 7.7 | 12.8 | 24.0 | 32.5 | 47.5 | 65.6 | 67.1 | 75.7 | **336** |
+| hours jazz, v0.5 | 3.4 | 7.7 | 12.8 | 24.0 | 32.5 | 47.5 | 65.6 | 67.1 | 75.7 | 336 |
+| hours jazz, v0.6 | 3.4 | 7.7 | 12.8 | 24.0 | 32.5 | 47.0 | 64.5 | 67.7 | 76.7 | **336** |
 | hours classical, today | 2.7 | 3.6 | 8.9 | 10.6 | 13.8 | 13.6 | 21.1 | 16.8 | 24.3 | 115 |
 | hours classical, v0.4 = v0.5 | 2.3 | 5.2 | 7.2 | 15.8 | 17.1 | 18.1 | 18.9 | 20.4 | 17.6 | 123 |
 | Harris exercises today (all separate) | 4 | 0 | 3 | 9 | 7 | 19 | 28 | 29 | 41 | 140 |
-| v0.5 separate exercises | 0 | 0 | 3 | 10 | 3 | 15 | 22 | 31 | 19 | 103 |
-| v0.5 forms | 0 | 0 | 1 | 2 | 7 | 14 | 26 | 16 | 21 | 87 |
-The 140 are the 44 matrix, 27 rule and 69 harmonic steps of section 11.5 (the voicings, licks and stages outside the matrix are not counted). v0.5 separate = the steps that stay exercises plus 29 new ones (the single-idea parts and three melodic additions); forms = the steps that become forms by the decided merges and the form rule plus 21 new forms (wraps, Lydian dominant and variation cells). The hours of v0.5 are v0.4 plus 4: the moves of the ladder cost nothing (the same exercise earlier); the +4 h is the new material, costed as full exercises, so an upper bound: variation scales and figures 3.0 h, blues outline, one-bar scale and 5-4-3-2 phrases 0.5 h, splits 11.5 h. Missing and to generate: the wraps on triads, 3rds, 7th chords and the pivot; Lydian dominant and natural minor / Dorian entries with the variation card; the figure steps on the dominant 7th- and 7♭5-diminished scales; 1-2-3-5 cells and 9th arpeggios on the Harris forms; the blues outline, the one-bar scale, 5-4-3-2 phrases; the 22 split parts; the pickup start; the new step titles; the code change of 11.2.
+| v0.6 separate exercises | 0 | 0 | 3 | 10 | 3 | 15 | 22 | 31 | 19 | 103 |
+| v0.6 forms | 0 | 0 | 1 | 2 | 7 | 13 | 23 | 17 | 23 | 86 |
+The 140 are the 44 matrix, 27 rule and 69 harmonic steps of section 11.5 (the voicings, licks and stages outside the matrix are not counted). v0.5 separate = the steps that stay exercises plus 29 new ones (the single-idea parts and three melodic additions); forms = the steps that become forms by the decided merges and the form rule plus 21 new forms (wraps, Lydian dominant and variation cells). The hours of v0.6 equal v0.5 in total (Lydian dominant scale already exists as `k-mmhm-3` at L6, so its figures move to L7 and L8 and the L5 scale part falls away); against v0.4 they are plus 4: the moves of the ladder cost nothing (the same exercise earlier); the +4 h is the new material, costed as full exercises, so an upper bound: variation scales and figures 3.0 h, blues outline, one-bar scale and 5-4-3-2 phrases 0.5 h, splits 11.5 h. Missing and to generate: the wraps on triads, 3rds, 7th chords and the pivot; Lydian dominant and natural minor / Dorian entries with the variation card; the figure steps on the dominant 7th- and 7♭5-diminished scales; 1-2-3-5 cells and 9th arpeggios on the Harris forms; the blues outline, the one-bar scale, 5-4-3-2 phrases; the 22 split parts; the pickup start; the new step titles; the code change of 11.2.
 
 **11.9 Checks of the tables against each other.** (a) No figure on a Harris scale before that scale was met: held for every cell (scale L3 / L4 / L6 / L7 / L6; figures at least one level later; `k-sharm-8`, `-12` today offer the Harris scales from L3 and L4 in the same step: with the form rule they rotate in only after their scale, so the step keeps its level and the forms wait). (b) No harmonic idea before what it needs: held, with two orderings inside a level to build: the four dominants (L4) come after the 7th chords in four inversions (`k-sharm-49`, also L4), and the 7♭9 from the diminished (L5) sits beside the altered dominants (`k-sharm-76`, L5); and one duplicate: the colour "raise a whole step, the 7♭9" (L7) is the same idea as the 7♭9 from the diminished (L5): it becomes a form of the L5 step. (c) Heavy levels: more than about six new things per level in L5 (12), L6 (10 or 11), L7 (10), L8 (9), and L4 is 7. They cannot be brought to six without a Level 9 (the research and the owner say none) or dropping ideas, because the old L8 held 41 and is now 19 and the weight moved up the levels. What softens it: new forms are served one a session by rotation; the single ideas come before the mixes. If the owner wants L5 lighter, the four that slide to L6 with least harm are the enclosure, the 5-4-3-2 phrases, the sixth on the fifth and the chromatic scale on the beats (the research also lets enclosure and 3rds on eight-note scales slide to 6); L6 then takes the weight, so it is a decision, not a fix.
 
-**11.10 Where this differs from the research, and why (the one with the better reason).**
+**11.10 When each Harris scale opens: a condition AND an earliest level (owner 2026-12-24; the scale opens when both hold; the level is ours, kept at 3 / 4 / 6 / 7 because L5 is already the heaviest).**
+| Scale | Condition: the player has passed | Earliest level | Check against today's placements |
+|---|---|---|---|
+| major 6th-diminished (a form of major) | the major scale in that range, two octaves (no other theory) | 3 | major scales L0-L2: holds |
+| minor 6th-diminished (a form of harmonic and of melodic minor) | a minor that is not the natural one: harmonic minor (`scales-5`, L2) or melodic minor (`scales-18`, L4); it opens as a form of the one passed | 4 | holds for harmonic minor; melodic minor hands together is L4, the same level, so melodic comes after it in the session |
+| dominant 7th-diminished (a variation) | Mixolydian (`scales-21`, L2) | 6 | holds |
+| 7♭5-diminished (a variation) | Lydian dominant (`k-mmhm-3`, L6), or Lydian (`scales-22`, L3) and Mixolydian | 7 | holds: Lydian dominant L6, one level before |
+| natural minor / Dorian variation of the minor 6th-diminished | natural minor or Dorian passed, and the minor 6th-diminished already met | 6 | holds |
+No condition contradicts a level. Where the condition is not yet met the Harris form does not rotate in, whatever the level: a form is offered only on a plain scale the player has passed (the engine reads "passed" from the pooled evidence of rule 3).
+
+**11.11 The key note (SPEC-FOCUS-NOTES, `verdict/keyNotes.ts`, owner 2026-12-23): every figure on a Harris scale carries it.** The take is not clean when the telling note is forgotten, whatever the other notes. It holds for every figure on these scales: the scale run, every other note, triads, 7th chords, pivots, the wraps, both hands, and lines. The wrap's own half steps are not key notes: a wrap note (the approach note of a wrap) carries `wrap`, is never tagged as a key note and never counts toward one (the approach to A is A♭, the very pitch of the major scale's telling note).
+**The data: a property of the pair (Harris scale, plain scale practised beside), not of the Harris scale alone.** Today `PLAIN_OF` gives one comparison per scale. The new table (computed from the step lists, in C; "tells" = what the Harris scale has and the plain scale lacks, "lacks" = what the plain scale has and the Harris scale does not, which is a wrong note when played):
+| Harris scale | beside | tells | lacks |
+|---|---|---|---|
+| major 6th-diminished | major | A♭ | - |
+| minor 6th-diminished | harmonic minor | A | - |
+| minor 6th-diminished | melodic minor | A♭ | - |
+| minor 6th-diminished | natural minor | A, B | B♭ |
+| minor 6th-diminished | Dorian | A♭, B | B♭ |
+| dominant 7th-diminished | Mixolydian | A♭, B | A |
+| 7♭5-diminished | Lydian dominant | F, A♭, B | G, A |
+The drill carries which plain scale it was offered under (`formOf`, set where the form is offered in rotation); `tellingInts(scale, beside)` reads the table; a Harris scale with no `formOf` falls back to its first row. Test: a take of the major 6th-diminished without A♭ is "almost", never clean; the same for each row.
+**Audit of today's exercises (read from `keyTable.ts`, `keyNotes.ts`, `steps.json`; not run): marked today / to be marked.**
+| Ids | Marked today? | To be marked |
+|---|---|---|
+| `scales-30`, `-31`, `-33`, `-38`, `-39`, `-40`; `harris-1`, `-25`, `-26`; `harris-9`, `-10` (block chords on the scale) | yes, the scale ask by the scale named in the title | data per 11.11: minor row and 7♭5 row are wrong today (bugs 1 and 2) |
+| `k-sharm-2`, `-4`, `-6`, `-8`, `-10`, `-12`, `-14`, `-16`, `-18`, `-33`, `-34`, `-35`, `-37`, `-40`, `-41`, `-50`, `-52`, `-54`, `-69` (figures, chords, elevator, locked hands on a Harris scale) | yes (family asks scale and colour) | same data fix; the pair is read from the form's `formOf` |
+| `k-sharm-27`, `-28` (lines on each brother's and each minor 6th's scale) | no: kind `sf-line` asks borrowed only | **bug 3**: ask the scale |
+| `harris-20` (the pivot on 6 and diminished 7th), `harris-21` | no: family `harris` kind `h19-pivot`, `h20-pivotrot` ask nothing | **bug 4**: ask the scale for the Harris-scale pivot (an option-level ask); `harris-19`, `-22`, `-23` are on plain scales: none |
+| `harris-24` | exempt by test (`h23-pivotencl`, a bebop scale) | none |
+| `k-harrisline-15`, `-19`, `-34`, `k-hlfast-1` (chromatic scale, scale degrees on the beats) | no: family class b, lines | the beat notes are chord tones; not a key note until the figure rule is built: decide in the build |
+| `k-sharm-19`, `-20`, `-22`, `-26`, `-31`, `-32`, `-38` (borrowing) | borrowed voice and return | none (not a scale exercise) |
+| `k-sixdim-*`, `k-dimcol-*` | borrowed / colour | none (chords and colours: the raised note is the colour ask) |
+| `harris-12`, `-13`, `-17`, `-18`, `-29`, `k-harrisline-6`, `-11`, `-13` | no | none: on plain scales or not a figure on a Harris scale |
+| every new figure and wrap of 11.4 on a Harris form or variation | not built | built with the key note and `wrap` flag from the first version |
+**Bugs, to fix now, before the levels build (each is a one-line data or table change plus a test):**
+1. 7♭5-diminished: `plainOf('dom5-dim')` falls to Mixolydian (it has the 3rd and the ♭7), so the telling notes are G♭, A♭, B: the F is never asked and the G♭ that Lydian dominant has is asked. Beside Lydian dominant the notes are F, A♭, B. Affects `harris-26`, `scales-38`, `-39`, `-40` and every step that rotates the 7♭5 scale.
+2. Minor 6th-diminished: `PLAIN_OF` compares only with melodic minor (A♭). Practised beside harmonic minor (today's rotation) the telling note must be A: a player who forgets the A, that is, plays harmonic minor, passes today because the A♭ is in harmonic minor. Affects `harris-10`, `-25`, `scales-31`, `-33`, `-39`, `-40`, and `k-sharm-2` to `-18`, `-50` to `-54` where the minor 6th-diminished rotates with harmonic minor.
+3. `k-sharm-27`, `-28`: kind `sf-line` overrides the family ask with borrowed only, so lines on a named Harris scale carry no scale ask.
+4. `harris-20`: the pivot on the 6th chord and the diminished 7th (a Harris scale) carries no key note because the family `harris` asks only for kinds `h1-linear`, `h9-sixdim`, `h10-minor6dim`.
+Not a bug, said so it is not mistaken: the half steps of a wrap are not key notes (above); `h23-pivotencl` is exempt in `tests/keyNotes.test.ts` (bebop scale).
+
+**11.12 Where this differs from the research, and why (the one with the better reason).**
 1. Dominant 7th- and 7♭5-diminished: research chord scales only, no figures, 7♭5 optional; here an advanced variation with every figure (owner).
 2. Triads and wraps on the Harris scales: research drops them; kept (owner), titled "every other note, three notes".
 3. Chords before figures on a scale: research beside or after; here no gate (owner); so 3rds on the major 6th-dim are L4, research L5.
