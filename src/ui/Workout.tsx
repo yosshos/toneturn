@@ -3,6 +3,7 @@
 // automatic plan — the block editor and saved defaults are gone.
 
 import { Icon } from './icons';
+import { wasPlayed } from '../engine/drills/played';
 import { Bar, Button, Card, Chip, ExerciseSignature, IconButton, Segmented, Sheet, Slider, Tap, Toggle } from './kit';
 import { WorkoutDebrief, type WorkoutDebriefProps } from './session/WorkoutDebrief';
 import { createContext, useContext, useEffect, useState } from 'react';
@@ -211,7 +212,7 @@ const hueOf = (b: BlockTarget) => (b.kind === 'area' ? DOMAIN_HUE[b.area] : b.ki
 export const FreshWorkoutContext = createContext(false);
 /** Nothing measured: no take of any item, no history (the progress record of a new learner). */
 export const nothingMeasured = (p: { drillItems?: Record<string, { takes?: number }>; history?: unknown[] } | null | undefined): boolean =>
-  !p || ((p.history?.length ?? 0) === 0 && !Object.values(p.drillItems ?? {}).some((x) => (x.takes ?? 0) > 0));
+  !p || ((p.history?.length ?? 0) === 0 && !Object.values(p.drillItems ?? {}).some((x) => wasPlayed(x as Parameters<typeof wasPlayed>[0])));
 /** "Why today" (SPEC-PATH-TODAY-PRACTICE §2): a small chip on a block — new from the path, from your teacher, … */
 export function WhyChip({ target, lang }: { target: BlockTarget; lang: Lang }) {
   const fresh = useContext(FreshWorkoutContext);

@@ -20,6 +20,7 @@
 
 import { areaFamilies, areasOf, familyOfLevelId, keepStoredPass, MOVED_LEVELS, primaryArea, rankAreaOf, twinsElsewhere, wasRecordId, type AreaDef } from './areaMap';
 import { axisRankStageA, BLOCK_PREFIX, instrumentAreaLevel, mergePassRecords, type AxisCondition, type AxisExercise, type AxisPass, type TierChecks } from './axisRank';
+import { wasPlayed } from './drills/played';
 import { voiceExercises, voicePlayedByArea, voiceWarmPasses, type VoiceTakeLike } from './voicePasses';
 import { courseLevel, isCounted, majorityLevel, topOf, type AreaLevel, type CourseHW, type CourseLevelView, type LevelUp } from './progressModel';
 import { earAreaLevel, EAR_AREAS, roundOffer, type EarArea, type EarTierEntry as EngineTierEntry, type EarState, type RoundOffer } from './earLevel';
@@ -488,6 +489,13 @@ function instrumentRows(course: CourseId, src: ProgressSources): AreaRow[] {
     if (!byAxis.has(ax)) byAxis.set(ax, []);
     if (home) byAxis.get(ax)!.push({ st, ...home });
   }
+  const stageAxes = new Set<string>();
+  for (const st of Object.values(items)) {
+    if (!st || st.takes > 0 || !wasPlayed(st)) continue;
+    const home = itemHome(st);
+    const ax = home ? rankAreaOf(course, String(st.family), home.levelId) : rankAreaOf(course, String(st.family));
+    if (ax) stageAxes.add(ax);
+  }
   // SPEC-REPERTOIRE-READING §2.9 (b): clean technique passages inside piece runs, as transfer records on their family's axis
   const xferAll = transferPasses(course, src.pieces ?? [], new Date(src.now ?? Date.now()).toISOString());
   // the drill areas' evidence (memoised: SPEC-PRACTICE-BY-SUBAREA Q13 key coverage reads every area's records, since a
@@ -665,7 +673,7 @@ function instrumentRows(course: CourseId, src: ProgressSources): AreaRow[] {
     return { mine, played, passes, exs, all, persistPasses };
   }
   const rows = areasOf(course).map((axis): AreaRow => {
-    if (axis.id === 'reading' || axis.id === 'byear') return readingRow(course, axis, items, src, !!byAxis.get(axis.id));
+    if (axis.id === 'reading' || axis.id === 'byear') return readingRow(course, axis, items, src, !!byAxis.get(axis.id) || stageAxes.has(axis.id));
     if (axis.repertoire && pieceInstOfCourse(course)) return repertoireRow(course, axis, src);
     const ev = evidenceOf(axis);
     const { mine, played, persistPasses } = ev;
@@ -673,7 +681,8 @@ function instrumentRows(course: CourseId, src: ProgressSources): AreaRow[] {
     const all = track ? ev.all.filter((p) => inT(p.exerciseId)) : ev.all;
     const passes = track ? ev.passes.filter((p) => inT(p.exerciseId)) : ev.passes;
     const outOfTrack = !!track && !areaInTrack(axis.id, track);
-    const started = !!mine;
+    // (practice in free time starts an area too: "Not started" is only for one with no take at all)
+    const started = !!mine || stageAxes.has(axis.id);
     const isTech = axis.id === 'technique';
     const placed = stored?.placedTier(course, axis.id) ?? null;
     const hw = stored?.rankHW(course, axis.id) ?? null;
@@ -907,7 +916,7 @@ export function readingArea(course: CourseId, src: ProgressSources): AreaRow | n
   const axis = areasOf(course).find((a) => a.id === 'reading');
   if (!axis) return null;
   const items = src.items ?? {};
-  const played = Object.values(items).some((st) => st && st.takes > 0 && rankAreaOf(course, String(st.family)) === 'reading');
+  const played = Object.values(items).some((st) => st && wasPlayed(st) && rankAreaOf(course, String(st.family)) === 'reading');
   return nextLevelLine(readingRow(course, axis, items, src, played));
 }
 
@@ -1656,7 +1665,7 @@ export interface CourseViewModel {
  */
 export function courseView(course: CourseId, src: ProgressSources): CourseViewModel {
   const areas = courseAreas(course, src);
-  const practised = areas.some((a) => a.status !== 'not-started' && a.status !== 'not-measured') || Object.values(src.items ?? {}).some((st) => st && st.takes > 0);
+  const practised = areas.some((a) => a.status !== 'not-started' && a.status !== 'not-measured') || Object.values(src.items ?? {}).some((st) => wasPlayed(st));
   const interim = areas.length > 0 && areas.every((a) => a.interim);
   // SPEC-MULTI-TRACK §4.1: one track's view (its own stored course high-water, its own level-ups and the S ones)
   const track: TrackId | null = hasTracks(course) ? (src.track ?? defaultTrackOf(course)!) : null;

@@ -6,6 +6,7 @@
 
 import { itemIdVerified } from '../verifiedContent';
 import type { FamilyId, ItemState } from '../drills/types';
+import { playedTakes, wasPlayed } from '../drills/played';
 import { familyOwner, idsIn, phraseItem, phraseSkill } from '../registry/owner';
 import type { IdsIn } from '../registry';
 import { INSTRUMENT_NAME, lowerNames } from '../instrumentRanges';
@@ -119,7 +120,7 @@ export type SkillBy = 'family' | 'kind';
 
 /** Key mastery of every skill with takes. `by: 'kind'` splits a family into its drill kinds (scale, arpeggio, ii–V …). */
 export function keyMastery(items: Record<string, ItemState> | ItemState[], now: number | string = Date.now(), by: SkillBy = 'family'): SkillKeys[] {
-  const list = (Array.isArray(items) ? items : Object.values(items)).filter((s) => s && s.takes > 0 && ((instrumentOf(s.family) !== null && itemIdVerified(s.itemId)) || phraseInstrument(s.itemId) !== null));
+  const list = (Array.isArray(items) ? items : Object.values(items)).filter((s) => wasPlayed(s) && ((instrumentOf(s.family) !== null && itemIdVerified(s.itemId)) || phraseInstrument(s.itemId) !== null));
   // The variant's best clean tempo in any key (the reference when an item has no target).
   const top = new Map<string, number>();
   for (const s of list) top.set(variantOf(s.itemId), Math.max(top.get(variantOf(s.itemId)) ?? 0, s.cleanBpm));
@@ -138,7 +139,9 @@ export function keyMastery(items: Record<string, ItemState> | ItemState[], now: 
       const takes = at.reduce((a, s) => a + s.takes, 0);
       const last = at.reduce((a, s) => (s.last > a ? s.last : a), '');
       const goalBpm = Math.round(median(at.map((s) => s.goalBpm).filter((x) => x > 0)));
-      if (takes < MIN_TAKES) return { key, mastery: 0, status: 'untried', takes, last, goalBpm };
+      // (`takes` shows every take, free time too; the status reads the takes at a tempo)
+      const all = at.reduce((a, s) => a + playedTakes(s), 0);
+      if (takes < MIN_TAKES) return { key, mastery: 0, status: 'untried', takes: all, last, goalBpm };
       let w = 0;
       let sum = 0;
       for (const s of at) {
@@ -146,7 +149,7 @@ export function keyMastery(items: Record<string, ItemState> | ItemState[], now: 
         w += wt;
         sum += wt * itemMastery(s, top.get(variantOf(s.itemId)) ?? s.cleanBpm, now);
       }
-      return { key, mastery: w ? sum / w : 0, status: 'ok', takes, last, goalBpm };
+      return { key, mastery: w ? sum / w : 0, status: 'ok', takes: all, last, goalBpm };
     });
     const tried = cells.filter((c) => c.status !== 'untried');
     const med = median(tried.map((c) => c.mastery));
