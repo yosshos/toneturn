@@ -161,7 +161,7 @@ export const setItemNames = (f: (family: string, lang: Lang) => string | undefin
 };
 /** An axis's name from the one axis-name table (axisNames.ts). */
 export const axisLabel = (axis: string, lang: Lang): string => AXIS_NAME[axis as ExprAxis]?.[lang] ?? axis;
-const NAME_KEYS = new Set(['item', 'level', 'tune', 'piece', 'lick', 'phrase', 'unit', 'topic', 'friend', 'axis', 'rule', 'variant']);
+const NAME_KEYS = new Set(['item', 'key', 'level', 'tune', 'piece', 'lick', 'phrase', 'unit', 'topic', 'friend', 'axis', 'rule', 'variant']);
 const NUM_KEYS = new Set(['bpm', 'from', 'n', 'k']);
 
 /** The fact line as segments (§1.1): a missing fill-in drops its piece together with the separator before it. */
@@ -178,6 +178,8 @@ export function factParts(def: Pick<BadgeDef, 'fact'>, fact: FactArgs | undefine
   }
   // §12.3: an axis and a rule show their names; a variant's axes stay one name each (no isolate holds a list)
   if (args.item !== undefined) args.item = itemNameOf(String(args.item), lang) ?? args.item;
+  // (a record from before 2026-12-25 may hold the key's number: no key then, never the number)
+  if (typeof args.key === 'number') delete args.key;
   if (args.axis !== undefined) args.axis = axisLabel(String(args.axis), lang);
   if (args.rule !== undefined) args.rule = ruleNameOf(String(args.rule), lang) ?? RULE_WORD[lang];
   // split by the " · " separator so a missing value drops its whole piece

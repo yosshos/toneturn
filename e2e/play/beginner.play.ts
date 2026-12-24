@@ -60,6 +60,10 @@ test('a new beginner plays one daily workout', async ({ page }) => {
   // a beginner: every third take has a wrong note
   const stop = await run.drive({ plan: (k) => (k % 3 === 0 ? { how: 'slip' } : { how: 'clean' }), ms: 40 * 60_000 });
   await page.waitForTimeout(1500);
+  // (the badge of a first day stands over the closing screen)
+  await run.shot('badge');
+  await page.locator('[role="dialog"] button').filter({ hasText: /^(Continue|המשך)$/ }).first().click({ timeout: 5000 }).catch(() => {});
+  await page.waitForTimeout(700);
   await run.shot('closing');
   await page.locator('[data-feedback="hard"]').first().click({ timeout: 10_000 }).catch(() => run.script.push('no "Too hard" on the closing screen'));
   await page.waitForTimeout(400);
