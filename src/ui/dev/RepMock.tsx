@@ -110,6 +110,7 @@ const CSS = `
 .rm-b .rm-lv { block-size: 8.25rem; }
 :root:root .rm-b .rm-lv-tx > b { font-size: var(--fs-lg); }
 .rm-b .rm-need { font-size: var(--fs-sm); }
+:root:root .rm-b .lb-row .k-row-tx b { -webkit-line-clamp: 3; }
 .rm-b .rm-cont { block-size: 6.25rem; }
 .rm-b > div, .rm-side { display: grid; gap: var(--space-6); align-content: start; min-width: 0; }
 .rm-side { position: sticky; top: var(--space-6); }
@@ -201,7 +202,7 @@ function Left({ subs, bare }: { subs: readonly RepSubRow[]; /** The heading alre
       {[...by].map(([t, xs]) => (
         <span key={t}>
           {bare && by.size === 1 ? (
-            tx('Left: ', 'נשאר: ')
+            tx('Still to learn: ', 'נשאר: ')
           ) : (
             <>
               {tx('For ', 'ל')}
