@@ -22,7 +22,7 @@ import { LineIcon } from './LineIcon';
 import type { NoteMark } from '../engine/noteMarks';
 import { ROLE_WORD, type BarRole } from '../engine/improv/stageTask';
 import type { Drill } from '../engine/drills/types';
-import { classifyNotes, type CapturedNote, type StageGoal } from '../engine/improv/stageMeasure';
+import { classifyNotes, restMarked, type CapturedNote, type StageGoal } from '../engine/improv/stageMeasure';
 import {
   scaleLabel,
   transcriptOf,
@@ -827,7 +827,14 @@ export interface TxSource {
   written?: Drill['notes'];
   /** The notes the take asks to land on (engine/landing.ts). */
   land?: readonly LandMark[];
+  /** The take's own bars of rest are in its goal (stageMeasure.ts restMarked): a note there is against the rules, in the take as after it. */
+  drill?: Pick<Drill, 'goal' | 'meter' | 'beats'>;
 }
+/** The take's notes as its rules read them. */
+const classed = (src: Pick<TxSource, 'g' | 'drill'>, ns: Parameters<typeof classifyNotes>[1], written?: Parameters<typeof classifyNotes>[2]): CapturedNote[] => {
+  const xs = classifyNotes({ ...src.g, feel: 'straight' }, ns, written);
+  return src.drill ? restMarked(src.drill, xs) : xs;
+};
 /** A note heard while the take runs. */
 export interface HeardNote {
   beat: number;
@@ -835,7 +842,7 @@ export interface HeardNote {
   dur?: number;
 }
 /** A Drills / Repertoire improvisation take's source: its stage goal, its key, its own band. */
-export const txSourceOf = (d: Drill): TxSource => ({ g: d.goal.stage!, written: d.notes, land: landMarks(d), meter: d.meter || 4, key: takeKeyOf(d), band: (beatS, b0) => backingEvents(d, beatS, true, (b) => (b - b0) * beatS) });
+export const txSourceOf = (d: Drill): TxSource => ({ g: d.goal.stage!, drill: d, written: d.notes, land: landMarks(d), meter: d.meter || 4, key: takeKeyOf(d), band: (beatS, b0) => backingEvents(d, beatS, true, (b) => (b - b0) * beatS) });
 /** The take played back: the notes as recorded (MIDI on the app's piano) and, by choice, the band — the playing bar reported. */
 function usePlayback(src: TxSource, notes: readonly CapturedNote[], bpm: number, meter: number) {
   const [on, setOn] = useState(false);
@@ -1365,9 +1372,9 @@ export function TakeTranscript({
 // ───────────────────────────── during the take ─────────────────────────────
 
 /** The live sheet's notes: the given ones (a call, a motif, a written passage: the app's own, never against the rules) and the heard ones. */
-export function liveNotes(src: Pick<TxSource, 'g' | 'meter' | 'written'>, given: readonly { beat: number; dur: number; midi: number }[], heard: readonly HeardNote[], roles?: readonly BarRole[]): CapturedNote[] {
+export function liveNotes(src: Pick<TxSource, 'g' | 'meter' | 'written' | 'drill'>, given: readonly { beat: number; dur: number; midi: number }[], heard: readonly HeardNote[], roles?: readonly BarRole[]): CapturedNote[] {
   const giv = (b: number) => roles?.[Math.floor((b + 0.05) / src.meter)] === 'written';
-  return classifyNotes({ ...src.g, feel: 'straight' }, [
+  return classed(src, [
     ...given.map((n) => ({ ...n, hand: 'R' as const })),
     // (a given bar shows its written notes, not a second copy of them as played)
     ...heard.filter((n) => !giv(n.beat)).map((n) => ({ beat: n.beat, dur: n.dur ?? 0.5, midi: n.midi })),
@@ -1469,7 +1476,7 @@ export function LiveLegend({ src, heard, landed, colours, lang }: { src: TxSourc
   // (only the marks that are there: a take without a red note does not explain one)
   const shown = useMemo(() => {
     if (!colours) return undefined;
-    const ns = classifyNotes({ ...src.g, feel: 'straight' }, (heard ?? []).map((n) => ({ beat: n.beat, dur: n.dur ?? 0.5, midi: n.midi })), src.written);
+    const ns = classed(src, (heard ?? []).map((n) => ({ beat: n.beat, dur: n.dur ?? 0.5, midi: n.midi })), src.written);
     const missed = landed?.some((x) => x.state === 'missed');
     return new Set([...(ns.some((n) => n.rule === 'in') ? ['in'] : []), ...(missed || ns.some((n) => n.rule === 'out') ? ['out'] : []), ...(ns.some((n) => n.appr) ? ['appr'] : []), 'fit', 'nofit']);
   }, [src, heard, landed, colours]);

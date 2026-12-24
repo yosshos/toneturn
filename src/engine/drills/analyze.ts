@@ -792,7 +792,7 @@ export function analyzeTake(drill: Drill, bpm: number, played0: PlayedNote[], ca
   // before it is graded (the line alone is judged, exactly as without them) and one neutral message says where they count
   if (g && !opts.compOut && !opts.mic && !opts.voice && twoHandsOn(drillInst(drill)) && !servesLeftHand(drill.spec)) {
     const comp = ownComp(g, bpm, played0, drill.notes);
-    if (comp) return { ...analyzeTake(drill, bpm, comp.line, cal, { ...opts, compOut: true, ...(opts.rawPlayed ? { rawPlayed: comp.rest(opts.rawPlayed) } : {}) }), compOut: true, captured: capturedNotes(g, bpm, played0, comp.comp, drill.notes) };
+    if (comp) return { ...analyzeTake(drill, bpm, comp.line, cal, { ...opts, compOut: true, ...(opts.rawPlayed ? { rawPlayed: comp.rest(opts.rawPlayed) } : {}) }), compOut: true, captured: restMarked(drill, capturedNotes(g, bpm, played0, comp.comp, drill.notes)) };
   }
   if (g && isFeelTake(g) && !opts.offsetDone && !opts.rubato && !opts.voice && !drill.untimed) {
     const lat = cal?.latencyMs ?? 0;

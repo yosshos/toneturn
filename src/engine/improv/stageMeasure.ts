@@ -421,10 +421,11 @@ export function restMarked(d: Pick<Drill, 'goal' | 'meter' | 'beats'>, ns: Captu
   const pr = d.goal.playRest;
   if (!pr) return ns;
   const meter = d.meter || 4;
-  // (a free left hand under the line rests with nobody: only the line is asked to)
-  const line = ns.filter((n) => n.hand !== 'L');
+  // (a left hand of its own, under the split, does not rest with the line; without a split every note is the line's)
+  const mine = (n: CapturedNote): boolean => d.goal.stage?.split === undefined || n.hand !== 'L';
+  const line = ns.filter(mine);
   const filled = new Set(playRestBars(line.map((n) => ({ beat: n.beat, dur: n.dur, midi: n.midi })), { play: pr.play, rest: pr.rest, meter, totalBeats: d.beats }).filled);
-  return ns.map((n) => (n.hand !== 'L' && filled.has(Math.floor((n.beat + 0.15) / meter) + 1) ? { ...n, rule: 'out' as const, rest: true as const } : n));
+  return ns.map((n) => (mine(n) && filled.has(Math.floor((n.beat + 0.15) / meter) + 1) ? { ...n, rule: 'out' as const, rest: true as const } : n));
 }
 /** What the take's rules say of each note (capturedNotes' verdicts) — the take's notes, or the live notes heard so far. */
 export function classifyNotes(g: StageGoal, notes: readonly BeatNoteIn[], written: readonly WrittenNote[] = []): CapturedNote[] {

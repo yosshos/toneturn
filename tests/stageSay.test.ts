@@ -1,6 +1,7 @@
 // Owner report 2026-12-22 (stage 0a, live): only the left hand played was "Rule broken: Inside the changes (0/1)", a line
 // through the rests "Play / rest pattern kept in 4 of 8 bars". A take that did not pass says what happened and what to do,
 // with the bars; the verdicts are the grader's as they were (tests/improvShadowSweep.test.ts holds them).
+import { liveNotes, txSourceOf } from '../src/ui/ImprovTranscript';
 import { missGrade, noTempoPenalty } from '../src/engine/tempo/step';
 import { describe, expect, it } from 'vitest';
 import '../src/engine/topics';
@@ -51,6 +52,10 @@ describe("the owner's takes of stage 0a", () => {
     expect(marked.every((n) => n.rule === 'out')).toBe(true);
     expect(m.captured!.filter((n) => [1, 2, 5, 6].includes(Math.floor(n.beat / 4) + 1)).some((n) => n.rest)).toBe(false);
     expect([noTempoPenalty(m), missGrade(m).grade]).toEqual([true, 'hold']);
+    // the staff the player sees is drawn from the notes heard, during the take and after it: the same marks there (picture 2026-12-24: they
+    // were green, "by the rules")
+    const heard = m.captured!.map((n) => ({ beat: n.beat, dur: n.dur, midi: n.midi }));
+    expect(liveNotes(txSourceOf(d), [], heard).filter((n) => n.rule === 'out').map((n) => Math.floor(n.beat / 4) + 1)).toEqual(marked.map((n) => Math.floor(n.beat / 4) + 1));
     const w = missWhy(m);
     expect(w.aim).toEqual({ en: 'silence in the rest bars', he: 'שקט בתיבות המנוחה' });
     expect(take(d, inBars(d, line, [1, 2, 5, 6])).playRestMiss).toBeUndefined();
