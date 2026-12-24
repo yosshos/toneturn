@@ -723,7 +723,8 @@ function switchSpec(fam: FamilyDef, c: CoachState, spec: number, items: Record<s
   ks.good = ks.lastGood[d.itemId] ?? null;
   ks.prior = ks.bestBy[d.itemId] ?? 0;
   const own = ks.itemPulse[d.itemId];
-  setPulse(fam, c, own?.nps ?? comfortOf(c, l, items), own?.per);
+  // (an item's own raised tempo is no jump, as in resumeVisit: a slower sibling played in between never caps it under where it left)
+  setPulse(fam, c, own?.nps ?? comfortOf(c, l, items), own?.per, !!own);
   // a hand never played clean on this rung meets its item untimed when the run stage rotates to it, as the stage's entry did for
   // its first item (the other hand's clean take, this session or before, is no evidence for it)
   const h = d.spec.hands;

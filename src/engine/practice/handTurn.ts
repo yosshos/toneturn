@@ -55,12 +55,10 @@ export interface HandPlace {
 export interface HandState {
   /** The session clock (ms since its start, pauses out) at the last take's end. */
   clock: number;
-  /** Practice time per exercise and hand this session (hands together counts for both). */
-  ex: Record<string, { R: number; L: number }>;
+  /** Practice time per exercise this session: each hand's (hands together counts for both), and all of it. */
+  ex: Record<string, { R: number; L: number; all: number }>;
   /** The hand working alone without a break, and for how long (null after hands together). */
   run: { h: OneHand; ms: number } | null;
-  /** The exercise being played and the time on it since it was entered. */
-  on: { ex: string; ms: number } | null;
   /** Items done for today: their target and stretch, or their limit. */
   fin: string[];
   /** …of them the ones that met their limit, and how often: such a hand comes back once after the other hand's turn (LIMIT_BACK). */
@@ -69,20 +67,19 @@ export interface HandState {
   open: string[];
   place: Record<string, HandPlace>;
 }
-export const handStart = (): HandState => ({ clock: 0, ex: {}, run: null, on: null, fin: [], lim: {}, open: [], place: {} });
+export const handStart = (): HandState => ({ clock: 0, ex: {}, run: null, fin: [], lim: {}, open: [], place: {} });
 
 /** A take's practice time joins the memory. `elapsed`: the session clock now; `musicMs`: the length of what was played. */
 export function noteHandTake(s0: HandState | undefined, o: { ex: string; hands: Hands; elapsed: number; musicMs: number }): HandState {
   const s = s0 ?? handStart();
   const ms = Math.max(0, Math.min(o.elapsed - s.clock, o.musicMs + TAKE_IDLE_MS));
-  const was = s.ex[o.ex] ?? { R: 0, L: 0 };
-  const now = { R: was.R + (o.hands === 'L' ? 0 : ms), L: was.L + (o.hands === 'R' ? 0 : ms) };
+  const was = s.ex[o.ex] ?? { R: 0, L: 0, all: 0 };
+  const now = { R: was.R + (o.hands === 'L' ? 0 : ms), L: was.L + (o.hands === 'R' ? 0 : ms), all: was.all + ms };
   return {
     ...s,
     clock: Math.max(s.clock, o.elapsed),
     ex: { ...s.ex, [o.ex]: now },
     run: o.hands === 'RL' ? null : { h: o.hands, ms: ms + (s.run?.h === o.hands ? s.run.ms : 0) },
-    on: { ex: o.ex, ms: ms + (s.on?.ex === o.ex ? s.on.ms : 0) },
   };
 }
 
@@ -115,8 +112,10 @@ export function turnOver(s: HandState | undefined, o: { ex: string; h: OneHand; 
 
 /** An exercise with no other form to go to (one hand by nature, or the other hand is done): its time is up once `waiting`
  *  other exercises are there and it had its fair part of the block, never under one turn. */
-export const exerciseOver = (s: HandState | undefined, o: { ex: string; left: number; waiting: number }): boolean =>
-  o.waiting > 0 && !!s?.on && s.on.ex === o.ex && s.on.ms >= Math.max(HAND_TURN_MS, (s.on.ms + Math.max(0, o.left)) / (o.waiting + 1));
+export function exerciseOver(s: HandState | undefined, o: { ex: string; left: number; waiting: number }): boolean {
+  const had = s?.ex[o.ex]?.all ?? 0;
+  return o.waiting > 0 && had >= Math.max(HAND_TURN_MS, (had + Math.max(0, o.left)) / (o.waiting + 1));
+}
 
 /** The other hand has had its share next to `h` on this exercise (its extra form may end: eachHand.ts). */
 export function handServed(s: HandState | undefined, ex: string, h: OneHand, shares: { R: number; L: number }): boolean {

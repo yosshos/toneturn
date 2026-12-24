@@ -567,7 +567,9 @@ describe('SPEC-CLIMB-SYNC: the graded step and the challenge take (owner 2026-11
 
   it('a missed challenge: back to the tempo before, nothing counted, the ceiling noted on the item; at most two missed per kind', () => {
     // clean up to 2.0 nps, misses above: every challenge over 2.0 fails
-    const { rows, items } = run({ tier: 0, player: (t) => ((t.nps ?? 0) <= 2.0 + 1e-6 ? 'perfect' : 'miss'), maxTakes: 120 });
+    // (the first key whose session draws a challenge over it: which take is one is the hazard's draw)
+    const runs = [0, 7, 5, 2].map((root) => run({ tier: 0, root, player: (t) => ((t.nps ?? 0) <= 2.0 + 1e-6 ? 'perfect' : 'miss'), maxTakes: 120 }));
+    const { rows, items } = runs.find((x) => x.rows.some((r) => r.chal && r.grade === 'miss')) ?? runs[0];
     const missed = rows.map((r, i) => ({ r, i })).filter(({ r }) => r.chal && r.grade === 'miss');
     expect(missed.length).toBeGreaterThan(0);
     for (const { r, i } of missed) {
