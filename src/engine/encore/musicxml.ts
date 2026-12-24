@@ -7,9 +7,9 @@
 // Pure; pieces' importer (engine/piece/score.ts parseMusicXml) reads it back (the test round-trips it).
 
 import type { Lick, LickInstrument } from '../licks';
-import { LICK_Q } from '../licks';
+import { LICK_Q, phraseKeyOf, phraseNames, phraseRoot } from '../licks';
 import { staffStep } from '../improv/spelling';
-import { barEndBeat, phraseBars, phraseBeats, phraseKeyOf, phraseNames, phrasePitches, phraseRoot, pickupOf } from './phrase';
+import { barEndBeat, phraseBars, phraseBeats, phrasePitches, pickupOf } from './phrase';
 
 const mod = (n: number) => ((n % 12) + 12) % 12;
 /** Divisions per quarter note: sixteenths, triplets and thirty-seconds stay exact (as the assignment code's ticks). */

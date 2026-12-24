@@ -12,7 +12,7 @@ import '../../encore.css';
 import type { ItemState } from '../../engine/drills/types';
 import type { Settings } from '../../storage/progress';
 import type { CustomDrill } from '../../engine/drills/types';
-import { LICK_Q, type Lick, type LickBook, type LickInstrument } from '../../engine/licks';
+import { LICK_Q, phraseNames, phraseRoot, type Lick, type LickBook, type LickInstrument } from '../../engine/licks';
 import { saveSlot, loadSlot, clearSlot } from '../../storage/resume';
 import { piano } from '../services';
 import { DrillScore, drillSettingsOf } from '../Drills';
@@ -24,7 +24,7 @@ import { candidates, boundaries, clampSpan, snapHandleInfo, spanBars, MAX_BARS }
 import { isGhost, splitHands, wrongNoteFix, type QuantMode } from '../../engine/encore/quantise';
 import { badge, whyLine, xpPreview, gradeOf } from '../../engine/encore/difficulty';
 import { StageName } from '../StageName';
-import { barSpanBeats, phraseBars, phraseFingers, phraseNames, phrasePitches, phraseRoot, setOwnFinger, bestTempo, daysPractised, finalHand, forInstrument, handsOf, keyOrder, keysInRange, keysNeeded, makePhrase, nextKey, overCeiling, passedKeys, phraseDrill, phraseMap, phraseNeck, phraseRank, phraseRungs, planOf, promotion, RANK_NAME, roundToLadder, twoHands, type Hand } from '../../engine/encore/phrase';
+import { barSpanBeats, phraseBars, phraseFingers, phrasePitches, setOwnFinger, bestTempo, daysPractised, finalHand, forInstrument, handsOf, keyOrder, keysInRange, keysNeeded, makePhrase, nextKey, overCeiling, passedKeys, phraseDrill, phraseMap, phraseNeck, phraseRank, phraseRungs, planOf, promotion, RANK_NAME, roundToLadder, twoHands, type Hand } from '../../engine/encore/phrase';
 import { setInstrumentCtx, singerRange } from '../../engine/encore/placement';
 import { lickInstrumentOf } from '../lickShared';
 import { bassTuningOf } from '../../storage/progress';

@@ -4,7 +4,7 @@
 
 import type { CustomDrill, ItemState } from '../drills/types';
 import { customToDrill } from '../drills/custom';
-import { lickPitches, type Lick, type LickBook, type LickInstrument } from '../licks';
+import { chordFam, lickPitches, type Lick, type LickBook, type LickInstrument } from '../licks';
 import type { RawNote, EncoreTake } from './takeSource';
 import { catchTake, type BeatNote, type Caught } from './detect';
 import { quantise, splitHands, type QuantMode } from './quantise';
@@ -90,7 +90,7 @@ export function lickToPhrase(l: Lick, id: string, inst: LickInstrument = BOUNDAR
     rh,
     lh: [],
     key: 0,
-    minor: l.chords.length ? ['m6', 'm7'].includes(l.chords[l.chords.length - 1][1]) : false,
+    minor: l.chords.length ? chordFam(l.chords[l.chords.length - 1][1]) === 'm' : false,
     chords: l.chords,
     ctx: l.ctx,
     meter: 4,

@@ -6,7 +6,8 @@
 // recording or published transcription is used.
 
 import { SONGBOOK, songNotes } from '../content/songbook';
-import { LICKS, lickPitches, type Lick, type LickChord } from './licks';
+import type { Drill } from './drills/types';
+import { chordFam, lickDrill, lickFromPhrase, LICKS, lickPitches, type Lick, type LickChord, type LickInstrument } from './licks';
 import type { RatingEvent } from './rating';
 import { passesScore, TRIED_SCORE, verdictOf } from './verdict/bar';
 import { countErrors, type TakeErrors } from './verdict/count';
@@ -191,10 +192,16 @@ function soloPhrase(r: () => number, key: number, tonic: number, id: string): Ph
   notes.push({ midi: tonic + target, beat: 4, dur: 2 });
   return { id, level: 9, key, minor: false, notes, chords: [[2, 'm7', 2], [7, '7', 2], [0, 'maj7', 4]], swing: true, bpm: 112, source: 'generated', title: TX_LEVELS[8].name };
 }
-const LicksMinor = (l: Lick) => {
-  const q = l.chords[l.chords.length - 1][1];
-  return q === 'm6' || q === 'm7';
-};
+const LicksMinor = (l: Lick) => chordFam(l.chords[l.chords.length - 1][1]) === 'm';
+
+/** A phrase as the player's own lick (`id`: the lick's), in its key and mode. */
+export const phraseLick = (p: Phrase, id = p.id): Lick => lickFromPhrase(id, p.title, p.key, p.notes, p.chords, undefined, p.minor);
+/** A phrase to play back by ear on an instrument, in its register: the coach's take and My song's (named by its chords and key; no chord
+ *  is written over a phrase that has none). */
+export function phraseByEar(p: Phrase, inst: LickInstrument, range: { low: number; high: number } | null | undefined, own = phraseLick(p)): Drill {
+  const d: Drill = { ...lickDrill(own, p.key, inst, { range: range ?? null }), modes: ['ear'] };
+  return p.chords ? d : { ...d, chart: undefined };
+}
 
 export const phraseBeats = (p: Phrase): number => Math.max(...p.notes.map((n) => n.beat + n.dur));
 

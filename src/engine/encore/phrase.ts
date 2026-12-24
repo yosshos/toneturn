@@ -10,7 +10,7 @@ import { withBarPlan } from '../drills/timeline';
 import { hasQuarters, quartersDrill } from '../drills/rubato';
 import { notesPerBeat } from '../drills/analyze';
 import { keyName } from '../drills/generate';
-import { LICK_KEYS, LICK_Q, chordAt, windowOf, type Lick, type LickBook, type LickChord, type LickContext, type LickInstrument, type LickNote, type PhraseMark, type PhrasePlan, type PhraseSource } from '../licks';
+import { LICK_KEYS, LICK_Q, chordAt, phraseNames, phraseRoot, sigOf, windowOf, type Lick, type LickBook, type LickChord, type LickContext, type LickInstrument, type LickNote, type PhraseMark, type PhrasePlan, type PhraseSource } from '../licks';
 import type { BeatNote } from './detect';
 import { tuningById } from '../fretboard';
 import { instrumentCtx, neckPlace, neckStats, singerRange, voiceOctave, type NeckResult, type Range } from './placement';
@@ -19,8 +19,6 @@ import { BOUNDARY_DEFAULTS } from '../registry/owner';
 import { withSig } from '../drills/exerciseSig';
 import { localDayOf } from '../localDay';
 import { chordLabel, type ChordParts } from '../drills/chartCells';
-import { chordRootOver, fifthsOfSig, noteOver, type TakeKey } from '../improv/spelling';
-import { pcsAbove } from '../chordPcs';
 
 type T2 = { en: string; he: string };
 const mod = (n: number, m = 12) => ((n % m) + m) % m;
@@ -307,30 +305,8 @@ export function phrasePitches(l: Lick, key: number, inst: LickInstrument = BOUND
   return { rh: rh0.map((p) => p + 12 * best), lh: lh0.map((p) => p + 12 * best) };
 }
 
-const ROOT_FLAT = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'];
-/** The key signature a phrase is written in ("Gb"): its key's, or its relative major's. */
-const sigOf = (key: number, minor: boolean): string => ROOT_FLAT[mod(minor ? key + 3 : key)];
-/** A phrase's key for its names (improv/spelling.ts). */
-export const phraseKeyOf = (key: number, minor = false): TakeKey => ({ fifths: fifthsOfSig(sigOf(key, minor)), minor });
-/** A chord's root by name in the phrase's key ("G♯"). */
-export const phraseRoot = (c: LickChord, key: number, minor = false): string => chordRootOver(c[0] + key, ['dim7', 'hd7', 'dim'].includes(c[1]), phraseKeyOf(key, minor));
-/**
- * The written names of a phrase's notes in a key, both hands, worked out each time it is shown or exported (never stored): by its own
- * chords and key, as an improvisation take's (improv/spelling.ts). Null without chords: the key signature names them.
- */
-export function phraseNames(l: Lick, key: number): { rh: string[]; lh: string[] } | null {
-  if (!l.chords.length) return null;
-  const tk = phraseKeyOf(key, !!l.minor);
-  const of = ([semi, beat]: LickNote): string => {
-    const c = l.chords[chordAt(l.chords, beat)];
-    const q = LICK_Q[c[1]];
-    const root = mod(c[0] + key);
-    return noteOver(60 + mod(semi + key), q ? { root, cts: pcsAbove(root, q.ct), pcs: pcsAbove(root, q.sc), sym: phraseRoot(c, key, !!l.minor) + q.sym, mode: q.mode } : null, tk);
-  };
-  return { rh: l.notes.map(of), lh: (l.lh ?? []).map(of) };
-}
 /** A lick chord in a key as label parts (chartCells chordLabel names it; ASCII accidentals), its root as its notes are named. */
-export const lickChordParts = (c: LickChord, key: number, minor = false): ChordParts => ({ root: c[0] + key, suffix: LICK_Q[c[1]]?.sym ?? '', names: ROOT_FLAT, rootName: phraseRoot(c, key, minor).replace('♯', '#').replace('♭', 'b') });
+export const lickChordParts = (c: LickChord, key: number, minor = false): ChordParts => ({ root: c[0] + key, suffix: LICK_Q[c[1]]?.sym ?? '', rootName: phraseRoot(c, key, minor).replace('♯', '#').replace('♭', 'b') });
 /** Chord names per bar for the chart above the staff (any meter). */
 export function phraseChart(l: Lick, key: number): string[] {
   if (!l.chords.length) return [];

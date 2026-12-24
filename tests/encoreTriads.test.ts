@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import '../src/engine/topics';
 import { chartChords, qualityOf } from '../src/engine/encore/library';
-import { phraseChart, phraseDrill, phraseNames } from '../src/engine/encore/phrase';
+import { phraseChart, phraseDrill } from '../src/engine/encore/phrase';
 import { phraseMusicXml } from '../src/engine/encore/musicxml';
 import { shellLh, SHELL_TONES } from '../src/engine/encore/shells';
 import { parseMusicXml } from '../src/engine/piece/score';
 import { parseChord } from '../src/engine/charts';
-import { chordFam, LICK_Q, lickProblems, type Lick, type LickChord } from '../src/engine/licks';
+import { chordFam, LICK_Q, lickProblems, phraseNames, type Lick, type LickChord } from '../src/engine/licks';
 
 // Coordinator 2026-12-24: a phrase played over a plain Am was saved to Encore as Am7 (only 7th and 6th chords had a name there). The chord
 // is kept and shown as it was; a phrase already stored keeps the chords it was stored with.

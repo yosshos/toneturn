@@ -14,8 +14,8 @@ import { type NoteMark } from './NoteViews';
 import { LineScore } from './ScoreView';
 import { chartBacking, parseChart } from '../engine/charts';
 import { keyName } from '../engine/drills/generate';
-import { lickChart, lickDrill, lickFromPhrase, type LickBook } from '../engine/licks';
-import { comparePhrase, DEGREE_NAMES, gradeDegrees, heardOfPlayed, phraseBeats, phraseDegrees, phraseEvents, phraseFor, phraseStars, phraseXp, TX_LEVELS, type Phrase, type PhraseResult } from '../engine/transcribe';
+import type { LickBook } from '../engine/licks';
+import { comparePhrase, DEGREE_NAMES, gradeDegrees, heardOfPlayed, phraseBeats, phraseByEar, phraseDegrees, phraseEvents, phraseFor, phraseLick, phraseStars, phraseXp, TX_LEVELS, type Phrase, type PhraseResult } from '../engine/transcribe';
 import { calOf, lickInstrumentOf, Stars } from './lickShared';
 import { Icon } from './icons';
 import { ReportButton } from './ReportProblem';
@@ -150,9 +150,9 @@ function PhraseCoach({ lang, settings, level, items, onSettings, onKeys, onPhras
   const [seed, setSeed] = useState(() => ((Date.now() >>> 10) ^ ((items[levelItem(level)]?.takes ?? 0) * 977)) % 100000);
   const [gi, setGi] = useState(0);
   const phrase0 = useMemo(() => (given?.length ? given[gi % given.length] : phraseFor(level, seed)), [level, seed, given, gi]);
-  const own = useMemo(() => lickFromPhrase(`tx-${phrase0.id}`, phrase0.title, phrase0.key, phrase0.notes, phrase0.chords), [phrase0]);
+  const own = useMemo(() => phraseLick(phrase0, `tx-${phrase0.id}`), [phrase0]);
   // The phrase on the player's instrument (its register): the drill plays and measures it; the comparison uses its notes.
-  const drill: Drill = useMemo(() => ({ ...lickDrill(own, phrase0.key, inst, { range: settings.voiceRange ?? null }), modes: ['ear'] as const, chart: phrase0.chords ? lickChart(own, phrase0.key) : undefined }), [own, phrase0, inst, settings.voiceRange]);
+  const drill: Drill = useMemo(() => phraseByEar(phrase0, inst, settings.voiceRange, own), [own, phrase0, inst, settings.voiceRange]);
   const phrase: Phrase = useMemo(() => ({ ...phrase0, notes: drill.notes.map((n) => ({ midi: n.pitch, beat: n.beat, dur: n.dur })) }), [phrase0, drill]);
   const [step, setStep] = useState(0);
   const [speed, setSpeed] = useState(level >= 6 ? 0.75 : 1);
