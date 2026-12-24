@@ -326,7 +326,7 @@ function PhraseCoach({ lang, settings, level, items, onSettings, onKeys, onPhras
               <p className="tx-why">
                 <Icon k={play.verdict === 'clean' ? 'check' : 'close'} size={14} /> {play.why[lang]}
               </p>
-              <p className="tx-bars" dir="ltr">
+              <p className="tx-bars">
                 <span>
                   {tx.pitch} {Math.round(play.pitchAcc * 100)}%
                 </span>

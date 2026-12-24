@@ -266,7 +266,7 @@ function Board({ t, standings, me, limit, lang }: { t: Strings; standings: RoomS
           <span className="pname">
             {s.nickname}
           </span>
-          <span className="pbest" dir="ltr">
+          <span className="pbest">
             {s.points.toLocaleString(intlTag(lang))} <small>{t.points}</small>
           </span>
         </li>

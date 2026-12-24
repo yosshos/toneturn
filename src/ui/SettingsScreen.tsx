@@ -1048,7 +1048,7 @@ function MidiPanel({ t, lang, pref, onPref, naming, s, onSettings }: { t: String
             <span className="mt-label">{he ? 'בדיקה: נגנו קליד' : 'Test: play a key'}</span>
             <span className="mt-note">{last ? <Note>{displayNote(pc(['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'][last.note % 12]), naming, lang)}</Note> : '—'}</span>
             {last && (
-              <span className="mt-vel" dir="ltr">
+              <span className="mt-vel">
                 {he ? 'עוצמה' : 'velocity'} {last.vel}
               </span>
             )}

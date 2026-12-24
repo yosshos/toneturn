@@ -193,9 +193,12 @@ export function MenuSheet({ t, settings, user, onClose, onNavigate, onSettings, 
             {t.whatsNewIn} <span dir="ltr">{APP_VERSION}</span>
           </h3>
           <Changelog lang={lang} entries={CHANGELOG.slice(0, 1)} bare />
-          <p className="version-line" dir="ltr">
-            {t.version} <b>{APP_VERSION}</b> · {APP_COMMIT}
-            {APP_BUILT && <> · {new Date(APP_BUILT).toLocaleDateString(intlTag(lang === 'he' ? 'he' : 'en', 'en-GB'))}</>}
+          <p className="version-line">
+            {t.version}{' '}
+            <bdi dir="ltr">
+              <b>{APP_VERSION}</b> · {APP_COMMIT}
+              {APP_BUILT && <> · {new Date(APP_BUILT).toLocaleDateString(intlTag(lang === 'he' ? 'he' : 'en', 'en-GB'))}</>}
+            </bdi>
           </p>
           <div className="row">
             {p.updateReady && (

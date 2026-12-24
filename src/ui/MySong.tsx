@@ -37,6 +37,7 @@ import { backupName, buildBackup, restoreBackup } from '../storage/songBackup';
 import type { PieceInstrumentId } from '../engine/piece/instrument';
 import { pieceInstOfCourse } from '../engine/registry';
 import { PdfGuide, PdfGuideLink } from './PdfGuide';
+import { HeText } from './BidiText';
 
 type Lang = 'he' | 'en';
 type T2 = { en: string; he: string };
@@ -632,7 +633,7 @@ function PlayAlong({ lang, settings, course, o, session, onSession, onFinish, on
           ) : (
             <>
               <div className="ms-score">{Math.round(grade.score * 100)}%</div>
-              <p className="ms-bars" dir="ltr">
+              <p className="ms-bars">
                 {grade.timing !== null && (
                   <span>
                     {L(MS.timing)} {Math.round(grade.timing * 100)}%
@@ -783,7 +784,7 @@ function TranscribeMine({ lang, settings, course, o, session, onSession, onFinis
       {step === 'result' && res && (
         <section className={`ms-result v-${res.verdict}`} data-ms-verdict={res.verdict} aria-live="polite">
           <div className="ms-score">{Math.round(res.score * 100)}%</div>
-          <p className="ms-bars" dir="ltr">
+          <p className="ms-bars">
             <span>
               {L(MS.pitch)} {Math.round(res.pitchAcc * 100)}%
             </span>
@@ -797,7 +798,7 @@ function TranscribeMine({ lang, settings, course, o, session, onSession, onFinis
       {step === 'write' && res && (
         <section className="ms-write" data-ms-write={grade ? 'graded' : written.length}>
           <p className="field-hint">
-            {L(MS.writeHow)} <span dir="ltr">{fill(L(phrase.minor ? MS.keyOfMinor : MS.keyOf), { k: keyName(phrase.key, phrase.minor) })}</span>
+            {L(MS.writeHow)} <HeText text={fill(L(phrase.minor ? MS.keyOfMinor : MS.keyOf), { k: keyName(phrase.key, phrase.minor) })} lang={lang} />
           </p>
           <ol className="tx-written" dir="ltr">
             {phrase.notes.map((n, k) => (

@@ -702,7 +702,7 @@ function PiecePage(props: RepertoireProps & { entry: LibEntry; status: ItemStatu
             {fits.map((f, i) => (
               <span key={f.id} data-rep-lick={f.id}>
                 {i ? ' · ' : ''}
-                {f.name[lang]} <bdi dir="ltr">({f.key}, {he ? 'תיבות' : 'bars'} {f.bars.slice(0, 3).join(', ')})</bdi>
+                {f.name[lang]} (<bdi dir="ltr">{f.key}</bdi>, {he ? 'תיבות' : 'bars'} <bdi dir="ltr">{f.bars.slice(0, 3).join(', ')}</bdi>)
               </span>
             ))}
           </p>

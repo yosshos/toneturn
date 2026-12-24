@@ -760,8 +760,8 @@ function Calibrate({ t, latency, onDone }: { t: Strings; latency: number; onDone
         <button className="btn small" onClick={() => void run()} disabled={state === 'run'}>
           {t.calibrate}
         </button>
-        <span className="field-hint" dir="ltr">
-          {t.latency}: {result ?? latency} ms
+        <span className="field-hint">
+          {t.latency}: <bdi dir="ltr">{`${result ?? latency} ms`}</bdi>
         </span>
       </div>
       {state === 'run' && (

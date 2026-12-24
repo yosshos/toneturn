@@ -647,9 +647,8 @@ export function DrillCreator({ lang, edit, onSave, onDelete, onTry, instrument, 
           <>
             {guitar && (settings?.guitarView ?? 'tab') !== 'staff' && <DrillTab drill={preview} fingering={!!settings?.showFingering} picking={!!settings?.showPicking} />}
             {(!guitar || (settings?.guitarView ?? 'tab') !== 'tab') && <TakeStaff drill={preview} />}
-            <p className="dc-meta" dir="ltr">
-              {preview.notes.length} {tx.notes} · {+preview.beats.toFixed(2)} {tx.beats} · ♩ {preview.startBpm}
-              {c.goalBpm ? ` → ${c.goalBpm}` : ''}
+            <p className="dc-meta">
+              {preview.notes.length} {tx.notes} · {+preview.beats.toFixed(2)} {tx.beats} · <bdi dir="ltr">{`♩ ${preview.startBpm}${c.goalBpm ? ` → ${c.goalBpm}` : ''}`}</bdi>
             </p>
           </>
         )}

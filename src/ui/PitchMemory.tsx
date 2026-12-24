@@ -187,9 +187,8 @@ export function PitchMemory({
           )}
           {two && first !== null ? (
             <p className="g2-lead">
-              <small className="g2-dim" dir="ltr">
-                {tx.first}: {name(note)} {first > 0 ? '+' : ''}
-                {Math.round(first)}¢
+              <small className="g2-dim">
+                {tx.first}: <bdi dir="ltr">{`${name(note)} ${first > 0 ? '+' : ''}${Math.round(first)}¢`}</bdi>
               </small>
               <br />
               {tx.thenIv(iv[lang], name((note + iv.semis) % 12))}

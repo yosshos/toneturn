@@ -94,8 +94,8 @@ function VoiceLanes({ drill, result, lang }: { drill: Drill; result: TakeMetrics
       <figcaption className="vl-key">
         <span>● {lang === 'he' ? 'שלכם' : 'yours'}</span>
         <span>○ {lang === 'he' ? 'התנועה הקטנה' : 'smallest moves'}</span>
-        <span dir="ltr">
-          {vl.total} / {vl.best} {lang === 'he' ? 'חצאי טון' : 'semitones'}
+        <span>
+          <bdi dir="ltr">{`${vl.total} / ${vl.best}`}</bdi> {lang === 'he' ? 'חצאי טון' : 'semitones'}
         </span>
       </figcaption>
     </figure>

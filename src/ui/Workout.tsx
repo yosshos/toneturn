@@ -648,8 +648,8 @@ function PlanCard({ t, lang, blocks, nextLine, edited, onStart, onReset, leadsTo
               {lang === 'he' ? 'להחליף' : 'Change'}
             </Button>
           )}
-          <span className="wk-rep-min">
-            {rep.minutes} {tx.min}
+          <span className="wk-rep-min" dir="auto">
+            <bdi dir="ltr">{rep.minutes}</bdi> {tx.min}
           </span>
         </div>
       )}

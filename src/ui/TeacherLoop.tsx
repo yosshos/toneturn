@@ -53,6 +53,7 @@ import { parsePieceKey } from '../engine/repLibrary';
 import { repItem } from '../engine/repertoire';
 import { intlTag } from '../i18n/translate';
 import { INSTRUMENT_NAME } from '../engine/instrumentRanges';
+import { HeText } from './BidiText';
 import { STANDARDS } from '../engine/standardsLib';
 
 type Lang = 'en' | 'he';
@@ -484,8 +485,8 @@ export function GradingInbox({ detail, lang, t, onChanged }: { detail: ClassDeta
             <div className="ib-head">
               <b>{s.name}</b>
               <span>{itemTitle(a, lang, t)}</span>
-              <small dir="ltr">
-                {submissionMeta(s, lang, tx.min)}
+              <small>
+                <HeText text={submissionMeta(s, lang, tx.min)} lang={lang} values />
               </small>
             </div>
             <div className="ib-act">
@@ -509,8 +510,8 @@ export function GradingInbox({ detail, lang, t, onChanged }: { detail: ClassDeta
                 <div className="ib-head">
                   <b>{r.name}</b>
                   <span>{itemTitle(r.a, lang, t)}</span>
-                  <small dir="ltr">
-                    {r.done}/{r.req.length} · ♩{r.bestBpm} · {r.minutes} {tx.min}
+                  <small>
+                    <HeText text={`${r.done}/${r.req.length} · ♩${r.bestBpm} · ${r.minutes} ${tx.min}`} lang={lang} values />
                   </small>
                 </div>
                 <span className="ib-strip" aria-hidden="true">

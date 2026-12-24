@@ -243,7 +243,7 @@ export function ReharmSpot({ lang, settings, saved, onSave, onExit, onResult, be
   return (
     <main className={`panel-screen g2 rh rh-play ${calm ? 'g2-calm' : ''}`} data-game="reharm" data-phase={phase}>
       <G2Head title={tx.title} backLabel={tx.back} onBack={back}>
-        <span className="g2-hud-mini" dir="ltr">
+        <span className="g2-hud-mini">
           {tx.caseN} {run.i + (done ? 0 : 1)}
         </span>
       </G2Head>
