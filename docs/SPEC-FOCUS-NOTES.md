@@ -6,6 +6,7 @@ Owner decisions of 2026-12-23; v1.1 the same day: the late key note (§1), the l
 
 ## 1. The rule
 - **Clean** = the whole take at 95 % and its key notes at the same 95 %. Up to 19 key notes: all of them right. From 20: one may be missed; from 40: two.
+- **Each kind of key note is judged by itself** (owner 2026-12-24): the scale's telling notes, the borrowed voices, the colours a symbol names and the new key's notes each have their own total and the same rule. A missed borrowed voice never uses what the scale's notes allow. A note of two kinds counts in both. The take is clean only when every kind is, and the line names the kind that was missed.
 - **A missed key note alone gives "almost", never "not".** It reaches the verdict only as a fault of `verdictOf`. It never raises a verdict. Stored passes, item ids and the 95 % bar do not change.
 - **A key note is what separates what was asked from its plain version.** An exercise type declares what it asks, as data (`verdict/keyTable.ts`). Shared detectors find the notes, in every key and on every instrument. One reader counts them, one builder names them (`verdict/keyNotes.ts`). No exercise has code of its own.
 - A key note counts as missed when it was left out, when another key was played, or when it came only after a wrong key. **A right key note played late is an ordinary timing error, not a missed key note** (owner decision 2026-12-23): it counts in the take's 95 % and its time. Another octave is right wherever the exercise accepts it. Enharmonics are the same sound.

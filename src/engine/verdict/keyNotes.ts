@@ -26,6 +26,8 @@ export interface KeyTag {
   of?: T2;
   /** Its degree there ("♯9"). */
   deg?: string;
+  /** The other kinds the same note is of: it counts in each (keyFault). */
+  also?: KeyTag[];
 }
 
 // ───────────────────────────── the plain version ─────────────────────────────
@@ -296,7 +298,13 @@ const VOICE_BACK: T2[] = [
 export function withKeyNotes(d: Drill): Drill {
   const asks = asksOf(d.spec.family, d.spec.kind).filter((a): a is Exclude<Ask, 'improv'> => a !== 'improv');
   const tags = new Map<number, KeyTag>();
-  for (const a of asks) DETECT[a](d, (i, t) => void (tags.has(i) || tags.set(i, t)));
+  // (a note's first kind names it; another kind it is of too stands beside it)
+  for (const a of asks)
+    DETECT[a](d, (i, t) => {
+      const was = tags.get(i);
+      if (!was) tags.set(i, t);
+      else if (was.k !== t.k && !was.also?.some((x) => x.k === t.k)) tags.set(i, { ...was, also: [...(was.also ?? []), t] });
+    });
   if (!tags.size && !d.notes.some((n) => n.keyNote)) return d;
   return { ...d, notes: d.notes.map((n, i) => {
     const { keyNote: _old, ...rest } = n;
@@ -312,7 +320,7 @@ export function withKeyNotes(d: Drill): Drill {
 export interface KeyFault {
   of: number;
   missed: number;
-  /** For verdictOf: 1 when more were missed than the same 95 % allows. */
+  /** For verdictOf: 1 when more of one kind were missed than the same 95 % of that kind allows. */
   faults: 0 | 1;
   /** What was missed and where (present with a fault). */
   line?: T2;
@@ -345,16 +353,33 @@ const upside = (n: Pick<ExpNote, 'keyNote' | 'chordId'>, o: Pick<KeyRead, 'pairs
 export function keyFault(per: readonly Pick<NoteResult, 'exp' | 'played' | 'ok' | 'err'>[], o: KeyRead): KeyFault {
   const mine = per.flatMap((r, i) => (r.exp.keyNote ? [i] : []));
   if (!mine.length) return NO_KEY;
-  const lost = mine.filter((i) => {
+  const isLost = (i: number, t: KeyTag): boolean => {
     const r = per[i];
-    if (r.exp.keyNote!.k === 'grace') return !!o.graces?.includes(i);
-    if (upside(r.exp, o)) return true;
+    if (t.k === 'grace') return !!o.graces?.includes(i);
+    if (t.k === 'pair' && upside(r.exp, o)) return true;
     // (another octave is right wherever the exercise takes it as right; a tone the voicing may leave out is still missed here; the
     // right note at the wrong moment is an error of the take and of its time, not a missed note)
     return r.err === 'corrected' || !r.played || mod12(r.played.pitch) !== mod12(r.exp.pitch);
-  });
-  const faults = keyBar(mine.length, lost.length);
-  return { of: mine.length, missed: lost.length, faults, ...(faults ? { line: keyLine(per[lost[0]].exp, lost.length, mine.length, o, per[lost[0]].err === 'corrected'), at: lost } : {}) };
+  };
+  // owner 2026-12-24: each kind of key note is judged by itself (a missed borrowed voice never uses what the scale's own notes allow); a
+  // note of two kinds counts in both. The kind missed first is the one named
+  const kinds = new Map<KeyTag['k'], { of: number; lost: { i: number; t: KeyTag }[] }>();
+  for (const i of mine)
+    for (const t of [per[i].exp.keyNote!, ...(per[i].exp.keyNote!.also ?? [])]) {
+      const g = kinds.get(t.k) ?? { of: 0, lost: [] };
+      kinds.set(t.k, g);
+      g.of++;
+      if (isLost(i, t)) g.lost.push({ i, t });
+    }
+  const over = [...kinds.values()].filter((g) => keyBar(g.of, g.lost.length)).sort((a, b) => a.lost[0].i - b.lost[0].i);
+  const missed = new Set([...kinds.values()].flatMap((g) => g.lost.map((x) => x.i))).size;
+  if (!over.length) return { of: mine.length, missed, faults: 0 };
+  const { i: first, t } = over[0].lost[0];
+  return {
+    of: mine.length, missed, faults: 1,
+    line: keyLine({ ...per[first].exp, keyNote: t }, over[0].lost.length, over[0].of, o, per[first].err === 'corrected'),
+    at: [...new Set(over.flatMap((g) => g.lost.map((x) => x.i)))].sort((a, b) => a - b),
+  };
 }
 /** THE words: the first key note missed, whose it is and where ("B♭ of F major missed, bar 3"; more than one: "2 of 7"). */
 export function keyLine(n: Pick<ExpNote, 'pitch' | 'beat' | 'keyNote' | 'spell' | 'chordId'>, missed: number, of: number, o: KeyRead, corrected = false): T2 {
