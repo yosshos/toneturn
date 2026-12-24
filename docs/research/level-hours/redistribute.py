@@ -1,0 +1,450 @@
+# Redistribution check (owner 2026-12-24). Plain python, no app code. Usage: python -I redistribute.py <scratch dir with steps.json, steps-keys.json, calc2.json, moves.json, moves-src.json, improv-parsed.json> <out dir>
+# Reads: ledger.csv, the two researches, src/engine/tierOverride.ts (sources of today's levels). Writes verdicts.json and model.json for xl2.py.
+import csv, json, math, re, sys, collections
+sys.stdout.reconfigure(encoding='utf-8')
+S, OUT = sys.argv[1], sys.argv[2]
+D = {r['id']: r for r in json.load(open(S + '/steps.json', encoding='utf-8'))}
+K = json.load(open(S + '/steps-keys.json', encoding='utf-8'))
+C2 = json.load(open(S + '/calc2.json', encoding='utf-8'))
+M = json.load(open(S + '/moves.json'))
+SRC = json.load(open(S + '/moves-src.json'))
+IMP = json.load(open(S + '/improv-parsed.json', encoding='utf-8'))
+LED = {r['id']: r for r in csv.DictReader(open('docs/research/ledger/ledger.csv', encoding='utf-8'))}
+OVT = open('src/engine/tierOverride.ts', encoding='utf-8').read().split('\n')
+ADDRESS = ''  # nothing personal is read or written
+
+# ---------------------------------------------------------------- the tempo model (calc.ts.txt, step.ts upNps at quality 1, no context but the target)
+GAP = 4.5
+def cap(nps): return max(0.035, min(0.2, 0.2 * (2 / max(nps, 0.1)) ** 1.16))
+DAMP = False  # calc.ts.txt passes {targetNps} but upNps reads `target`: the real app halves the step near the target (about 12 % more time); the tables keep calc.ts for comparability
+def upnps(at, target):
+    p = min(0.22, cap(at)); raw = at * (1 + p)
+    if DAMP and target and at < target - 1e-9 and abs(raw - target) / target <= 0.1 + 1e-9: p *= 0.5 ** 0.5
+    want = at * (1 + p)
+    return target if DAMP and target and want >= target - 1e-9 else want
+def take(s, bpm): return ((s.get('meter') or 4) + s['beats']) * 60 / bpm + GAP
+def climb(s, frm, T):
+    n = []; b = min(frm, T); npb = s['npb']
+    for _ in range(80):
+        n.append(b)
+        if b >= T * 0.999: break
+        nx = upnps(b * npb / 60, T * npb / 60) * 60 / npb
+        b = min(T, max(b + 1, nx))
+    return n
+def first(s, T, st):
+    c = climb(s, st, T); t = 2 * take(s, st) + sum(take(s, b) for b in c) + 2 * (take(s, .8 * T) + take(s, T)); return t, 2 + len(c) + 4
+def nxt(s, T):
+    c = climb(s, .85 * T, T); return sum(take(s, b) for b in c) + 2 * take(s, T), len(c) + 2
+
+# ---------------------------------------------------------------- per-step cost with the closing rules
+ADD_HAND = set('k-sharm-1 k-sharm-2 k-sharm-3 k-sharm-4 k-sharm-5 k-sharm-6 k-sharm-45 k-sharm-46 scales-12 k-mmhm-25 k-mmhm-26 arpeggios-5 arpeggios-8 arpeggios-10 arpeggios-14 fingers-4 fingers-14 scales-34 arpeggios-30 k-first-6 k-gospel-12'.split())
+def cost(r, track, level, tgt=None, rule='hand', addhand=False, keys_override=None):
+    """-> dict(t, n, cells) hours in seconds for one step, one track, at `level`. rule: any | hand | handU"""
+    if level is None or level > 8 or not r.get('sub'): return None
+    k = K.get(f"{r['sub']}@{level}")
+    req = (k.get('requiredJazz' if track == 'jazz' else 'requiredClassical') or 0) if k else 0
+    F = [dict(s) for s in r['specs'] if s.get('beats') and s.get('targetBpm')]
+    if not F: return None
+    if tgt:
+        for s in F: s['targetBpm'] = tgt; s['startBpm'] = min(s['startBpm'], tgt * 0.85)
+    if addhand:
+        have = {s['hands'] for s in F}
+        for s in list(F):
+            if s['hands'] in ('R', 'L') and ('L' if s['hands'] == 'R' else 'R') not in have:
+                c = dict(s); c['hands'] = 'L' if s['hands'] == 'R' else 'R'; F.append(c)
+    f = r.get('forms') or []; anyMin = any(s.get('minor') for s in F)
+    nk = len(r['keys']) or 1
+    maj = min(k['major'] if k else 0, nk); mnr = min(k['minor'] if k else 0, nk)
+    if keys_override is not None: req = keys_override; maj = min(keys_override, nk); mnr = 0
+    if not req: groups = [(F, 1)]
+    elif len(f) == 1: groups = [(F, mnr if f[0] == 'minor' else maj)]
+    elif anyMin: groups = [([s for s in F if not s.get('minor')], maj), ([s for s in F if s.get('minor')], mnr)]
+    else: groups = [(F, min(req, maj + mnr))]
+    t = n = cells = 0; seen = set(); one = False; left = max(1, req or 1)
+    for L, k0 in groups:
+        if not L: continue
+        kk = max(1, min(k0 or 1, left)); left = max(0, left - kk)
+        for i in range(kk):
+            s = L[i % len(L)]; T = s['targetBpm']
+            ct, cn = first(s, T, s['startBpm']) if not one else nxt(s, T)
+            t += ct; n += cn
+            if one and id(s) not in seen: t += take(s, .85 * T); n += 1
+            if rule != 'any' and s['hands'] in ('R', 'L'):
+                opp = 'L' if s['hands'] == 'R' else 'R'
+                os_ = [x for x in L if x['hands'] == opp]; hasRL = any(x['hands'] == 'RL' for x in L)
+                if os_ and (rule == 'handU' or not hasRL):
+                    et, en = nxt(os_[0], os_[0]['targetBpm']); t += et; n += en
+            one = True; seen.add(id(s)); cells += 1
+    return dict(t=t, n=n, cells=cells, req=req)
+
+# ---------------------------------------------------------------- sources: today's level
+def ov_text(i):
+    ls = [l for l in OVT if re.search(r"'" + re.escape(i) + r"(:\d)?'", l)]
+    return ' '.join(ls)
+APPB = {}
+src_ts = open('src/engine/contentTier.ts', encoding='utf-8').read()
+mm = re.search(r"export const APPENDIX_B[^{]*\{(.*?)\n\};", src_ts, re.S)
+for fam, s in re.findall(r"'?([\w-]+)'?: '([^']*)'", mm.group(1)):
+    for tok in s.split():
+        ns, v = tok.split(':'); mt = re.match(r'([rRG]?)(\d)', v)
+        if ns == '*': APPB[(fam, '*')] = mt.group(1); continue
+        a, _, b = ns.partition('-')
+        for q in range(int(a), int(b or a) + 1): APPB[(fam, q)] = mt.group(1)
+RUNGMOVES = set(re.findall(r"'([\w-]+)': \d", re.search(r"PIANO_RUNG_MOVES[^{]*\{(.*?)\n\};", open('src/engine/drills/topLadder.ts', encoding='utf-8').read(), re.S).group(1)))
+BOARD = re.compile(r'(ABRSM|Trinity|RCM|RSL|LCM)')
+SOFT = re.compile(r'one level (before|early|after|late)|one level|early for the drill|beside|derived|sight-reading|aural|strict|lenient')
+TEACH = re.compile(r'Levine|Harris|Hanon|Galper|Aebersold|Berklee|Czerny|Dohnanyi|Dohnányi|Buckner|Shearing|Barron|Liebman|Mark Levine|RCM|ABRSM Jazz')
+def class_today(r):
+    i, s = r['id'], r['tierSource']; t = ov_text(i)
+    if s == 'spec:override':
+        if re.search(r'owner', t, re.I): return 'O', 'owner decision in tierOverride.ts'
+        if BOARD.search(t) and re.search(r'(G|Grade|L|Level)\s?\d', t):
+            return ('B', 'board named, level derived') if SOFT.search(t) else ('A', 'board and grade named')
+        if 'SM §4.1 anchor' in t or TEACH.search(t): return 'C', 'SM 4.1 anchor (audited ladder placement) / teaching sources'
+        return 'D', 'spec override by audit / own judgement'
+    if s == 'spec:rung':
+        if i in RUNGMOVES: return 'A', 'CALIBRATION-PIANO-GRADES 5.2 rung move: grade named'
+        if re.match(r'(scales|arpeggios|fingers|advanced|control|cadences)-', i): return 'B', 'rung tier from the ABRSM speed table'
+        return 'D', 'rung tier, no board'
+    if s == 'spec:table':
+        fam, _, n = i.rpartition('-'); kd = APPB.get((fam, int(n) if n.isdigit() else -1), APPB.get((fam, '*')))
+        if kd == 'G': return 'B', 'Appendix B grade'
+        if kd == 'R': return 'B', 'Appendix B rung tier'
+        if kd == 'r': return 'D', 'Appendix B path-rating proposal'
+        if kd == '': return 'C', 'Appendix B table value'
+        return 'D', 'table'
+    return 'E', 'derived from the path rating: no source'
+def class_prop(text, verdict=''):
+    if not text: return 'D', ''
+    if re.search(r'owner', text, re.I): return 'O', ''
+    if BOARD.search(text) and re.search(r'(Grade|Level|G|L)\s?\d', text) and not re.search(r'one level (before|early)|hands alone one level', text):
+        return 'A', 'board named'
+    if BOARD.search(text): return 'B', 'board named, level derived'
+    if re.search(r'Levine|Harris|Hanon|Galper|Aebersold|Berklee|Czerny', text): return 'C', 'method named'
+    return 'D', 'research judgement by difficulty / order'
+
+# ---------------------------------------------------------------- the 213 and their verdicts
+univ = sorted(set(i for i in M['mv'] if D[i]['tier'] != M['mv'][i]) | set(M['mg']) | set(M['sh']))
+def src_line(i):
+    return LED[SRC[i][0][0]] if i in SRC else None
+def parts(i):
+    l = src_line(i); return [x.strip() for x in l['text'].split('|')] if l else []
+V = {}  # id -> dict(verdict, lj, lc, reason, kind)
+def setv(i, verdict, lj, lc, why): V[i] = dict(verdict=verdict, lj=lj, lc=lc, why=why)
+# defaults: the extraction, track-aware
+for i in univ:
+    r = D[i]; T0 = r['tier']; pp = parts(i)
+    kind = 'merge' if i in M['mg'] else 'shelve' if i in M['sh'] else 'move'
+    why = (pp[3] if len(pp) > 3 else pp[-1] if pp else '')[:170]
+    if kind == 'merge': setv(i, 'accept', None, None, 'folded into ' + M['mg'][i] + ': ' + why); V[i]['merge'] = M['mg'][i]; continue
+    if kind == 'shelve': setv(i, 'accept', 9, 9, why); continue
+    new = M['mv'][i]; lvtxt = pp[2] if len(pp) > 2 else ''
+    jazz_only = bool(re.search(r'\(Jazz\)|Jazz L\d|, Jazz|and L5 \(Jazz', lvtxt)) and 'Classical' not in lvtxt
+    clas_only = 'Classical only' in lvtxt
+    lj = new; lc = new
+    if jazz_only: lc = T0
+    if clas_only: lj = T0
+    setv(i, 'accept', lj if 'jazz' in r['tracks'] else T0, lc if 'classical' in r['tracks'] else T0, why)
+    if jazz_only and 'classical' in r['tracks']: V[i]['verdict'] = 'accept (jazz only)'
+def O(i, verdict, lj, lc, why, merge=None):
+    setv(i, verdict, lj, lc, why)
+    if merge: V[i]['merge'] = merge
+T = lambda i: D[i]['tier']
+O('arpeggios-20', 'reject', T('arpeggios-20'), T('arpeggios-20'), 'misreading: the research means the beginner hand-over-hand arpeggio of one or two octaves; our step is 3 and 4 octaves, hands together, 62 > 77. It stays at L4. A one-octave form is a new exercise at L1 (Part 3).')
+for i in ('k-switch-3', 'k-switch-4', 'k-switch-5'):
+    O(i, 'reject (owner)', T(i), T(i), 'placed by the owner (SCALE-SWITCHING 2.1, owner:SW-T); the research calls it a level too fast. Not moved: question to the owner.')
+O('k-switch-7', 'accept', 8, 8, 'inside the spec range [6,8] of its own placement (nps rungs): the speed stage at L8')
+O('k-indep-7', 'reject', 1, 1, 'misreading twice: the move to L3 is not in the line; the line merges the harmonic-minor twin k-indep-12 into control-8. L1 is class A (Trinity group 1, tone and balance from the first grade).')
+O('k-indep-12', 'correct (merge)', None, None, 'the line P03-7672c5bb absorbs k-indep-12 (harmonic minor, one hand loud) into control-8; the extraction merged k-indep-7 into k-indep-12 and moved it', merge='control-8')
+for i, tg, why in (('k-indep-9', 'k-indep-1', 'held notes'), ('k-indep-10', 'k-indep-3', 'two voices in one hand'), ('k-indep-11', 'k-indep-6', 'legato and staccato'), ('k-keyx-6', 'k-keyx-1', 'broken octaves'), ('k-keyx-7', 'k-keyx-3', 'canon / ostinato'), ('advanced-7', 'k-indep-5', 'polyrhythm')):
+    O(i, 'correct (merge target)', None, None, f'the line folds the harmonic-minor / more-keys twin into the key axis of its major step ({why}), not into scales-5 as read; its own move line is void once folded', merge=tg)
+O('k-modes-10', 'correct', 4, 4, 'two lines: move to L4, and merge into k-switch-1 (L2). A merge at L2 would put the modes through the parent scale at L2, against the research own L4. Kept as its own form at L4.')
+O('k-modes-3', 'accept', 4, 4, 'bebop dominant each hand L4')
+O('k-modes-4', 'correct', 5, 5, 'extraction misread the pair "L4; L5": hands together is L5 (one level after each hand, as in the code)')
+O('scales-34', 'correct', 5, 5, 'same misread: hands together is L5')
+O('k-modes-9', 'accept (jazz only)', 5, T('k-modes-9'), 'all modes on one root: L5 (Jazz); modes through the parent (k-modes-10) is L4')
+O('k-montuno-7', 'correct', 6, 6, 'misread "L4; L5 -> L5; L6": the second group moves to L6'); O('k-montuno-15', 'correct', 6, 6, 'misread "L4; L5 -> L5; L6": the second group moves to L6')
+O('k-harm-4', 'accept', 6, 6, 'voicing level + 1: drop 2 under the melody L6')
+for i in ('k-harm-5', 'k-tex-12'): O(i, 'correct', 7, 7, 'misread "L6; L7": the second group moves to L7 (drop 3 and So What under a melody)')
+O('cadences-5', 'split', 7, 7, 'two lines: Neapolitan L7, augmented 6th L8 (that form is cadences-13). Counted at L7 with the Neapolitan form.')
+O('k-sharm-3', 'correct', 3, 3, 'major and modes L3; target lowered from 110 to 100 (3.3 notes a second, the L3 speed) as the SPEED line asks')
+O('k-sharm-4', 'correct (split)', 5, 3, 'minor L3 in both tracks; the Harris scale forms L5 jazz. Counted L5 jazz, L3 classical.')
+O('arpeggios-13', 'question', T('arpeggios-13'), T('arpeggios-13'), 'the research gives L2 for triads and L8 for four-note chords; the generated step shows chord lists of 7 left-hand chords per form and no chord size. Unresolved: stays L8 until the generator is read. SPEED table says four-note blocked chords start at L5 (the two researches disagree)')
+O('arpeggios-8', 'accept (split)', 2, 2, 'one octave L2, two octaves L3: counted at L2')
+O('scales-17', 'accept (split)', 0, 0, 'D minor one octave L0 (ABRSM Initial); the two-octave forms stay L1')
+O('scales-16', 'reject', T('scales-16'), T('scales-16'), 'already in the code: options :0 and :1 (C major, contrary) are placed at L1 by SPEC-PIANO-DEPTH Q2')
+O('control-4', 'reject', T('control-4'), T('control-4'), 'options :0/:1 (one hand) are already L2 in the code; hands together stays L5 (class B: Trinity G7 one level before) against the research L3 (class D)')
+O('control-13', 'reject', T('control-13'), T('control-13'), 'one-hand options already L3; together stays L6 (Trinity G7, class B) against the research L5 (D)')
+O('fingers-9', 'split (not moved)', T('fingers-9'), T('fingers-9'), 'mordent and grace note L3, the rest L5: needs form-level levels; step counted at L5')
+O('k-rhythm-1', 'split (not moved)', T('k-rhythm-1'), T('k-rhythm-1'), '8ths L1 accepted for that form; triplets: ABRSM sight-reading G6 puts them at L5 (class A) against the research L3 (D) -> stay; 16ths L3 already in code (:2). Step counted at its level.')
+O('k-vocab-10', 'split (not moved)', T('k-vocab-10'), T('k-vocab-10'), 'six variants over three levels (2 and 4 L2, the "and" L7, the gap L8): step stays L8 until split')
+O('k-rhythm-15', 'split (not moved)', T('k-rhythm-15'), T('k-rhythm-15'), 'duplets and triplets L7, 12/8 and 2/2 L8: step stays L8 until split (Classical L7 has nothing else: add the split)')
+O('control-6', 'accept (split)', 4, 4, 'two-note chords L4, three and four notes L5: counted at L4')
+O('k-ear-32', 'reject', T('k-ear-32'), T('k-ear-32'), 'misreading: the step stays L7 (ABRSM G7 lower part, class A); only its bass-only variant opens at L5')
+O('k-ear-9', 'accept (split)', 7, 7, 'both parts L7 (ABRSM G7 lower part); the upper-part variant stays L6')
+O('advanced-10', 'correct', 8, 8, 'the line says beyond L8 and the extraction read L8; RCM L10 is read as ABRSM G8 in CALIBRATION, so L8 is kept; an open question for the outside reader')
+O('advanced-12', 'reject', T('advanced-12'), T('advanced-12'), 'misread "beyond L8": only the together variants go beyond; hands alone stays L7 (ABRSM G7, class A)')
+O('advanced-8', 'split (not moved)', T('advanced-8'), T('advanced-8'), 'three unrelated things in one step: split along rows or drop; no level change until split')
+for i in ('arpeggios-6', 'arpeggios-15'):
+    O(i, 'reject', T(i), T(i), 'the research says contrary-motion arpeggios are in no board; the code cites Trinity G7 for contrary dominant/diminished arpeggios (CALIBRATION-PIANO-GRADES). A fact about our app is wrong; stays')
+O('scales-35', 'accept (jazz only)', 9, T('scales-35'), 'melodic minor a 3rd, 6th, 10th apart: ABRSM G7-8 (class A) keeps it for classical at L7; jazz may shelve it (owner question 7, optional above Level 6)')
+O('scales-39', 'accept', 9, 9, 'Harris scales apart: no board asks it')
+O('arpeggios-2', 'accept', 6, 6, 'ABRSM G7 / RCM L7 (hands alone one level before)')
+O('k-sharm-7', 'correct (own find)', 3, 3, 'not in the research list: triads on every degree, arpeggiated, in all modes at 4.5 notes a second (90) at L0 = the L5 speed; ordered after k-sharm-43 (root-position triads on every degree, L2). Proposed L3, target 66 (3.3), class D')
+O('k-sharm-8', 'correct (own find)', 3, 3, 'same as k-sharm-7 for minor and the Harris scales')
+for i in ('k-mmhm-7', 'k-mmhm-8', 'k-mmhm-9', 'k-mmhm-11', 'k-mmhm-12', 'k-mmhm-26'):
+    O(i, 'accept (replaced)', 9, 9, 'replaced by one step "harmonic minor from every degree" (new exercise, Part 3)')
+O('arpeggios-7', 'reject', T('arpeggios-7'), T('arpeggios-7'), 'class A today (ABRSM Jazz G4-5 names maj7 / m7 / half-diminished broken arpeggios) against the research judgement "an early-grade jazz requirement" (class D): a placement by a board moves only against another board. Stays L4.')
+for i in ('cadences-2', 'cadences-14'):
+    O(i, 'reject', T(i), T(i), 'today L4 rests on the keyboard-harmony tradition (about G5) and RCM L9 for the cadential 6/4 (CALIBRATION 5.2); the research gives only an order argument (a level has one step). Stays; the empty Classical L3 is filled with new exercises instead (H-1, H-5, H-6)')
+for i in ('arpeggios-10', 'arpeggios-30'): V[i]['why'] += ' [A against A: the app cites ABRSM G6 / Trinity for the dominant 7th; the research cites RCM L9-10. Open question for the outside reader]'
+V['k-mmhm-7']  # keep
+for i in ('jazz-5',): V[i]['why'] += ' (its 12 variants are separate rows in the Jazz table already moved to L6-L7)'
+# owner-decision check results are recorded in the reasons above; anything else follows the researches (owner: canonical)
+TGT = {'k-sharm-3': 100, 'k-sharm-4': 100, 'k-sharm-7': 66, 'k-sharm-8': 66, 'k-lh-7': 80, 'k-lh-8': 108, 'accomp-30': 92, 'accomp-31': 100, 'k-pop-7': 78, 'accomp-3': 80, 'k-nola-1': 80, 'k-nola-2': 80, 'k-comp-1': 120, 'k-comp-2': 120, 'k-comp-6': 132}
+for i in ('accomp-21', 'accomp-22', 'accomp-25', 'accomp-26', 'accomp-27', 'accomp-28', 'accomp-29'):
+    if i in D: TGT[i] = round(max(s['targetBpm'] for s in D[i]['specs'] if s.get('targetBpm')) * 0.85)
+if 'accomp-36' in D: TGT['accomp-36'] = round(max(s['targetBpm'] for s in D['accomp-36']['specs'] if s.get('targetBpm')) * 4.2 / 5.3)
+
+# ---------------------------------------------------------------- final levels and hours
+def level_of(r, track, after):
+    i = r['id']
+    if not after: return r['tier']
+    v = V.get(i)
+    if not v: return r['tier']
+    if 'merge' in v and v['merge'] is not None: return 'merged'
+    lv = v['lj'] if track == 'jazz' else v['lc']
+    return r['tier'] if lv is None else lv
+AREA = {'scales': 'Technique', 'arpeggios': 'Technique', 'fingers': 'Technique', 'hands': 'Technique', 'dynamics': 'Touch', 'balance': 'Touch', 'articulation': 'Touch', 'pedal': 'Touch', 'pulse': 'Time', 'subdivision': 'Time', 'oddmeter': 'Time', 'build': 'Harmony', 'connect': 'Harmony', 'comping': 'Comping', 'bass': 'Solo piano', 'lhharmony': 'Solo piano', 'reharm': 'Solo piano', 'chordmelody': 'Solo piano', 'vocabulary': 'Improvisation', 'lines': 'Improvisation', 'melodic': 'By ear', 'harmonic': 'By ear', 'transpose': 'By ear', 'sing': 'By ear', 'reading': 'Sight-reading', 'pieces': 'Repertoire (drills)'}
+rows = []
+for r in D.values():
+    if not r.get('sub'): continue
+    for track in ('jazz', 'classical'):
+        if track not in r['tracks']: continue
+        L0 = r['tier']
+        if L0 is None or L0 > 8: continue
+        c_today_any = cost(r, track, L0, rule='any'); c_today_hand = cost(r, track, L0, rule='hand')
+        if not c_today_any: continue
+        L1 = level_of(r, track, True)
+        tg = TGT.get(r['id'])
+        if L1 == 'merged' or (isinstance(L1, int) and L1 > 8):
+            c1a = c1h = c1u = None
+        else:
+            c1a = cost(r, track, L1, tg, 'any'); c1h = cost(r, track, L1, tg, 'hand'); c1u = cost(r, track, L1, tg, 'handU')
+        # with the missing hand forms (Part 3)
+        c2 = None if c1h is None else (cost(r, track, L1, tg, 'hand', addhand=True) if r['id'] in ADD_HAND else c1h)
+        rows.append(dict(id=r['id'], track=track, sub=r['sub'], area=AREA.get(r['sub'], '?'), title=r['title'], L0=L0, L1=L1, src0=class_today(r), any0=c_today_any, hand0=c_today_hand, anyN=c1a, handN=c1h, upN=c1u, newhand=c2))
+# today's calc2 check
+chk = [(x['t'], next((q['any0']['t'] for q in rows if q['id'] == x['id'] and q['track'] == x['track']), None)) for x in C2 if x['q'] == 1][:400]
+errs = [abs(a - b) / a for a, b in chk if b]
+print('model vs calc2: n', len(errs), 'mean abs rel err', round(sum(errs) / max(1, len(errs)), 4), 'max', round(max(errs), 3))
+tot_c2 = sum(x['t'] for x in C2 if x['q'] == 1 and x['track'] == 'jazz'); tot_me = sum(q['any0']['t'] for q in rows if q['track'] == 'jazz')
+print('jazz total calc2 h', round(tot_c2 / 3600), 'model h', round(tot_me / 3600))
+
+# ================================================================ Part 2: the improvisation path costed
+IK = {0: 2, 1: 3, 2: 3, 3: 3, 4: 5, 5: 7, 6: 9, 7: 12, 8: 12}   # keys per level, the improvisation research (matrix of keys); the owner's rule asks every key of the level
+IK_TODAY = {0: 1, 1: 3, 2: 3, 3: 3, 4: 10, 5: 13, 6: 18, 7: 24, 8: 24}   # today's required keys (jazz)
+def spec_from(fr, lv, free_s=None):
+    fl = fr.lower()
+    tm = re.search(r'(\d+) > (\d+)', fr)
+    meter = 3 if 'waltz' in fl else 5 if '5/4' in fl else 4
+    bars = None
+    m = re.search(r'(\d+) times', fr)
+    if m and 'band plays one bar' in fl: bars = 16
+    if bars is None:
+        m = re.findall(r'(\d+)[ -]bars?', fr)
+        if m: bars = int(m[0])
+    if bars is None:
+        m = re.search(r'(\d+|one|two|three|four) choruses?|one chorus', fr)
+        per = 12 if 'blues' in fl else 32 if re.search(r'32|aaba|rhythm changes|standard', fl) else 16
+        if m:
+            w = m.group(1) or 'one'; k = int(w) if w.isdigit() else {'one': 1, 'two': 2, 'three': 3, 'four': 4}[w]; bars = k * per
+    if bars is None: bars = 12 if 'blues' in fl else 8
+    if free_s: return dict(meter=4, beats=int(free_s * 1.0) - 4 + 0, npb=1, startBpm=60, targetBpm=60), bars
+    if tm: a, b = int(tm.group(1)), int(tm.group(2))
+    else: a, b = 60, 84
+    pm = re.search(r'\(([\d.]+)/s', fr)
+    npb = max(1, round(float(pm.group(1)) * 60 / b)) if pm else (3 if 'triplet' in fl and 'quarter-note triplet' not in fl else 2 if 'eighth' in fl else 1)
+    return dict(meter=meter, beats=bars * meter, npb=npb, startBpm=a, targetBpm=b), bars
+def keyed(s, keys):
+    t = n = 0
+    for k in range(keys):
+        ct, cn = first(s, s['targetBpm'], s['startBpm']) if k == 0 else nxt(s, s['targetBpm'])
+        t += ct; n += cn
+    return t, n
+path = []
+for st in IMP['steps']:
+    lv = st['lv']; fr = st.get('Frame', '')
+    free = 30 if (lv == 0 and st['n'] == 1) else None
+    sp, bars = spec_from(fr, lv, free)
+    t, n = keyed(sp, IK[lv])
+    path.append(dict(kind='Lines', lv=lv, n=st['n'], code=f"{lv}.{st['n']}", title=st['title'], frame=fr, rule=st.get('Rule', ''), maps=st.get('Maps to', ''), bars=bars, start=sp['startBpm'], target=sp['targetBpm'], npb=sp['npb'], meter=sp['meter'], keys=IK[lv], t=t, n_takes=n, excluded=(lv == 8 and st['n'] == 6)))
+for code, cells in IMP['voc']:
+    parts_ = [x.strip() for x in cells.split('|')]
+    mat, how, cnt, maps = (parts_ + ['', '', '', ''])[:4]
+    lv = int(re.match(r'V(\d)', code).group(1)); duty = 'duty' in mat.lower()
+    tm = re.search(r'(\d+) > (\d+)', how)
+    tg = re.search(r'target is (\d+)|timed to (\d+)', how)
+    if tm: a, b = int(tm.group(1)), int(tm.group(2))
+    elif tg: b = int(tg.group(1) or tg.group(2)); a = round(b * 0.65)
+    else:
+        prev = [p for p in path if p['kind'] == 'Lines' and p['lv'] == lv]; a, b = prev[0]['start'], prev[0]['target']
+    bars = 8 if duty else 32 if 'whole forms' in mat else 12 if 'jazz blues' in mat else 4
+    npb = 2 if re.search(r'eighth|lines|licks|cell|1-2-3-5|enclos|approach', (mat + how).lower()) else 1
+    sp = dict(meter=4, beats=bars * 4, npb=npb, startBpm=a, targetBpm=b)
+    t, n = keyed(sp, IK[lv])
+    path.append(dict(kind='Vocabulary', lv=lv, n=int(code.split('.')[1]), code=code, title=mat[:90], frame=how, rule=cnt, maps=maps, bars=bars, start=a, target=b, npb=npb, meter=4, keys=IK[lv], t=t, n_takes=n, excluded=False))
+# ---- mapping of today's 210 steps
+def ids_in(s):
+    out = []; pre = None
+    for m in re.finditer(r'([a-z][a-z0-9]*(?:-[a-z][a-z0-9]*)*)-(\d+)(?:\s*(?:to|–)\s*-?(\d+))?|(?<![\w])-(\d+)(?:\s*to\s*-?(\d+))?', s):
+        if m.group(1): pre = m.group(1); a = int(m.group(2)); b = int(m.group(3) or a)
+        elif pre: a = int(m.group(4)); b = int(m.group(5) or a)
+        else: continue
+        for q in range(a, min(b, a + 40) + 1):
+            k = f'{pre}-{q}'
+            if k in D: out.append(k)
+    return out
+stage_src = open('src/engine/improv/stageLadder.ts', encoding='utf-8').read()
+codes = re.findall(r"\{ code: '(\w+)', sub: '(\w+)'", stage_src); CODEID = {c: f'k-istage-{i+1}' for i, (c, s_) in enumerate(codes)}
+def stage_ids(s):
+    out = []
+    for m in re.finditer(r'stages?\s+((?:\w\w?(?:,\s*|\s+and\s+|\s*))+)', s):
+        for c in re.findall(r'\b(\d[a-z]|v\d)\b', m.group(1)):
+            if c in CODEID: out.append(CODEID[c])
+    return out
+today = {r['id']: r for r in D.values() if r['sub'] in ('lines', 'vocabulary')}
+disp = {}
+for p in path:
+    ref = ids_in(p['maps']) + stage_ids(p['maps'])
+    for i in ref:
+        if i not in today: continue
+        kind = 'level piece' if (p['kind'] == 'Lines' and p['n'] == 8) else ('vocabulary step' if p['kind'] == 'Vocabulary' else 'path step')
+        if re.search(r'made into a rule|join after', p['maps']) and i not in stage_ids(p['maps']) and kind == 'path step' and False: kind = 'rule'
+        if i not in disp or (disp[i]['kind'] == 'level piece' and kind != 'level piece'): disp[i] = dict(kind=kind, step=p['code'], via=p['title'][:60])
+docs = open('docs/research/IMPROV-PATH-FABLE-REV2-2026-12-23.md', encoding='utf-8').read()
+for i in today:
+    if i in disp: continue
+    if re.search(re.escape(i) + r'(?![\w-])', docs) or any(re.search(r'\b' + c + r'\b', docs.replace(' ', ' ')) and False for c in []):
+        disp[i] = dict(kind='rule or variation', step='', via='named in the register or the engine sections')
+    else: disp[i] = dict(kind='no place', step='', via='')
+# special: 8.6 trading fours is against the owner decision 2026-12-14 (Q18)
+for i in ('k-istage-35', 'k-bebop-8'):
+    if i in disp: disp[i]['note'] = 'trading fours stays beyond Level 8 (owner 2026-12-14, Q18): step 8.6 of the research is not counted'
+imp_today = collections.defaultdict(lambda: [0, 0, 0])
+for r in today.values():
+    if 'jazz' in r['tracks'] and r['tier'] is not None and r['tier'] <= 8:
+        c = cost(r, 'jazz', r['tier'], rule='any')
+        if c: imp_today[disp[r['id']]['kind']][0] += 1; imp_today[disp[r['id']]['kind']][1] += c['t']; imp_today[disp[r['id']]['kind']][2] += c['n']
+
+# ================================================================ Part 3: the new exercises, estimates
+NEWPKG = {'HARM-NEW': ('connect', False), 'TIME-NEW': ('pulse', True), 'TECH-NEW': ('scales', False), 'TOUCH-NEW': ('dynamics', True), 'COMP-NEW': ('comping', False), 'SOLO-NEW': ('bass', False)}
+newx = []
+for r in LED.values():
+    pk = re.match(r'\[([\w-]+)\] new step', r['notes'] or '')
+    if not pk or pk.group(1) not in NEWPKG or r['status'] != 'todo': continue
+    tx = r['text']; mm_ = re.match(r'\*\*([A-Z]-\d+)\*\*\s*(.*?)\s*\|', tx)
+    if not mm_: continue
+    sub, exempt = NEWPKG[pk.group(1)]
+    must = 'must-have' in r['notes']
+    lv = re.search(r'\bL(\d)\b', tx); lv = int(lv.group(1)) if lv else 3
+    tm = re.search(r'(\d+) > (\d+)', tx); a, b = (int(tm.group(1)), int(tm.group(2))) if tm else (60, 96)
+    bars = re.search(r'(\d+)[- ]bars?', tx); bars = int(bars.group(1)) if bars else (12 if 'blues' in tx.lower() else 8 if 'chart' in tx.lower() else 4)
+    kd = K.get(f'{sub}@{lv}') or {}
+    keys = 1 if exempt else max(1, kd.get('requiredJazz') or 1)
+    npb = 2 if re.search(r'8ths|eighth', tx) else 1
+    sp = dict(meter=4, beats=bars * 4, npb=npb, startBpm=a, targetBpm=b)
+    t_, n_ = keyed(sp, keys)
+    keys_c = 1 if exempt else max(1, kd.get('requiredClassical') or 1); tc_, nc_ = keyed(sp, keys_c)
+    both = bool(re.search(r'\bCJ\b|Classical', tx)) and not re.search(r'\bJazz\b\.|Jazz only', tx)
+    newx.append(dict(both=both, tc=tc_, nc=nc_, id=r['id'], code=mm_.group(1), title=mm_.group(2)[:60], pkg=pk.group(1), must=must, lv=lv, start=a, target=b, bars=bars, keys=keys, keyed=not exempt, t=t_, n=n_, area={'HARM-NEW': 'Harmony', 'TIME-NEW': 'Time', 'TECH-NEW': 'Technique', 'TOUCH-NEW': 'Touch', 'COMP-NEW': 'Comping', 'SOLO-NEW': 'Solo piano'}[pk.group(1)], sub=sub, source=class_prop(tx)[0], text=tx[:260]))
+# the one step that replaces the shelved harmonic-minor-from-every-degree steps (estimate: as k-mmhm-7)
+rm = D['k-mmhm-7']; c = cost(rm, 'jazz', 8)
+newx.append(dict(both=False, tc=0, nc=0, id='NEW-HM-DEGREES', code='N-HM', title='Harmonic minor from every degree (replaces k-mmhm-7 to -12, -26)', pkg='SHELVE-REPLACE', must=True, lv=8, start=60, target=0, bars=0, keys=12, keyed=True, t=c['t'], n=c['n'], area='Technique', sub='scales', source='D', text='the research replaces seven 8-variant steps by one'))
+
+def addnew(code, title, pkg, must, lv, a, b, bars, sub, area, text, src='D'):
+    kd = K.get(f'{sub}@{lv}') or {}; keys = max(1, kd.get('requiredJazz') or 1)
+    sp = dict(meter=4, beats=bars * 4, npb=1, startBpm=a, targetBpm=b); t_, n_ = keyed(sp, keys)
+    newx.append(dict(both=False, tc=0, nc=0, id='NEW-' + code, code=code, title=title, pkg=pkg, must=must, lv=lv, start=a, target=b, bars=bars, keys=keys, keyed=True, t=t_, n=n_, area=area, sub=sub, source=src, text=text))
+addnew('S-1', 'Held shells under an improvised line (blues, band, one rule in the right hand)', 'SOLO-NEW', True, 3, 80, 112, 12, 'lhharmony', 'Solo piano', 'P07-b7c23929: the owner approved a solo over simple left-hand chords from Level 3', 'D')
+addnew('S-2a', 'Walking bass by rule on a blues (two rules)', 'SOLO-NEW', True, 5, 112, 144, 12, 'bass', 'Solo piano', 'P07-8493d1bd', 'D')
+addnew('S-2b', 'Walking bass by rule on a 32-bar form (three rules)', 'SOLO-NEW', True, 6, 144, 176, 32, 'bass', 'Solo piano', 'P07-8493d1bd', 'D')
+addnew('S-2c', 'Walking bass by rule, any form, in 12 keys', 'SOLO-NEW', True, 7, 176, 200, 32, 'bass', 'Solo piano', 'P07-8493d1bd: fills the empty Jazz Bass Level 7', 'D')
+addnew('S-3b', 'Nocturne left hand with a pedal change per chord', 'SOLO-NEW', False, 6, 60, 92, 8, 'bass', 'Solo piano', 'P07-38f16a73 (b), nice to have', 'D')
+
+# ================================================================ checks
+def FL(i, track):
+    r = D[i]; l = level_of(r, track, True); return r['tier'] if l == 'merged' else l
+checks = {}
+# 1. sub-area x level counts after the moves, both tracks
+cnt = collections.defaultdict(int); cnt0 = collections.defaultdict(int)
+for q in rows:
+    cnt0[(q['track'], q['sub'], q['L0'])] += 1
+    if isinstance(q['L1'], int) and q['L1'] <= 8: cnt[(q['track'], q['sub'], q['L1'])] += 1
+empt = []
+for track in ('jazz', 'classical'):
+    for sub in sorted({q['sub'] for q in rows}):
+        lv = [l for l in range(9) if cnt[(track, sub, l)] or cnt0[(track, sub, l)]]
+        if len(lv) < 3: continue
+        for l in range(min(lv), max(lv) + 1):
+            if cnt[(track, sub, l)] <= 1 and (cnt0[(track, sub, l)] != cnt[(track, sub, l)] or cnt[(track, sub, l)] == 0):
+                empt.append(dict(track=track, sub=sub, level=l, today=cnt0[(track, sub, l)], after=cnt[(track, sub, l)]))
+checks['thin'] = empt
+checks['counts'] = {f'{a}|{b}|{c}': [cnt0[(a, b, c)], cnt[(a, b, c)]] for (a, b, c) in set(cnt) | set(cnt0)}
+# 2. ingredient before use (pairs: use, learned-in)
+PAIRS = [('k-tune-3', 'k-cadlib-1', 'shells before shells through a head'), ('k-tune-4', 'voicings-4', 'rootless built before rootless through a head'), ('k-tune-5', 'k-cadlib-10', 'drop 2 connected before drop 2 through a head'), ('k-comp-18', 'k-sharm-15', 'drop 2 built before drop 2 comping'), ('k-cadlib-42', 'k-sharm-15', 'drop 2 built before drop 2 in the Charleston'), ('k-comp-10', 'k-sharm-61', 'two-hand voicings built before they are comped'), ('k-harm-4', 'k-sharm-15', 'drop 2 built before drop 2 under a melody'), ('k-tex-12', 'voicings-7', 'So What voicing built before it is used under a melody'), ('k-solo-1', 'k-cadlib-1', 'guide tones connected before an improvised line on them'), ('k-brazil-3', 'voicings-4', 'rootless built before the rootless bossa comp'), ('k-sharm-77', 'k-sharm-75', 'sharp 11 after 6/9 (as the research orders)'), ('k-cadlib-17', 'k-sharm-13', 'four-way close after block 7ths'), ('k-ear-10', 'k-cadlib-1', 'ii-V-I by ear after the shells exist'), ('k-ear-11', 'voicings-4', 'rootless by ear after rootless is built'), ('scales-20', 'scales-19', 'Dorian together after each hand'), ('scales-23', 'scales-22', 'Lydian together after each hand'), ('k-modes-9', 'k-modes-10', 'all modes on one root after the modes through the parent'), ('k-modes-4', 'k-modes-3', 'bebop together after each hand'), ('arpeggios-18', 'arpeggios-2', 'inversions together after inversions apart'), ('k-sharm-5', 'k-sharm-3', 'double 3rds after broken 3rds'), ('k-reharm-1', 'k-sharm-76', 'altered dominants used after they are built'), ('k-rbr-19', 'k-sharm-76', 'the altered tone of a dominant after altered dominants are built')]
+viol = []
+for u, b, why in PAIRS:
+    if u in D and b in D:
+        for track in ('jazz', 'classical'):
+            if track in D[u]['tracks'] and track in D[b]['tracks']:
+                lu, lb = FL(u, track), FL(b, track)
+                if isinstance(lu, int) and isinstance(lb, int) and lu < lb: viol.append(dict(track=track, use=u, base=b, lu=lu, lb=lb, why=why))
+checks['prereq'] = viol; checks['prereq_checked'] = len([1 for u, b, w in PAIRS if u in D and b in D])
+# 3. hands rule: where it breaks
+HTL = {'scales': (1, 'A', 'ABRSM G1: C major hands together, one octave'), 'arpeggios': (3, 'A', 'ABRSM G3: the first hands-together arpeggios, 2 octaves'), 'fingers': (2, 'B', 'Hanon 2-5 hands together at L2 (CALIBRATION table, RCM / ABRSM speed)'), 'dynamics': (2, 'B', 'Trinity G2 scales at f / p; ABRSM G1 hairpins'), 'articulation': (1, 'A', 'ABRSM / Trinity G1: legato and staccato over one octave'), 'build': (3, 'D', 'research order: two-hand voicings L3+'), 'connect': (3, 'D', 'research order'), 'comping': (3, 'C', 'Levine / Galper: two hands from the rhythm set at L3'), 'bass': (2, 'D', 'own judgement'), 'lhharmony': (2, 'D', 'own judgement'), 'pulse': (1, 'A', 'ABRSM G1: quarters and halves, hands together, 8 bars'), 'subdivision': (2, 'B', 'ABRSM G2 sight-reading'), 'reading': (1, 'A', 'ABRSM G1 sight-reading: both hands'), 'melodic': (3, 'B', 'RCM L4: playback with both hands'), 'harmonic': (3, 'B', 'RCM L5: triads in any voicing')}
+HTSTEP = {'scales-7': (4, 'A', 'ABRSM G4: the first hands-together chromatic scale'), 'scales-8': (7, 'A', 'ABRSM G7: a 3rd apart'), 'scales-13': (8, 'A', 'ABRSM G8: a 6th / 10th apart'), 'scales-14': (8, 'A', 'ABRSM G8'), 'scales-35': (7, 'A', 'ABRSM G7'), 'scales-39': (8, 'D', 'no board')}
+breaks = []
+for q in rows:
+    r = D[q['id']]; L = q['L1'] if isinstance(q['L1'], int) else q['L0']
+    hs = {s['hands'] for s in r['specs'] if s.get('beats') and s.get('targetBpm')}
+    if 'RL' in hs or not ({'R', 'L'} <= hs): continue
+    htl = HTSTEP.get(q['id']) or HTL.get(q['sub'])
+    if htl and L >= htl[0]: breaks.append(dict(id=q['id'], track=q['track'], sub=q['sub'], level=L, htl=htl[0], src=htl[1], title=q['title'][:60]))
+checks['ht_break'] = breaks; checks['htl'] = {k: list(v) for k, v in HTL.items()}; checks['htstep'] = {k: list(v) for k, v in HTSTEP.items()}
+# 4. keys opened per level (new keys), jazz and classical
+keysopen = {}
+for sub in ('scales', 'arpeggios', 'fingers', 'build', 'connect', 'comping', 'bass', 'lines'):
+    keysopen[sub] = [[(K.get(f'{sub}@{l}') or {}).get('requiredJazz', 0), (K.get(f'{sub}@{l}') or {}).get('requiredClassical', 0)] for l in range(9)]
+checks['keys'] = keysopen
+# 5. classical left hand: Bass + Left-hand harmony as one topic
+lh = []
+for q in rows:
+    if q['track'] == 'classical' and q['sub'] in ('bass', 'lhharmony') and isinstance(q['L1'], int) and q['L1'] <= 8:
+        r = D[q['id']]; sp = [s for s in r['specs'] if s.get('targetBpm')]
+        lh.append(dict(id=q['id'], title=q['title'], sub=q['sub'], today=q['L0'], level=q['L1'], nps=round(max(s['npsTarget'] or 0 for s in sp), 2), target=max(s['targetBpm'] for s in sp), npb=sp[0]['npb'], chords=max(s['chordsL'] or 0 for s in sp)))
+lh.sort(key=lambda x: (x['level'], x['nps'], x['chords']))
+checks['lh'] = lh
+# 6. source classes of the placements: today and the proposal
+cls = {}
+for i in univ + ['k-sharm-7', 'k-sharm-8', 'k-indep-12']:
+    r = D[i]; v = V.get(i, {}); pp = parts(i); txt = (pp[3] if len(pp) > 3 else pp[-1] if pp else '') + ' ' + v.get('why', '')
+    pc = class_prop((pp[3] if len(pp) > 3 else '') or v.get('why', ''))
+    if i in ('scales-7', 'arpeggios-10', 'arpeggios-30'): pc = ('A', 'board named')
+    cls[i] = dict(today=class_today(r), prop=pc)
+checks['cls'] = cls
+today_cls = collections.Counter()
+for q in rows:
+    if q['track'] == 'jazz' and isinstance(q['L0'], int): today_cls[(q['area'], q['L0'], q['src0'][0])] += 1
+checks['today_cls'] = {f'{a}|{l}|{c}': n for (a, l, c), n in today_cls.items()}
+# 7. targets
+def tgt_of(r):
+    sp = [s for s in r['specs'] if s.get('targetBpm')]
+    if not sp: return None
+    s = max(sp, key=lambda x: x['targetBpm']); return dict(bpm=s['targetBpm'], npb=s['npb'], nps=s.get('npsTarget'))
+checks['targets'] = {i: tgt_of(D[i]) for i in D if D[i].get('sub')}
+json.dump(dict(rows=rows, V=V, TGT=TGT, univ=univ, path=path, disp=disp, newx=newx, checks=checks, imp_today={k: v for k, v in imp_today.items()}), open(OUT + '/model.json', 'w', encoding='utf-8'), ensure_ascii=False, default=str)
+H = lambda x: round(x / 3600, 1)
+print('path hours', H(sum(p['t'] for p in path if not p['excluded'])), 'steps', len(path), 'excluded', [p['code'] for p in path if p['excluded']])
+print('today improv jazz hours by disposition', {k: (v[0], H(v[1])) for k, v in imp_today.items()})
+print('new', collections.Counter((x['pkg'], x['must']) for x in newx), 'hours must', H(sum(x['t'] for x in newx if x['must'])), 'nice', H(sum(x['t'] for x in newx if not x['must'])))
