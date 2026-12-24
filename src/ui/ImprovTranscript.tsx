@@ -710,7 +710,9 @@ export function whyText(w: WhyLine, lang: Lang): { line: ReactNode; why?: ReactN
   const ch = bd(w.sym);
   const bar = he ? <>תיבה {bd(w.bar)}: </> : <>Bar {bd(w.bar)}: </>;
   let line: ReactNode;
-  if (w.want.kind === 'ct')
+  if (w.want.kind === 'rest')
+    line = he ? <>{bar}תיבת מנוחה, בלי צלילים.</> : <>{bar}a rest bar, no notes.</>;
+  else if (w.want.kind === 'ct')
     line = he ? (
       <>
         {bar}

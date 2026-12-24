@@ -35,7 +35,7 @@ import { neckOf, specOnNeck } from '../registry/owner';
 import type { InstrumentProfile } from '../registry';
 import { twoHandsOn } from '../registry';
 import { lickBeats, lickById } from '../licks';
-import { capturedNotes, insidePcs, measureStage, poolKindOf, stageFactors, stageLine, type StageGoal } from '../improv/stageMeasure';
+import { capturedNotes, insidePcs, measureStage, poolKindOf, restMarked, stageFactors, stageLine, type StageGoal } from '../improv/stageMeasure';
 import { lhAccomp } from '../improv/lhAccomp';
 import { ownComp } from '../improv/ownComp';
 import { servesLeftHand } from './handsServed';
@@ -1529,10 +1529,11 @@ function analyzeTakeCore(drill: Drill, bpm: number, played0: PlayedNote[], cal: 
   if (po && goal.phrase && !goal.phrase.pass.includes(po.report.band))
     F.push({
       sev: 1.4,
-      en: `Phrasing ${PHRASE_BAND_NAME[po.report.band].en}: ${po.report.tip.en}`,
-      he: `משפטים: ${PHRASE_BAND_NAME[po.report.band].he}. ${po.report.tip.he}`,
+      en: `The line: ${PHRASE_BAND_NAME[po.report.band].en}. ${po.report.tip.en}`,
+      he: `הקו: ${PHRASE_BAND_NAME[po.report.band].he}. ${po.report.tip.he}`,
       aim: { en: `${goal.phrase.pass.map((b) => PHRASE_BAND_NAME[b].en).join(' / ')}`, he: `${goal.phrase.pass.map((b) => PHRASE_BAND_NAME[b].he).join(' / ')}` },
     });
+  const playRestMiss = !!po?.playRest && po.playRest.ok / Math.max(1, po.playRest.total) < 0.85;
   if (po?.playRest) {
     const sh = po.playRest.total ? po.playRest.ok / po.playRest.total : 0;
     if (sh < 0.85)
@@ -1672,7 +1673,8 @@ function analyzeTakeCore(drill: Drill, bpm: number, played0: PlayedNote[], cal: 
   if (ratioInfo?.only) ((why = ratioInfo.line), (whyAim = ratioInfo.aim));
   // owner 2026-12-22: an improvisation stage's take says what happened and what to do, with the bars (improv/stageSay.ts);
   // the verdict, its factors and `why` stay the grader's
-  const say = keyLed && goal.stage ? { line: { en: `${key.line!.en}. ${key.todo!.en}`, he: `${key.line!.he}. ${key.todo!.he}` }, aim: { en: 'the note of the mode', he: 'הצליל של המודוס' }, bars: key.at ?? [] } : goal.stage && !goal.stage.block && stageM && verdict !== 'clean' ? stageSay(drill, { bpm, played: played0, stage: stageM, worst: led && led.sev > 1 ? led : null, checks: improv, playRestMiss: !!po?.playRest && po.playRest.ok / Math.max(1, po.playRest.total) < 0.85 }) : null;
+  const say = keyLed && goal.stage ? { line: { en: `${key.line!.en}. ${key.todo!.en}`, he: `${key.line!.he}. ${key.todo!.he}` }, aim: { en: 'the note of the mode', he: 'הצליל של המודוס' }, bars: key.at ?? [] } : goal.stage && !goal.stage.block && stageM && verdict !== 'clean' ? stageSay(drill, { bpm, played: played0, stage: stageM, worst: led && led.sev > 1 ? led : null, checks: improv, playRestMiss }) : null;
+  // (nothing about playing slower keeps a rest: the tempo holds, noTempoPenalty)
   // SPEC-SCALE-SWITCHING §5.4: the coach line — the first named switch / change miss, else the wait, else the normal why
   let switchSaid: { en: string; he: string } | null = null;
   if (swm && verdict !== 'clean') {
@@ -1766,7 +1768,7 @@ function analyzeTakeCore(drill: Drill, bpm: number, played0: PlayedNote[], cal: 
   const written = !opts.voice && !drill.sung && !micStage && twoHandsOn(drillInst(drill)) ? lhPartVerdicts(drill, perNote, lhErrors ?? errors) : null;
   // SPEC-IMPROV-FOLD §14.3: an improvisation take's free left hand (no written LH, no hand rule) is accompaniment: graded as
   // a bass line or voicings (lhAccomp), its verdict the take's LH part — the same solo-piano also-credit as a written LH
-  const captured = goal.stage ? capturedNotes(goal.stage, bpm, played0, undefined, drill.notes) : null;
+  const captured = goal.stage ? restMarked(drill, capturedNotes(goal.stage, bpm, played0, undefined, drill.notes)) : null;
   // (SPEC-LH-COMP-AXIS §4, red team H4: walking in 4 is graded on every beat)
   // (owner 2026-12-22: only where the left hand has its role — Solo piano, a tune's role; never in Improvisation)
   const lhAcc = goal.stage && servesLeftHand(drill.spec) && captured && !written && !opts.voice && !micStage && twoHandsOn(drillInst(drill)) && !drill.notes.some((n) => n.hand === 'L') ? lhAccomp(goal.stage, captured, bpm, drill.meter || 4, { beats: goal.stage.lhFree === 'line4' ? 'all' : 'strong' }) : null;
@@ -1791,9 +1793,9 @@ function analyzeTakeCore(drill: Drill, bpm: number, played0: PlayedNote[], cal: 
     missing: regrade ? regrade.missing : missing,
     timingMean,
     timingSD,
+    ...(loose !== null ? { spread: loose } : {}),
     cvR: cv.R,
     cvL: cv.L,
-    ...(loose !== null ? { spread: loose } : {}),
     ...(ioiCv !== null ? { ioiCv } : {}),
     ...(tl ? { touchLine: { n: tl.n, dev: Math.round(tl.dev * 10) / 10, out: tl.out.length } } : {}),
     handsMean,
@@ -1823,6 +1825,7 @@ function analyzeTakeCore(drill: Drill, bpm: number, played0: PlayedNote[], cal: 
     ...(key.of ? { key: { ...key, ...(keyLed && why === key.line ? { led: true as const } : {}) } } : {}),
     ...(octaveShift !== undefined ? { octaveShift } : {}),
     ...(slip ? { slip: true as const } : {}),
+    ...(playRestMiss && verdict !== 'clean' ? { playRestMiss: true as const } : {}),
     ...(oneHand ? { oneHand } : {}),
     // SPEC-CLIMB-SYNC §9.2a: the worst non-note factor (tempoRule missGrade sizes the drop by it and by the notes right)
     worst: Math.round(Math.max(worst?.sev ?? 0, looseSev) * 100) / 100,
