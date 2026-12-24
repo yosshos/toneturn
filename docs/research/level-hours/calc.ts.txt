@@ -1,0 +1,29 @@
+// Level hours (owner 2026-12-24): copy to tests/, set SDIR to a folder with steps.json and steps-keys.json (docs/research/ledger/export-steps.ts), run, then table.py calc2.json.
+import { it } from 'vitest';
+import { readFileSync, writeFileSync } from 'node:fs';
+import { upNps } from '../src/engine/tempo/step';
+it('calc', () => {
+  const S = process.env.SDIR!;
+  const D = JSON.parse(readFileSync(`${S}/steps.json`, 'utf8')) as any[]; const K = JSON.parse(readFileSync(`${S}/steps-keys.json`, 'utf8')) as any;
+  const GAP = 4.5;
+  const take = (s: any, bpm: number) => ((s.meter || 4) + s.beats) * 60 / bpm + GAP;
+  const climb = (s: any, from: number, q: number) => { const n: number[] = []; let b = Math.min(from, s.targetBpm); for (let i = 0; i < 80; i++) { n.push(b); if (b >= s.targetBpm * 0.999) break; const nx = upNps((b * s.npb) / 60, q, { targetNps: (s.targetBpm * s.npb) / 60 } as any) * 60 / s.npb; b = Math.min(s.targetBpm, Math.max(b + 1, nx)); } return n; };
+  const sum = (s: any, xs: number[]) => xs.reduce((a, b) => a + take(s, b), 0);
+  const first = (s: any, q: number) => { const c = climb(s, s.startBpm, q); return { t: 2 * take(s, s.startBpm) + sum(s, c) + 2 * (take(s, 0.8 * s.targetBpm) + take(s, s.targetBpm)), n: 2 + c.length + 4 }; };
+  const next = (s: any, q: number) => { const c = climb(s, 0.85 * s.targetBpm, q); return { t: sum(s, c) + 2 * take(s, s.targetBpm), n: c.length + 2 }; };
+  // a form met for the first time in a known exercise: one take in free time more
+  const out: any[] = [];
+  for (const track of ['jazz', 'classical']) for (const q of [1, 0.5]) for (const r of D) {
+    if (r.tier === null || r.tier === undefined || r.tier > 8 || !r.tracks.includes(track) || !r.sub) continue;
+    const k = K[`${r.sub}@${r.tier}`]; const req = k ? (track === 'jazz' ? k.requiredJazz : k.requiredClassical) || 0 : 0;
+    const F = r.specs.filter((s: any) => s.beats && s.targetBpm); if (!F.length) continue;
+    const f = r.forms ?? []; const anyMin = F.some((s: any) => s.minor);
+    const maj = Math.min(k?.major ?? 0, r.keys.length || 1), min = Math.min(k?.minor ?? 0, r.keys.length || 1);
+    const groups: [any[], number][] = !req ? [[F, 1]] : f.length === 1 ? [[F, f[0] === 'minor' ? min : maj]] : anyMin ? [[F.filter((s: any) => !s.minor), maj], [F.filter((s: any) => s.minor), min]] : [[F, Math.min(req, maj + min)]];
+    let t = 0, n = 0, cells = 0, seen = new Set<any>(), one = false, left = Math.max(1, req || 1);
+    for (const [L, keys0] of groups) { if (!L.length) continue; const keys = Math.max(1, Math.min(keys0 || 1, left)); left = Math.max(0, left - keys);
+      for (let i = 0; i < keys; i++) { const s = L[i % L.length]; const c = !one ? first(s, q) : next(s, q); t += c.t; n += c.n; if (one && !seen.has(s)) { t += take(s, 0.85 * s.targetBpm); n++; } one = true; seen.add(s); cells++; } }
+    out.push({ track, q, L: r.tier, sub: r.sub, id: r.id, title: r.title, forms: F.length, met: seen.size, cells, t, n, req });
+  }
+  writeFileSync(`${S}/calc2.json`, JSON.stringify(out));
+}, 200000);
