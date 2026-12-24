@@ -24,7 +24,7 @@ import { candidates, boundaries, clampSpan, snapHandleInfo, spanBars, MAX_BARS }
 import { isGhost, splitHands, wrongNoteFix, type QuantMode } from '../../engine/encore/quantise';
 import { badge, whyLine, xpPreview, gradeOf } from '../../engine/encore/difficulty';
 import { StageName } from '../StageName';
-import { barSpanBeats, phraseBars, phraseFingers, phrasePitches, setOwnFinger, bestTempo, daysPractised, finalHand, forInstrument, handsOf, keyOrder, keysInRange, keysNeeded, makePhrase, nextKey, overCeiling, passedKeys, phraseDrill, phraseMap, phraseNeck, phraseRank, phraseRungs, planOf, promotion, RANK_NAME, roundToLadder, twoHands, type Hand } from '../../engine/encore/phrase';
+import { barSpanBeats, phraseBars, phraseFingers, phraseNames, phrasePitches, phraseRoot, setOwnFinger, bestTempo, daysPractised, finalHand, forInstrument, handsOf, keyOrder, keysInRange, keysNeeded, makePhrase, nextKey, overCeiling, passedKeys, phraseDrill, phraseMap, phraseNeck, phraseRank, phraseRungs, planOf, promotion, RANK_NAME, roundToLadder, twoHands, type Hand } from '../../engine/encore/phrase';
 import { setInstrumentCtx, singerRange } from '../../engine/encore/placement';
 import { lickInstrumentOf } from '../lickShared';
 import { bassTuningOf } from '../../storage/progress';
@@ -32,7 +32,7 @@ import { AudioRecordMode, TapTempo, audioTakeNote } from './AudioRecord';
 import { duePhrases } from '../../engine/encore/connect';
 import { chartChords, chordsFor, draftFrom, gridNotes, library, METERS, meterLabel, newPhraseId, patternToPhrase, takeOnGrid, withMeter, type TrimState } from '../../engine/encore/library';
 import { canShell, withShells } from '../../engine/encore/shells';
-import { keyFifths, spell } from '../../engine/encore/musicxml';
+import { keyFifths, spell, spellNamed } from '../../engine/encore/musicxml';
 import { EX } from '../../i18n/encoreText';
 import { ladderStep } from '../../engine/drills/ladder';
 import { midi } from '../../speech/midi';
@@ -704,7 +704,7 @@ function TrimInner({ lang, head, take, from, to, step, settings, onSave }: { lan
     const out: string[] = [];
     let b = Math.floor(s.from / m + 1e-6) * m;
     for (const c of chords) {
-      out[Math.floor(b / m)] = kName(mod(c[0] + s.key)).replace('m', '') + ({ maj7: 'maj7', m7: 'm7', '7': '7', hd7: 'm7♭5', m6: 'm6', '6': '6', '7b9': '7♭9', alt: '7alt', dim7: 'dim7', blues7: '7' } as Record<string, string>)[c[1]];
+      out[Math.floor(b / m)] = phraseRoot(c, s.key, s.minor) + ({ maj7: 'maj7', m7: 'm7', '7': '7', hd7: 'm7♭5', m6: 'm6', '6': '6', '7b9': '7♭9', alt: '7alt', dim7: 'dim7', blues7: '7' } as Record<string, string>)[c[1]];
       b += c[2];
     }
     return out;
@@ -1248,9 +1248,10 @@ function FingerView({ lang, head, l, onSave }: { lang: Lang; head: Head; l: Lick
   const span = barSpanBeats(l, b);
   const idx = src.map((_, i) => i).filter((i) => src[i][1] >= span.from - 1e-6 && src[i][1] < span.to - 1e-6);
   const fifths = keyFifths(home, !!l.minor);
-  const name = (p: number) => {
-    const s = spell(p, fifths);
-    return `${s.step}${s.alter > 0 ? '♯' : s.alter < 0 ? '♭' : ''}${s.octave}`;
+  const names = phraseNames(l, home)?.[hand === 'R' ? 'rh' : 'lh'];
+  const name = (i: number) => {
+    const s = names ? spellNamed(pitches[i], names[i]) : spell(pitches[i], fifths);
+    return `${s.step}${['𝄫', '♭', '', '♯', '𝄪'][s.alter + 2]}${s.octave}`;
   };
   const hasOwn = (own ?? []).some((m) => m?.finger);
   return (
@@ -1276,8 +1277,8 @@ function FingerView({ lang, head, l, onSave }: { lang: Lang; head: Head; l: Lick
         {idx.map((i) => {
           const mine = !!own?.[i]?.finger;
           return (
-            <button key={i} type="button" className={`enc-fing ${mine ? 'own' : ''}`} onClick={() => onSave(setOwnFinger(l, hand, i, (fingers[i] % 5) + 1))} aria-label={`${name(pitches[i])} · ${fingers[i]}${mine ? ` · ${EX.ownMark[lang]}` : ''}`} data-fing={i} data-finger={fingers[i]}>
-              <small>{name(pitches[i])}</small>
+            <button key={i} type="button" className={`enc-fing ${mine ? 'own' : ''}`} onClick={() => onSave(setOwnFinger(l, hand, i, (fingers[i] % 5) + 1))} aria-label={`${name(i)} · ${fingers[i]}${mine ? ` · ${EX.ownMark[lang]}` : ''}`} data-fing={i} data-finger={fingers[i]}>
+              <small>{name(i)}</small>
               <b>{fingers[i]}</b>
             </button>
           );

@@ -102,7 +102,7 @@ export function MiniStaff({ code, w = 320, h = 92, chords = true }: { code: stri
   const ch: { name: string; at: number }[] = [];
   let at = 0;
   for (const c of sn.a.chords as LickChord[]) {
-    ch.push({ name: chordLabel(lickChordParts(c, sn.a.homeKey)), at });
+    ch.push({ name: chordLabel(lickChordParts(c, sn.a.homeKey, sn.a.minor)), at });
     at += c[2];
   }
   const bars: number[] = [];

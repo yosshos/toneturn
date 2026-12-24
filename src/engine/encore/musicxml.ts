@@ -1,14 +1,15 @@
 // A phrase as MusicXML (SPEC-PHRASE-STUDIO §18 v3 "MusicXML export"): score-partwise, one part — piano with two
 // staves when the phrase has a left hand, else one staff in the instrument's clef (guitar / bass octave clefs, the
 // voice by its register). Pitches are the sounding notes in the chosen key as the app places them (phrasePitches);
-// spelling follows the key signature; a pickup is an implicit short first measure; chords are <harmony> symbols.
+// spelling follows the phrase's own chords and key, as its staff (phraseNames; without chords, the key signature); a pickup is an implicit short first measure; chords are <harmony> symbols.
 // Durations are split into written values (dotted and triplet values included) and tied across bar lines;
 // accidentals are left to the notation program (it reads them from the pitches).
 // Pure; pieces' importer (engine/piece/score.ts parseMusicXml) reads it back (the test round-trips it).
 
 import type { Lick, LickInstrument } from '../licks';
 import { LICK_Q } from '../licks';
-import { barEndBeat, phraseBars, phraseBeats, phrasePitches, pickupOf } from './phrase';
+import { staffStep } from '../improv/spelling';
+import { barEndBeat, phraseBars, phraseBeats, phraseKeyOf, phraseNames, phrasePitches, phraseRoot, pickupOf } from './phrase';
 
 const mod = (n: number) => ((n % 12) + 12) % 12;
 /** Divisions per quarter note: sixteenths, triplets and thirty-seconds stay exact (as the assignment code's ticks). */
@@ -23,6 +24,12 @@ export function spell(midi: number, fifths: number): { step: string; alter: numb
   const [step, alter] = (fifths < 0 ? FLAT : SHARP)[mod(midi)];
   // the octave of the written letter (B♯ / C♭ never arise from these tables)
   return { step, alter, octave: Math.floor(midi / 12) - 1 };
+}
+
+/** A written name ("E♯", "F𝄪") as step, alter and the written letter's octave. */
+export function spellNamed(midi: number, name: string): { step: string; alter: number; octave: number } {
+  const alter = ({ '': 0, '♭': -1, '♯': 1, '𝄫': -2, '𝄪': 2 } as Record<string, number>)[name.slice(1)] ?? 0;
+  return { step: name[0], alter, octave: Math.floor(staffStep(midi, name) / 7) };
 }
 
 /** Written values in divisions, longest first: [ticks, type, dotted, triplet]. */
@@ -62,14 +69,19 @@ interface Ev {
   at: number;
   len: number;
   pitches: number[];
+  /** Their written names, in the same order (undefined: by the key signature). */
+  names: (string | undefined)[];
 }
 /** One staff's notes as onset groups (chords), each lasting to the next onset at most, in divisions. */
-function staffEvents(notes: { midi: number; beat: number; dur: number }[], tpb = DIV): Ev[] {
-  const by = new Map<number, { pitches: number[]; dur: number }>();
+function staffEvents(notes: { midi: number; beat: number; dur: number; name?: string }[], tpb = DIV): Ev[] {
+  const by = new Map<number, { pitches: number[]; dur: number; name: Map<number, string | undefined> }>();
   for (const n of notes) {
     const at = Math.round(n.beat * tpb);
-    const g = by.get(at) ?? { pitches: [], dur: 0 };
-    if (!g.pitches.includes(n.midi)) g.pitches.push(n.midi);
+    const g = by.get(at) ?? { pitches: [] as number[], dur: 0, name: new Map<number, string | undefined>() };
+    if (!g.pitches.includes(n.midi)) {
+      g.pitches.push(n.midi);
+      g.name.set(n.midi, n.name);
+    }
     g.dur = Math.max(g.dur, Math.round(n.dur * tpb));
     by.set(at, g);
   }
@@ -77,7 +89,8 @@ function staffEvents(notes: { midi: number; beat: number; dur: number }[], tpb =
   return ats.map((at, i) => {
     const g = by.get(at)!;
     const next = ats[i + 1] ?? Infinity;
-    return { at, len: Math.max(1, Math.min(g.dur, next - at)), pitches: g.pitches.sort((a, b) => a - b) };
+    const pitches = g.pitches.sort((a, b) => a - b);
+    return { at, len: Math.max(1, Math.min(g.dur, next - at)), pitches, names: pitches.map((m) => g.name.get(m)) };
   });
 }
 
@@ -85,11 +98,13 @@ function staffEvents(notes: { midi: number; beat: number; dur: number }[], tpb =
 export function phraseMusicXml(l: Lick, o: { key?: number; inst?: LickInstrument; title?: string; bpm?: number } = {}): string {
   const key = mod(o.key ?? l.homeKey ?? 0);
   const inst = o.inst ?? 'piano';
-  const fifths = keyFifths(key, !!l.minor);
+  const names = phraseNames(l, key);
+  // (named by its chords: the signature its staff has, G♭ and not F♯, so the names stand on it)
+  const fifths = names ? phraseKeyOf(key, !!l.minor).fifths : keyFifths(key, !!l.minor);
   const pp = phrasePitches(l, key, inst);
   const piano = inst === 'piano';
-  const rh = l.notes.map((n, i) => ({ midi: pp.rh[i], beat: n[1], dur: n[2] }));
-  const lh = (l.lh ?? []).map((n, i) => ({ midi: pp.lh[i], beat: n[1], dur: n[2] }));
+  const rh = l.notes.map((n, i) => ({ midi: pp.rh[i], beat: n[1], dur: n[2], name: names?.rh[i] }));
+  const lh = (l.lh ?? []).map((n, i) => ({ midi: pp.lh[i], beat: n[1], dur: n[2], name: names?.lh[i] }));
   // off the piano: one line (the right hand; a left-hand-only phrase as itself)
   const staves = piano && lh.length && rh.length ? [rh, lh] : [rh.length ? rh : lh];
   const meter = l.meter ?? 4;
@@ -115,19 +130,19 @@ export function phraseMusicXml(l: Lick, o: { key?: number; inst?: LickInstrument
           : mean(staves[0].map((n) => n.midi)) >= 57
             ? ['<clef><sign>G</sign><line>2</line></clef>']
             : ['<clef><sign>F</sign><line>4</line></clef>'];
-  const chords: { at: number; root: number; q: string }[] = [];
+  const chords: { at: number; name: string; q: string }[] = [];
   let ca = 0;
   for (const c of l.chords) {
-    chords.push({ at: Math.round(ca * tpb), root: mod(c[0] + key), q: c[1] });
+    chords.push({ at: Math.round(ca * tpb), name: phraseRoot(c, key, !!l.minor), q: c[1] });
     ca += c[2];
   }
   const title = o.title ?? (typeof l.name === 'string' ? (l.name as string) : l.name.en || l.name.he);
   const bpm = Math.round(o.bpm ?? l.plan?.goalBpm ?? l.playedBpm ?? 100);
   const instName: Record<LickInstrument, string> = { piano: 'Piano', guitar: 'Guitar', bass: 'Bass', voice: 'Voice' };
 
-  const noteXml = (pitch: number | null, ticks: [number, string, boolean, boolean], o2: { chord?: boolean; staff?: number; tieStart?: boolean; tieStop?: boolean }) => {
+  const noteXml = (pitch: number | null, ticks: [number, string, boolean, boolean], o2: { name?: string; chord?: boolean; staff?: number; tieStart?: boolean; tieStop?: boolean }) => {
     const [d, type, dot, trip] = ticks;
-    const sp = pitch === null ? null : spell(pitch, fifths);
+    const sp = pitch === null ? null : o2.name ? spellNamed(pitch, o2.name) : spell(pitch, fifths);
     const ties = [o2.tieStop ? '<tie type="stop"/>' : '', o2.tieStart ? '<tie type="start"/>' : ''].join('');
     const tied = [o2.tieStop ? '<tied type="stop"/>' : '', o2.tieStart ? '<tied type="start"/>' : ''].join('');
     return (
@@ -160,7 +175,7 @@ export function phraseMusicXml(l: Lick, o: { key?: number; inst?: LickInstrument
       parts.forEach((v, i) => {
         const tieStop = i > 0 || a > ev.at;
         const tieStart = i < parts.length - 1 || b < ev.at + ev.len;
-        ev.pitches.forEach((pc, j) => (out += noteXml(pc, v, { chord: j > 0, staff, tieStart, tieStop })));
+        ev.pitches.forEach((pc, j) => (out += noteXml(pc, v, { name: ev.names[j], chord: j > 0, staff, tieStart, tieStop })));
       });
       pos = b;
     }
@@ -175,7 +190,7 @@ export function phraseMusicXml(l: Lick, o: { key?: number; inst?: LickInstrument
       x += `<direction placement="above"><direction-type><metronome><beat-unit>${meter === 6 ? 'eighth' : 'quarter'}</beat-unit><per-minute>${bpm}</per-minute></metronome></direction-type><sound tempo="${meter === 6 ? Math.round(bpm / 2) : bpm}"/></direction>`;
     }
     for (const c of chords.filter((c) => c.at >= bar.start && c.at < bar.end)) {
-      const sp = spell(60 + c.root, fifths);
+      const sp = spellNamed(60, c.name);
       x += `<harmony><root><root-step>${sp.step}</root-step>${sp.alter ? `<root-alter>${sp.alter}</root-alter>` : ''}</root><kind text="${esc(LICK_Q[c.q]?.sym ?? c.q)}">${KIND[c.q] ?? 'other'}</kind>${c.at > bar.start ? `<offset>${c.at - bar.start}</offset>` : ''}</harmony>`;
     }
     events.forEach((evs, si) => {
