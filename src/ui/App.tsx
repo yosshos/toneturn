@@ -144,6 +144,8 @@ import { appearanceOf, resolvedTheme } from './themes';
 import { modesLevelFor, recommendFor, workoutSkill } from '../engine/recommend';
 import { activeSteps, saidTooHard, stepLine, stepsOf, withSteps } from '../engine/practice/planStep';
 import { lastDayTakes } from '../engine/drills/played';
+import { easySongRun, easySongTitle } from '../engine/easySongs';
+import { PART_NAME } from '../engine/drills/songDrills';
 import { Fragment, useCallback, useEffect, useRef, useState, useMemo, type ReactNode } from 'react';
 import { LESSON_ORDER, runLevelFor, runsWorkshop, type LessonDef, type LessonId, type Question, type SkillId } from '../engine/lesson';
 import type { SessionState } from '../engine/session';
@@ -5223,7 +5225,7 @@ export function App() {
   const repItemText = repTarget?.piece ? (() => {
     const it = repTarget.piece!.startsWith('lib:') ? libItemOf(repTarget.piece!.slice(4)) : undefined;
     return it ? [shortTitle(it.title[s.uiLang])] : null;
-  })() : repTarget?.tune ? [standardById(repTarget.tune.id)?.title.en ?? repTarget.tune.id, tuneRoleName(repTarget.tune.role, s.uiLang)] : null;
+  })() : repTarget?.tune ? [standardById(repTarget.tune.id)?.title.en ?? repTarget.tune.id, tuneRoleName(repTarget.tune.role, s.uiLang)] : repTarget?.song ? [easySongTitle(repTarget.song)?.[s.uiLang] ?? '', PART_NAME[repTarget.song.part][s.uiLang]] : null;
   // §5.4: a teacher's open piece owns the block (no Change)
   /** The Repertoire block's piece / tune: its own, else the one in progress now (today's plan, through the same gate). */
   const repResolved = (t: RepPick): RepPick => repertoireOpens(t, repTarget);
@@ -5233,7 +5235,7 @@ export function App() {
         label: blockLabel(t, repBlock.target, s.uiLang, repBlock.id),
         minutes: repBlock.minutes,
         item: repItemText,
-        onOpen: () => (repTarget.piece ? openLibraryInCoach(repTarget.piece) : repTarget.tune ? startRepTune(repTarget.tune.id, repTarget.tune.role) : setRepPick({})),
+        onOpen: () => (repTarget.piece ? openLibraryInCoach(repTarget.piece) : repTarget.tune ? startRepTune(repTarget.tune.id, repTarget.tune.role) : repBlock && repTarget.song ? void runTargetBlock(repBlock) : setRepPick({})),
         ...(repAssigned ? {} : { onChange: () => setRepPick({ change: true }) }),
       }
     : null;
@@ -5717,6 +5719,8 @@ export function App() {
         }
         if (d) queue = [d, ...rest];
       }
+    } else if (tg.kind === 'improv' && tg.song) {
+      queue = easySongRun(tg.song, tracksOf(s, courseOfInstrument(inst ?? undefined)).tracks, matrixTierOf(s, ds, items, startsNow()));
     } else if (tg.kind === 'family' && tg.sight && inst) {
       // the new daily workout's Sight-reading: today's one fresh reading item (channelPlan sightForToday)
       const wk = dayKeyIfKept(inst, `${today}T12:00:00`);
@@ -5846,6 +5850,8 @@ export function App() {
     const repNow = b.target.kind === 'improv' && b.target.mode === 'repertoire' ? repResolved(b.target) : null;
     if (repNow && !repNow.piece) {
       if (repNow.tune) return startRepTune(repNow.tune.id, repNow.tune.role, b.id);
+      // (Level 0, nothing in progress: today's easy song opens straight away)
+      if (b.target.kind === 'improv' && b.target.song && runTargetBlock(b)) return;
       return setRepPick({ block: b.id });
     }
     if (b.target.kind === 'improv') {

@@ -86,7 +86,7 @@ function RepGoalCard({ progress, course, lang, onOpen, settings }: { progress: P
         <span dir="ltr">
           {g.now}/{g.target}
         </span>
-        {g.next ? ` · ${he ? 'הבא:' : 'Next:'} ${g.next.teaches[lang]}` : ''}
+        {g.next ? ` · ${he ? 'הבא:' : 'Next:'} ${g.next.title[lang]}` : ''}
       </small>
     </button>
   );

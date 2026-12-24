@@ -4,6 +4,7 @@
 
 import { Icon } from './icons';
 import { wasPlayed } from '../engine/drills/played';
+import { easySongTitle } from '../engine/easySongs';
 import { Bar, Button, Card, Chip, ExerciseSignature, IconButton, Segmented, Sheet, Slider, Tap, Toggle } from './kit';
 import { WorkoutDebrief, type WorkoutDebriefProps } from './session/WorkoutDebrief';
 import { createContext, useContext, useEffect, useState } from 'react';
@@ -848,6 +849,7 @@ export function blockSubName(b: BlockTarget, lang: Lang, pieceName?: (id: string
     return sub ? SUB_AREA[sub].name[lang] : null;
   }
   if (b.kind === 'improv' && b.piece) return pieceName?.(b.piece) ?? null;
+  if (b.kind === 'improv' && b.song && !b.tune) return easySongTitle(b.song)?.[lang] ?? null;
   if (b.kind === 'game' && b.game === 'rep-review' && b.piece) return pieceName?.(b.piece) ?? null;
   return null;
 }

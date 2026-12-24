@@ -81,6 +81,7 @@ import { localDayOf } from '../engine/localDay';
 import type { ReturnPart } from '../engine/comeback';
 import { confirmCap, confirmWindow, nextVisit, type PieceLinkLike, type VisitCand } from '../engine/drills/select';
 import { unconfirmedOf } from '../engine/practice/unconfirmedOf';
+import { easySongNow } from '../engine/easySongs';
 import { activeSteps, heldBy } from '../engine/practice/planStep';
 import { instrumentOfCourse } from '../engine/testPlacement';
 
@@ -410,7 +411,7 @@ export function matrixSource(c: Ctx): DaSource | null {
   const licks = inst === 'piano' ? lickPool(c.items, c.s.lickBook) : [];
   const steps = planStepsOf(c);
   // ("Too easy": the sub-area's window opens one level higher while the step is on)
-  const gates = inst === 'piano' ? planGatesOf(c.s, c.ds, c.items, startsOfCtx(c), tier, steps, Date.parse(`${c.day}T12:00:00Z`)) : undefined;
+  const gates = planGatesOf(c.s, c.ds, c.items, startsOfCtx(c), tier, steps, Date.parse(`${c.day}T12:00:00Z`));
   const cells = keyMatrix(fams, tier, c.items, { jazz, day: c.day, instrument: inst, ...(gates ? { licks, gates } : {}), ...(rec ? { tracks: rec } : {}) });
   const subGap = gates ? subGapShares(gates) : {};
   const inShape = new Set(cells.map((x) => { const it = cellItem(x, inst, licks); return it.kind === 'rung' ? it.levelId : ''; }));
@@ -462,7 +463,9 @@ export function matrixSource(c: Ctx): DaSource | null {
   // owner 2026-12-20: a learner whose Repertoire is standards only (every track has a tunes repertoire: the jazz-only piano) is planned a
   // Repertoire block from Level 1 (the matrix tier); at Level 0 the area waits. A learner with a pieces track (classical, pop) has the block from the start.
   const repTracks = tracksOf(c.s, c.course).tracks;
-  const repOpen = tier >= 1 || !repTracks.length || repTracks.some((t) => !tunesTrackOf(c.course, t));
+  // owner 2026-12-24: at Level 0 the block is an easy song on every track (the piano), so the area no longer waits there
+  const song = gates && tier < 1 ? easySongNow(repTracks, tier, c.items) : null;
+  const repOpen = !!song || tier >= 1 || !repTracks.length || repTracks.some((t) => !tunesTrackOf(c.course, t));
   const hostOf = (axis: string): AxisHost => daHostOf(c.course, axis);
   return {
     course: c.course,
@@ -493,7 +496,7 @@ export function matrixSource(c: Ctx): DaSource | null {
         const piece = cur && canOffer({ kind: 'tune', ref: `piece:${cur}` }, learner, ctx('da.piece', 'plan')).ok ? cur : null;
         // SPEC-WORKOUT-PICKER §5.3: else the tune in progress; neither = the picker opens on the block
         const tune = !piece && c.currentTune ? c.currentTune : null;
-        return { target: { kind: 'improv', mode: 'repertoire', ...(piece ? { piece } : {}), ...(tune ? { tune } : {}) }, picked: [] };
+        return { target: { kind: 'improv', mode: 'repertoire', ...(piece ? { piece } : {}), ...(tune ? { tune } : {}), ...(!piece && !tune && song ? { song } : {}) }, picked: [] };
       }
       const studio: BlockTarget = { kind: 'improv', mode: improvMode, ...(improvMode === 'improv' ? { style: improvStyleOf(tracksOf(c.s, c.course), c.course, c.day) } : {}) };
       const noCells = !cands.some((x) => x.axis === 'improv' && x.offered);

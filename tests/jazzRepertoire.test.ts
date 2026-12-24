@@ -1,5 +1,5 @@
 // Owner 2026-12-20: a jazz-only learner gets a Repertoire (standards) block in the daily plan from Level 1, about a fifth of the
-// minutes; none at Level 0 (the area waits); the classical column and a learner with a classical track are not gated.
+// minutes; at Level 0 the block is an easy song (owner 2026-12-24); the classical column and a learner with a classical track are not gated.
 import { describe, expect, it } from 'vitest';
 import '../src/engine/topics';
 import { AREA_MAP } from '../src/engine/areaMap';
@@ -34,14 +34,15 @@ describe('the jazz column has a Repertoire share (owner 2026-12-20)', () => {
   });
 });
 
-describe('the daily plan: Repertoire for a jazz-only learner from Level 1', () => {
+describe('the daily plan: Repertoire for a jazz-only learner: an easy song at Level 0 (owner 2026-12-24), a standard from Level 1', () => {
   for (const T of [20, 40, 60]) {
-    it(`${T} min: none at Level 0, a standards block of about 20 % at Level 1+`, () => {
-      expect(planOf('new', { main: 'jazz', also: [] }, T).rep).toBeUndefined();
+    it(`${T} min: an easy song at Level 0, a standards block of about 20 % at Level 1+`, () => {
+      expect(planOf('new', { main: 'jazz', also: [] }, T).rep?.target).toMatchObject({ kind: 'improv', mode: 'repertoire', song: { part: 'melody' } });
       const l1 = planOf('bit', { main: 'jazz', also: [] }, T);
       expect(l1.rep).toBeDefined();
       // the block opens the standard in progress or the picker (no piece, no tune: the picker)
       expect(l1.rep!.target).toMatchObject({ kind: 'improv', mode: 'repertoire' });
+      expect(l1.rep!.target).not.toHaveProperty('song');
       expect(l1.repMin / l1.total).toBeGreaterThanOrEqual(0.15);
       expect(l1.repMin / l1.total).toBeLessThanOrEqual(0.25);
     });

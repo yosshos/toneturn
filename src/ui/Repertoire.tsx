@@ -305,10 +305,11 @@ export function RepertoireScreen(p: RepertoireProps) {
         <button className={`rep-row st-${st} ${view.piece === x.key ? 'on' : ''}`} onClick={() => openPiece(x.key)} data-rep-item={x.ref.kind === 'rep' ? x.ref.id : x.key} data-rep-key={x.key}>
           <span className="rep-row-text">
             <b>
-              <TitleText text={x.item ? x.teaches[lang] : x.title[lang]} />
+              {/* the name the song is known by; what it teaches (its progression) small under it (owner 2026-12-24) */}
+              <TitleText text={x.title[lang]} />
             </b>
             <small>
-              <TitleText text={x.item ? x.title[lang] : x.teaches[lang]} />
+              <TitleText text={x.teaches[lang]} />
               {/* SPEC-PRACTICE-IA-3 §3: each piece shows its style */}
               {entryStyle(x) && <span className="rep-row-style" data-rep-row-style={entryStyle(x)!}> · {STYLE_TEXT[entryStyle(x)!][lang]}</span>}
               {p.whyToday?.(x.key) && <TodayMark lang={lang} short />}
