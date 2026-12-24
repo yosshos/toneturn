@@ -76,6 +76,12 @@ export function recordOf(routes: LatencyRoutes | undefined, p: RouteParts): Late
     const other = k.endsWith('~bt') ? k.slice(0, -3) : `${k}~bt`;
     if (routes[other]) return routes[other];
   }
+  // owner 2026-12-24: the browser does not say which device it is (the permission ran out): the latest check of this input on the
+  // system's output stands. Not knowing is no reason to ask again.
+  if (!p.physical && (p.output || 'default') === 'default') {
+    const recs = Object.entries(routes).filter(([x, r]) => x.startsWith(`${k.replace(/~bt$/, '')}@`) && 'ms' in r).map(([, r]) => r as { ms: number; at: number });
+    if (recs.length) return recs.reduce((a, b) => (b.at > a.at ? b : a));
+  }
   return null;
 }
 

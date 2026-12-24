@@ -142,6 +142,11 @@ describe('calibrations left under a changed id (owner 2026-12-24)', () => {
     expect(routeMs(adoptLostRoutes(known, 'dother')!, at('dspk'))).toBe(99);
     expect(routeStatus(adoptLostRoutes(known, 'dother')!, at('dother'))).toBe('needed');
   });
+  it('a device the browser does not name uses the latest check, and never asks for that alone', () => {
+    const r = { 'midi:ES920>default@done': { ms: 40, at: 1 }, 'midi:ES920>default@dtwo': { ms: 150, at: 5 } };
+    expect(routeMs(r, at(null))).toBe(150);
+    expect(routeStatus(r, { ...at(null), input: 'Other' })).toBe('needed');
+  });
   it('nothing happens before the device is known, or with nothing lost', () => {
     expect(adoptLostRoutes(old, null)).toBeNull();
     expect(adoptLostRoutes({ 'midi:ES920>default': { ms: 1, at: 1 } }, 'dspk')).toBeNull();
