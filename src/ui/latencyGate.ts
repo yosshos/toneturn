@@ -4,7 +4,7 @@
 //
 // Without App (component tests, isolated screens) the gate is off: no environment → every route counts as calibrated.
 
-import { routeKey, routeMs, routeStatus, seedLegacyRoutes, withCalibrated, withSkipped, type LatencyRoutes, type RouteParts, type RouteStatus } from '../engine/latencyRoute';
+import { adoptLostRoutes, routeKey, routeMs, routeStatus, seedLegacyRoutes, withCalibrated, withSkipped, type LatencyRoutes, type RouteParts, type RouteStatus } from '../engine/latencyRoute';
 import { adaptStep, type LatencySource, type SteadyTake } from '../engine/latency';
 import { piano } from './services';
 import { defaultOutputNow, defaultOutputRead, onDefaultOutput } from '../audio/outputDevice';
@@ -25,8 +25,10 @@ export interface LatencyEnv {
 let env: LatencyEnv | null = null;
 
 /** The records to build on: the saved ones, or (first write ever) the earlier calibrations seeded as routes. */
+/** The saved records, those left under a changed id given back (latencyRoute.ts adoptLostRoutes). */
+const routesOf = (e: LatencyEnv): LatencyRoutes | undefined => adoptLostRoutes(e.routes, defaultOutputNow()) ?? e.routes;
 function base(e: LatencyEnv): LatencyRoutes {
-  return e.routes ?? seedLegacyRoutes(e.perDevice, e.flat, { midi: e.perDevice?.cur?.midi ?? null, mic: e.micId }, e.outId, Date.now());
+  return routesOf(e) ?? seedLegacyRoutes(e.perDevice, e.flat, { midi: e.perDevice?.cur?.midi ?? null, mic: e.micId }, e.outId, Date.now());
 }
 const subs = new Set<() => void>();
 
@@ -34,6 +36,14 @@ const subs = new Set<() => void>();
 export function setLatencyEnv(e: LatencyEnv | null): void {
   env = e;
   if (!e) latches.clear();
+}
+/** App, once the device behind "default" is known: the records given back are saved, so they stay with this device. */
+export function keepAdoptedRoutes(): void {
+  const routes = env && adoptLostRoutes(env.routes, defaultOutputNow());
+  if (!env || !routes) return;
+  env = { ...env, routes };
+  env.patch({ latencyRoutes: routes });
+  subs.forEach((f) => f());
 }
 /** A change of the records (a calibration or a skip saved): the gates re-render. */
 export function onLatencyEnv(f: () => void): () => void {
@@ -98,7 +108,7 @@ export function liveRouteStatus(source: LatencySource, midiName?: string | null)
   if (automated()) return 'calibrated';
   const p = liveRoute(source, midiName);
   if (!p || !env) return 'calibrated';
-  const st = routeStatus(env.routes, p, env.flat[source]);
+  const st = routeStatus(routesOf(env), p, env.flat[source]);
   // owner 2026-12-21 (offered twice in one practice): until the device list is read the device behind "default" is unknown and a
   // route calibrated WITH its device reads as a new one. Not asked yet: the reading is a moment, then it asks (or not) once.
   if (st === 'needed' && p.physical == null && !defaultOutputRead()) return 'calibrated';
@@ -119,7 +129,7 @@ export function useRouteStatus(source: 'midi' | 'mic', midiName?: string | null)
 /** The delay to remove on this route: its own calibration, else the flat value (null = use the caller's). */
 export function liveRouteMs(source: LatencySource, midiName?: string | null): number | null {
   const p = liveRoute(source, midiName);
-  return p && env ? routeMs(env.routes, p) : null;
+  return p && env ? routeMs(routesOf(env), p) : null;
 }
 
 const FLAT: Record<LatencySource, 'micLatencyMs' | 'midiLatencyMs' | 'tapLatencyMs'> = { mic: 'micLatencyMs', midi: 'midiLatencyMs', tap: 'tapLatencyMs' };

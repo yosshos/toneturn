@@ -97,6 +97,32 @@ export function seedLegacyRoutes(per: { midi?: Record<string, { midiLatencyMs?: 
   return out;
 }
 
+/** A record kept under a groupId (`@g…`, 2026-12-09 to 12-24): the id changed on every page load, so none is ever found again. */
+const LOST = /^(.*>default)@g[^~]*(~bt)?$/;
+/**
+ * Owner 2026-12-24: the records left under changed ids are given back once. Each input's latest calibration becomes the record
+ * of the device in use (`physical`), unless this input already has one under a stable id; the lost keys go. Null: nothing to do
+ * (no such record, or the device is not known yet).
+ */
+export function adoptLostRoutes(routes: LatencyRoutes | undefined, physical: string | null | undefined): LatencyRoutes | null {
+  if (!routes || !physical || !Object.keys(routes).some((k) => LOST.test(k))) return null;
+  const out: LatencyRoutes = {};
+  const last = new Map<string, LatencyRouteRec>();
+  const when = (r: LatencyRouteRec) => ('ms' in r ? r.at : r.skipped);
+  for (const [k, r] of Object.entries(routes)) {
+    const m = LOST.exec(k);
+    if (!m) {
+      out[k] = r;
+      continue;
+    }
+    const was = last.get(m[1]);
+    // a calibration before a skip, the later one of two
+    if (!was || ('ms' in r && !('ms' in was)) || ('ms' in r === 'ms' in was && when(r) > when(was))) last.set(m[1], r);
+  }
+  for (const [head, r] of last) if (!Object.keys(out).some((k) => k.startsWith(`${head}@`))) out[`${head}@${physical}`] = r;
+  return out;
+}
+
 /** Is a calibrated delay plausible for its input? (A value outside is never saved.) */
 export function plausibleLatency(ms: number, source: LatencySource): boolean {
   const [lo, hi] = PLAUSIBLE_MS[source];
