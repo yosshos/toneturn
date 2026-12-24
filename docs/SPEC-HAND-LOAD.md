@@ -1,6 +1,6 @@
-# SPEC-HAND-LOAD v0.1 (2026-12-24): load per hand from what was played, and the cause of a drop (load / theory / reading / technique at speed / accident / unclear), one engine for every module
+# SPEC-HAND-LOAD v0.2 (2026-12-24): load per hand from what was played, and the cause of a drop (load / theory / reading / technique at speed / accident / unclear), one engine for every module
 
-Doc status: draft v0.1. Written after the owner's 2026-12-24 objection that "switch hand after N takes" is a shallow measure. The core idea is tested on the one account that has data (section 6): the data supports "new material is the biggest cause of misses" and gives a weak hint for load; it cannot yet separate the four patterns. Nothing here changes a pass rule (frozen, memory `pass-rule-freeze`). No app code is changed by this document.
+Doc status: draft — v0.2: owner approved on 2026-12-24 (a) the learning balance between the hands, built now without counting takes, (b) the load and the cause of a drop measured silently first, about 15 sessions, (c) smaller tempo steps at once for octaves, tremolo and held fingers only; §11 says what is built and how; acting on load (§4, §5.1) and the recovery test's scheduling are not built. The core idea is tested on the one account that has data (§6): new material is the biggest cause of misses, the hint for load is weak (2026-12-24)
 
 ## תקציר בעברית
 
@@ -302,3 +302,44 @@ Not claimed: any medical effect. The score is "how much this hand has worked, ag
 - `new material` is easily mis-called load if exposure counts are wrong (a familiar figure in a new key is not new theory); the exposure unit is the figure class, not the key, and this needs a test.
 - The load drop may be partly caused by the cure: the coach switches exercise when failing, which looks like recovery. The recovery test is designed against exactly this (same item, same tempo, return take).
 - Per-note data exists only for calibration accounts: for every other player the model runs on the compact summary (7.1) and written notation, which is blunter.
+
+## 11. As built (2026-12-24)
+
+### 11.1 The balance between the hands (acts)
+
+One rule for every module: `src/engine/practice/handTurn.ts`. In one visit of an exercise the working hand's turn ends when
+
+1. it reached its target (with the stretch past it), or its limit for today (the coach's own notions: the plateau, 3 misses that park a spot, the key session's "your best for now"), or
+2. it used its share of the TIME. A hand that climbs clean without end meets neither target nor limit; its share is what leaves the other hand its turn. The share is a turn of `HAND_TURN_MS` practice time, or the hand's fair part of what the exercise has left when that is less (a two-minute block gives each hand one).
+
+Then the other hand's form of the same exercise goes on where that hand left it, or at its own start (free take, warm-up, measuring take). An exercise of one hand by nature gives way to another exercise after its part of the block. No count of takes anywhere.
+
+| Constant | Value | Source |
+|---|---|---|
+| `HAND_TURN_MS` | 2 min of practice time | **guess**; the time the key session gives a short visit (`SHORT_VISIT_MS`) and this spec's `REST_MIN_S` |
+| `WEAK_HAND_SHARE` | 2 : 1 | owner 2026-12-21 (Chang §II.20) |
+| `HAND_GAP_ON` / `HAND_GAP_FULL` | 0.10 / 0.30 | **guess** (SPEC-HAND-BALANCE §3.4), read on this exercise's two items only |
+| `LIMIT_BACK` | 1 | **guess**: a hand at its limit is tried once more after the other hand's turn |
+| `TAKE_IDLE_MS` / `EVEN_MS` | 15 s / 10 s | **guess**: what a take may count past its music; two times that are even |
+
+None was set from the logs: until 0.265 a paused take was not kept (about half of the owner's takes, mostly the failing ones), so the old data leans to clean takes.
+
+`src/engine/drills/eachHand.ts` finds the other hand's form when the level lists one hand only (broken 3rds, triads and 7ths of the harmonised scale; catalogue items at the same tier or lower). Such a twin is served for the balance: the level's pass, order, need and minutes read the level's own items.
+
+Where the rule is read: `drills/coach.ts` (the workout's blocks, licks, one exercise's climb, By topic, a homework), `drills/keyCoach.ts` (the key session's hand-split stages; it replaces the take count of `handFirst`), `piece/stages.ts` (hands-separate passes).
+
+Exceptions, with the reason: a teacher's "exactly this" (the teacher set the order); a one-hand exercise By topic (the learner chose it: its keys rotate, the exercise stays); First steps and note reading (each hand has a lesson of its own); improvisation stages and licks (the right hand's by nature: another exercise, not a left-hand form); other instruments (both hands work in every exercise).
+
+### 11.2 Smaller steps (acts)
+
+`tempo/step.ts` `SMALL_STEP` = 0.5 (**guess**, §5.2) on the step up of the kinds in `src/engine/handRisk.ts`: octaves (solid, broken, rotation), tremolo, held fingers. The grid's least step and the way back to a tempo already played clean stay, so a clean take always climbs.
+
+### 11.3 The silent measurement (acts on nothing)
+
+`src/engine/handLoad.ts` (§2), `src/engine/diagnose/dropCause.ts` (§3), `src/storage/handLoadLog.ts` (the look-back of the tab, and the record). Each take's detail row gets `d.hl`; a stopped take adds its notes and calls no cause. Differences from §2 and §7.1: effort is weighed by the time each stroke fills (so the unit is really seconds); `CAP_h` stays at the prior until the acting stage; the prior for a hand's best is the item's own target; `fx` is one figure per take (`g`, `rr`). MIDI piano only: a microphone take makes no record yet.
+
+`scripts/analysis/handLoadReport.py` reads it back. It counts only rows that hold `hl`: that field exists only in versions after 0.265, which keep paused takes.
+
+### 11.4 Not built
+
+Acting on load (§4, §5.1, §5.5), the `FATIGUE_*` counts' removal (they go when load acts), the recovery test's scheduling (the hands' turns now give such pairs by themselves: a miss, the other hand, the same tempo again), voice and drums.
