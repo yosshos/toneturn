@@ -4,6 +4,7 @@ sys.stdout.reconfigure(encoding='utf-8')
 S, OUT = sys.argv[1], sys.argv[2]
 m = json.load(open(OUT + '/model.json', encoding='utf-8'))
 D = {r['id']: r for r in json.load(open(S + '/steps.json', encoding='utf-8'))}
+OWN = set(m['checks']['own'])
 rows, V, path, disp, newx, ck = m['rows'], m['V'], m['path'], m['disp'], m['newx'], m['checks']
 H = lambda s: s / 3600
 COLS = ['today', 'todayH', 'movesAny', 'moves', 'imp', 'new']
@@ -21,10 +22,10 @@ for q in rows:
         L = q['L1']
         add(tr, 'movesAny', L, a, s, q['anyN']['t'], q['anyN']['n'], 1)
         add(tr, 'moves', L, a, s, q['handN']['t'], q['handN']['n'], 1)
-        if a != 'Improvisation' or tr == 'classical':
+        if a != 'Improvisation' or tr == 'classical' or q['id'] in OWN:
             add(tr, 'imp', L, a, s, q['handN']['t'], q['handN']['n'], 1)
         nh = q['newhand'] or q['handN']
-        if a != 'Improvisation' or tr == 'classical':
+        if a != 'Improvisation' or tr == 'classical' or q['id'] in OWN:
             add(tr, 'new', L, a, s, nh['t'], nh['n'], 1)
 for p in path:
     if p['excluded']: continue

@@ -13,7 +13,7 @@ vr = json.load(open(OUT + '/verdicts.json', encoding='utf-8')); VR = {x['id']: x
 D = {r['id']: r for r in json.load(open(S + '/steps.json', encoding='utf-8'))}
 K = json.load(open(S + '/steps-keys.json', encoding='utf-8'))
 rows, path, disp, newx, ck, V = m['rows'], m['path'], m['disp'], m['newx'], m['checks'], m['V']
-PAR = ck['parents']; CLS = ck['cls']
+PAR = ck['parents']; CLS = ck['cls']; OWNS = set(ck['own']); TCH = {(x['id'], x['track']): x for x in ck['tchanges']}; RF = ck['rform']
 H = lambda s: s / 3600
 AR = ['Technique', 'Touch', 'Time', 'Harmony', 'Comping', 'Solo piano', 'Improvisation', 'By ear', 'Sight-reading', 'Repertoire (drills)']
 NOTE = {1: 'quarter', 2: 'eighth', 3: 'eighth triplet', 4: 'sixteenth', 0.25: 'whole', 0.5: 'half'}
@@ -40,14 +40,14 @@ def sheet(name, cols_, widths, data, wrap=()):
 R1 = lambda x: round(x, 2)
 # ---------------------------------------------------------------- totals
 tot = {tr: {c: byl(ag, tr, c) for c in cols} for tr in ('jazz', 'classical')}
-tot_prior = {tr: byl(pag, tr, 'new') for tr in ('jazz', 'classical')}
+tot_prior = {'jazz': [3.4, 7.7, 12.3, 23.5, 31.6, 43.8, 55.3, 59.2, 72.5], 'classical': [2.3, 5.1, 6.9, 15.6, 17.2, 17.7, 16.9, 22.1, 17.7]}   # SPEC-LEVELS-2 v0.1
 # improvisation at the research's own key counts (for the comparison only)
 path_r = sum(p.get('t_r', 0) for p in path if not p['excluded']) / 3600
 path_t = sum(p['t'] for p in path if not p['excluded']) / 3600
 ws_data = []
 for tr in ('jazz', 'classical'):
     for c in cols: ws_data.append([tr, LAB[c]] + tot[tr][c] + [R1(sum(tot[tr][c]))])
-    ws_data.append([tr, 'Last release of this table (improvisation at the research key counts, no syllabus check)'] + tot_prior[tr] + [R1(sum(tot_prior[tr]))])
+    ws_data.append([tr, 'SPEC-LEVELS-2 v0.1 final (before the red team)'] + tot_prior[tr] + [R1(sum(tot_prior[tr]))])
     for c, lab in (('today', 'Exercises today'), ('new', 'Exercises final')):
         ws_data.append([tr, lab] + [A(ag, tr, c, lv=l)[1] for l in range(9)] + [sum(A(ag, tr, c, lv=l)[1] for l in range(9))])
     for c, lab in (('today', 'Takes today'), ('new', 'Takes final')):
@@ -79,7 +79,7 @@ def forms_of(r):
 ex = []
 for q in rows:
     i = q['id']; r = D[i]; v = V.get(i); tr = q['track']
-    if q['area'] == 'Improvisation' and tr == 'jazz' and q['sub'] in ('lines', 'vocabulary'): continue
+    if q['area'] == 'Improvisation' and tr == 'jazz' and q['sub'] in ('lines', 'vocabulary') and i not in OWNS: continue
     L1 = q['L1']
     if L1 == 'merged' or (v and v.get('merge') and not q.get('virtual')): fin = 'merged into ' + (v.get('merge') or '')
     elif isinstance(L1, str): fin = L1
@@ -88,14 +88,15 @@ for q in rows:
     c = CLS.get(i)
     cls_t = c['today'] if c else q['src0']; cls_p = c['prop'] if c else q['src0']
     hn = q['newhand'] or q['handN']
-    bpm_p = m['TGT'].get(i); t0 = tgt(r); t1 = tgt(r, bpm_p)
-    role = 'virtual form row (form-level level)' if q.get('virtual') else ('form of the scale; first met as its own exercise (one key), then in the rotation' if (i in ('harris-1', 'harris-25', 'harris-26') and tr == 'jazz') else '')
+    tc_ = TCH.get((i, tr)); bpm_p = m['TGT'].get(i) or (tc_['new_bpm'] if tc_ else None); t0 = tgt(r); t1 = tgt(r, bpm_p)
+    role = ('rotation form of ' + RF[i] + ': no hours of its own, one first meeting') if i in RF else 'own exercise: its parent is more than 2 levels away' if i in OWNS else 'virtual form row (form-level level)' if q.get('virtual') else ('form of the scale; first met as its own exercise (one key), then in the rotation' if (i in ('harris-1', 'harris-25', 'harris-26') and tr == 'jazz') else '')
     ex.append([q['area'], q['sub'], q['title'], i, tr, q['L0'] if not q.get('virtual') else '', fin, (V.get(i) or {}).get('verdict', 'stays'), kreq(q['sub'], q['L0'], tr) if not q.get('virtual') else '', kreq(q['sub'], L1, tr) if isinstance(L1, int) and L1 <= 8 else '', t0[0], t0[1], t0[2], t1[0] if bpm_p else 'same', t1[2] if bpm_p else 'same', forms_of(r), cls_t[0], cls_t[1], cls_p[0], cls_p[1], R1(H(q['any0']['t'])), R1(H(hn['t'])) if hn else 0, hn['n'] if hn else 0, role])
 for p in path:
     if p['excluded']: continue
     ex.append(['Improvisation', 'path ' + p['kind'].lower(), p['title'][:90], 'path ' + p['code'], 'jazz', '', p['lv'], 'research path', p['keys'], p['keys'], p['start'], '', '', p['target'], '', p['rule'][:40], '', '', 'O' if p['lv'] >= 3 and 'eighth' in p['frame'].lower() else 'D', 'research path; no board for improvised eighth speed (check Q6)', 0, R1(H(p['t'])), p['n_takes'], ''])
 for i, (par, kind, conf) in PAR.items():
     r = D[i]
+    if i in OWNS: continue
     ex.append(['Improvisation', 'form of a path step' if kind == 'P' else 'form of an exercise', r['title'][:90], i, 'jazz', r['tier'], 'form of ' + ('path ' + par if kind == 'P' else par), 'owner 2026-12-24: Barry Harris steps become forms', '', '', '', '', '', '', '', '', '', '', '', '', R1(H(next((q['any0']['t'] for q in rows if q['id'] == i and q['track'] == 'jazz'), 0))), 0, 0, {'c': 'clear parent', 'w': 'weak parent: confirm', 'n': 'the rule enters at L8; today the content opens earlier'}[conf]])
 for x in newx:
     ex.append([x['area'], x['sub'], x['title'][:90], x['code'], 'jazz' + ('+classical' if x.get('both') else ''), '', x['lv'], 'new exercise' + ('' if x['must'] else ' (nice to have)'), '', x['keys'], x['start'], '', '', x['target'], '', '', '', '', 'D', 'research proposal', 0, R1(H(x['t'])) if x['must'] else 0, x['n'] if x['must'] else 0, 'ESTIMATE'])
@@ -119,7 +120,7 @@ chg += [['rule', 'improvisation keys', 'research key counts 2,3,3,3,5,7,9,12,12'
         ['sources', 'pentatonic, blues, Dorian, Mixolydian, Lydian: class D to A', '', 'ABJ / LCJ / RSL (check table)', '']]
 sheet('What changed', ['Id / kind', 'What', 'Before', 'Now', 'Why'], [16, 34, 40, 60, 90], chg, wrap=(2, 3, 4))
 # harris forms
-hd = [[i, D[i]['title'][:80], D[i]['tier'], ('path ' + par) if kind == 'P' else par, 'rule form' if kind == 'P' else 'technique form', {'c': 'clear', 'w': 'weak: confirm', 'n': 'rule enters at L8'}[conf]] for i, (par, kind, conf) in sorted(PAR.items())]
+hd = [[i, D[i]['title'][:80], D[i]['tier'], ('path ' + par) if kind == 'P' else par, 'rule form' if kind == 'P' else 'technique form', ('OWN EXERCISE (parent more than 2 levels away, gap %d)' % ck['own_gap'][i] if i in OWNS else {'c': 'clear', 'w': 'weak: confirm', 'n': 'rule enters at L8'}[conf]) + (' | stays open at its old level' if i in ck['stay'] else '')] for i, (par, kind, conf) in sorted(PAR.items())]
 sheet('Harris forms (107)', ['Id', 'Title', 'Level today', 'Parent', 'Kind', 'Fit'], [16, 70, 8, 22, 16, 22], hd)
 sheet('Improvisation path', ['Step', 'Kind', 'Level', 'Title', 'Bars', 'Tempo', 'Keys (today set)', 'Takes', 'Hours (today keys)', 'Hours (research keys)'], [7, 11, 6, 50, 6, 12, 8, 7, 9, 9], [[p['code'], p['kind'], p['lv'], p['title'][:80], p['bars'], f"{p['start']} > {p['target']}", p['keys'], p['n_takes'], R1(H(p['t'])), R1(H(p.get('t_r', 0)))] for p in path if not p['excluded']])
 sheet('New exercises (estimates)', ['Code', 'Package', 'Priority', 'Exercise', 'Level', 'Tempo', 'Hours jazz', 'Hours classical'], [8, 14, 12, 60, 6, 10, 8, 8], [[x['code'], x['pkg'], 'must-have' if x['must'] else 'nice to have', x['title'], x['lv'], f"{x['start']} > {x['target']}" if x['target'] else '', R1(H(x['t'])), R1(H(x['tc'])) if x.get('both') else ''] for x in newx])
@@ -130,11 +131,19 @@ for q in rows:
 sheet('Source classes today', ['Area', 'Level', 'A', 'B', 'C', 'D', 'E', 'O'], [14, 6, 6, 6, 6, 6, 6, 6], [[a, l] + [cd[(a, l, c)] for c in 'ABCDEO'] for a in AR for l in range(9) if any(cd[(a, l, c)] for c in 'ABCDEO')])
 # fixes
 kf = ck['keyfix']; b8 = ck['bass8']
-fx = [['Jazz Bass L8 empty', 'extend the new walking-bass step S-2 (L5, L6, L7) to L8 as a speed stage with the rule "walk through rhythm changes", 120 to 200 beats a minute', f"+{b8['hours']} h jazz (estimate)", 'D: no source for the speed (Utah quotes 120 for walking with shells)'],
-      ['Falling key counts: Connect (jazz 9 at L3, 7 at L4; classical 24 at L6, 12 at L7), Comping (jazz and classical 24 at L7, 12 at L8)', 'a data fix: the key set of a level is never smaller than the one before (max of the level and the previous)', f"jazz {kf['jazz']} h per level, classical {kf['classical']} h per level", 'the owner rule "every key" needs keys that do not fall'],
-      ['Classical L2 to L3 jump (6.9 to 15.6 h)', 'the second minor form of scales-15, -6, -18 is a rotation form (owner 12-24 rule 3: forms rotate), not a separate step at L3: one source says choice through G5; Hanon 6-10 (fingers-16) stays by the research (no grade in any syllabus: class D, question 9)', 'see the report: the steps weigh about 1.5 h at L3', 'B/C']]
+fx = [['Jazz Bass L8 empty', 'extend the new walking-bass step S-2 (L5-L7) to L8 as a speed stage, 120 to 200 beats a minute, rhythm changes', f"+{b8['hours']} h jazz (estimate)", 'D: no source for the speed (Utah quotes 120)'],
+      ['Falling key counts (Connect, Comping, also Fingers, Arpeggios, Hands, Building, Chord melody, Melodic, Transposition)', 'the key sets (keySet) already never fall; the required list falls because content changes. Rule: never require a key no step offers at the level (Comping L8 and jazz Left-hand harmony L8 have only major steps); lower-level passes carry for the keys the level cannot ask. Required keys are recomputed after the moves.', 'in the final column; keySet monotone: 0.0 h', 'red team 5'],
+      ['Classical L2 to L3 jump', 'the second minor form (scales-15, -6, -18) is a rotation form of scales-5 (rule 11): its hours leave the table; Hanon 6-10 stays by the research (no grade in any syllabus: class D)', 'applied in the final column', 'ABRSM, Trinity: choice through G5; RCM L2-L3'],
+      ['Jazz Hands apart L2 and L5, classical Hands apart L2 and L5, classical Melodic L6, jazz Pieces L2-L5 (the Repertoire area has no drill steps there)', 'Hands apart: the research moved k-indep steps; one step each at L2 and L5 is the research list, no fix without a source: ask; Melodic L6: the by-ear melodic step k-ear-9 is L7; Pieces: no drill steps by design', 'none counted', 'see sheet Empty cells and openings']]
 sheet('Thin cells and fixes', ['Problem', 'Proposed fix', 'Effect', 'Source of the fix'], [50, 90, 40, 50], fx, wrap=(0, 1, 2, 3))
 sheet('Thin or empty cells', ['Track', 'Sub-area', 'Level', 'Exercises today', 'Exercises after'], [10, 14, 6, 10, 10], [[x['track'], x['sub'], x['level'], x['today'], x['after']] for x in ck['thin']])
+
+# ---- red team sheets
+sheet('Target changes', ['Id', 'Track', 'Level today', 'Level final', 'Target today (bpm in the step note value)', 'Target final', 'Notes a second today', 'Notes a second final', 'Rule'], [16, 10, 8, 8, 14, 12, 10, 10, 50], [[x['id'], x['track'], x['L0'], x['L1'], x['old_bpm'], x['new_bpm'], x['old_nps'], x['new_nps'], x['note']] for x in sorted(ck['tchanges'], key=lambda x: (x['track'], x['id']))] + [[i, 'jazz', '', '', '', b, '', '', 'SPEED line / red team: lowered to the level speed'] for i, b in sorted(m['TGT'].items())], wrap=(8,))
+sheet('Moves up and down', ['Id', 'Track', 'Level today', 'Level final', 'Direction', 'Earned level kept as'], [16, 10, 8, 8, 8, 50], [[i, tr, a, b, 'up' if b > a else 'down', 'the level of the pass, stored with it (MOVED_LEVELS pattern, per level)'] for i, tr, a, b in ck['moves_up'] + ck['moves_down']])
+sheet('Empty cells and openings', ['Kind', 'Track', 'Sub-area', 'Level', 'Opening level', 'Fix or reason'], [22, 10, 14, 6, 8, 100],
+      [['empty cell', e['track'], e['sub'], e['level'], e['opens'], 'see the spec, section 7'] for e in ck['empty']] + [['step under the opening level', u['track'], u['sub'], u['level'], u['opens'], u['id'] + ': kept; the level it sits at is below the first level the sub-area gates'] for u in ck['under_opening']])
+sheet('Hand gate', ['Id', 'Track', 'Sub-area', 'Level', 'Family together from', 'Class', 'Kind'], [16, 10, 12, 6, 10, 6, 40], [[b['id'], b['track'], b['sub'], b['level'], b['htl'], b['src'], 'gate: the family has a together step at this level'] for b in ck['ht_gate']] + [[b['id'], b['track'], b['sub'], b['level'], b['htl'], b['src'], 'missing together form: ships before the gate'] for b in ck['ht_missing_form']])
 wb.save(OUT + '/piano-levels-final.xlsx')
 json.dump(dict(tot=tot, prior=tot_prior, path_t=path_t, path_r=path_r, keyfix=kf, bass8=b8, changes=len(chg)), open(OUT + '/final.json', 'w'), default=str)
 print('saved', [w.title for w in wb.worksheets], 'path', round(path_t, 1), 'vs research keys', round(path_r, 1))
