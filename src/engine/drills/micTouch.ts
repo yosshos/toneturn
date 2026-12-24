@@ -15,6 +15,7 @@
 
 import type { Drill, Dyn, ExpNote, NoteResult, TouchLine, TouchMark, TouchReport } from './types';
 import { MT, type L } from '../../i18n/measureText';
+import { neckOf } from '../registry/owner';
 
 /** One frame of the take's sound: ms on the take's clock, linear RMS. */
 export interface EnvFrame {
@@ -52,7 +53,7 @@ export type MicTouchGoal = 'cresc' | 'dim-cresc' | 'terraced' | 'legato' | 'stac
  * held-note goals; a shape (cresc, dim-cresc), written levels (terraced), or legato / staccato.
  */
 export function micTouchGoal(drill: Pick<Drill, 'goal' | 'notes'> & { spec?: Drill['spec']; sung?: boolean }): MicTouchGoal | null {
-  if (drill.sung || drill.spec?.instrument === 'guitar' || drill.spec?.instrument === 'bass') return null;
+  if (drill.sung || neckOf(drill.spec?.instrument)) return null;
   const hands = new Set(drill.notes.map((n) => n.hand));
   if (hands.size !== 1 || drill.spec?.hands === 'RL') return null;
   if (drill.notes.some((n) => n.chordId !== undefined || n.accent)) return null;

@@ -44,7 +44,7 @@ import { gateFamilies } from '../verifiedContent';
 import { genLatinGuitar, guitarBrazilFamily, guitarGuajeoFamily } from './latinStyles'; // SPEC-JAZZ-NEIGHBOURS §2, §3
 import { genSoulGuitarDrill, guitarSoulFamily } from './soulStyles'; // SPEC-JAZZ-NEIGHBOURS §4
 import { realStrum } from './realChartDrills';
-import { familyPrefixIs, familyStoredAs } from '../registry/owner';
+import { familyStored, neckStored, prefixProfile, specProfile } from '../registry/owner';
 import { MAJOR_KEY_NAMES } from '../keyNames';
 import { isStraightStd } from '../standardsLib';
 
@@ -157,8 +157,7 @@ export interface Ev {
   notes: GN[];
 }
 
-const isBassFamily = (f: string): boolean => familyStoredAs(f, 'bass'); // the b- families and 'g-bass'
-const tuningOf = (s: DrillSpec): Tuning => tuningById(s.tuning ?? (isBassFamily(s.family) || s.instrument === 'bass' ? 'bass' : 'standard'));
+const tuningOf = (s: DrillSpec): Tuning => tuningById(s.tuning ?? specProfile(s).neck?.tuning);
 /** Fret (0–11) of pitch class pc on a string. */
 export const lowFret = (tu: Tuning, pc: number, str: number): number => mod(pc - tu.open[str - 1], 12);
 /** Same, but never the open string (1–12). */
@@ -426,7 +425,7 @@ export function guitarItemId(s: DrillSpec): string {
     ['pb', s.perBeat],
     ['sw', s.swing],
     // Bass course families: the tuning only moves notes between strings, so 4- and 5-string progress is one item.
-    ['tu', familyPrefixIs(s.family, 'bass') ? undefined : s.tuning],
+    ['tu', prefixProfile(s.family).bassLine ? undefined : s.tuning],
     ['st', s.stretch],
     ['in', s.instrument],
   ];
@@ -471,7 +470,7 @@ export function finish(spec: DrillSpec, tu: Tuning, evs: Ev[], o: Fin): Drill {
   }
   notes.sort((a, b) => a.beat - b.beat || a.pitch - b.pitch);
   const beats = r6(Math.max(...notes.map((n) => n.beat + n.dur)));
-  const spec2: DrillSpec = { ...spec, instrument: spec.instrument ?? (isBassFamily(spec.family) ? 'bass' : 'guitar') };
+  const spec2: DrillSpec = { ...spec, instrument: spec.instrument ?? neckStored(familyStored(spec.family)) ?? 'guitar' };
   return {
     spec: spec2,
     itemId: guitarItemId(spec),
@@ -2540,7 +2539,7 @@ export function generateGuitar(spec: DrillSpec): Drill {
     case 'g-bass':
       return genBass(s, tu);
     default:
-      if (familyPrefixIs(s.family, 'bass')) return generateBass(s, tu);
+      if (prefixProfile(s.family).bassLine) return generateBass(s, tu);
       throw new Error(`Not a guitar family: ${s.family}`);
   }
 }

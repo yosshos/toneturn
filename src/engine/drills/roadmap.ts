@@ -7,7 +7,7 @@
 import type { Drill, PlayedNote } from './types';
 import type { BandStyle } from '../band';
 import { barBeats, parseMeter, timeMapOf, withBarPlan, type MeterSpec, type TempoChange } from './timeline';
-import { specStoredAs } from '../registry/owner';
+import { specOnKit } from '../registry/owner';
 
 export type SectionKind = 'intro' | 'verse' | 'pre' | 'chorus' | 'bridge' | 'solo' | 'interlude' | 'head' | 'tag' | 'vamp' | 'outro';
 
@@ -142,7 +142,7 @@ export interface FormReport {
   landings: { ok: number; of: number };
 }
 
-const keyOf = (drill: Pick<Drill, 'spec'>, pitch: number) => (specStoredAs(drill.spec, 'drums') ? pitch : ((pitch % 12) + 12) % 12);
+const keyOf = (drill: Pick<Drill, 'spec'>, pitch: number) => (specOnKit(drill.spec) ? pitch : ((pitch % 12) + 12) % 12);
 
 /**
  * Align a take bar by bar against the form (a small dynamic program over the take's bars with a shift of −2…+2 bars;

@@ -21,7 +21,7 @@ import { keyLearner } from './keyIndex';
 import { classifyOption, rowOfClass } from './tonality';
 import { assertOffered, canOffer, stamping, type OfferCtx, type OfferItem, type OfferLearner, type OfferVerdict } from '../offer/gate';
 import { edgesInto, hasEdgesInto, isRows13, type PrereqEdge } from '../offer/graph';
-import { familyOwner } from '../registry/owner';
+import { familyOwner, storedCourse } from '../registry/owner';
 import type { HubInst as RegistryHubInst } from '../registry';
 
 type Order = DrillSettings['keyOrder'];
@@ -192,7 +192,6 @@ export function classH(fams: FamilyDef[], fam: FamilyDef, level: LevelDef, learn
 }
 
 const ctxH = (selector: 'drills.hub' | 'coach.start' | 'coach.next', course: OfferCtx['course'], day = ''): OfferCtx => ({ selector, mode: 'plan', course, day });
-const courseOf = (inst: HubInst): OfferCtx['course'] => (inst === 'piano' ? 'keys' : inst);
 
 const FAMS = new Map<HubInst, FamilyDef[]>();
 /** The hub's offer learner for an instrument (the shared per-snapshot learner over the whole catalogue; one catalogue
@@ -200,7 +199,7 @@ const FAMS = new Map<HubInst, FamilyDef[]>();
 export function hubLearner(inst: HubInst, items: Record<string, ItemState>): { fams: FamilyDef[]; learner: OfferLearner } {
   let fams = FAMS.get(inst);
   if (!fams) FAMS.set(inst, (fams = families(inst)));
-  return { fams, learner: keyLearner(fams, inst === 'piano' || inst === 'guitar' || inst === 'bass' ? inst : 'drums', items) };
+  return { fams, learner: keyLearner(fams, inst, items) };
 }
 
 /**
@@ -216,7 +215,7 @@ export function hubLevel(fam: FamilyDef, items: Record<string, ItemState>, order
   const hit = memo.get(mk);
   if (hit && (hit.fam.id !== fam.id || hit.fam === fam || hit.fam.levels.length === fam.levels.length)) return hit.fam.id === fam.id ? { ...hit, fam } : hit;
   const { fams, learner } = hubLearner(inst, items);
-  const ctx = ctxH('drills.hub', courseOf(inst));
+  const ctx = ctxH('drills.hub', storedCourse(inst));
   let p: ClassHPick;
   const from0 = Math.max(1, start ?? 1);
   const easy = easyLevels(fam, items, order);
@@ -243,7 +242,7 @@ export function hubTodayDrills(settings: Parameters<typeof todayDrills>[0], item
   const inst = settings.instrument ?? 'piano';
   const out = todayDrills(settings, items, start, customs, n, now, (f) => hubLevel(f, items, settings.keyOrder, start[f.id], inst).level);
   const { learner } = hubLearner(inst, items);
-  const ctx: OfferCtx = { selector: 'drills.hub', mode: 'plan', course: courseOf(inst), day: '' };
+  const ctx: OfferCtx = { selector: 'drills.hub', mode: 'plan', course: storedCourse(inst), day: '' };
   const lv = out.map((t) => drillSpecOf(t.drill));
   if (stamping(learner)) for (const x of lv) if (x) specVerdict(x.fam, x.level, x.k, learner, ctx);
   return assertOffered('drills.hub', out.filter((_, i) => !!lv[i]), (t) => drillItem(drillSpecOf(t.drill)!), learner) && out;
@@ -266,7 +265,7 @@ export const drillItem = (x: { fam: string; level: LevelDef; k: number }): Offer
 /** `drills.inKey` (§15.4): a family's drills in one key, each level narrowed to its offered specs in that key. */
 export function inKeyDrills(fam: FamilyDef, items: Record<string, ItemState>, order: Order, key: number, start: number | undefined, inst: HubInst): Drill[] {
   const { learner } = hubLearner(inst, items);
-  const ctx: OfferCtx = { selector: 'drills.inKey', mode: 'plan', course: courseOf(inst), day: '' };
+  const ctx: OfferCtx = { selector: 'drills.inKey', mode: 'plan', course: storedCourse(inst), day: '' };
   return skillDrillsInKey(fam, items, order, key, start, (l) => gateLevel(fam.id, l, learner, ctx, key));
 }
 
@@ -278,19 +277,19 @@ export function inKeyDrills(fam: FamilyDef, items: Record<string, ItemState>, or
 export function lickOffered(l: { id: string; level?: number; own?: boolean }, key: number | undefined, inst: HubInst, items: Record<string, ItemState>, selector: string, tier?: number, mode: OfferCtx['mode'] = 'plan'): boolean {
   const { learner: base } = hubLearner(inst, items);
   const learner: OfferLearner = tier === undefined ? base : { ...base, tierOf: (it) => (it.kind === 'lick' ? Math.max(0, it.level ?? 1) : 0), areaOf: (it) => (it.kind === 'lick' ? 'repertoire' : ''), areas: { repertoire: { level: null, placed: null, ceiling: tier } } };
-  return canOffer({ kind: 'lick', id: l.id, ...(key !== undefined ? { key } : {}), ...(l.level !== undefined ? { level: l.level } : {}), ...(l.own ? { own: true } : {}) }, learner, { selector, mode, course: courseOf(inst), day: '', ...(mode === 'retained' ? { e4: 'entered' as const } : {}) }).ok;
+  return canOffer({ kind: 'lick', id: l.id, ...(key !== undefined ? { key } : {}), ...(l.level !== undefined ? { level: l.level } : {}), ...(l.own ? { own: true } : {}) }, learner, { selector, mode, course: storedCourse(inst), day: '', ...(mode === 'retained' ? { e4: 'entered' as const } : {}) }).ok;
 }
 
 /** A class D selector's level (a dose, a check): offered at all (some spec allowed) through the gate. */
 export function levelOffered(fam: string, level: LevelDef, selector: string, items: Record<string, ItemState>, key?: number): boolean {
   const inst = instOfFamily(fam);
   const { learner } = hubLearner(inst, items);
-  return !!gateLevel(fam, level, learner, { selector, mode: 'plan', course: courseOf(inst), day: '' }, key);
+  return !!gateLevel(fam, level, learner, { selector, mode: 'plan', course: storedCourse(inst), day: '' }, key);
 }
 
 /** `improv.level` (§15.4): an improvisation level through the gate (the blues level after the blues scale, Q-OG-4c). */
 export function improvOffered(levelId: string, inst: HubInst, items: Record<string, ItemState>, selector = 'improv.level'): boolean {
-  return canOffer({ kind: 'improv', levelId }, hubLearner(inst, items).learner, { selector, mode: 'plan', course: courseOf(inst), day: '' }).ok;
+  return canOffer({ kind: 'improv', levelId }, hubLearner(inst, items).learner, { selector, mode: 'plan', course: storedCourse(inst), day: '' }).ok;
 }
 
 /**
@@ -302,7 +301,7 @@ export function improvOffered(levelId: string, inst: HubInst, items: Record<stri
  */
 export function tasteBeyond(picks: readonly { level: string }[], inst: HubInst, items: Record<string, ItemState>): boolean {
   const { fams, learner } = hubLearner(inst, items);
-  const ctx: OfferCtx = { selector: 'start.taste', mode: 'plan', course: courseOf(inst), day: '' };
+  const ctx: OfferCtx = { selector: 'start.taste', mode: 'plan', course: storedCourse(inst), day: '' };
   const earlier = new Set<string>();
   for (const p of picks) {
     const home = levelHome(fams, p.level);
@@ -325,7 +324,7 @@ export const instOfFamily = (fam: string): HubInst => familyOwner({ family: fam 
  */
 export function gateDrills(ds: readonly Drill[], selector: string, inst: HubInst, items: Record<string, ItemState>, mode: OfferCtx['mode'] = 'plan'): Drill[] {
   const { learner } = hubLearner(inst, items);
-  const ctx: OfferCtx = { selector, mode, course: courseOf(inst), day: '' };
+  const ctx: OfferCtx = { selector, mode, course: storedCourse(inst), day: '' };
   const memo = new Map<string, boolean>();
   return ds.filter((d) => {
     const lv = levelOfDrill(d);

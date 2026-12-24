@@ -6,7 +6,7 @@
 
 import type { Drill, DrillSpec } from './types';
 import type { LevelDef } from './generate';
-import { isMinorLick, knowLicks, lickById, lickDrill, lickTarget, type Lick, type LickInstrument } from '../licks';
+import { familyLine, isMinorLick, knowLicks, lickById, lickDrill, lickTarget, type Lick, type LickInstrument } from '../licks';
 import { finalHand, keyOrder, keyPassed, keyStartBpm, nextKey, phraseDrill, planOf, type Hand } from '../encore/phrase';
 import { badge } from '../encore/difficulty';
 import { passCents } from '../vocal';
@@ -18,10 +18,7 @@ const isPhrase = (l: Lick) => l.v === 3 || (!!l.own && l.id.startsWith('enc-'));
 
 /** The lick in a key as a piano drill, with its target tempo on the spec (so the ladder, the matrix and the status agree). */
 export function lickKeyDrill(l: Lick, key: number): Drill {
-  if (l.src) return lickDrill(l, key, 'piano');
-  const d = isPhrase(l) ? phraseDrill(l, key, finalHand(l), { inst: 'piano' }) : lickDrill(l, key, 'piano');
-  const target = Math.max(d.startBpm, l.plan?.goalBpm ?? lickTarget(l));
-  return { ...d, spec: { ...d.spec, target } };
+  return vocabDrill(l, key);
 }
 
 /**
@@ -31,7 +28,7 @@ export function lickKeyDrill(l: Lick, key: number): Drill {
  * own lick drill elsewhere, with its target tempo on the spec. Item ids are the lick's (lickItemId): progress is kept.
  */
 export function vocabDrill(l: Lick, key: number, inst: LickInstrument = 'piano', o: { range?: { low: number; high: number } | null; tuning?: string } = {}): Drill {
-  if (inst === 'piano') return lickKeyDrill(l, key);
+  if (familyLine(l, inst)) return lickDrill(l, key, inst); // the family's own drill carries its own target
   const d = isPhrase(l) ? phraseDrill(l, key, finalHand(l), { inst }) : lickDrill(l, key, inst, o);
   const target = Math.max(d.startBpm, l.plan?.goalBpm ?? lickTarget(l));
   return { ...d, spec: { ...d.spec, target } };

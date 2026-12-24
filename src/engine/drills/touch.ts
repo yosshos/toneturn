@@ -23,7 +23,7 @@ import type { Drill, DrillCalibration, Dyn, ExpNote, Hand, NoteResult, PlayedNot
 import { MT, barsLabel, handTag, ratioText, type L } from '../../i18n/measureText';
 import { analyzePedal, transitions, type PedalEvent } from './pedal';
 import { analyzeMicTouch, type EnvFrame } from './micTouch';
-import { specOnNeck } from '../registry/owner';
+import { profileOf, specOnNeck } from '../registry/owner';
 import { velPct } from './velMap';
 
 export interface TouchFactor {
@@ -1270,7 +1270,7 @@ export function analyzeTouch(drill: Drill, bpm: number, per: NoteResult[], cal: 
     }
   }
   // G10 (trills, repeated notes) and G11 (leaps): timing by any input, velocity parts by MIDI only
-  if (pianoTouch(drill, opts.mic) || (opts.mic && !drill.sung && drill.spec.instrument !== 'guitar' && drill.spec.instrument !== 'bass')) {
+  if (pianoTouch(drill, opts.mic) || (opts.mic && !drill.sung && !profileOf(drill.spec.instrument).neck)) {
     const t = trillOf(drill, per, span, add, velOk);
     if (t) report.trill = t;
     const lp = leapsOf(drill, per, add);

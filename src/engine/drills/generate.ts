@@ -13,7 +13,7 @@ import { genVoiceLead, pianoVoiceLeadFamily } from './voiceLeadDrills';
 // AUDIT-GAPS-2 #5/#6/#12: key changes and turnarounds (keyMoveDrills.ts).
 import { genKeyMovePiano, pianoKeyMoveFamily } from './keyMoveDrills';
 import { pianoCadenceFamily } from './cadenceLibrary';
-import { ARPEGGIO_FACTOR, PIANO_DIPLOMA_NPS, PIANO_GRADE_NPS } from './tierBounds';
+import { ARPEGGIO_FACTOR, PIANO_GRADE_NPS } from './tierBounds';
 import { widenFamilies } from './keys12';
 import { notesPerBeat } from './analyze';
 import { hasQuarters } from './rubato';
@@ -72,7 +72,7 @@ import { nearestIn, rungOf } from './rhRung';
 import type { Drill, DrillGoal, DrillSpec, DrillSwitch, DynamicsGoal, ExpNote, FamilyId, Grace, Hand, KeyOrder, Motion, ScaleType, Variant } from './types';
 // SPEC-SCALE-SWITCHING §3, §4: the switch rungs' line core.
 import { drawTable, drawVaryFor, inRange, majorPcs, majorSpell, MAJOR_INTS, parseName, partnerOf, run, sameSet, spellUp, stayLine, switchLine, varyEntry, type PartnerKind, type Seg } from './switchLines';
-import { familyOnNeck, isKitFamily } from '../registry/owner';
+import { familyOnNeck, isKitFamily, neckOf, profileOf } from '../registry/owner';
 import { withSig } from './exerciseSig';
 import { INTERVALS_FIRST_POOL } from '../intervalPool';
 
@@ -6960,7 +6960,7 @@ export function withVary(base: Drill, vary: number | undefined): Drill {
  * degree, direction and partner side (switchLines.ts drawTable); `sib` builds the diagnosis siblings.
  */
 export function genSwitch(s: DrillSpec): Drill {
-  if ((s.instrument ?? 'piano') !== 'piano') throw new Error('genSwitch: guitar and bass switch rungs come in P6 / P7');
+  if (profileOf(s.instrument).hands !== 2) throw new Error('genSwitch: guitar and bass switch rungs come in P6 / P7');
   const key = mod(s.key, 12);
   const op = s.option ?? 0;
   const pb = s.perBeat ?? 2;
@@ -7202,7 +7202,7 @@ function generateNoIso(spec: DrillSpec): Drill {
   // S7 (2026-11-25): harmonic / melodic minor's raised degrees are written as sharps or naturals (G♯ in A minor, not A♭)
   const kh = spec.family === 'k-sharm' && /^hl-/.test(spec.kind);
   const raised = spec.scale === 'harmonic' || (kh && spec.option === 7) ? [11] : spec.scale === 'melodic' || (kh && spec.option === 8) ? [9, 11] : [];
-  if (raised.length && !d.sharps && (spec.instrument ?? 'piano') === 'piano') d.sharps = raised.map((x) => mod(spec.key + x, 12));
+  if (raised.length && !d.sharps && profileOf(spec.instrument).hands === 2) d.sharps = raised.map((x) => mod(spec.key + x, 12));
   // voice-leading sweep part 3 (owner 2026-12-07): the style generators' progressions move minimally (the shared pass)
   if (guideShellsOf(spec) && d.freeAbove === undefined) guideShells(d.notes, chordAtOf(d));
   const nine = NINE[`${spec.family}:${spec.kind}`];
@@ -7211,7 +7211,7 @@ function generateNoIso(spec: DrillSpec): Drill {
   if (dd && d.freeAbove === undefined) dedupeNotes(d.notes, dd);
   const lead = leadOf(spec);
   // the keys gig tune: each section led on its own, the head as k-tune's head (its intro and ending comp freely)
-  if (spec.family === 'k-gig' && spec.kind === 'gg-tune' && (spec.instrument ?? 'piano') === 'piano')
+  if (spec.family === 'k-gig' && spec.kind === 'gg-tune')
     for (const sp of keysTuneLeadSpans(spec)) {
       const part = d.notes.filter((n) => n.beat >= sp.from - 1e-6 && n.beat < sp.to - 1e-6);
       const o = sp.kind === 'comp' ? { keepTop: false } : leadOf({ ...spec, family: 'k-tune', kind: sp.kind });
@@ -7221,7 +7221,7 @@ function generateNoIso(spec: DrillSpec): Drill {
   if (lead && d.freeAbove === undefined) leadNotes(d.notes, { ...lead, openAt: phraseOpenAt(spec, d.meter || 4) });
   // improv mode: only the comping LH is led, below the split (the free right hand above `freeAbove` is not graded)
   else if (lead && d.freeAbove !== undefined) leadNotes(d.notes, { ...lead, hands: ['L'], lhHi: d.freeAbove - 1 });
-  if ((spec.family === 'k-read' || spec.family === 'k-classic' || LENGTH_KINDS.has(spec.kind)) && !d.goal.lengths && d.spec.instrument !== 'guitar' && d.spec.instrument !== 'bass') d.goal = { ...d.goal, lengths: true };
+  if ((spec.family === 'k-read' || spec.family === 'k-classic' || LENGTH_KINDS.has(spec.kind)) && !d.goal.lengths && !neckOf(d.spec.instrument)) d.goal = { ...d.goal, lengths: true };
   // SPEC-EAR-AND-READING §3.1: hear and continue (the key session's block R) — the first two segments heard, the rest by ear
   if (spec.ear === 'continue') return hearAndContinue({ ...d, spec: { ...d.spec, ear: 'continue' }, itemId: itemIdOf({ ...d.spec, ear: 'continue' }) });
   return d;
@@ -7554,19 +7554,6 @@ export interface LevelDef {
 export const EXAM_NPS: { scales: readonly number[]; arpeggios: readonly number[] } = {
   scales: PIANO_GRADE_NPS.slice(1),
   arpeggios: PIANO_GRADE_NPS.slice(1).map((x) => Math.round(x * ARPEGGIO_FACTOR.piano * 100) / 100),
-};
-/**
- * RESEARCH-TOP-TIERS §2.4: exam speeds per instrument, Grades 1–8 then the diploma entry (index 8), notes per second.
- * - piano: EXAM_NPS, + the diploma (PIANO_DIPLOMA_NPS 7.0, beyond Level 8); arpeggios × 0.78;
- * - guitar: ABRSM Guitar 2019 p. 11 in quavers (scales ♩48/56/66/80/96, G6–G8 ♩112/126/144; arpeggios G6–G8 ♩96/104/116,
- *   below G6 scales × 0.8 [E]); the diploma = grade 8 × 1.2 [E];
- * - bass: RSL Bass 2018 (70/70/80/90 quarters, 80/80 8ths, 100 8ths G6–G8; arpeggios at scale tempo, × 1.0); diploma ♩120 8ths [E].
- * The plain EXAM_NPS stays the piano's 8 grades (the piano levels' speeds are built from it).
- */
-export const EXAM_NPS_INST: Record<'piano' | 'guitar' | 'bass', { scales: readonly number[]; arpeggios: readonly number[] }> = {
-  piano: { scales: [...EXAM_NPS.scales, PIANO_DIPLOMA_NPS], arpeggios: [...EXAM_NPS.arpeggios, Math.round(PIANO_DIPLOMA_NPS * ARPEGGIO_FACTOR.piano * 100) / 100] },
-  guitar: { scales: [1.6, 1.87, 2.2, 2.67, 3.2, 3.73, 4.2, 4.8, 5.76], arpeggios: [1.28, 1.49, 1.76, 2.13, 2.56, 3.2, 3.47, 3.87, 4.61] },
-  bass: { scales: [1.17, 1.33, 1.5, 2.67, 2.67, 3.33, 3.33, 3.33, 4.0], arpeggios: [1.17, 1.33, 1.5, 2.67, 2.67, 3.33, 3.33, 3.33, 4.0] },
 };
 export interface FamilyDef {
   id: FamilyId;

@@ -9,7 +9,7 @@
 // The look-back (the hands' effort, the session's takes) lives in this tab's sessionStorage: it fades within the hour.
 
 import type { Drill, ItemState, TakeMetrics } from '../engine/drills/types';
-import { isDrumDrill } from '../engine/drills/events';
+import { onKit } from '../engine/drills/events';
 import { itemTargetBpm } from '../engine/drills/plan';
 import { drillInst, type TierInst } from '../engine/drills/tierBounds';
 import { twoHandsOn } from '../engine/registry';
@@ -94,7 +94,7 @@ export interface LoadTakeIn {
 export function noteHandLoad(o: LoadTakeIn): HandLoadRow | null {
   const { drill: d, m } = o;
   const inst = drillInst(d);
-  if (!twoHandsOn(inst) || isDrumDrill(d) || d.sung || !m.perNote?.length || (m.src !== undefined && m.src !== 'midi')) return null;
+  if (!twoHandsOn(inst) || onKit(d) || d.sung || !m.perNote?.length || (m.src !== undefined && m.src !== 'midi')) return null;
   const mem = load();
   const now = (o.now ?? Date.now()) / 1000;
   const ss = { R: strokesOf(m, 'R'), L: strokesOf(m, 'L') };

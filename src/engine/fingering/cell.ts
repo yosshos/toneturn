@@ -8,6 +8,7 @@
 
 import type { Drill, DrillSpec } from '../drills/types';
 import { itemIdOf } from '../drills/generate';
+import { profileOf } from '../registry/owner';
 
 const mod12 = (k: number) => ((k % 12) + 12) % 12;
 
@@ -35,7 +36,7 @@ export function sibBaseOf(spec: Pick<DrillSpec, 'family' | 'kind' | 'scale' | 'm
 export function inFingerScope(d: Drill): boolean {
   const s = d.spec;
   if (s.family !== 'scales' || s.kind !== 'scale') return false;
-  if (s.instrument && s.instrument !== 'piano') return false;
+  if (profileOf(s.instrument).hands !== 2) return false;
   if (s.scale === 'chromatic' || s.swing) return false;
   return d.notes.some((n) => !!n.finger);
 }

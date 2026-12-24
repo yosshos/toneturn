@@ -21,6 +21,7 @@ import { constraintName } from '../improv/stageMeasure';
 import { tfOffered, type TfState } from '../improv/timeFeel';
 import { subAxisFrom } from './pairMatrix';
 import { takeSig, withSig } from './exerciseSig';
+import { profileOf } from '../registry/owner';
 
 export type AxisClass = 'parameter' | 'organisation' | 'material' | 'progression' | 'memory' | 'constraint';
 export type AxisId =
@@ -481,7 +482,7 @@ export function splitChords(d: Drill): SplitChord[] | null {
   const g = d.goal;
   // (voice-leading choice items and free comping are graded by their own engines, not the chord sets)
   // (playing back what was heard — k-ear — any voicing answers: a written split would grade the ear on a shape)
-  if (drillInst(d) !== 'piano' || d.spec.family === 'k-ear' || d.spec.ear || d.freeAbove !== undefined || d.phrase || g.improv || g.free || g.pairVoicing || g.ct || g.vl || g.freeComp) return null;
+  if (profileOf(drillInst(d)).hands !== 2 || d.spec.family === 'k-ear' || d.spec.ear || d.freeAbove !== undefined || d.phrase || g.improv || g.free || g.pairVoicing || g.ct || g.vl || g.freeComp) return null;
   const sets = new Set((d.goal.chordSets ?? []).map((c) => c.chordId));
   if (!sets.size) return null;
   const by = new Map<number, number[]>();

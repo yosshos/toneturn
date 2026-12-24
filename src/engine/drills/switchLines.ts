@@ -10,7 +10,7 @@
 
 import type { DrillSpec } from './types';
 import { MAJOR_KEY_NAMES } from '../keyNames';
-import { familyNeckStored } from '../registry/owner';
+import { familyNeckStored, profileOf } from '../registry/owner';
 
 export type Dir = 1 | -1;
 export type Rule = 'next' | 'nearest';
@@ -294,7 +294,7 @@ export function drawTable(s: Pick<DrillSpec, 'kind' | 'option' | 'family' | 'ins
       return degTable(D17, (s.option ?? 0) === 0);
     case 'sw-updown':
       // guitar / bass: the window's legal starts by simulation (GSW2, P6); not built yet
-      if (instOf(s) !== 'piano') throw new Error('drawTable: sw-updown on guitar / bass is built per window in P6');
+      if (profileOf(instOf(s)).hands !== 2) throw new Error('drawTable: sw-updown on guitar / bass is built per window in P6');
       return degTable([3, 4, 5, 6], true);
     case 'ch-river':
     case 'ch-arps':
