@@ -95,9 +95,9 @@ async function play(run: Run, page: Page, tag: string, o: { beat: number; writte
 }
 
 const ONES: [string, string, string, string | undefined, { beat: number; written?: boolean; broken?: boolean }][] = [
-  ['chord', 'k-istage', 'k-istage-11', 'Fג™¯|Gג™­', { beat: 11.5 }],
+  ['chord', 'k-istage', 'k-istage-11', 'F♯|G♭', { beat: 11.5 }],
   ['third-blues', 'k-istage', 'k-istage-15', 'C', { beat: 13.5 }],
-  ['two-a-bar', 'k-istage', 'k-istage-28', 'Bג™­', { beat: 7.4 }],
+  ['two-a-bar', 'k-istage', 'k-istage-28', 'B♭', { beat: 7.4 }],
   ['missed', 'k-istage', 'k-istage-11', 'E♭|D♯', { beat: 11.5, broken: true }],
   ['switch', 'k-switch', 'k-switch-2', 'C', { beat: 10.4, written: true }],
 ];
