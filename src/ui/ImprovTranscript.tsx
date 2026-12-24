@@ -81,7 +81,7 @@ const range = (a: number, b: number) => (a === b ? `${a}` : `${a}–${b}`);
 // ───────────────────────────── the lead sheet ─────────────────────────────
 
 /** The marks the shared staff paints: 'in' as its right mark, 'out' as its wrong mark (+ the ring here); 'ink' none. */
-function marksOf(t: Transcript): Map<number, NoteMark> {
+export function marksOf(t: Transcript): Map<number, NoteMark> {
   const m = new Map<number, NoteMark>();
   t.colour.forEach((c, i) => c !== 'ink' && m.set(i, c === 'in' ? 'ok' : 'wrong'));
   return m;
@@ -131,7 +131,7 @@ export function TxFit({ ok }: { ok: boolean }) {
 }
 
 /** The transcript's own marks over the shared staff (SVG in the drawing's units). */
-function overlayOf(
+export function overlayOf(
   t: Transcript,
   o: {
     sel: [number, number] | null;
