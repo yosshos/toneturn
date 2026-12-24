@@ -105,6 +105,12 @@ export class Run {
     }, 2000);
     page.on('pageerror', (e) => this.fault(`the page threw: ${String(e).slice(0, 200)}`));
     page.on('crash', () => this.script.push('the browser tab crashed'));
+    // a new document counts its takes from 1 again, and nothing on it follows the last take of the page that was left
+    page.on('domcontentloaded', () => {
+      this.lastId = 0;
+      const r = this.rows[this.rows.length - 1];
+      if (r) r.next ??= 'left';
+    });
   }
   /** The page's own memory (JS heap in use, MB). */
   async heap(): Promise<number> {

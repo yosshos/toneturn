@@ -27,6 +27,11 @@ async function takes(run: Run, tag: string) {
   await run.letGo();
   await run.drive({ takes: 1, ms: 120_000 });
   await look(run, `${tag}-result`);
+  // Toni's line is read before this page is left (in Hebrew it is only shown: no voice)
+  await page.waitForTimeout(3500);
+  const last = run.rows[run.rows.length - 1];
+  await run.spoken(last);
+  if (last.voice === null && last.voiceWhy !== 'language') run.fault(`${tag}: Toni was not heard after the take (${last.voiceWhy}); shown "${last.line}"`);
 }
 for (const [lang, w, h, dsf] of [['en', 1371, 738, 1.4], ['he', 390, 844, 2]] as const)
   test.describe(`${lang} ${w}`, () => {
