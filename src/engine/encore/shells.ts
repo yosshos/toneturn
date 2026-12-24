@@ -1,7 +1,7 @@
 // Encore v2 (SPEC-PHRASE-STUDIO §7.5): "LH plays the shell voicings" under a one-hand piano phrase. Standard shells only:
 // root–3rd–7th (1-3-7) or root–7th–3rd (1-7-3, the 3rd an octave up), held for each chord of the phrase's chart. The
 // two voicings alternate by voice leading: each chord takes the one whose upper notes move least from the chord before.
-// Chords without a 7th (the 6 and m6 qualities) get root and 3rd only — no other note is added.
+// Chords without a 7th (the triads, 6 and m6) get root and 3rd only (a sus chord its 4th or 2nd) — no other note is added.
 //
 // The shells become the phrase's left hand (Lick.lh, flagged lhShells), so the plan, the hands rows, transposition,
 // the difficulty model and the measured take treat it as any two-hand phrase. Turning them off removes that hand.
@@ -23,6 +23,14 @@ export const SHELL_TONES: Record<string, { third: number; seventh: number | null
   dim7: { third: 3, seventh: 9 },
   '6': { third: 4, seventh: null },
   m6: { third: 3, seventh: null },
+  maj: { third: 4, seventh: null },
+  m: { third: 3, seventh: null },
+  dim: { third: 3, seventh: null },
+  aug: { third: 4, seventh: null },
+  sus4: { third: 5, seventh: null },
+  sus2: { third: 2, seventh: null },
+  '7sus4': { third: 5, seventh: 10 },
+  mM7: { third: 3, seventh: 11 },
 };
 
 /** A lick chart's chords as root + 3rd + 7th (the tonic a pitch class), the input of voicing/build ledShells: one held

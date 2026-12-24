@@ -222,19 +222,24 @@ export function chordsFor(caughtChords: PhraseDraft['chords'], from: number, to:
 /** Semitones above the key's tonic of a pitch (for the context chips). */
 export const semiOf = (midi: number, key: number) => midi - tonic4(key);
 
-/** A chord's intervals → the nearest lick quality (LICK_Q key). */
+/** A chord's intervals → the nearest lick quality (LICK_Q key); a triad is a triad, no 7th is added to it. */
 export function qualityOf(iv: number[]): string {
   const s = new Set(iv.map((x) => mod(x)));
   const has = (x: number) => s.has(x);
-  if (has(3) && has(6) && has(9) && !has(10)) return 'dim7';
-  if (has(3) && has(6)) return 'hd7';
-  if (has(3) && has(9) && !has(10)) return 'm6';
-  if (has(3)) return 'm7';
+  // (a major 3rd with a 3 beside it is a ♯9: G7alt and G7♯9 are not minor)
+  const min = has(3) && !has(4);
+  if (min && has(6) && has(9) && !has(10)) return 'dim7';
+  if (min && has(6)) return has(10) ? 'hd7' : 'dim';
+  if (min && has(9) && !has(10)) return 'm6';
+  if (min) return has(10) ? 'm7' : has(11) ? 'mM7' : 'm';
   if (has(4) && has(10) && (has(1) || has(8)) && !has(7)) return 'alt';
   if (has(4) && has(10) && has(1)) return '7b9';
   if (has(4) && has(10)) return '7';
   if (has(4) && has(9) && !has(11)) return '6';
-  return 'maj7';
+  if (has(11)) return 'maj7';
+  if (has(4)) return has(8) && !has(7) ? 'aug' : 'maj';
+  if (has(5)) return has(10) ? '7sus4' : 'sus4';
+  return has(2) ? 'sus2' : 'maj';
 }
 
 /** The chart a take was played over → chords relative to `key`, from beat 0 (one entry per chord, its beats). */

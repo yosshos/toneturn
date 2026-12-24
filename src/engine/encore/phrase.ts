@@ -313,9 +313,7 @@ const sigOf = (key: number, minor: boolean): string => ROOT_FLAT[mod(minor ? key
 /** A phrase's key for its names (improv/spelling.ts). */
 export const phraseKeyOf = (key: number, minor = false): TakeKey => ({ fifths: fifthsOfSig(sigOf(key, minor)), minor });
 /** A chord's root by name in the phrase's key ("G♯"). */
-export const phraseRoot = (c: LickChord, key: number, minor = false): string => chordRootOver(c[0] + key, c[1] === 'dim7' || c[1] === 'hd7', phraseKeyOf(key, minor));
-/** The scale each chord quality is played with, for its notes' letters (LICK_Q's `sc`; a blues keeps its flats). */
-const NAMED_IN: Record<string, string> = { maj7: 'ionian', '6': 'ionian', m7: 'dorian', m6: 'melodic-minor', '7': 'mixolydian', '7b9': 'phrygian-dominant', alt: 'altered', hd7: 'locrian-sharp2', dim7: 'whole-half', blues7: 'mixolydian' };
+export const phraseRoot = (c: LickChord, key: number, minor = false): string => chordRootOver(c[0] + key, ['dim7', 'hd7', 'dim'].includes(c[1]), phraseKeyOf(key, minor));
 /**
  * The written names of a phrase's notes in a key, both hands, worked out each time it is shown or exported (never stored): by its own
  * chords and key, as an improvisation take's (improv/spelling.ts). Null without chords: the key signature names them.
@@ -327,7 +325,7 @@ export function phraseNames(l: Lick, key: number): { rh: string[]; lh: string[] 
     const c = l.chords[chordAt(l.chords, beat)];
     const q = LICK_Q[c[1]];
     const root = mod(c[0] + key);
-    return noteOver(60 + mod(semi + key), q ? { root, cts: pcsAbove(root, q.ct), pcs: pcsAbove(root, q.sc), sym: phraseRoot(c, key, !!l.minor), mode: NAMED_IN[c[1]] ?? '' } : null, tk);
+    return noteOver(60 + mod(semi + key), q ? { root, cts: pcsAbove(root, q.ct), pcs: pcsAbove(root, q.sc), sym: phraseRoot(c, key, !!l.minor) + q.sym, mode: q.mode } : null, tk);
   };
   return { rh: l.notes.map(of), lh: (l.lh ?? []).map(of) };
 }

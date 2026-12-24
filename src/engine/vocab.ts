@@ -11,7 +11,7 @@
 // Pure.
 
 import type { ItemState } from './drills/types';
-import { dueLicks, knowLicks, LICKS, lineLicks, type Lick, type LickBook } from './licks';
+import { chordFam, dueLicks, knowLicks, LICK_Q, LICKS, lineLicks, type Lick, type LickBook } from './licks';
 import { findLick, LICK_TIMING_TOL, qualityOfIntervals, type ImpNote, type LickHit } from './lickDetect';
 import { itemStatus } from './drills/itemStatus';
 import { cellItem, known, knownLearner, lineItemIds } from './known';
@@ -96,9 +96,8 @@ export function inMyLanguage(uses: LickUse[] | undefined, id: string): boolean {
 export const USES_CAP = 400;
 
 const FLAT_NAMES = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'];
-const SYM: Record<string, string> = { maj7: 'maj7', '6': '6', m7: 'm7', m6: 'm6', '7': '7', '7b9': '7b9', alt: '7alt', hd7: 'm7b5', dim7: 'dim7', blues7: '7' };
 /** A chart chord as a short symbol (the usage log's `chord`). */
-const symOf = (root: number, q: string): string => FLAT_NAMES[((root % 12) + 12) % 12] + (SYM[q] ?? '');
+const symOf = (root: number, q: string): string => FLAT_NAMES[((root % 12) + 12) % 12] + (LICK_Q[q]?.sym ?? '');
 
 /**
  * The uses found in one improvisation: each lick of the pool over its chord, clean in time (within `tol` beats — the
@@ -220,7 +219,6 @@ export function todaysLick(pool0: Lick[], book: LickBook | undefined, items: Rec
   return fresh[0] ?? byW(pool)[0];
 }
 
-const fam = (q: string): string => (q === 'm7' || q === 'm6' ? 'm' : q === 'maj7' || q === '6' ? 'M' : q === 'hd7' ? 'hd' : q === 'dim7' ? 'd' : '7');
 /**
  * Where a lick fits a chart (the chart marks it, SPEC-LICKS-IN-IMPROV §2 "today's lick"): the start beats of every run of
  * chart chords that carries the lick's chords in order — the same families, the roots moved together (a dominant may
@@ -229,8 +227,8 @@ const fam = (q: string): string => (q === 'm7' || q === 'm6' ? 'm' : q === 'maj7
 export function lickFits(l: Lick, chart: { root: number; iv: number[]; at: number; beats: number }[]): { at: number; key: number }[] {
   // a chord held over two bars is one chord (on both sides)
   const dedupe = <T extends { root: number; f: string }>(xs: T[]): T[] => xs.filter((x, i) => i === 0 || x.root !== xs[i - 1].root || x.f !== xs[i - 1].f);
-  const spans = dedupe(chart.map((s) => ({ root: ((s.root % 12) + 12) % 12, f: fam(qualityOfIntervals(s.iv)), at: s.at })));
-  const cs = dedupe(l.chords.map((c) => ({ root: ((c[0] % 12) + 12) % 12, f: fam(c[1]) })));
+  const spans = dedupe(chart.map((s) => ({ root: ((s.root % 12) + 12) % 12, f: chordFam(qualityOfIntervals(s.iv)), at: s.at })));
+  const cs = dedupe(l.chords.map((c) => ({ root: ((c[0] % 12) + 12) % 12, f: chordFam(c[1]) })));
   const out: { at: number; key: number }[] = [];
   if (!cs.length) return out;
   for (let i = 0; i + cs.length <= spans.length; i++) {

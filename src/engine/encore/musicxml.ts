@@ -62,7 +62,7 @@ export function splitValues(ticks: number): [number, string, boolean, boolean][]
   return out;
 }
 
-const KIND: Record<string, string> = { maj7: 'major-seventh', '6': 'major-sixth', m7: 'minor-seventh', m6: 'minor-sixth', '7': 'dominant', hd7: 'half-diminished', dim7: 'diminished-seventh', alt: 'dominant', '7b9': 'dominant', maj: 'major', m: 'minor' };
+const KIND: Record<string, string> = { maj7: 'major-seventh', '6': 'major-sixth', m7: 'minor-seventh', m6: 'minor-sixth', '7': 'dominant', hd7: 'half-diminished', dim7: 'diminished-seventh', alt: 'dominant', '7b9': 'dominant', blues7: 'dominant', maj: 'major', m: 'minor', dim: 'diminished', aug: 'augmented', sus4: 'suspended-fourth', sus2: 'suspended-second', '7sus4': 'suspended-fourth', mM7: 'major-minor' };
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 interface Ev {
