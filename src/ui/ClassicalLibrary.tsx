@@ -722,7 +722,7 @@ export function ClassicalLibraryScreen({ lang, onBack, onOpen, onAdd, instrument
 }
 
 /** "10 short exercises · do not count for a level": what the folded row holds. */
-const shortWords = (n: number, lang: Lang): string => (lang === 'he' ? (n === 1 ? 'תרגיל קצר אחד · לא נספר לרמה' : `${n} תרגילים קצרים · לא נספרים לרמה`) : n === 1 ? '1 short exercise · does not count for a level' : `${n} short exercises · do not count for a level`);
+const shortWords = (n: number, lang: Lang): string => (lang === 'he' ? (n === 1 ? 'תרגיל קצר אחד · לא נספר לרמה' : `${countNoun(n, 'תרגילים', 'he')} קצרים · לא נספרים לרמה`) : n === 1 ? '1 short exercise · does not count for a level' : `${n} short exercises · do not count for a level`);
 
 /** The word on a piece each level builds on (owner 2026-12-24): a small outline tag, as "In syllabus". */
 const EssentialTag = ({ lang }: { lang: Lang }) => (

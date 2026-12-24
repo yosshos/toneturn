@@ -2,6 +2,7 @@
 // and its home key, read from the standards library's own record (engine/standardsLib). What has no record has none of them: the
 // short road tunes and the songs with chords stand under Songs, never at a guessed level. Pure.
 
+import { countNoun } from './plural';
 import type { LibEntry } from './repLibrary';
 import { standardById, type StandardEntry } from './standardsLib';
 
@@ -56,7 +57,7 @@ export function formWords(e: Pick<LibEntry, 'std'>, lang: 'en' | 'he'): string[]
   const he = lang === 'he';
   const { name, bars } = r.form;
   const part = /part of the form only/.test(r.form.note ?? '');
-  const n = he ? `${bars} תיבות` : `${bars} bars`;
+  const n = countNoun(bars, he ? 'תיבות' : 'bars', lang);
   const form = part && /^A/.test(name) ? (he ? `${n} מתוך ${name}` : `${n} of the ${name}`)
     : name === 'blues' ? (he ? `בלוז, ${n}` : `${bars}-bar blues`)
     : name === 'rhythm' ? (he ? `ריתם צ׳יינג׳ס, ${n}` : `rhythm changes, ${n}`)
