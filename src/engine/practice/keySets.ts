@@ -46,6 +46,12 @@ export const K_T: readonly { maj: readonly number[]; min: readonly number[] }[] 
   { maj: ALL, min: ALL },
 ];
 
+/** The key ladder: the keys of a form in the order the levels bring them (K_T, first appearance: C, G, F, D, A, B♭ …). */
+const ladderOf = (f: 'maj' | 'min'): number[] => [...new Set(K_T.flatMap((r) => r[f]))];
+const KEY_LADDER = { maj: ladderOf('maj'), min: ladderOf('min') };
+/** A key's place in the ladder, the majors before the minors: the order of equal choices (never the id's text). */
+export const ladderRankOf = (pc: number, minor = false): number => (minor ? 12 + KEY_LADDER.min.indexOf(((pc % 12) + 12) % 12) : KEY_LADDER.maj.indexOf(((pc % 12) + 12) % 12));
+
 /** K_H(L) = K_T(L − 1) ∪ {C, G, F major} (SPEC §4.2: L0 cadences in C, G, F, CALIBRATION §5.2). */
 export const K_H: readonly { maj: readonly number[]; min: readonly number[] }[] = [
   { maj: [C, G, F], min: [] },

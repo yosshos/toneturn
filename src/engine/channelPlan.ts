@@ -21,6 +21,7 @@ import { strongOf } from './presentation';
 import type { Mode } from './presentationMode';
 import { levelOffered } from './drills/offerLevel';
 import { specStoredAs, storedCourse } from './registry/owner';
+import { keySet, ladderRankOf } from './practice/keySets';
 
 
 type Instrument = NonNullable<DrillSettings['instrument']>;
@@ -301,6 +302,8 @@ export interface SightOpts {
   /** SPEC-REPERTOIRE-READING §4.3: the current reading tier (null = none yet: one tier below the content tier of
    *  the drill ladder's level, the placed / drilled start). */
   tier?: number | null;
+  /** The reading level whose key set the excerpt's key comes from (tieredSight: the wanted tier); absent = the step's own. */
+  at?: number;
   /** The key of the day (null = the level's key of the day). */
   key?: number | null;
   day?: string;
@@ -309,6 +312,23 @@ export interface SightOpts {
 /** How many fresh excerpts of one level the tiered pick looks at in a day (salt 0 = the day's legacy excerpt). */
 const SIGHT_SALTS = 5;
 
+/**
+ * The key of a piano excerpt: inside the reading keys (practice/keySets.ts K_R) of the level the dose reads at, the one read least so
+ * far (so every key of the set comes round); equal: the key of the day, then the order of the key ladder.
+ */
+function sightKey(lv: LevelDef, minor: boolean, o: SightOpts): number | null {
+  const of = levelKeys(lv, o.order).map(mod12);
+  const set = keySet('reading', o.at ?? contentTier(lv.id) ?? 0, minor || lv.keys === 'minor' ? 'minor' : 'major');
+  // (a level that offers none of the set's keys: its first key of the ladder)
+  const keys = set.some((k) => of.includes(k)) ? of.filter((k) => set.includes(k)) : of;
+  if (!keys.length) return null;
+  const reads = new Map<number, number>();
+  const fam = READING_FAMILY[o.instrument];
+  for (const st of Object.values(o.items)) if (st.family === fam && st.takes > 0) reads.set(mod12(st.key), (reads.get(mod12(st.key)) ?? 0) + 1);
+  const day = o.key != null ? mod12(o.key) : null;
+  return [...keys].sort((a, b) => (reads.get(a) ?? 0) - (reads.get(b) ?? 0) || Number(b === day) - Number(a === day) || ladderRankOf(a, minor) - ladderRankOf(b, minor))[0];
+}
+
 /** A fresh excerpt of a level for day `di`, salt `j` (0 = the day's one excerpt as before): the piano a new option seed
  *  (its parity picks the metre of the quick study), the other instruments the day's salt (`spec.seed`, C5). Null when it
  *  can't be generated or was already played. */
@@ -316,9 +336,8 @@ function freshOfLevel(lv: LevelDef, o: SightOpts, di: number, j: number): Drill 
   const dj = di + 1009 * j;
   if (o.instrument !== 'piano') return saltedSight(lv, o.order, o.key ?? null, dj, o.items);
   const spec = lv.specs[dj % lv.specs.length];
-  const keys = levelKeys(lv, o.order);
-  if (!spec || !keys.length) return null;
-  const key = o.key != null && keys.includes(mod12(o.key)) ? mod12(o.key) : keys[dj % keys.length];
+  const key = sightKey(lv, !!(spec as { minor?: boolean } | undefined)?.minor, o);
+  if (!spec || key === null) return null;
   try {
     const d = generate({ ...spec, key, option: (spec.option ?? 0) + 2 * (50 + (dj % 5000)) });
     return o.items[d.itemId]?.takes ? null : d;
@@ -364,7 +383,7 @@ function tieredSight(fam: FamilyDef, o: SightOpts & { tier: number | null }, di:
     // PM §15.4 dose.sight: every level through the one offer gate (no reading level carries an edge today)
     if (!levelOffered(fam.id, fam.levels[li], 'dose.sight', o.items)) continue;
     for (let j = 0; j < SIGHT_SALTS; j++) {
-      const d = freshOfLevel(fam.levels[li], o, di, j);
+      const d = freshOfLevel(fam.levels[li], { ...o, at: want }, di, j);
       if (!d) continue;
       const m = miss(excerptTier(d, o.instrument));
       if (m === 0) return { d, li };

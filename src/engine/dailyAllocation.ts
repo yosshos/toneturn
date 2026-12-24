@@ -14,6 +14,7 @@ import { countNoun } from './plural';
 import { weekStartOf } from './streak';
 import { courseTrackIds, defaultTrackOf, hasTracks } from './styles';
 import { sharedAreaIds, subOf } from './subAreas';
+import { ladderRankOf } from './practice/keySets';
 import { COLD_GAP_MS } from './measureSession';
 
 // ---------------------------------------------------------------- courses and their tracks (DA §3.3, SPEC-WORKOUT-SUBAREA §2.1)
@@ -424,6 +425,7 @@ export function pickCells(cands: readonly CandCell[], axis: string, minutes: num
       id: c.key,
       group: c.rung,
       order: c.i,
+      keyRank: ladderRankOf(c.root, c.group === 'minor'),
       gap: c.s === 2 || c.placed ? 0 : Math.max(0, Math.min(1, 1 - c.share)),
       last: c.last ? c.last.slice(0, 10) : c.placed && !c.confirm ? today : '',
       week: c.week ?? 0,
