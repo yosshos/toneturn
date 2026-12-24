@@ -106,7 +106,9 @@ export function dueClosed(cells: MatrixCell[], day: string | undefined, order: n
 }
 
 /** Today's technique cells: review (closed cells due, most overdue first) → the key of the week → the rest by the view. */
-export function todayTechPlan(cells: MatrixCell[], o: TechPlanOpts): PlanCell[] {
+export function todayTechPlan(all: MatrixCell[], o: TechPlanOpts): PlanCell[] {
+  // (the plan chooses the keys of the learner's level only: practice/plannedKeys.ts)
+  const cells = all.filter((c) => !c.outKey);
   const minutes = Math.max(1, o.minutes);
   const order = o.keyOrder ?? DEFAULT_ORDER;
   const taken = new Set<string>();
@@ -154,7 +156,7 @@ export function todayTechPlan(cells: MatrixCell[], o: TechPlanOpts): PlanCell[] 
  */
 export function weekKeyFromMatrix(cells: MatrixCell[], group: MatrixGroup = 'major', keyOrder: number[] = DEFAULT_ORDER, /** B3 §3.4: the key suggestion's rank by B7a key state (practice/keyRound keySuggestRank; lower first) — required keys not passed yet first, then fading, then the rest; absent = need only. */ prefer?: (root: number) => number): number | null {
   const rows = new Map<number, MatrixCell[]>();
-  for (const c of cells) if (c.group === group && c.need.s < 2 && !c.need.cool) rows.set(c.root, [...(rows.get(c.root) ?? []), c]);
+  for (const c of cells) if (c.group === group && !c.outKey && c.need.s < 2 && !c.need.cool) rows.set(c.root, [...(rows.get(c.root) ?? []), c]);
   if (!rows.size) return null;
   const mean = (cs: MatrixCell[]) => cs.reduce((n, c) => n + c.need.share, 0) / cs.length;
   const pr = (r: number) => (prefer ? prefer(r) : 0);
@@ -182,7 +184,7 @@ const weekNo = (week: string) => Math.floor(Date.parse(`${week}T12:00:00Z`) / (7
  * open, the other one. Without minor rows, always major.
  */
 export function weekGroupFor(cells: MatrixCell[], week: string): MatrixGroup {
-  const open = (g: MatrixGroup) => cells.some((c) => c.group === g && c.need.s < 2 && !c.need.cool);
+  const open = (g: MatrixGroup) => cells.some((c) => c.group === g && !c.outKey && c.need.s < 2 && !c.need.cool);
   if (!open('minor')) return 'major';
   if (!open('major')) return 'minor';
   return weekNo(week) % 2 === 0 ? 'major' : 'minor';

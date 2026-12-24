@@ -8,6 +8,7 @@ import { countNoun } from '../plural';
 import type { FamilyDef, LevelDef } from './generate';
 import { itemTargetBpm, levelDone, specDrills } from './plan';
 import { coolingDown, itemStatus } from './itemStatus';
+import { playedTakes } from './played';
 import { itemStatusIn } from '../practice/passUnion';
 import { tpDec } from './tpairDrills';
 import { FACET_GROUPS, FAMILY_FACETS, keyFacet, type FacetGroup, type FacetRole } from './keyFacet';
@@ -255,6 +256,7 @@ export function measure(drills: Drill[], items: Record<string, ItemState>, now: 
   let clean = 0;
   let tried = 0;
   let takes = 0;
+  let stage = 0;
   let m = 0;
   let best = 0;
   let acc = 0;
@@ -267,6 +269,8 @@ export function measure(drills: Drill[], items: Record<string, ItemState>, now: 
   for (const d of drills) {
     const st = items[d.itemId];
     if (cleanAt(st, d)) clean++;
+    // (takes in free time are practice too: the card's line counts them, the key's measure reads the takes at a tempo)
+    stage += st ? playedTakes(st) - (st.takes ?? 0) : 0;
     if (!st || !st.takes) continue;
     tried++;
     takes += st.takes;
@@ -280,7 +284,7 @@ export function measure(drills: Drill[], items: Record<string, ItemState>, now: 
   }
   const mastery = tried ? m / tried : 0;
   const status: KeyStatus = takes < MIN_TAKES ? 'untried' : mastery < WEAK_BELOW ? 'weak' : mastery >= STRONG_FROM ? 'strong' : 'ok';
-  return { total: drills.length, clean, tried, mastery, status, bestBpm: best, accuracy: accN ? acc / accN : null, evenness: cvN ? cv / cvN : null, takes, cleanTakes, activeMs, almost };
+  return { total: drills.length, clean, tried, mastery, status, bestBpm: best, accuracy: accN ? acc / accN : null, evenness: cvN ? cv / cvN : null, takes: takes + stage, cleanTakes, activeMs, almost };
 }
 
 /** The status a key card shows: a key with takes is never "untried" (owner rule 2026-11-29: never an empty state). */
@@ -710,7 +714,7 @@ export function rungHandTakes(l: LevelDef, items: Record<string, ItemState>): Ma
     for (const d of specDrills(l, k, 'fifths-up')) {
       const h = (d.spec as { hands?: string }).hands;
       const hand = h === 'R' || h === 'L' ? h : 'RL';
-      out.set(hand, (out.get(hand) ?? 0) + (items[d.itemId]?.takes ?? 0));
+      out.set(hand, (out.get(hand) ?? 0) + playedTakes(items[d.itemId]));
     }
   return out;
 }

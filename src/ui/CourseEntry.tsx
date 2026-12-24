@@ -134,7 +134,8 @@ export function TracksStep({ course, lang, value, onChange, onBack, onNext, nest
       <CourseLine course={course} lang={lang} />
       <h1>{hasTrackChoice ? TRACKS_TITLE[L] : ALSO_TITLE[L]}</h1>
       <TrackPicker course={course} lang={lang} value={value} onChange={onChange} place="entry" />
-      <button className="btn primary ob-cta" onClick={onNext} data-tracks-next="1">
+      {/* (nothing preselected for someone new to the course: Continue waits for his pick) */}
+      <button className="btn primary ob-cta" disabled={hasTrackChoice && !value.tracks.length} onClick={onNext} data-tracks-next="1">
         {lang === 'he' ? 'המשך' : 'Continue'}
       </button>
     </Root>

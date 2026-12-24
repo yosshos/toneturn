@@ -597,6 +597,8 @@ export interface Settings {
   pace?: Partial<Record<string, import('../engine/dailyAllocation').Pace>>;
   /** After-workout feedback (W11): tomorrow's suggested total moves by delta, and the step window by rating (±50), until this day. */
   workoutNudge?: { until: string; delta: number; rating?: number };
+  /** The same answers as the daily plan reads them (engine/practice/planStep.ts): a unit one step easier or harder until two clean takes. */
+  planStep?: import('../engine/practice/planStep').PlanStepStore;
   /** SPEC-WORKOUT §9.4 "Less room": areas whose weight in each unit halves. */
   pathLessRoom?: import('../engine/rating').DomainId[];
   // ---- technique drills (spec AI) ----

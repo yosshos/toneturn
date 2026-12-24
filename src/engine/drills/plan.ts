@@ -6,6 +6,7 @@ import type { CustomDrill, Drill, DrillSettings, FamilyId, ItemState } from './t
 import { catalog, generate, keysInOrder, type FamilyDef, type LevelDef } from './generate';
 import { customIncluded, customKeys, customToDrill } from './custom';
 import { drillKeyOf, PASS_TAKES, todaysItems, type TodayItem } from './ladder';
+import { wasPlayed } from './played';
 import { MEASURE_TAKES } from './measure';
 import { micUnmeasurable } from './analyze';
 import { targetBpmOf } from './targetTempo';
@@ -574,7 +575,7 @@ export function levelProgress(level: LevelDef, items: Record<string, ItemState>,
     const staged = stagedSet.has(d.itemId);
     if (!items[d.itemId] && !passTwins(d.itemId).length && !staged) continue;
     if (itemPassIn(items, d.itemId, d.startBpm, targetBpmOf(level, d)).target) passed++;
-    else if (staged || (items[d.itemId]?.takes ?? 0) > 0 || twinStates(items, d.itemId).some((t) => (t.takes ?? 0) > 0)) played++;
+    else if (staged || wasPlayed(items[d.itemId]) || twinStates(items, d.itemId).some((t) => (t.takes ?? 0) > 0)) played++;
   }
   return { need: Math.min(Math.ceil(ds.length / 2), 3), passed, played, n: ds.length };
 }

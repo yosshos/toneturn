@@ -7,7 +7,8 @@
 // as data and lookups (`TestCtx`); nothing here names a course, an area, a level id, a family or a key. Pure.
 
 import { bracketOf, isClean, newGame, nextMove, recordOutcome, skipConfirm, type UnitGame } from './game';
-import { chooseProbe, hashOf, pickAnchor, pickKey } from './probe';
+import { chooseProbe, hashOf, pickAnchor, shortestProbe, pickKey } from './probe';
+import { fittingSteps } from './fit';
 import { candidateOf, prereqUnits, unitOrder } from './order';
 import { candidateModes, diagrammable, strongestMode, symbolReprobeMode, type Mode } from '../presentationMode';
 import type { Outcome, Presentation, Scope, StepEdge, TestUnit, UseData } from './types';
@@ -331,7 +332,7 @@ const provenOf = (st: TestState, ctx: TestCtx) => (k: string): number | null => 
 /** The unit as the probe may see it: only candidate steps (prerequisites proven), V = the levels with a candidate. */
 export function cappedView(st: TestState, ctx: TestCtx, u: TestUnit): { view: TestUnit; capIdx: number } {
   const cand = candidateOf(ctx.units, ctx.edges, provenOf(st, ctx), ctx.cleanSteps);
-  const steps = u.steps.filter((s) => cand(u, s.id));
+  const steps = fittingSteps(u, ctx.use).filter((s) => cand(u, s.id));
   const withCand = new Set(steps.map((s) => s.level));
   let capIdx = -1;
   u.levels.forEach((l, i) => {
@@ -623,7 +624,10 @@ export function nextProbe(st0: TestState, ctx: TestCtx): Step {
     const asked = new Set(Object.values(st.units).flatMap((r) => r.probes.map((p) => p.step)));
     let anchor = run.anchor ? view.anchors.find((a) => a.id === run!.anchor) : undefined;
     if (!anchor) anchor = pickAnchor(view, L, ctx.use, st.seed) ?? undefined;
-    const pick = anchor ? chooseProbe(view, L, anchor, { confirm: mv.kind === 'confirm', use: ctx.use, seed: st.seed, asked }) : null;
+    // the first check of someone new: short (a first take in the app decides nothing about the player's stamina)
+    const opening = L === 0 && mv.kind !== 'confirm' && !asked.size ? shortestProbe(view, L, ctx.use) : null;
+    const pick = opening ?? (anchor ? chooseProbe(view, L, anchor, { confirm: mv.kind === 'confirm', use: ctx.use, seed: st.seed, asked }) : null);
+    if (opening) anchor = opening.anchor;
     if (!pick) {
       if (mv.kind === 'confirm') {
         st = { ...st, units: { ...st.units, [key]: { ...run, game: skipConfirm(run.game) } } };

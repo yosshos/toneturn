@@ -3,6 +3,7 @@
 
 import { handsServed, lineOnly } from '../engine/drills/handsServed';
 import { subGapShares } from '../engine/practice/subGate';
+import { activeSteps } from '../engine/practice/planStep';
 import { takeComponents, type TakeComponents } from '../engine/tunes/components';
 import { SessionOffNote } from './CrossCredit';
 import { endSitting, lastSoundingOf, noteAudience } from './dayCreditStore';
@@ -253,7 +254,7 @@ import { checkOf as ltCheckOf, knownFresh, nextProbe as ltNextProbe, variantsMet
 import type { Outcome as LtOutcome, Scope as LtScope, TestUnit as LtUnit } from '../engine/levelTest/types';
 import { isPlacedHow, unitsRun, type UnitsRun } from '../engine/levelTest/write';
 import { stepKeys, stepKeysAt, testEdges, unitStarts } from '../engine/testUnits';
-import { testProbeBpm } from '../engine/tempo/start';
+import { levelProbeBpm, probeSize } from '../engine/levelTest/fit';
 import { echoesBefore, echoProbeDrill } from '../engine/levelTest/echo';
 import { probeLickIds, probeOutcome, probeRuleMet, probeRuleOf, stageProbeDrill } from '../engine/improv/testProbe';
 import { IMPROV_TEST_TX, ImprovProbeCard, ImprovProbeNote, ImprovTestOffer, improvSomethingClosed, isImprovScope } from './ImprovTest';
@@ -295,7 +296,7 @@ import { pieceInstrument } from '../engine/piece/instrument';
 import { readingArea } from '../engine/progressView';
 import { readingTierOf } from './courseProgress';
 import { loadPieces as loadStoredPieces } from '../storage/pieceStore';
-import { KeysDiagram, ModeEarCard, NameCard, DiagramLegend, EarModeLegend, ModeWord, earPromptDrill, CauseLine, ModeChip } from './KeysDiagram';
+import { KeysDiagram, NamedKeys, ModeEarCard, NameCard, DiagramLegend, EarModeLegend, ModeWord, earPromptDrill, CauseLine, ModeChip } from './KeysDiagram';
 import { modeCause, type ModeCause } from '../engine/modeCause';
 import type { Mode } from '../engine/presentationMode';
 import { itemLevelOf, modeHash, playedFromNotation, stepModesOf, subOfDrill, symbolTaught, takeModeOf } from '../engine/drills/takeMode';
@@ -360,7 +361,7 @@ import { type HeardNote, TakeTranscript, encoreSender, txSourceOf, usePhraseBook
 import { lhTakeResult, type LhTakeResult } from '../engine/alsoEvidence';
 import { encoreSrcOf } from '../engine/improv/sendToEncore';
 import type { CapturedNote } from '../engine/improv/stageMeasure';
-import { aboveClosedTempo, channelOfMode, courseOfInstrument, fadeable, memoryOpenOf, READING_FAMILY, rhythmDrill, sightForToday, staffFade, type GateInput } from '../engine/channelPlan';
+import { aboveClosedTempo, channelOfMode, courseOfInstrument, fadeable, memoryOpenOf, readingStep, READING_FAMILY, rhythmDrill, sightForToday, staffFade, type GateInput } from '../engine/channelPlan';
 import type { Fade } from '../engine/presentation'; // phase 6: channels, visible
 import { FadedScore, ShowNotesButton } from './FadedScore';
 import { TakeStaff } from './TakeStaff';
@@ -629,6 +630,7 @@ export function DrillScore({ drill, ds, result, beat = -1, lang = 'en', bpm, liv
           </p>
         )}
         <TakeStaff drill={drill} fingering={ds.showFingering} result={result} beat={beat} live={live} lang={lang} cue={cue} prior={prior} roles={roles} />
+        {drill.keyNames && !result && <NamedKeys drill={drill} beat={beat} lang={lang} />}
       </>
     );
   }
@@ -1086,7 +1088,7 @@ function DrillsScreen({ starts, testClean, tested = false, lang, settings, onSet
   }, [rate]); // eslint-disable-line react-hooks/exhaustive-deps
   const sight = useMemo(() => {
     const inst = ds.instrument ?? 'piano';
-    return sightForToday(settings.sightDose, { instrument: inst, items, order: ds.keyOrder, start: starts[READING_FAMILY[inst]], tier: readingTierOf(courseOfInstrument(inst), items), key: inst === 'drums' ? null : ((k) => (k ? improvRootOf(k) : null))(dayKeyIfKept(inst)), day: chDay });
+    return sightForToday(settings.sightDose, { instrument: inst, items, order: ds.keyOrder, start: starts[READING_FAMILY[inst]], tier: readingTierOf(courseOfInstrument(inst), items), key: inst === 'drums' ? null : ((k) => (k ? improvRootOf(k) : null))(dayKeyIfKept(inst)), day: chDay, ...readingStep(activeSteps(settings.planStep, courseOfInstrument(inst), items, Date.now())) });
   }, [settings.sightDose, items, ds.instrument, ds.keyOrder, chDay, starts]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (sight?.keep) onSettings({ sightDose: sight.keep });
@@ -5851,6 +5853,18 @@ function SectionLevelTest({ autoBegin, lang, ds, lickBook, cal, items, onTake, o
     [cat, inst, tracks, bassTuning, kit, noJazz],
   );
   const edges = useMemo(() => testEdges(units), [units]);
+  const unitAreaOf = (k: string): string => units.find((u) => u.key === k)?.area ?? '';
+  // the size of a step's probe at a level (levelTest/fit.ts: no probe harder than the level above)
+  const sizes = useRef(new Map<string, ReturnType<typeof probeSize> | null>());
+  const sizeOf = (id: string, level: number) => {
+    const k = `${id}|${level}`;
+    if (!sizes.current.has(k)) {
+      const d = drillFor(id);
+      const area = units.find((u) => u.steps.some((s) => s.id === id))?.area ?? '';
+      sizes.current.set(k, d ? probeSize(d, levelProbeBpm(d, area, level)) : null);
+    }
+    return sizes.current.get(k)!;
+  };
   const catalogue = useMemo(() => String(units.reduce((h, u) => (h * 31 + u.steps.length + u.levels.length * 7) >>> 0, units.length)), [units]);
   const ctx = useRef<LtCtx | null>(null);
   const makeCtx = (p: Progress | null): LtCtx => {
@@ -5902,9 +5916,10 @@ function SectionLevelTest({ autoBegin, lang, ds, lickBook, cal, items, onTake, o
         return knownFresh(own ? lastOfUnit(u) : Math.max(0, ...units.filter((x) => x.area === u.area).map((x) => lastOfUnit(x) ?? 0)) || null, nowMs);
       },
       retest: (a) => flagged.has(a),
-      selfLevel: report === 'well' ? SELF_REPORT_WELL_TIER : null,
+      // ("New to this" starts at the bottom: the first check is a Level 0 one)
+      selfLevel: report === 'well' ? SELF_REPORT_WELL_TIER : report === 'new' ? 0 : null,
       cleanSteps: new Set(),
-      use: { takes, last, keyTakesOf: keyTakesOf, stepTakesOf: (id) => stepKeys(id).reduce((n, k) => n + keyTakesOf(id, k), 0) || keyTakesOf(id, -1) },
+      use: { takes, last, sizeOf, keyTakesOf: keyTakesOf, stepTakesOf: (id) => stepKeys(id).reduce((n, k) => n + keyTakesOf(id, k), 0) || keyTakesOf(id, -1) },
       keysOf: (id, at) => (at ? stepKeysAt(id, at.level) : stepKeys(id)),
       secondsOf: () => 45,
       // SPEC-CONTENT-PREREQ B.2: an improvisation probe = the plain stage + one rule of its level (improv/testProbe.ts)
@@ -5997,7 +6012,8 @@ function SectionLevelTest({ autoBegin, lang, ds, lickBook, cal, items, onTake, o
     const d2 = drillFor(probe.step, probe.key);
     if (!d2) return null;
     // a reading probe: a fresh passage of its step (level) in its key, noted as seen as it shows
-    const d1 = isReadingCall(d2.spec) ? servedReading(d2, `${ltRun.current}.${take}`, { sources: readSrc, items }) : d2;
+    // (at Level 0 the app's own short passage, never a library excerpt: no dynamics, nothing but the notes)
+    const d1 = isReadingCall(d2.spec) ? servedReading(d2, `${ltRun.current}.${take}`, { sources: probe.level > 0 ? readSrc : null, items }) : d2;
     // SPEC-LH-COMP-AXIS §3.1: an improvisation stage probe serves the learner's at-level comping rung (never the frontier;
     // the test does not grade the left hand: the verdict is the right hand's, §4)
     const d0 = lhCompTake(d1, lhLearnerOf(knownLearner(items, knownLevelsNow(items))), { kind: 'test', mic: inputSource(d1).src !== 'midi' });
@@ -6010,7 +6026,7 @@ function SectionLevelTest({ autoBegin, lang, ds, lickBook, cal, items, onTake, o
     const prior = (view?.state ?? st)?.units[probe.unit]?.probes ?? [];
     const echo = echoProbeDrill(d0, echoesBefore(prior, (r) => { const x = drillFor(r.step, r.key); return !!x && isEchoCall(x); }), itemTargetBpm(d0));
     if (echo) return echo;
-    return { ...d0, startBpm: testProbeBpm(itemTargetBpm(d0)) };
+    return { ...d0, startBpm: levelProbeBpm(d0, unitAreaOf(probe.unit), probe.level) };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [probe?.unit, probe?.step, probe?.key, probe?.level, probe?.variant, probe?.tempoUp, take]);
   const prevChips = useRef<{ key: string; bpm: number; mode?: string } | null>(null);
@@ -6070,8 +6086,10 @@ function SectionLevelTest({ autoBegin, lang, ds, lickBook, cal, items, onTake, o
   // a stopped reading passage was seen: another one comes, when the player is ready (a clean stop is no try)
   const readStops: StopHost = { kind: 'test', onStop: (s) => byPlayer(s) && drill && isReadingCall(drill.spec) && (setStoppedRead(true), setTake((t) => t + 1)) };
   const [stoppedRead, setStoppedRead] = useState(false);
-  const done = (m: TakeMetrics, played: PlayedNote[] = []) => {
+  const done = (mTake: TakeMetrics, played: PlayedNote[] = []) => {
     if (!drill || !unit || !probe) return;
+    // the one reading bar (analyze.ts sightVerdict): a passage read at sight is judged here as everywhere else
+    const m: TakeMetrics = unit.channel === 'reading' && !mTake.stopped ? { ...mTake, verdict: sightVerdict(mTake) } : mTake;
     const d = drill;
     const stt = items[d.itemId] ?? newItem(d);
     const measured = unit.area === 'reading' || unit.area === 'byear';
@@ -6251,6 +6269,8 @@ function SectionLevelTest({ autoBegin, lang, ds, lickBook, cal, items, onTake, o
     },
     level: probe.level,
     stage: 'c',
+    // (the very first check of someone new waits for him: no clock)
+    ...(probe.level === 0 && (view?.state ?? st)?.takes === 0 ? { open: true } : {}),
     scope: `lt:${course}:${probe.step}`,
     onBurn: (burns, same) => {
       if (burns >= 2) {

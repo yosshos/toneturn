@@ -41,7 +41,7 @@ export type BlockTarget =
   | { kind: 'keys' }
   /** D2: the 30 % beside technique — improvisation in the key of the week; a learner without the jazz track plays repertoire (the
    *  pieces coach); drums play grooves, fills and trading. */
-  | { kind: 'improv'; mode?: ImprovMode; /** SPEC-STYLE-FOCUS §4: today's style for the band and the tune (main ~60 %). */ style?: StyleId; /** The Repertoire block (mode 'repertoire'): the learner's current piece in the piece coach (its stored id), offered through the offer gate. */ piece?: string; /** SPEC-WORKOUT-PICKER §5.3: the Repertoire block on the learner's tune in progress and its Role (the tunes take store's `current`); neither piece nor tune = the picker. */ tune?: { id: string; role: string }; /** SPEC-PRACTICE-SESSION §12: improvise in this key (a key focus; a minor key plays on its relative major's sheet). */ root?: number; group?: KeyGroup }
+  | { kind: 'improv'; mode?: ImprovMode; /** The Repertoire block at Level 0 with nothing in progress: today's easy song (engine/easySongs.ts). */ song?: import('./easySongs').EasySong; /** SPEC-STYLE-FOCUS §4: today's style for the band and the tune (main ~60 %). */ style?: StyleId; /** The Repertoire block (mode 'repertoire'): the learner's current piece in the piece coach (its stored id), offered through the offer gate. */ piece?: string; /** SPEC-WORKOUT-PICKER §5.3: the Repertoire block on the learner's tune in progress and its Role (the tunes take store's `current`); neither piece nor tune = the picker. */ tune?: { id: string; role: string }; /** SPEC-PRACTICE-SESSION §12: improvise in this key (a key focus; a minor key plays on its relative major's sheet). */ root?: number; group?: KeyGroup }
   /** SPEC-PATH-TODAY-PRACTICE §5.1: the class assignments, first and added to the workout (never replacing it). */
   | { kind: 'teacher'; ids?: string[] }
   /** SPEC-PRACTICE-SESSION §3.3: the warm-up — the slow, rubato start of today's main item (or the closed items that
@@ -50,7 +50,7 @@ export type BlockTarget =
   /** §12: the whole technique share in one key — every open exercise of the key (keyLadder). */
   | { kind: 'key'; root: number; group: KeyGroup }
   /** §12: one exercise (a matrix rung) through the 12 keys, weakest keys first. */
-  | { kind: 'rung'; rung: string; group: KeyGroup; /** The new daily workout: the area this segment serves and its picked cells (cellKey, play order). */ axis?: string; cells?: string[]; /** Owner 2026-12-23: the cells served after the picked ones when the block still has time (the same area at the learner's level by need, then another area due today); the run ends when they are played. */ reserve?: string[]; /** SPEC-REPERTOIRE-READING §2.9 (c): a picked cell trains a figure of a piece in progress. */ piece?: true; /** SPEC-LEVEL-TEST-ADAPTIVE §6.6: the picked cells that are quick confirmation takes ("Not yet checked" steps; first in the block). */ confirm?: string[]; /** The return session's cold checks (comeback.ts): every cell once at its target. */ back?: true; /** The return session's easy part: exercises the learner was on. */ again?: true }
+  | { kind: 'rung'; rung: string; group: KeyGroup; /** The new daily workout: the area this segment serves and its picked cells (cellKey, play order). */ axis?: string; cells?: string[]; /** The cells played in their basic or full form (practice/planStep.ts: "Too hard" / "Too easy"). */ form?: Record<string, 'basic' | 'full'>; /** Owner 2026-12-23: the cells served after the picked ones when the block still has time (the same area at the learner's level by need, then another area due today); the run ends when they are played. */ reserve?: string[]; /** SPEC-REPERTOIRE-READING §2.9 (c): a picked cell trains a figure of a piece in progress. */ piece?: true; /** SPEC-LEVEL-TEST-ADAPTIVE §6.6: the picked cells that are quick confirmation takes ("Not yet checked" steps; first in the block). */ confirm?: string[]; /** The return session's cold checks (comeback.ts): every cell once at its target. */ back?: true; /** The return session's easy part: exercises the learner was on. */ again?: true }
   /** §12: one item up its tempo ladder, then its other keys. */
   | { kind: 'item'; id: string }
   /** SKILLS-FIX §1.4 (K7): the promotion round block (`da-round`, after the warm-up): its area and tier when planned; the
@@ -1067,6 +1067,30 @@ export function absorbShort(r: WorkoutRun): WorkoutRun {
   }
   return out;
 }
+/**
+ * A block whose work is done before its time (the due reviews are all answered): it ends where it stands and the time left
+ * joins the next block; the last block ends the workout. A block never started leaves the run.
+ */
+export function endBlockEarly(r: WorkoutRun): WorkoutRun {
+  const b = r.blocks[r.at];
+  if (!b || r.finished) return r;
+  const left = Math.round(blockLeftMs(r) / 60000);
+  const used = r.used[b.id] ?? 0;
+  const blocks = r.blocks.slice();
+  const next = blocks[r.at + 1];
+  if (next && left > 0) blocks[r.at + 1] = { ...next, minutes: next.minutes + left };
+  let at = r.at;
+  if (used > 0) {
+    blocks[at] = { ...b, minutes: used / 60000 };
+    at += 1;
+  } else blocks.splice(at, 1);
+  return absorbShort(at >= blocks.length ? { ...r, blocks, at: blocks.length, finished: true } : { ...r, blocks, at });
+}
+/** A review block with nothing left to review (`reviews`: due items that can be asked now): it ends (endBlockEarly). */
+export const reviewsDone = (r: WorkoutRun, reviews: boolean): boolean => {
+  const k = r.finished ? undefined : r.blocks[r.at]?.target.kind;
+  return (k === 'warmup' || k === 'mistakes') && !reviews;
+};
 /** Path steps this run already opened (passed or not) or finished: none is offered again in the same run. */
 export const servedSteps = (r: WorkoutRun, skips: Readonly<Record<string, string>> | undefined): Set<string> => skippedSteps([...r.steps, ...(r.tried ?? [])], skips);
 export const markTried = (r: WorkoutRun, stepId: string): WorkoutRun => (r.tried?.includes(stepId) ? r : { ...r, tried: [...(r.tried ?? []), stepId] });

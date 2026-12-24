@@ -133,7 +133,8 @@ export interface Frame {
   totals: { sessions: number; minutes: number };
   /** The number of this session ("Session 5"). */
   session: number;
-  left: { toLearn: number; belowTarget: number } | null;
+  /** `begun`: how many of `toLearn` were played already (a grid's words: in progress, never "not started"). */
+  left: { toLearn: number; belowTarget: number; begun?: number } | null;
   /** ENTRY: the plan (the lead's main line) and its brief (the small line). */
   plan: {
     text: Bi;

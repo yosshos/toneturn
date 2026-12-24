@@ -3,6 +3,8 @@
 // automatic plan — the block editor and saved defaults are gone.
 
 import { Icon } from './icons';
+import { wasPlayed } from '../engine/drills/played';
+import { easySongTitle } from '../engine/easySongs';
 import { Bar, Button, Card, Chip, ExerciseSignature, IconButton, Segmented, Sheet, Slider, Tap, Toggle } from './kit';
 import { WorkoutDebrief, type WorkoutDebriefProps } from './session/WorkoutDebrief';
 import { createContext, useContext, useEffect, useState } from 'react';
@@ -211,7 +213,7 @@ const hueOf = (b: BlockTarget) => (b.kind === 'area' ? DOMAIN_HUE[b.area] : b.ki
 export const FreshWorkoutContext = createContext(false);
 /** Nothing measured: no take of any item, no history (the progress record of a new learner). */
 export const nothingMeasured = (p: { drillItems?: Record<string, { takes?: number }>; history?: unknown[] } | null | undefined): boolean =>
-  !p || ((p.history?.length ?? 0) === 0 && !Object.values(p.drillItems ?? {}).some((x) => (x.takes ?? 0) > 0));
+  !p || ((p.history?.length ?? 0) === 0 && !Object.values(p.drillItems ?? {}).some((x) => wasPlayed(x as Parameters<typeof wasPlayed>[0])));
 /** "Why today" (SPEC-PATH-TODAY-PRACTICE §2): a small chip on a block — new from the path, from your teacher, … */
 export function WhyChip({ target, lang }: { target: BlockTarget; lang: Lang }) {
   const fresh = useContext(FreshWorkoutContext);
@@ -847,6 +849,7 @@ export function blockSubName(b: BlockTarget, lang: Lang, pieceName?: (id: string
     return sub ? SUB_AREA[sub].name[lang] : null;
   }
   if (b.kind === 'improv' && b.piece) return pieceName?.(b.piece) ?? null;
+  if (b.kind === 'improv' && b.song && !b.tune) return easySongTitle(b.song)?.[lang] ?? null;
   if (b.kind === 'game' && b.game === 'rep-review' && b.piece) return pieceName?.(b.piece) ?? null;
   return null;
 }
@@ -908,26 +911,35 @@ function BetweenBlocks({ t, lang, run, onNext, onMore, onEnd, pieceName }: { t: 
   );
 }
 
+/** "How was it?": the answer, and the line that says what it changes (engine/practice/planStep.ts stepLine). */
+type OnFeedback = (f: 'easy' | 'right' | 'hard' | 'long') => { en: string; he: string };
 /** §5: "How was it?" — one tap, the chosen chip stays marked (tomorrow's session follows it: W11). */
-function FeedbackChips({ lang, onFeedback }: { lang: Lang; onFeedback: (f: 'easy' | 'right' | 'hard' | 'long') => void }) {
+function FeedbackChips({ lang, onFeedback }: { lang: Lang; onFeedback: OnFeedback }) {
   const tx = W[lang];
   const [picked, setPicked] = useState<string | null>(null);
+  // the tap is answered: one short line with what it changes in the next plan
+  const [line, setLine] = useState<{ en: string; he: string } | null>(null);
   return (
     <div className="wk-howwas">
       <h2>{tx.howWas}</h2>
       <div className="wk-howwas-chips" role="group" aria-label={tx.howWas}>
         {(['easy', 'right', 'hard', 'long'] as const).map((f) => (
-          <Chip key={f} on={picked === f} onClick={() => (setPicked(f), onFeedback(f))} data-feedback={f}>
+          <Chip key={f} on={picked === f} onClick={() => (setPicked(f), setLine(onFeedback(f)))} data-feedback={f}>
             {tx.fb[f]}
           </Chip>
         ))}
       </div>
+      {line && (
+        <p className="muted wk-howwas-line" aria-live="polite" data-feedback-line="1">
+          <HeText text={line[lang]} lang={lang} values />
+        </p>
+      )}
     </div>
   );
 }
 
 /** The run screen for blocks that are not lessons (practice timer, game, vocal), between blocks, and the finish summary. */
-export function WorkoutRunScreen({ t, lang, run, onGo, onBlockDone, onSkip, onEnd, onFeedback, listen, subs, onNext, onMore, endCard, end, onPlusFive, onFinish, resumable, pieceName }: { /** A piece's name for the hand-over line ("Next: Repertoire — <piece>"). */ pieceName?: (id: string) => string | null | undefined; /** Owner 2026-11-25: the block's run was stopped earlier today — Go continues it where it stopped. */ resumable?: boolean; /** SPEC-PRACTICE-SESSION §5: the end screen's content and actions (engine/sessionReward.ts, engine/momentum.ts). */ end?: Omit<WorkoutDebriefProps, 'lang' | 'feedback'>; /** §4: "Keep going? +5 min" taken: one more block of the most needed area. */ onPlusFive?: (block: string) => void; /** §4: the offer declined — on to the end screen. */ onFinish?: () => void; /** SPEC-STYLE-FOCUS §9.1: a card at the end of the session (the style taster), never inside an exercise. */ endCard?: React.ReactNode; /** §5: the countdown ran out or Next now (the next block starts). */ onNext?: () => void; /** §5: "+2 min" on the block that just ended. */ onMore?: () => void; /** A block kind's own line today (the key of the week …). */ subs?: Partial<Record<string, string>>; t: Strings; lang: Lang; run: WorkoutRun; onGo: () => void; onBlockDone: (ms: number, note?: string) => void; onSkip: () => void; onEnd: () => void; onFeedback: (f: 'easy' | 'right' | 'hard' | 'long') => void; /** The four-slot session's Recordings card (practiceMethod.ts listenCard). */ listen?: ListenCard }) {
+export function WorkoutRunScreen({ t, lang, run, onGo, onBlockDone, onSkip, onEnd, onFeedback, listen, subs, onNext, onMore, endCard, end, onPlusFive, onFinish, resumable, pieceName }: { /** A piece's name for the hand-over line ("Next: Repertoire — <piece>"). */ pieceName?: (id: string) => string | null | undefined; /** Owner 2026-11-25: the block's run was stopped earlier today — Go continues it where it stopped. */ resumable?: boolean; /** SPEC-PRACTICE-SESSION §5: the end screen's content and actions (engine/sessionReward.ts, engine/momentum.ts). */ end?: Omit<WorkoutDebriefProps, 'lang' | 'feedback'>; /** §4: "Keep going? +5 min" taken: one more block of the most needed area. */ onPlusFive?: (block: string) => void; /** §4: the offer declined — on to the end screen. */ onFinish?: () => void; /** SPEC-STYLE-FOCUS §9.1: a card at the end of the session (the style taster), never inside an exercise. */ endCard?: React.ReactNode; /** §5: the countdown ran out or Next now (the next block starts). */ onNext?: () => void; /** §5: "+2 min" on the block that just ended. */ onMore?: () => void; /** A block kind's own line today (the key of the week …). */ subs?: Partial<Record<string, string>>; t: Strings; lang: Lang; run: WorkoutRun; onGo: () => void; onBlockDone: (ms: number, note?: string) => void; onSkip: () => void; onEnd: () => void; onFeedback: OnFeedback; /** The four-slot session's Recordings card (practiceMethod.ts listenCard). */ listen?: ListenCard }) {
   const tx = W[lang];
   const b = run.blocks[run.at];
   const [t0] = useState(() => performance.now());

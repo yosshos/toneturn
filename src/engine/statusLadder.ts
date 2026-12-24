@@ -15,6 +15,7 @@
 import type { DrillSettings, ItemState } from './drills/types';
 import type { LevelDef } from './drills/generate';
 import { itemStatusIn } from './practice/passUnion';
+import { wasPlayed } from './drills/played';
 import { STATUS_ORDER, STATUS_WORD, unitStatus, type ItemStatus } from './drills/itemStatus';
 import { levelDrills, targetBpmOf } from './drills/plan';
 import { LICK_KEYS, lickItemId, lickStart, lickTarget, type Lick, type LickInstrument } from './licks';
@@ -99,6 +100,9 @@ export function keyedLadder(kind: 'technique' | 'lick', rows: KeyRow[], language
   return ladderOf(kind, best, { keys12: allClosed, language, fingers: allClosed && rows.every((r) => r.memory) }, kind === 'technique' ? rows.length : undefined);
 }
 
+/** An item played only in free time so far is learning on the screens, never "new". */
+const shownItem = (s: ItemStatus, st: ItemState | undefined): ItemStatus => (s === 'new' && wasPlayed(st) ? 'learning' : s);
+
 /** A technique level per key: its items' status (the weakest, D1) and a memory pass on all of them. */
 export function levelKeyRows(level: LevelDef, items: Record<string, ItemState>, order: DrillSettings['keyOrder']): Map<number, KeyRow> {
   const by = new Map<number, { sts: ItemStatus[]; mem: boolean }>();
@@ -106,7 +110,7 @@ export function levelKeyRows(level: LevelDef, items: Record<string, ItemState>, 
     const k = ((d.spec.key % 12) + 12) % 12;
     const st = items[d.itemId];
     const cur = by.get(k) ?? { sts: [], mem: true };
-    cur.sts.push(itemStatusIn(items, d.itemId, d.startBpm, targetBpmOf(level, d)));
+    cur.sts.push(shownItem(itemStatusIn(items, d.itemId, d.startBpm, targetBpmOf(level, d)), st));
     cur.mem = cur.mem && memoryPassed(st);
     by.set(k, cur);
   }
@@ -125,7 +129,7 @@ export function lickLadder(l: Lick, inst: LickInstrument, items: Record<string, 
     'lick',
     LICK_KEYS.map((k) => {
       const st = items[lickItemId(l, inst, k)];
-      return { status: itemStatusIn(items, lickItemId(l, inst, k), s0, t1), memory: memoryPassed(st) };
+      return { status: shownItem(itemStatusIn(items, lickItemId(l, inst, k), s0, t1), st), memory: memoryPassed(st) };
     }),
     inMyLanguage,
   );
