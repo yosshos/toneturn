@@ -125,7 +125,7 @@ export function ImprovTxGallery() {
         <section data-shot={v} className="drill-run" style={{ maxWidth: 1180, marginInline: 'auto' }}>
           {TX_TAKES.map((tk) => {
             const g1: StageGoal = tk.strict ? { ...d0.goal.stage!, constraints: [{ id: 'pool-ct', card: 'chord-tones' }] } : { ...d0.goal.stage!, feel: tk.swing ? 'swing' : 'straight' };
-            const t = transcriptOf(g1, classifyNotes(g1, tk.notes), { meter: 4, fifths: 0, mode: tk.strict ? 'graded' : 'open', bpm: TX_BPM });
+            const t = transcriptOf(g1, classifyNotes(g1, tk.notes), { meter: 4, key: { fifths: 0, minor: false }, mode: tk.strict ? 'graded' : 'open', bpm: TX_BPM });
             const last = Math.max(...t.piece.notes.map((n) => n.bar)) + 1;
             return (
               <div key={tk.id} className="tx-card k-card" data-tx-take={tk.id} style={{ marginBlock: 'var(--space-4)' }}>
@@ -146,7 +146,7 @@ export function ImprovTxGallery() {
     const home = chartKeyOf(p.chords, 4);
     const chart = Array.from({ length: p.bars }, (_, i) => p.chords.filter((c) => c.bar === i).map((c) => c.sym).join(' '));
     const pnotes = capturedNotes(og, bpm, pattern(og, bpm, { lh: false, chromatic: false })).filter((n) => n.beat >= 4);
-    const src = { g: og, meter: 4, fifths: home.fifths, band: () => [] };
+    const src = { g: og, meter: 4, key: home, band: () => [] };
     const sentPa = (sel: [number, number]): SentPhrase => ({ id: 'enc-demo', chords: chart.slice(sel[0] - 1, sel[1]).flatMap((c) => c.split(/\s+/)).filter((c, i, a) => c && a.indexOf(c) === i), key: home.key, keepsOut: [], twoHands: false, onKeys: () => {}, onFix: () => {}, onNow: () => {} });
     return (
       <div dir={lang === 'he' ? 'rtl' : 'ltr'} lang={lang}>

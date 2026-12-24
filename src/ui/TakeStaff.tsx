@@ -136,7 +136,7 @@ export function TakeStaff({ drill: drill0, result, live, beat = -1, upTo, cue = 
   const firstBad = res ? Math.min(...[...res.marks].filter(([, m]) => m && m !== 'ok').map(([pi]) => dp.piece.notes[pi]?.bar ?? 0), Infinity) : Infinity;
   // the notes this take is about, marked before it and coloured after it (engine/landing.ts: a scale switch's first changed note)
   const land = useMemo<LandLayer | null>(() => {
-    const ms = rhythmOnly ? [] : landMarks(drill, dp.piece.fifths);
+    const ms = rhythmOnly ? [] : landMarks(drill);
     if (!ms.length) return null;
     const up = (m: LandMark): LandMark => ({ ...m, midis: m.midis.map((x) => x + written) });
     return { marks: ms.map(up), q: qk, ...(result ? { results: headResults(ms, result.perNote) } : {}) };

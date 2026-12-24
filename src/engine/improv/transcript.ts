@@ -18,8 +18,7 @@
 // DISPLAY ONLY: no grade reads this (the frozen measure and pass rules are unchanged). Pure.
 
 import type { Piece, PieceChord, PieceNote } from '../piece/score';
-import type { PitchClass } from '../pitch';
-import { spellIn } from '../aids';
+import { minorSharps, noteOver, type TakeKey } from './spelling';
 import { pcsAbove } from '../chordPcs';
 import { poolKindOf, scaleOfNote, type CapturedNote, type PoolKind, type StageGoal } from './stageMeasure';
 import { scaleName } from './stageGen';
@@ -309,6 +308,8 @@ export interface WhyLine {
   bar: number;
   hand: 'R' | 'L';
   midi: number;
+  /** Its notes by name, as the staff writes them (spelling.ts): the note, the chord's root, the note wanted, the one it leads to. */
+  names: { note: string; root: string; want?: string; to?: string };
   sym: string;
   /** What the rules wanted: a chord tone, a 3rd or 7th, a note of the scale (named), or the chord's own altered note. */
   want: { kind: 'ct' } | { kind: '37' } | { kind: 'scale'; mode: string; root: number; near: number } | { kind: 'has'; pc: number };
@@ -354,26 +355,10 @@ export interface Transcript {
   pool: PoolKind;
 }
 
-const FIFTHS = ['Cb', 'Gb', 'Db', 'Ab', 'Eb', 'Bb', 'F', 'C', 'G', 'D', 'A', 'E', 'B', 'F#', 'C#'];
-/** A key signature name ("Bb", "F#", "C") as fifths (−7…7); unknown: C. */
-export const fifthsOfSig = (sig: string | undefined): number => {
-  const k = (sig ?? 'C').replace(/m$/, '').replace('♭', 'b').replace('♯', '#');
-  const i = FIFTHS.indexOf(k);
-  return i < 0 ? 0 : i - 7;
-};
-const keyPcOf = (fifths: number): PitchClass => {
-  const k = FIFTHS[Math.max(0, Math.min(14, fifths + 7))];
-  return { letter: k[0] as PitchClass['letter'], acc: (k[1] === 'b' ? -1 : k[1] === '#' ? 1 : 0) as PitchClass['acc'] };
-};
-/** A note's name in the take's key ("F♯", "B♭"). */
-export function noteName(midi: number, fifths: number): string {
-  const s = spellIn(midi, keyPcOf(fifths));
-  return `${s.letter}${s.acc === 1 ? '♯' : s.acc === -1 ? '♭' : ''}`;
-}
 /** The scale's name over a chord ("D Dorian"); empty where the take shows no mode (a Barry Harris stage). */
-export function scaleLabel(mode: string, root: number, fifths: number, lang: 'en' | 'he'): string {
+export function scaleLabel(mode: string, root: string, lang: 'en' | 'he'): string {
   const n = mode ? scaleName(mode, lang) : '';
-  return n ? `${noteName(60 + mod12(root), fifths)} ${n}` : '';
+  return n ? `${root} ${n}` : '';
 }
 
 /**
@@ -381,7 +366,7 @@ export function scaleLabel(mode: string, root: number, fifths: number, lang: 'en
  * colours), 'open' (chord tones green, the rest ink), 'live' (ink; `colours` = the switch: the graded colours while
  * playing). Bars past the form are dropped, as are notes before its first beat (the count-in).
  */
-export function transcriptOf(g: StageGoal, notes: readonly CapturedNote[], o: { meter: number; fifths: number; mode: TranscriptMode; colours?: boolean; title?: string; /** The left hand is the learner's own comping, left out of the line (TakeMetrics.compOut). */ comp?: boolean; /** The take's tempo (a grace is under 70 ms). */ bpm?: number; /** During the take (no feel marks yet: they would come and go). */ live?: boolean }): Transcript {
+export function transcriptOf(g: StageGoal, notes: readonly CapturedNote[], o: { meter: number; key: TakeKey; mode: TranscriptMode; colours?: boolean; title?: string; /** The left hand is the learner's own comping, left out of the line (TakeMetrics.compOut). */ comp?: boolean; /** The take's tempo (a grace is under 70 ms). */ bpm?: number; /** During the take (no feel marks yet: they would come and go). */ live?: boolean }): Transcript {
   const meter = o.meter || 4;
   const total = g.chorusBeats * Math.max(1, g.choruses);
   const bars = Math.max(1, Math.ceil(total / meter - EPS));
@@ -407,7 +392,7 @@ export function transcriptOf(g: StageGoal, notes: readonly CapturedNote[], o: { 
     const du = Math.max(0.25 / 3, Math.min(q[k].dur, bars * meter - st));
     pieceOf.set(kept[k].i, pnotes.length);
     const gs = (gracesOn.get(k) ?? []).sort((a, b) => kept[a].n.beat - kept[b].n.beat);
-    pnotes.push({ midi: kept[k].n.midi, start: r6(st), dur: r6(du), bar: Math.floor(st / meter + EPS), hand: hands[k], ...(gs.length ? { graces: gs.map((x) => ({ pitch: kept[x].n.midi, ...(gs.length === 1 ? { slash: true } : {}) })) } : {}) });
+    pnotes.push({ midi: kept[k].n.midi, start: r6(st), dur: r6(du), bar: Math.floor(st / meter + EPS), hand: hands[k], spell: noteOver(kept[k].n.midi, scaleOfNote(g, kept[k].n.beat), o.key), ...(gs.length ? { graces: gs.map((x) => ({ pitch: kept[x].n.midi, ...(gs.length === 1 ? { slash: true } : {}) })) } : {}) });
     src.push(kept[k].n);
   }
   const chords: PieceChord[] = g.scales
@@ -417,7 +402,9 @@ export function transcriptOf(g: StageGoal, notes: readonly CapturedNote[], o: { 
     title: o.title ?? '',
     bars: Array.from({ length: bars }, (_, b) => ({ number: String(b + 1), start: b * meter, beats: meter, sig: [meter, 4] as [number, number] })),
     notes: pnotes,
-    fifths: o.fifths,
+    fifths: o.key.fifths,
+    // (a grace carries no name of its own)
+    ...(minorSharps(o.key).length ? { sharps: minorSharps(o.key) } : {}),
     source: 'midi',
     chords,
   };
@@ -467,7 +454,14 @@ export function transcriptOf(g: StageGoal, notes: readonly CapturedNote[], o: { 
       const want: WhyLine['want'] = hand === 'L' || pool === 'scale' ? (has !== undefined ? { kind: 'has', pc: has } : { kind: 'scale', mode: sc.mode, root: sc.root, near: near(sc.pcs) ?? sc.root }) : pool === '37' ? { kind: '37' } : { kind: 'ct' };
       const nxt = src.slice(i + 1).find((x) => (x.hand === 'L') === (hand === 'L') && x.beat > n.beat + 0.01);
       const elsewhere: WhyLine['elsewhere'] = !n.elsewhere ? undefined : nxt && Math.abs(nxt.midi - n.midi) === 1 && nxt.beat - n.beat <= 1.05 ? { kind: 'approach', to: nxt.midi } : { kind: 'scale', mode: sc.mode, root: sc.root };
-      why.push({ bar: pnotes[i].bar + 1, hand, midi: n.midi, sym: sc.sym, want, ...(elsewhere ? { elsewhere } : {}), ni: i });
+      const nameOf = (m: number, over = sc) => noteOver(m, over, o.key);
+      const names: WhyLine['names'] = {
+        note: nameOf(n.midi),
+        root: nameOf(60 + sc.root),
+        ...(want.kind === 'has' ? { want: nameOf(60 + want.pc) } : want.kind === 'scale' ? { want: nameOf(60 + want.near) } : {}),
+        ...(elsewhere?.kind === 'approach' && nxt ? { to: nameOf(nxt.midi, scaleOfNote(g, nxt.beat) ?? sc) } : {}),
+      };
+      why.push({ bar: pnotes[i].bar + 1, hand, midi: n.midi, sym: sc.sym, names, want, ...(elsewhere ? { elsewhere } : {}), ni: i });
     });
   return {
     piece,

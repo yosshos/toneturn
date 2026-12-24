@@ -12,7 +12,6 @@ import { barRoles, extraRule, givenNotes, keysNeeded, leftJob, passLines, takeKe
 import { landResults, type LandResult } from '../engine/landing';
 import { todayLickView } from '../engine/improv/namedLick';
 import { splitName } from '../engine/improv/stageSay';
-import { noteName, fifthsOfSig } from '../engine/improv/transcript';
 import { drillPiece } from '../engine/notation/drillPiece';
 import { playDrill } from './HearDrill';
 import { piano } from './services';
@@ -109,8 +108,7 @@ function SmallKeys({ drill, beat, lang }: { drill: Drill; beat: number; lang: La
   // (a line alone has the whole keyboard: two octaves of it)
   const hi = from + (job ? 12 : 24) - (from % 12 === 0 ? 1 : 0);
   const right = job ? now.right : [...now.right, ...now.right.map((m) => m + 12)];
-  const fifths = fifthsOfSig(drill.keySig);
-  const dot = (hand: 'L' | 'R') => (m: number): KeyDot => ({ m, kind: 'now', hand, text: noteName(m, fifths) });
+  const dot = (hand: 'L' | 'R') => (m: number): KeyDot => ({ m, kind: 'now', hand, text: now.name(m) });
   const start = splitName(from);
   // (a step one up from the learner's level is marked: SPEC-LH-COMP-AXIS B4)
   const lh = drill.goal.stage!.lh;

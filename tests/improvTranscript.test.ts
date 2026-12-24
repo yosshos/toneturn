@@ -29,7 +29,7 @@ const stage = (code: string): Drill => {
 const d4c = stage('4c'); // Major ii–V–I, 8 bars × 2 choruses, swing: Dm7 | G7 | Cmaj7 | Cmaj7
 const g0 = d4c.goal.stage!;
 const strict: StageGoal = { ...g0, constraints: [{ id: 'pool-ct', card: 'chord-tones' }] } as StageGoal;
-const T = { meter: 4, fifths: 0 };
+const T = { meter: 4, key: { fifths: 0, minor: false } };
 
 // a line in bar 1 over Dm7: D F A C (chord tones), E (scale, not a chord tone), C♯ → D (a resolved approach), G♯ (outside)
 const line = [

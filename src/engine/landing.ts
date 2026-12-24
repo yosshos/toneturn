@@ -7,7 +7,7 @@
 
 import type { Drill, NoteResult } from './drills/types';
 import { LAND_CARDS, LAND_WINDOW, changeLandings, changesOf, landAsk, type CNote, type CSpan } from './ruleCards';
-import { noteName } from './improv/transcript';
+import { noteOver, staffStep, takeKeyOf } from './improv/spelling';
 
 export interface LandMark {
   /** The beat it is asked on (the drill's beats). */
@@ -16,6 +16,8 @@ export interface LandMark {
   win: number;
   /** The accepted pitches, each once, where the staff marks them (`octaves`: any other octave is right too). */
   midis: number[];
+  /** Their names as the staff writes them (improv/spelling.ts), in the same order: a patch stands on its note's own line. */
+  names: string[];
   octaves?: true;
   /** The mark is a written note's own (its head is marked), not a place to fill. */
   head?: true;
@@ -26,17 +28,12 @@ export interface LandResult {
   state: 'hit' | 'missed' | 'none';
   /** The note it was landed with (or missed with). */
   played?: number;
+  /** Its name as the staff writes it. */
+  name?: string;
 }
 
 const EPS = 1e-6;
 const mod12 = (n: number): number => ((Math.round(n) % 12) + 12) % 12;
-const LETTERS = 'CDEFGAB';
-/** A note's place on the staff as the key writes it, counted in steps (C♭5 stands on the C line, not on B's). */
-export function stepOf(midi: number, fifths: number): number {
-  const n = noteName(midi, fifths);
-  const acc = n.includes('♯') ? 1 : n.includes('♭') ? -1 : 0;
-  return (Math.floor((midi - acc) / 12) - 1) * 7 + LETTERS.indexOf(n[0]);
-}
 /** The treble staff's top line, F5. */
 export const TOP_LINE = 5 * 7 + 3;
 /** From middle C to the A over the staff: where a group is looked for. */
@@ -48,9 +45,8 @@ const RANGE = 22;
  * can be, and as near as possible to the group before it — the eye sees the smallest move from chord to chord, and a group never
  * grows into a ladder of octaves.
  */
-export function placeGroup(pcs: readonly number[], fifths: number, prev: readonly number[] | null): number[] {
-  const steps = (ms: readonly number[]) => ms.map((m) => stepOf(m, fifths)).sort((a, b) => a - b);
-  const before = prev ? steps(prev) : null;
+export function placeGroup(pcs: readonly number[], name: (midi: number) => string, before: readonly number[] | null): number[] {
+  const steps = (ms: readonly number[]) => ms.map((m) => staffStep(m, name(m))).sort((a, b) => a - b);
   const all = [...new Set(pcs.map(mod12))]
     .map((pc) => Array.from({ length: RANGE }, (_, i) => LOW + i).filter((m) => m % 12 === pc))
     .reduce<number[][]>((acc, ms) => acc.flatMap((a) => ms.map((m) => [...a, m])), [[]]);
@@ -76,22 +72,29 @@ export function landPcs(d: Drill, s: Pick<CSpan, 'root' | 'iv'>): number[] | nul
   return pcs.length ? pcs : null;
 }
 
+/** The chord of the sheet at a beat. */
+const chordAt = (d: Drill, b: number) => d.goal.stage?.scales.find((s) => b >= s.at - EPS && b < s.at + s.beats - EPS) ?? null;
 /** The marks of an exercise, before it is played; empty where nothing is asked at a moment of its own. */
-export function landMarks(d: Drill, fifths: number): LandMark[] {
+export function landMarks(d: Drill): LandMark[] {
+  const key = takeKeyOf(d);
   if (landCards(d).length) {
     // (only where the learner improvises: the band's bars and the written ones ask nothing here)
     const wins = d.goal.stage?.windows ?? d.goal.free?.windows ?? null;
+    /** The staff steps of the group before. */
     let prev: number[] | null = null;
     return changesOf(d.goal.improv!.spans).flatMap((s) => {
       if (wins && !wins.some(([a, z]) => s.at >= a - EPS && s.at < z - EPS)) return [];
       const pcs = landPcs(d, s);
       if (!pcs) return [];
-      prev = placeGroup(pcs, fifths, prev);
-      return [{ beat: s.at, win: LAND_WINDOW, midis: prev, octaves: true as const }];
+      const over = chordAt(d, s.at);
+      const midis = placeGroup(pcs, (m) => noteOver(m, over, key), prev);
+      const names = midis.map((m) => noteOver(m, over, key));
+      prev = midis.map((m, i) => staffStep(m, names[i]));
+      return [{ beat: s.at, win: LAND_WINDOW, midis, names, octaves: true as const }];
     });
   }
   // a scale switch: the first note where the new scale and the old one part (the generator's tell)
-  return d.notes.flatMap((n) => (n.sw?.role === 'tell' ? [{ beat: n.beat, win: LAND_WINDOW, midis: [n.pitch], head: true as const }] : []));
+  return d.notes.flatMap((n) => (n.sw?.role === 'tell' ? [{ beat: n.beat, win: LAND_WINDOW, midis: [n.pitch], names: [n.spell ?? noteOver(n.pitch, null, key)], head: true as const }] : []));
 }
 
 /** What an improvised line did at each mark: the rule cards' own reading of the note at each change. `notes`: the line as the cards
@@ -101,7 +104,7 @@ export function landResults(d: Drill, marks: readonly LandMark[], notes: readonl
   return marks.map((m) => {
     const landed = got.find((x) => Math.abs(x.at - m.beat) < EPS)?.landed;
     if (!landed) return { beat: m.beat, state: 'none' };
-    return { beat: m.beat, state: m.midis.some((x) => mod12(x) === mod12(landed.midi)) ? 'hit' : 'missed', played: landed.midi };
+    return { beat: m.beat, state: m.midis.some((x) => mod12(x) === mod12(landed.midi)) ? 'hit' : 'missed', played: landed.midi, name: noteOver(landed.midi, chordAt(d, m.beat), takeKeyOf(d)) };
   });
 }
 /** The same for written notes: a right key note played early or late is right (a timing error, not a missed key note). */
