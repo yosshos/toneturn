@@ -1,5 +1,7 @@
 // Dev-only MOCKUP (owner 2026-12-24, "the player owns the run"; nothing wired): the paused take and the finished run that was not clean,
 // on one strip with the same two places. #/dev/pausemock?m=piece|drill&s=playing|early|eighth|better|result|detour|back&lang=he|en
+// Owner 2026-12-24, "in my own time" (drawn only): s=after (a finished take of a passage, the third choice), pauseown and pauselit (the
+// same on a pause; lit once he plays), free (the take itself), freebad, freeclean, freetwice (its results); &quiet=B: the variant.
 // &wk=1 (inside a workout: the block's time stays) &hints=1 (the keys' words on the pause too).
 // The frame is the take's own (html[data-taking], .pc-practice.pc-fit, TakeLine, TakeToggle, ScoreView, TakeStaff); the strip is the kit's
 // ResultStrip, its two actions in the place of the "next" card.
@@ -22,13 +24,17 @@ import { ScoreView } from '../ScoreView';
 import { TakeStaff } from '../TakeStaff';
 import '../../classical.css';
 
-type S = 'playing' | 'early' | 'eighth' | 'better' | 'result' | 'detour' | 'back';
+type S = 'playing' | 'early' | 'eighth' | 'better' | 'result' | 'detour' | 'back' | 'after' | 'pauseown' | 'pauselit' | 'free' | 'freebad' | 'freeclean' | 'freetwice';
+const FREE = ['free', 'freebad', 'freeclean', 'freetwice'];
+const PAUSED = ['early', 'eighth', 'better', 'pauseown', 'pauselit'];
 const q = new URLSearchParams(location.hash.split('?')[1] ?? '');
 const he = q.get('lang') === 'he';
 const lang = he ? 'he' : 'en';
 const drillMode = q.get('m') === 'drill';
 const s = (q.get('s') ?? 'early') as S;
 const wk = q.get('wk') === '1';
+/** The variant: the third choice is the only quiet word, at the strip's own end. */
+const VB = q.get('quiet') === 'B';
 const tx = (en: string, h: string) => (he ? h : en);
 
 const CSS = `
@@ -45,6 +51,14 @@ const CSS = `
 :root:root .pm-rec { inline-size: 20rem; }
 :root:root .pm-run { inline-size: 12rem; }
 :root:root .pm-run:not(.pm-main) { background: transparent; color: var(--ink-soft); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 32%, transparent); }
+/* lit: he has begun to play in the pause */
+:root:root .pm-quiet .k-btn.pm-lit { padding: var(--space-1) var(--space-6); border-radius: var(--radius-pill); background: var(--c2-soft); color: var(--c2-acc); }
+.pm-free { display: flex; align-items: center; justify-content: space-between; gap: var(--space-8); height: 100%; box-sizing: border-box; padding-inline: var(--space-9) var(--space-4); border-radius: var(--radius-3xl); background: var(--card-2); }
+.pm-free > p { margin: 0; display: grid; gap: var(--space-1); }
+.pm-free b { font-size: var(--fs-result); font-weight: var(--fw-semibold); line-height: var(--lh-tight); }
+.pm-free small { font-size: var(--fs-base); color: var(--ink-soft); }
+:root:root .pm-strip.pm-next .k-res-acts { flex-flow: column nowrap; justify-content: center; gap: var(--space-4); height: auto; }
+:root:root .pm-strip.pm-next .k-res-acts .k-btn { min-height: 0; height: auto; padding: 0; font-size: var(--fs-base); }
 .pm-then { color: var(--ink-soft); font-size: var(--fs-sm); white-space: nowrap; }
 .pm-map { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; }
 @media (max-width: 1023px) {
@@ -56,6 +70,10 @@ const CSS = `
   :root:root .pm-strip .k-res-acts { flex: 0 0 100%; flex-direction: column; height: auto; gap: var(--space-3); }
   :root:root .pm-b { inline-size: 100%; min-height: 2.9rem; padding-block: var(--space-3); font-size: var(--fs-lg); }
   .pm-then { white-space: normal; }
+  .pm-free { padding-block: var(--space-2); }
+  .pm-free b { font-size: var(--fs-lg); }
+  .pm-free small { display: none; }
+  :root:root .pm-strip.pm-next .k-res-acts { flex-flow: row wrap; justify-content: flex-start; gap: var(--space-3) var(--space-8); }
 }
 `;
 
@@ -73,9 +91,72 @@ function useMinuet(): Piece | null {
   return p;
 }
 
+const OWN = tx('In my own time', 'בזמן שלי');
+const ownWord = (cls?: string) => (
+  <Button size="sm" variant="ghost" className={cls} data-pm="own">
+    {OWN}
+  </Button>
+);
+const PLACE = drillMode ? { en: 'bar 3', he: 'תיבה 3' } : { en: 'bar 17', he: 'תיבה 17' };
+/** The result of a take on the tempo ladder: the approved strip as it is (the next take starts by itself), and the third choice, a word. */
+function AfterStrip({ total }: { total: number }) {
+  return (
+    <ResultStrip
+      className={`pm-strip pm-next ${TF_KEEP}`}
+      lang={lang}
+      verdict="almost"
+      line={barLine(PLACE, 2)[lang]}
+      count={errorsLine({ wrong: 2, total })?.[lang]}
+      next={{ ask: { what: drillMode ? { en: 'Again', he: 'שוב' } : { en: 'Bars 16–17', he: 'תיבות 16–17' }, bpm: 61, unit: '♩', noClick: false }, how: 'auto', input: 'keys', onGo: () => {}, clock: () => ({ left: 3000, total: 5000 }) }}
+    >
+      {!VB && (
+        <Button size="sm" variant="ghost" icon={<Icon k="speaker" size={14} />}>
+          {drillMode ? tx('Show me', 'להראות לי') : tx('Bar 17', 'תיבה 17')}
+        </Button>
+      )}
+      {ownWord()}
+    </ResultStrip>
+  );
+}
+/** The result of a take in his own time: what was right, his own pace, where he stopped. The main button by the state. */
+function FreeStrip({ total }: { total: number }) {
+  const bad = s === 'freebad';
+  const twice = s === 'freetwice';
+  const pace = tx('about ♩70', 'בערך ♩70');
+  const click = twice ? tx('With the click now, ♩61', 'עכשיו עם הקליק, ♩61') : tx('With the click, ♩61', 'עם הקליק, ♩61');
+  const again = tx('Again, in my own time', 'שוב, בזמן שלי');
+  const stop = drillMode ? tx('a stop before bar 3', 'עצירה לפני תיבה 3') : tx('a stop before bar 17', 'עצירה לפני תיבה 17');
+  const main = bad ? (drillMode ? tx('Bar 3 again, in my own time', 'שוב תיבה 3, בזמן שלי') : tx('Bar 17 again, in my own time', 'שוב תיבה 17, בזמן שלי')) : click;
+  return (
+    <ResultStrip
+      className={`pm-strip ${TF_KEEP}`}
+      lang={lang}
+      verdict={bad ? 'almost' : 'clean'}
+      line={twice ? tx('You already play it at about ♩70', 'אתה כבר מנגן את זה בערך ב־♩70') : bad ? barLine(PLACE, 2)[lang] : tx('All the notes, in your own time', 'כל הצלילים, בזמן שלך')}
+      count={bad ? [errorsLine({ wrong: 2, total }, 0)?.[lang], pace, stop].join(' · ') : twice ? tx('Clean twice in your own time', 'נקי פעמיים בזמן שלך') : [pace, tx('no stops', 'בלי עצירות')].join(' · ')}
+      note={twice ? <Button size="sm" variant="ghost" className="pm-hear">{again}</Button> : null}
+    >
+      <Tap className="pm-b pm-main pm-rec" data-pm="rec">
+        <span>
+          <BidiText text={main} />
+        </span>
+        <small>{tx('The lowest key', 'הקליד הנמוך ביותר')}</small>
+      </Tap>
+      {!twice && (
+        <Tap className="pm-b pm-run" data-pm="run">
+          <span>
+            <BidiText text={bad ? click : again} />
+          </span>
+          <small>{tx('Any other key', 'כל קליד אחר')}</small>
+        </Tap>
+      )}
+    </ResultStrip>
+  );
+}
+
 /** The strip: pause and result are one thing, and its two buttons never change place. No recommendation: the run's own place takes the fill. */
 function Strip({ total }: { total: number }) {
-  const paused = s === 'early' || s === 'eighth' || s === 'better';
+  const paused = PAUSED.includes(s);
   const counter = s === 'eighth' ? (drillMode ? tx('Pause 8 · furthest: bar 3', 'השהיה 8 · הכי רחוק: תיבה 3') : tx('Pause 8 · furthest: bar 14', 'השהיה 8 · הכי רחוק: תיבה 14')) : null;
   const rec =
     s === 'better' || s === 'back'
@@ -99,6 +180,7 @@ function Strip({ total }: { total: number }) {
               <Button size="sm" variant="ghost" icon={<Icon k="speaker" size={14} />}>
                 {tx('Listen', 'להקשיב')}
               </Button>
+              {(s === 'pauseown' || s === 'pauselit') && ownWord(s === 'pauselit' ? 'pm-lit' : undefined)}
               <Button size="sm" variant="ghost">
                 {wk ? tx('Stop here', 'לעצור כאן') : tx('End session', 'לסיים את התרגול')}
               </Button>
@@ -161,18 +243,21 @@ export function PauseMock() {
       .find((v) => v.id === 'scales-2')!;
     return generate({ ...l.specs[0], key: 0 } as DrillSpec);
   }, []);
-  const paused = s === 'early' || s === 'eighth' || s === 'better';
-  const live = s === 'playing' || s === 'detour';
+  const paused = PAUSED.includes(s);
+  const live = s === 'playing' || s === 'detour' || s === 'free';
+  const free = FREE.includes(s);
   const marks = useMemo<Map<number, NoteMark> | undefined>(() => {
-    if (!p || s === 'playing' || s === 'detour' || s === 'back') return undefined;
+    if (!p || s === 'playing' || s === 'detour') return undefined;
     const BAD = idx(p, 17);
-    const upto = s === 'result' ? p.bars.length : idx(p, STOP);
-    const at = s === 'result' ? BAD : s === 'better' ? -1 : upto;
+    // (a take of the passage: its own two bars carry the marks, the clean detour's too)
+    const small = s === 'back' || s === 'after' || free;
+    const upto = s === 'result' ? p.bars.length : small ? (s === 'free' ? BAD - 1 : BAD) : idx(p, STOP);
+    const at = s === 'result' || s === 'after' || s === 'freebad' ? BAD : s === 'better' || small ? -1 : upto;
     const m = new Map<number, NoteMark>();
     let left = 2;
     p.notes.forEach((n, i) => {
-      if (n.bar > upto) return;
-      const wrong = n.bar === at && n.hand === 'L' && left > 0;
+      if (n.bar > upto || (small && n.bar < BAD - 1)) return;
+      const wrong = n.bar === at && left > 0 && (n.hand === 'L' || left === 1);
       if (wrong) left--;
       m.set(i, wrong ? 'wrong' : 'ok');
     });
@@ -188,11 +273,12 @@ export function PauseMock() {
   }, [p]);
   // the drill's own marks: two wrong notes in bar 3 (a pause: in bar 1, the hand stopped in bar 2)
   const heard = useMemo<LiveTake | null>(() => {
-    if (!drill || live) return null;
+    if (!drill || (live && s !== 'free')) return null;
     const bpb = drill.meter || 4;
-    const until = s === 'result' ? Infinity : bpb * (s === 'eighth' ? 2.75 : 1.5);
-    const bad = s === 'result' ? 2 : 0;
-    let left = s === 'result' ? 2 : 1;
+    const done = s === 'result' || s === 'after' || (free && s !== 'free');
+    const until = done ? Infinity : bpb * (s === 'eighth' ? 2.75 : 1.5);
+    const bad = done ? 2 : 0;
+    let left = s === 'freeclean' || s === 'freetwice' || s === 'free' ? 0 : done ? 2 : 1;
     const perNote = drill.notes
       .filter((n) => n.beat < until)
       .map((n) => {
@@ -203,12 +289,14 @@ export function PauseMock() {
     return { perNote, win: 100, mean: null, rows: [], streak: 0 } as unknown as LiveTake;
   }, [drill, live]);
   const BAD = idx(p, 17);
-  const at = s === 'result' || s === 'back' ? null : (p?.bars[idx(p, s === 'playing' ? 14 : STOP)]?.start ?? 0) + (s === 'detour' ? 1 : 2);
+  const near = s === 'detour' || s === 'back' || s === 'result' || s === 'after' || free;
+  // (a passage opens on its first bar, the way in, so the whole of it stands in view from the count-in on)
+  const at = near && s !== 'detour' ? null : (p?.bars[s === 'detour' ? BAD - 1 : idx(p, s === 'playing' ? 14 : STOP)]?.start ?? 0) + (s === 'detour' ? 0 : 2);
   // (after a run: the score opens on the bars the coach offers, tinted as the next take's bars are)
-  const near = s === 'detour' || s === 'back' || s === 'result';
   const from = near ? BAD - 1 : 0;
   const to = near ? BAD : (p?.bars.length ?? 1) - 1;
-  const range = s === 'detour' || s === 'back' ? tx('Bars 16–17', 'תיבות 16–17') : tx('Whole piece', 'כל היצירה');
+  const small = s === 'detour' || s === 'back' || s === 'after' || free;
+  const range = small ? tx('Bars 16–17', 'תיבות 16–17') : tx('Whole piece', 'כל היצירה');
   const toggle = <TakeToggle paused={false} lang={lang} onToggle={() => {}} className="pc-toggle" />;
   // paused, the one toggle stays where it is and says the strip's word: the same action, quiet (the filled button is the coach's)
   const again = (
@@ -216,6 +304,8 @@ export function PauseMock() {
       {tx('Again', 'שוב')}
     </Button>
   );
+  /** The written notes of what is played (a passage: its two bars). */
+  const part = drill ? drill.notes.length : (p?.notes.filter((n) => n.bar >= from && n.bar <= to).length ?? 1);
   // the take's own block keeps its place under the strip (path.css .pc-take / .pc-res): the score has one height in every state
   // (paused: the learner's own tempo stands on this line, as today; the drawing only)
   const stepper = (
@@ -236,13 +326,23 @@ export function PauseMock() {
       <div className={`pc-take ${TF_KEEP}`} data-pm="slot">
         {live && (
           <div className="pm-play">
-            <TakeButton state={{ k: 'stop' }} lang={lang} />
+            {free ? (
+              <div className="pm-free" style={{ width: '100%' }}>
+                <p>
+                  <b>{tx('Take your time', 'קחו את הזמן')}</b>
+                  <small>{tx('No click. The score waits for you.', 'בלי קליק. התווים מחכים לכם.')}</small>
+                </p>
+                <TakeButton state={{ k: 'stop' }} lang={lang} size="sm" />
+              </div>
+            ) : (
+              <TakeButton state={{ k: 'stop' }} lang={lang} />
+            )}
           </div>
         )}
       </div>
       {!live && (
         <div className={`pc-res ${TF_KEEP}`} data-pm="strip">
-          <Strip total={drill ? drill.notes.length : (p?.notes.length ?? 1)} />
+          {s === 'after' ? <AfterStrip total={part} /> : free ? <FreeStrip total={part} /> : <Strip total={drill ? drill.notes.length : (p?.notes.length ?? 1)} />}
         </div>
       )}
     </>
@@ -271,23 +371,27 @@ export function PauseMock() {
         <main className={`panel-screen pieces pc-practice pc-fit pm ${drillMode ? 'pm-drill' : ''} ${TF}`} data-pause-mock={s} data-pm-ready={drillMode || p ? 1 : 0}>
           {drill ? (
             <>
-              <TakeLine className={TF_KEEP} what={drill.title[lang]} bpm={76} target={96} toggle={paused ? again : toggle} />
+              <TakeLine className={TF_KEEP} what={drill.title[lang]} {...(free ? {} : { bpm: s === 'after' ? 61 : 76, target: 96 })} toggle={paused ? again : toggle}>
+                {free && <span className="pm-then">{tx('no tempo', 'בלי טמפו')}</span>}
+              </TakeLine>
               <TakeStaff drill={drill} lang={lang} fingering live={heard} beat={paused ? (drill.meter || 4) * (s === 'eighth' ? 2.75 : 1.5) : -1} />
             </>
           ) : (
             p && (
               <>
                 <div className={`pc-pausebar ${TF_KEEP}`}>{paused ? again : toggle}</div>
-                <TakeLine className={`pc-task ${TF_KEEP}`} what={s === 'detour' || s === 'back' ? tx('Where it broke', 'איפה שזה נשבר') : tx('Full run', 'ריצה מלאה')}>
+                <TakeLine className={`pc-task ${TF_KEEP}`} what={small ? tx('Where it broke', 'איפה שזה נשבר') : tx('Full run', 'ריצה מלאה')}>
                   <span dir={he ? 'rtl' : 'ltr'}>
                     {range} ·{' '}
-                    {paused ? (
+                    {free ? (
+                      tx('no tempo', 'בלי טמפו')
+                    ) : paused ? (
                       <>
                         {stepper} <small dir="ltr">/ 112</small>
                       </>
                     ) : (
                       <bdi dir="ltr">
-                        ♩ = 84 <small>/ 112</small>
+                        {`♩ = ${s === 'after' ? 61 : 84}`} <small>/ 112</small>
                       </bdi>
                     )}
                   </span>
@@ -295,7 +399,7 @@ export function PauseMock() {
                       <BidiText text={tx('then your run again, bars 1–32, ♩84', 'אחר כך שוב הריצה שלך, תיבות 1–32, ♩84')} />
                     </span>}
                 </TakeLine>
-                <ScoreView piece={p} lang={lang} part={{ from, to }} rangeFrom={from} rangeTo={to} marks={marks} cursorBeat={at} activeBar={at === null ? null : p.bars.findIndex((b) => b.start + b.beats > at)} focusKey={1} />
+                <ScoreView piece={p} lang={lang} part={{ from, to }} rangeFrom={from} rangeTo={to} marks={marks} cursorBeat={at} activeBar={s === 'free' ? BAD : at === null ? null : p.bars.findIndex((b) => b.start + b.beats > at)} focusKey={1} />
               </>
             )
           )}
