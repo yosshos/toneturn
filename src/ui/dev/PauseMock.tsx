@@ -113,16 +113,11 @@ function KeyMark({ end }: { end: 'low' | 'high' }) {
   );
 }
 /** One of the two: `low` the coach's offer (left), `high` the player's own way (right); `main`: the filled one. */
-const Big = ({ end, word, main, sub }: { end: 'low' | 'high'; word: string; main?: boolean; sub?: string }) => (
+const Big = ({ end, word, main }: { end: 'low' | 'high'; word: string; main?: boolean }) => (
   <Tap className={`pm-b${main ? ' pm-main' : ''}`} data-pm={end} dir={he ? 'rtl' : 'ltr'}>
     <span>
       <BidiText text={word} />
     </span>
-    {sub && (
-      <small>
-        <BidiText text={sub} />
-      </small>
-    )}
     {KEYS && (
       <small>
         <KeyMark end={end} />
@@ -196,7 +191,7 @@ function Strip({ total }: { total: number }) {
   if (s === 'back')
     return (
       <ResultStrip className={cls} lang={lang} verdict="clean" line={WAY_IN}>
-        <Big end="high" main word={tx('Back to my run', 'חזרה לריצה שלי')} sub={tx('From bar 13, ♩84', 'מתיבה 13, ♩84')} />
+        <Big end="high" main word={tx('My run, from bar 13', 'הריצה שלי, מתיבה 13')} />
       </ResultStrip>
     );
   if (s === 'toend')
@@ -301,14 +296,8 @@ export function PauseMock() {
   const small = SMALL;
   const range = s === 'tiny' ? tx('Bar 17', 'תיבה 17') : small ? BARS[lang] : tx('Whole piece', 'כל היצירה');
   const toggle = <TakeToggle paused={false} lang={lang} onToggle={() => {}} className="pc-toggle" />;
-  // paused, the one toggle stays where it is and says the strip's word: the same action, quiet (the filled button is the coach's)
-  const again = (
-    <Button size="sm" variant="tonal" className="k-tl-toggle" icon={<Icon k="play" size={16} />}>
-      {tx('Again', 'שוב')}
-    </Button>
-  );
-  // (the result of a take in his own time waits for him: there is nothing running to pause)
-  const head = paused ? again : (live && s !== 'hear') || s === 'after' ? toggle : null;
+  // (while the strip waits there is nothing running to pause, and "Again" is said in one place only: on the strip)
+  const head = (live && s !== 'hear') || s === 'after' || s === 'mic' ? toggle : null;
   /** The written notes of what is played (a passage: its two bars). */
   const part = drill ? drill.notes.length : (p?.notes.filter((n) => s === 'result' || (n.bar >= from && n.bar <= to)).length ?? 1);
   // the take's own block keeps its place under the strip (path.css .pc-take / .pc-res): the score has one height in every state

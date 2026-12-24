@@ -19,6 +19,7 @@ Sources: two outside reviews (`docs/research/PIECE-COACH-REVIEW-A-2026-12-24.md`
 | Pause, no offer (§1.4) | – | **Again from bar 13** |
 | After a take in his own time | With the click, ♩61 | **Again, in my own time** |
 | After a whole run that was not clean | **Bar 17 and the way into it** | The whole piece again |
+| After the coach's detour, clean | – | **My run, from bar 13** |
 | Waiting, automatic start off | **Bars 16–17, ♩61** | In my own time |
 
 Bold = the filled button. **The meaning of a side never changes; only the fill does.**
@@ -108,7 +109,7 @@ The legend says: "Holds: clean again on a later day, before practicing it". "Ful
 ## 4. The code
 | Part | Touched | Deleted |
 |---|---|---|
-| Strip | `ui/kit/result.tsx` (the pair), `ui/Pieces.tsx` (`pause`, `resume`, `pauseBar`), `ui/DrillTake.tsx`, `ui/RubatoTake.tsx`, `ui/ChartTake.tsx`, `ui/TakeShell.tsx` | the Resume / End session bars; clearing the marks on Pause |
+| Strip | `ui/kit/result.tsx` (the pair), `ui/Pieces.tsx` (`pause`, `resume`, `pauseBar`), `ui/DrillTake.tsx`, `ui/RubatoTake.tsx`, `ui/ChartTake.tsx`, `ui/TakeShell.tsx` | the Resume / End session bars; the "Again" at the top of a paused screen (it is said once, on the strip); clearing the marks on Pause |
 | Keys | new `engine/twoKeys.ts` (pure) on `GoOnGate`; `ui/anyNote.tsx`; `ui/FingerCoachCard.tsx` (range) | `slipMarkAt`'s double press |
 | Restart | new `restartBar(plan, bar)` beside `pauseOffer`; the task from it to the end, his own as `pieceOwnTask` | – |
 | Stops | `engine/stoppedTake.ts`, `ui/useStops.ts`, `storage/stopCounts.ts` | in practice: `STOPS_AS_ONE`, the tally, the held take (§5) |
