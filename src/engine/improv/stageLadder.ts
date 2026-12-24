@@ -104,7 +104,7 @@ export interface ImprovStage {
   chart?: number;
 }
 
-/** From this level the sheet names the scale over each chord (stageScaleLine, handKeys); below it the keys alone say it. */
+/** From this level the sheet names the scale over each chord (stageScaleLine, takeKeys); below it the keys alone say it. */
 export const MODES_NAMED_FROM = 5;
 
 const T = (en: string, he: string) => ({ en, he });

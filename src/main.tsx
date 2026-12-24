@@ -135,9 +135,6 @@ if (import.meta.env.DEV && location.hash.startsWith('#/dev/glyphs')) {
 } else if (import.meta.env.DEV && location.hash.startsWith('#/dev/improvfold')) {
   // Dev-only: SPEC-IMPROV-FOLD, the take's rules, the picker, an example and a chart take's verdict (#/dev/improvfold), for screenshots.
   void import('./ui/dev/ImprovFoldGallery').then(({ ImprovFoldGallery }) => createRoot(document.getElementById('root')!).render(<ImprovFoldGallery />));
-} else if (import.meta.env.DEV && location.hash.startsWith('#/dev/rings')) {
-  // Dev-only MOCKUP (owner 2026-12-24): the notes to land on marked on the lead sheet (#/dev/rings?c=a|b|c|d|looks&s=before|take|after), for screenshots.
-  void import('./ui/dev/RingsGallery').then(({ RingsGallery }) => createRoot(document.getElementById('root')!).render(<RingsGallery />));
 } else if (import.meta.env.DEV && location.hash.startsWith('#/dev/stepdown')) {
   // Dev-only: SPEC-VARIATION-STEPS §6, a step-down moment and an improvisation axis take (#/dev/stepdown), for screenshots.
   void import('./ui/dev/StepDownGallery').then(({ StepDownGallery }) => createRoot(document.getElementById('root')!).render(<StepDownGallery />));

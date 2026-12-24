@@ -19,6 +19,8 @@ import { markOf, markWin, type NoteMark } from '../engine/noteMarks';
 import { layoutPiece } from '../engine/piece/layout';
 import { CompactScore, ScoreView, systemsFor } from './ScoreView';
 import type { LookPlan } from './lookLayout';
+import { landLegend, type LandLayer } from './LandingPatches';
+import { headResults, landMarks, type LandMark } from '../engine/landing';
 import { fingersShown } from './LookPage';
 import { AlongLegend, isBassDrill, OrnamentLegend, PlayProgress, useLineWindow, type MarkKind } from './DrillTake';
 import { ExprLabel } from './ExprTake';
@@ -132,6 +134,14 @@ export function TakeStaff({ drill: drill0, result, live, beat = -1, upTo, cue = 
   const playing = beat >= 0 && !result;
   // after the take the score opens at the first bar that went wrong (else the start)
   const firstBad = res ? Math.min(...[...res.marks].filter(([, m]) => m && m !== 'ok').map(([pi]) => dp.piece.notes[pi]?.bar ?? 0), Infinity) : Infinity;
+  // the notes this take is about, marked before it and coloured after it (engine/landing.ts: a scale switch's first changed note)
+  const land = useMemo<LandLayer | null>(() => {
+    const ms = rhythmOnly ? [] : landMarks(drill, dp.piece.fifths);
+    if (!ms.length) return null;
+    const up = (m: LandMark): LandMark => ({ ...m, midis: m.midis.map((x) => x + written) });
+    return { marks: ms.map(up), q: qk, ...(result ? { results: headResults(ms, result.perNote) } : {}) };
+  }, [drill, dp, qk, result, rhythmOnly, written]);
+  const landNow = useMemo<LandLayer | null>(() => (land && beat >= 0 && !result ? { ...land, now: beat } : land), [land, beat, result]);
   const kinds: MarkKind[] = res && !rhythmOnly ? [...KINDS.filter((k) => [...res.marks.values()].includes(k)), ...(extras.length ? (['extra'] as const) : [])] : [];
   const he = lang === 'he';
   // the systems of the whole item (ScoreView's own rule: two bars a system on a phone for one staff), the same in the take
@@ -217,6 +227,7 @@ export function TakeStaff({ drill: drill0, result, live, beat = -1, upTo, cue = 
           cue={cue && !result}
           chordRow={!!dp.piece.chords?.length}
           labels={labels}
+          land={landNow}
           labelsOff={!!result}
           rangeFrom={Number.isFinite(firstBad) ? firstBad : 0}
           focusKey={drill.itemId}
@@ -236,7 +247,7 @@ export function TakeStaff({ drill: drill0, result, live, beat = -1, upTo, cue = 
       {/* SPEC-REHARM v2: the chord read in each slot, kept or broken, with its own key (under the score, never cut) */}
       {result?.rbr && drill.goal.rbr ? <RbrChordRow m={result.rbr} goal={drill.goal.rbr} lang={he ? 'he' : 'en'} /> : null}
       {/* every set of marks has a legend: the other hand's heads, and after a take the marks it left on the staff */}
-      <AlongLegend other={along} lang={lang} graded={!!alongGraded} marks={kinds} touch={touch ? [...new Set(touch.values())] : undefined} />
+      <AlongLegend other={along} lang={lang} graded={!!alongGraded} marks={kinds} touch={touch ? [...new Set(touch.values())] : undefined} land={landNow ? landLegend(landNow, he ? 'he' : 'en') : undefined} />
     </>
   );
 }

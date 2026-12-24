@@ -258,16 +258,13 @@ function tally(items: { ok: boolean; beat: number }[]): CardCheck {
   return { ok: items.filter((x) => x.ok).length, total: items.length, miss: items.filter((x) => !x.ok).map((x) => x.beat) };
 }
 /** The chord changes (a new chord, not a repeat of the same one). */
-function changes(ctx: CardCtx): CSpan[] {
-  const out: CSpan[] = [];
-  ctx.spans.forEach((s, i) => {
-    if (i === 0 || !sameChord(s, ctx.spans[i - 1])) out.push(s);
-  });
-  return out;
-}
+export const changesOf = (spans: readonly CSpan[]): CSpan[] => spans.filter((s, i) => i === 0 || !sameChord(s, spans[i - 1]));
+const changes = (ctx: CardCtx): CSpan[] => changesOf(ctx.spans);
+/** How far from a chord change a note still counts as landed on it (beats, each way). */
+export const LAND_WINDOW = 0.25;
 /** The note heard at a chord change: one starting within a quarter beat of it, or one held across it. */
 function atChange(ns: CNote[], at: number): CNote | null {
-  const near = ns.filter((n) => Math.abs(n.beat - at) <= 0.25).sort((a, b) => Math.abs(a.beat - at) - Math.abs(b.beat - at));
+  const near = ns.filter((n) => Math.abs(n.beat - at) <= LAND_WINDOW).sort((a, b) => Math.abs(a.beat - at) - Math.abs(b.beat - at));
   if (near.length) return near[0];
   return ns.find((n) => n.beat < at && n.beat + n.dur > at + 0.1) ?? null;
 }
@@ -281,6 +278,17 @@ export function changeLandings(ctx: CardCtx): { at: number; span: CSpan; landed:
   const ns = line(ctx);
   return changes(ctx).map((s) => ({ at: s.at, span: s, landed: atChange(ns, s.at) }));
 }
+/** The cards that ask for a note at each chord change, and which: semitones over the chord's root. The cards' own checks read it, and
+ *  so do the landing marks on the staff (landing.ts): what is marked is what is graded. */
+export const LAND_CARDS: Readonly<Record<string, (iv: number[]) => number[]>> = {
+  'target-ct': basicOf,
+  'guide-target': (iv) => [tonesOf(iv).third, tonesOf(iv).seventh].filter((x): x is number => x !== undefined),
+  'three-on-one': (iv) => [tonesOf(iv).third].filter((x): x is number => x !== undefined),
+};
+/** What a landing card asks for over a chord (absolute pitch classes). */
+export const landAsk = (card: string, s: Pick<CSpan, 'root' | 'iv'>): number[] => (LAND_CARDS[card]?.(s.iv) ?? []).map((x) => mod12(x + s.root));
+/** Did each change get one of its card's notes? */
+const landCheck = (card: string) => (ctx: CardCtx): CardCheck => eachChange(ctx, (n, s) => landAsk(card, s).includes(mod12(n.midi)));
 /** The target pitch classes of a chord for a target card (absolute, 0–11). */
 export function targetPcs(span: Pick<CSpan, 'root' | 'iv'>, want: ('third' | 'seventh')[]): number[] {
   const t = tonesOf(span.iv);
@@ -745,12 +753,7 @@ const CARDS: CardDef[] = [
     level: 2,
     diff: 1200,
     pass: 0.8,
-    check: (ctx) =>
-      eachChange(ctx, (n, s) => {
-        const t = tonesOf(s.iv);
-        const r = relOf(n, s);
-        return r === t.third || r === t.seventh;
-      }),
+    check: landCheck('guide-target'),
   },
   {
     id: 'quote-head',
@@ -783,7 +786,7 @@ const CARDS: CardDef[] = [
     level: 1,
     diff: 1050,
     pass: 0.8,
-    check: (ctx) => eachChange(ctx, (n, s) => basicOf(s.iv).includes(relOf(n, s))),
+    check: landCheck('target-ct'),
   },
   {
     id: 'inside',
@@ -856,7 +859,7 @@ const CARDS: CardDef[] = [
     level: 2,
     diff: 1150,
     pass: 0.8,
-    check: (ctx) => eachChange(ctx, (n, s) => relOf(n, s) === tonesOf(s.iv).third),
+    check: landCheck('three-on-one'),
   },
   {
     id: 'flat9',
