@@ -8,7 +8,10 @@ test('improvisation: a minor motif with its raised 7th comes back', async ({ pag
   const run = await open(page, `motifBack-${LANG}`);
   await jazzLearner(page);
   let said = '';
-  for (const key of ['Cm', 'Am', 'Fm', 'Bm', 'F♯m', 'Gm', 'B♭m', 'G♯m']) {
+  // (A minor first, and a few motifs of it: its raised 7th is written G♯, tests/improvSpelling.test.ts)
+  for (const key of ['Am', 'Am', 'Am', 'Am', 'Am', 'Am', 'Cm', 'Fm', 'Bm', 'F♯m', 'Gm', 'B♭m', 'G♯m']) {
+    // (an unplayed motif is kept for the next opening: another one is drawn)
+    await page.evaluate(() => localStorage.removeItem('toneturn.freshCall.v1'));
     await goTo(page, '#/drills', LANG, '&unlock=all');
     await page.locator('[data-topic="all"]').click({ timeout: 60_000 });
     await page.locator('[data-family-levels="k-istage"][data-steps~="k-istage-12"], [data-family="k-istage"][data-steps~="k-istage-12"]:not([data-family-direct])').first().click();
