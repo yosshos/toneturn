@@ -4,7 +4,7 @@
 // runtime edge, no import cycle; CR-IMPORT-1). Today's local unions are derived from these rows (step 5); the rows hold
 // today's values exactly (zero behaviour change, B6). The modes organ and upright are DATA ONLY until step 9: no code
 // reads modes[1…] before then (CR-MODE-0).
-import type { DomainId } from '../rating';
+import type { CourseSub, DomainId } from '../rating';
 import type { SkillId } from '../lesson';
 
 type T2 = { readonly en: string; readonly he: string };
@@ -35,6 +35,11 @@ interface DefBase {
   readonly inPartnerInstrument: boolean; // InstrumentId (partner/counts.ts)
   readonly piece: string | null; // PieceInstrumentId
   readonly setup: InstrumentSetup | 'kit' | null;
+  /** Its name on screen (a mode's own name is on the course row). */
+  readonly name: T2;
+  /** The one character it is written as in a phrase code (encore/assign.ts); like storedAs, it never changes. null = no phrases. */
+  readonly wire: string | null;
+  readonly profile: InstrumentProfile;
 }
 export type InstrumentDef = { [K in Kind]: DefBase & { readonly kind: K; readonly itemInput: KindInput[K] } }[Kind];
 /** The settings a mode is read from (D8), each through its own reader (SETTING_READERS, step 9). 'saxType' has no mode
@@ -160,14 +165,209 @@ export interface InstrumentSetup {
   readonly cal: { readonly go: T2; readonly how: T2 };
 }
 
+type Span = readonly [lo: number, hi: number];
+/**
+ * AUDIT-UNIFY-FINAL W6: what the engine may ask about an instrument, each question once. An engine file never names an
+ * instrument: it reads the answer here (owner.ts `profileOf`). A new instrument is a row, and a row does not compile
+ * before it answers every question. Numbers are measured or from the sources named where they are read.
+ */
+export interface InstrumentProfile {
+  /** How many hands play their own part? 2: a grand staff, right / left / together forms, a left-hand row, piano
+   *  fingering. 1: the instrument plays one part, written for one hand. */
+  readonly hands: 1 | 2;
+  /** Can it sound a chord ('many'), or one note at a time ('one')? */
+  readonly voices: 'one' | 'many';
+  /** Does it play the band's bottom line? Then the band leaves its bass out, the comping under a call moves up and leaves the
+   *  root to the player, and its notes sound on the bass voice. */
+  readonly bassLine: boolean;
+  /** May a take be judged on touch (loudness, length, release, pedal)? Only keys that report it. */
+  readonly touch: boolean;
+  /** The one-staff clef, and whether it sounds an octave lower than written. null: by the notes' register. */
+  readonly clef: { readonly sign: 'G' | 'F'; readonly octave: 0 | -1 } | null;
+  /** The strings on a neck; null = no neck. */
+  readonly neck: NeckProfile | null;
+  /** Where it plays, in sounding MIDI, by use. null = no pitched part (a kit). */
+  readonly range: RangeProfile | null;
+  /** How fast is fast on it? null = its takes are not measured in notes a second. */
+  readonly speed: SpeedProfile | null;
+  /** How steady can a take be asked to be? null = by its tempo alone (analyze.ts thresholds). */
+  readonly steadiness: { readonly mic: { readonly cv: number; readonly sd: number }; readonly midiFloor: { readonly cv: number; readonly sd: number } } | null;
+  /** How the microphone must listen to it. */
+  readonly mic: MicProfile;
+  /** Its key session: does each sub-area open at the learner's own level in it (the piano's gates, with the fresh, the
+   *  vocabulary and the unlock blocks), and from which level does each later mode of a key open? null = no key ladder. */
+  readonly keySession: { readonly bySubArea: boolean; readonly modesFrom: ModesFrom } | null;
+  /** The families that hold a role in every plan: its sight-reading, its tune ladder, a new player's first ones. */
+  readonly families: { readonly reading: string | null; readonly tunes: string | null; readonly first: readonly string[] };
+  /** The skill a take on it counts for: the rating's skill, a played line's sub-skill, and its technique's. */
+  readonly counts: { readonly skill: SkillId; readonly line: string; readonly tech: CourseSub | null };
+}
+export interface NeckProfile {
+  /** The tuning when nobody chose one (a TUNINGS id, fretboard.ts). */
+  readonly tuning: string;
+  /** The highest fret a phrase is placed on, and the highest a rotated scale is drawn on. */
+  readonly phraseFret: number;
+  readonly scaleFret: number;
+  /** Scales with three notes on a string are played on it. */
+  readonly threeNotes: boolean;
+  /** How hard a move is on this neck (points at saturation, difficulty.ts neckParts) … */
+  readonly cost: { readonly shifts: number; readonly shiftSize: number; readonly skips: number; readonly stretch: number; readonly high: number; readonly low: number };
+  /** … and what a note low on the neck adds to a key's awkwardness (phrase.ts instKeyCost). */
+  readonly lowFret: number;
+}
+export interface RangeProfile {
+  /** A lick or a phrase is placed in this window (a singer's own range replaces it). */
+  readonly lick: Span;
+  /** The register a game line is played in (the microphone hears any octave, MIDI too: pitch classes are graded). */
+  readonly line: Span;
+  /** Phrases by ear: 32 semitones or more, a neck to fret 16. */
+  readonly phrase: Span | null;
+  readonly solo: Span | null;
+  /** Vocabulary lines: a written line up to an octave and a 9th wide always fits by octaves. */
+  readonly vocab: Span | null;
+  /** A tune's melody. */
+  readonly head: Span | null;
+}
+export interface SpeedProfile {
+  /** A strong player's running line, notes a second (challenge.ts, difficulty.ts), and the rate no phrase goes over. */
+  readonly line: number;
+  readonly ceiling: number;
+  /** The scale speeds of Levels 0-8; null = no graded speeds. */
+  readonly ladder: {
+    /** The level's speed, and the speed stage's target (the next level's), Levels 0-8. */
+    readonly bench: readonly number[];
+    readonly faster: readonly number[];
+    /** A speed below the limit is that level; past the last limit, Level 8. */
+    readonly below: readonly (readonly [limit: number, level: number])[];
+    /** Arpeggios and blocked octaves ÷ this = the scale speed they equal. */
+    readonly arpeggio: number;
+    readonly octaves: number;
+  } | null;
+}
+export interface MicProfile {
+  /** The pitch of a new note is read this long after its attack (ms). */
+  readonly pitchFrom: number;
+  readonly pitchTo: number;
+  /** Notes under the shared capture's reach (70 Hz): the lowest pitch searched and the frame, and the lowest pitch with an
+   *  open string under `string` (MIDI). null = the shared capture. */
+  readonly low: { readonly minHz: number; readonly fftSize: number; readonly string: number; readonly stringHz: number } | null;
+}
+export type ModesFrom = { readonly [M in 'aeolian' | 'melodic' | 'dorian' | 'mixolydian' | 'lydian' | 'phrygian' | 'locrian']: number };
+
+/** Piano: Level N = ABRSM Grade N (docs/CALIBRATION-PIANO-GRADES.md §5.1, owner 2026-12-11); the limits are the midpoints; the
+ *  last `faster` is the diploma speed, beyond Level 8. Arpeggios RCM, octaves RCM (Q8). */
+const KEYBOARD_SPEED = {
+  line: 7,
+  ceiling: 16,
+  ladder: {
+    bench: [1.8, 2.0, 2.2, 2.7, 3.3, 4.0, 4.8, 5.3, 5.9],
+    faster: [2.0, 2.2, 2.7, 3.3, 4.0, 4.8, 5.3, 5.9, 7.0],
+    below: [[1.9, 0], [2.1, 1], [2.45, 2], [3.0, 3], [3.65, 4], [4.4, 5], [5.05, 6], [5.6, 7]],
+    arpeggio: 0.78,
+    octaves: 0.63,
+  },
+} as const;
+/** The shared capture: a voice, a guitar, a keyboard. */
+const MIC_SHARED = { pitchFrom: 20, pitchTo: 80, low: null } as const;
+/** Electric and double bass by microphone (BASS_AUDIT A1): low E needs ~48 ms, low B ~65; 28 Hz, 22 with a string under E. */
+const MIC_BASS = { pitchFrom: 40, pitchTo: 120, low: { minHz: 28, fftSize: 4096, string: 28, stringHz: 22 } } as const;
+/** RESEARCH-TOP-TIERS §2.3: RSL Bass 2018 tempo steps (T2 a blend [E], T8 diploma [E]); its bands are tolerance only (no G6-G8
+ *  tempo step: Levels 5-7 share one). No syllabus octave scales. */
+const BASS_SPEED = {
+  line: 4.5,
+  ceiling: 12,
+  ladder: {
+    bench: [1.17, 1.17, 1.4, 2.67, 2.67, 3.33, 3.33, 3.33, 4.0],
+    faster: [1.33, 1.5, 2.67, 3.33, 3.33, 4.0, 4.0, 4.0, 4.4],
+    below: [[1.25, 0], [2.0, 2], [3.0, 3], [11 / 3, 5]],
+    arpeggio: 1.0,
+    octaves: 1,
+  },
+} as const;
+const BASS_RANGE = { lick: [28, 60], line: [36, 55], phrase: [28, 60], solo: [36, 60], vocab: [28, 60], head: null } as const;
+const KEYBOARD_RANGE = { lick: [55, 86], line: [60, 79], phrase: [55, 88], solo: [60, 84], vocab: [53, 86], head: [62, 86] } as const;
+/** BASS_AUDIT A7: a 25 ms frame clock can't do better at fast 16ths; MIDI never stricter than this. */
+const BASS_STEADINESS = { mic: { cv: 0.06, sd: 28 }, midiFloor: { cv: 0.06, sd: 20 } } as const;
+const BASS_MODES = { aeolian: 1, melodic: 6, dorian: 5, mixolydian: 5, lydian: 6, phrygian: 6, locrian: 7 } as const;
+
 export const INSTRUMENT_DEFS = {
-  piano: { setup: { title: { en: 'Play any key', he: 'נגנו על קליד כלשהו' }, hint: { en: 'A MIDI keyboard or the microphone hears it, and a chord answers you.', he: 'מקלדת MIDI או המיקרופון ישמעו אותו, ואקורד יענה לכם.' }, heard: { en: 'That was {n}. Here is its chord.', he: 'שמענו {n}. הנה האקורד שלו.' }, sim: 60, cal: { go: { en: 'Tap Start, then play one key on every click.', he: 'לחצו על ״להתחיל״, ואז נגנו על קליד אחד בכל קליק.' }, how: { en: 'Play one key on every click.', he: 'נגנו על קליד אחד בכל קליק.' } } }, inTuneInst: false, inNeckInstrument: false, inHeadInstrument: true, inDrillCreatorInst: true, inPartnerInstrument: true, kind: 'keyboard', storedAs: 'piano', variantOf: null, inLadderInst: true, inKeyInstrument: true, inLickInstrument: true, piece: 'piano', itemInput: 'keys' },
-  organ: { setup: null, inTuneInst: false, inNeckInstrument: false, inHeadInstrument: false, inDrillCreatorInst: false, inPartnerInstrument: false, kind: 'keyboard', storedAs: 'piano', variantOf: 'piano', inLadderInst: false, inKeyInstrument: false, inLickInstrument: false, piece: null, itemInput: 'keys' },
-  guitar: { setup: { title: { en: 'Pluck the low string', he: 'פרטו על המיתר הנמוך' }, hint: { en: 'The tuner shows it, and the band answers.', he: 'הטיונר יראה אותו, והלהקה תענה.' }, heard: { en: '{n} — the string comes through.', he: '{n} — המיתר נשמע טוב.' }, sim: 40, cal: { go: { en: 'Tap Start, then pluck one string on every click.', he: 'לחצו על ״להתחיל״, ואז פרטו על מיתר אחד בכל קליק.' }, how: { en: 'Pluck one string on every click.', he: 'פרטו על מיתר אחד בכל קליק.' } } }, inTuneInst: true, inNeckInstrument: true, inHeadInstrument: true, inDrillCreatorInst: true, inPartnerInstrument: true, kind: 'strings-on-neck', storedAs: 'guitar', variantOf: null, inLadderInst: true, inKeyInstrument: true, inLickInstrument: true, piece: 'guitar', itemInput: 'guitar' },
-  bass: { setup: { title: { en: 'Pluck the low string', he: 'פרטו על המיתר הנמוך' }, hint: { en: 'The tuner shows it, and the band answers.', he: 'הטיונר יראה אותו, והלהקה תענה.' }, heard: { en: '{n} — the bass comes through.', he: '{n} — הבס נשמע טוב.' }, sim: 28, fft: 4096, minHz: 28, cal: { go: { en: 'Tap Start, then pluck one string on every click.', he: 'לחצו על ״להתחיל״, ואז פרטו על מיתר אחד בכל קליק.' }, how: { en: 'Pluck one string on every click.', he: 'פרטו על מיתר אחד בכל קליק.' } } }, inTuneInst: true, inNeckInstrument: true, inHeadInstrument: false, inDrillCreatorInst: true, inPartnerInstrument: true, kind: 'strings-on-neck', storedAs: 'bass', variantOf: null, inLadderInst: true, inKeyInstrument: true, inLickInstrument: true, piece: null, itemInput: 'guitar' },
-  upright: { setup: null, inTuneInst: false, inNeckInstrument: false, inHeadInstrument: false, inDrillCreatorInst: false, inPartnerInstrument: false, kind: 'strings-on-neck', storedAs: 'bass', variantOf: 'bass', inLadderInst: false, inKeyInstrument: false, inLickInstrument: false, piece: null, itemInput: 'guitar' },
-  drums: { setup: 'kit', inTuneInst: false, inNeckInstrument: false, inHeadInstrument: false, inDrillCreatorInst: false, inPartnerInstrument: true, kind: 'kit', storedAs: 'drums', variantOf: null, inLadderInst: false, inKeyInstrument: false, inLickInstrument: false, piece: null, itemInput: 'drums' },
-  voice: { setup: { title: { en: 'Sing any note', he: 'שירו צליל כלשהו' }, hint: { en: 'Hold it for a moment. Toni echoes it back.', he: 'החזיקו אותו רגע. טוני יחזיר לכם אותו.' }, heard: { en: '{n}. That is your note.', he: '{n}. זה הצליל שלכם.' }, sim: 57, cal: { go: { en: 'Tap Start, then clap on every click.', he: 'לחצו על ״להתחיל״, ואז מחאו כף בכל קליק.' }, how: { en: 'Clap on every click.', he: 'מחאו כף בכל קליק.' } } }, inTuneInst: false, inNeckInstrument: false, inHeadInstrument: false, inDrillCreatorInst: false, inPartnerInstrument: true, kind: 'voice', storedAs: null, variantOf: null, inLadderInst: false, inKeyInstrument: true, inLickInstrument: true, piece: null, itemInput: 'sung' },
+  piano: {
+    setup: { title: { en: 'Play any key', he: 'נגנו על קליד כלשהו' }, hint: { en: 'A MIDI keyboard or the microphone hears it, and a chord answers you.', he: 'מקלדת MIDI או המיקרופון ישמעו אותו, ואקורד יענה לכם.' }, heard: { en: 'That was {n}. Here is its chord.', he: 'שמענו {n}. הנה האקורד שלו.' }, sim: 60, cal: { go: { en: 'Tap Start, then play one key on every click.', he: 'לחצו על ״להתחיל״, ואז נגנו על קליד אחד בכל קליק.' }, how: { en: 'Play one key on every click.', he: 'נגנו על קליד אחד בכל קליק.' } } }, inTuneInst: false, inNeckInstrument: false, inHeadInstrument: true, inDrillCreatorInst: true, inPartnerInstrument: true, kind: 'keyboard', storedAs: 'piano', variantOf: null, inLadderInst: true, inKeyInstrument: true, inLickInstrument: true, piece: 'piano', itemInput: 'keys',
+    name: { en: 'Piano', he: 'פסנתר' }, wire: 'p',
+    profile: {
+      hands: 2, voices: 'many', bassLine: false, touch: true, clef: null, neck: null, range: KEYBOARD_RANGE, speed: KEYBOARD_SPEED, steadiness: null, mic: MIC_SHARED,
+      keySession: { bySubArea: true, modesFrom: { aeolian: 1, melodic: 4, dorian: 4, mixolydian: 4, lydian: 4, phrygian: 5, locrian: 5 } },
+      families: { reading: 'k-read', tunes: 'k-tune', first: ['scales', 'fingers', 'harris', 'k-ear'] },
+      counts: { skill: 'instrument', line: 'instrument/piano-tech', tech: 'instrument/piano-tech' },
+    },
+  },
+  organ: {
+    setup: null, inTuneInst: false, inNeckInstrument: false, inHeadInstrument: false, inDrillCreatorInst: false, inPartnerInstrument: false, kind: 'keyboard', storedAs: 'piano', variantOf: 'piano', inLadderInst: false, inKeyInstrument: false, inLickInstrument: false, piece: null, itemInput: 'keys',
+    name: { en: 'Organ', he: 'עוגב' }, wire: null,
+    profile: {
+      hands: 2, voices: 'many', bassLine: false, touch: false, clef: null, neck: null, range: KEYBOARD_RANGE, speed: KEYBOARD_SPEED, steadiness: null, mic: MIC_SHARED,
+      keySession: { bySubArea: true, modesFrom: { aeolian: 1, melodic: 4, dorian: 4, mixolydian: 4, lydian: 4, phrygian: 5, locrian: 5 } },
+      families: { reading: 'k-read', tunes: 'k-tune', first: ['scales', 'fingers', 'harris', 'k-ear'] },
+      counts: { skill: 'instrument', line: 'instrument/piano-tech', tech: 'instrument/piano-tech' },
+    },
+  },
+  guitar: {
+    setup: { title: { en: 'Pluck the low string', he: 'פרטו על המיתר הנמוך' }, hint: { en: 'The tuner shows it, and the band answers.', he: 'הטיונר יראה אותו, והלהקה תענה.' }, heard: { en: '{n} — the string comes through.', he: '{n} — המיתר נשמע טוב.' }, sim: 40, cal: { go: { en: 'Tap Start, then pluck one string on every click.', he: 'לחצו על ״להתחיל״, ואז פרטו על מיתר אחד בכל קליק.' }, how: { en: 'Pluck one string on every click.', he: 'פרטו על מיתר אחד בכל קליק.' } } }, inTuneInst: true, inNeckInstrument: true, inHeadInstrument: true, inDrillCreatorInst: true, inPartnerInstrument: true, kind: 'strings-on-neck', storedAs: 'guitar', variantOf: null, inLadderInst: true, inKeyInstrument: true, inLickInstrument: true, piece: 'guitar', itemInput: 'guitar',
+    name: { en: 'Guitar', he: 'גיטרה' }, wire: 'g',
+    profile: {
+      hands: 1, voices: 'many', bassLine: false, touch: false, clef: { sign: 'G', octave: -1 },
+      // a drop-2 voicing fits under a head up to G5 on the top four strings
+      range: { lick: [43, 79], line: [52, 72], phrase: [47, 80], solo: [52, 79], vocab: [45, 79], head: [62, 79] },
+      neck: { tuning: 'standard', phraseFret: 19, scaleFret: 15, threeNotes: true, cost: { shifts: 70, shiftSize: 30, skips: 55, stretch: 45, high: 25, low: 0 }, lowFret: 0 },
+      // RESEARCH-TOP-TIERS §2.2: the ABRSM Guitar 2019 speed table in quavers; T0 and T2 blends, T8 = Grade 8 x 1.2 [E]
+      speed: { line: 5.5, ceiling: 14, ladder: { bench: [1.3, 1.6, 2.0, 2.67, 3.2, 3.73, 4.2, 4.8, 5.8], faster: [1.6, 2.0, 2.67, 3.2, 3.73, 4.2, 4.8, 5.8, 6.4], below: [[1.45, 0], [1.8, 1], [2.35, 2], [2.93, 3], [3.47, 4], [3.97, 5], [4.5, 6], [5.3, 7]], arpeggio: 0.8, octaves: 1 } },
+      steadiness: null, mic: MIC_SHARED,
+      keySession: { bySubArea: false, modesFrom: { aeolian: 4, melodic: 6, dorian: 5, mixolydian: 5, lydian: 6, phrygian: 6, locrian: 7 } },
+      families: { reading: 'g-reading', tunes: 'g-tune', first: ['g-fretting', 'g-chords', 'g-scales'] },
+      counts: { skill: 'instrument', line: 'instrument/guitar-tech', tech: 'instrument/guitar-tech' },
+    },
+  },
+  bass: {
+    setup: { title: { en: 'Pluck the low string', he: 'פרטו על המיתר הנמוך' }, hint: { en: 'The tuner shows it, and the band answers.', he: 'הטיונר יראה אותו, והלהקה תענה.' }, heard: { en: '{n} — the bass comes through.', he: '{n} — הבס נשמע טוב.' }, sim: 28, fft: MIC_BASS.low.fftSize, minHz: MIC_BASS.low.minHz, cal: { go: { en: 'Tap Start, then pluck one string on every click.', he: 'לחצו על ״להתחיל״, ואז פרטו על מיתר אחד בכל קליק.' }, how: { en: 'Pluck one string on every click.', he: 'פרטו על מיתר אחד בכל קליק.' } } }, inTuneInst: true, inNeckInstrument: true, inHeadInstrument: false, inDrillCreatorInst: true, inPartnerInstrument: true, kind: 'strings-on-neck', storedAs: 'bass', variantOf: null, inLadderInst: true, inKeyInstrument: true, inLickInstrument: true, piece: null, itemInput: 'guitar',
+    name: { en: 'Bass', he: 'בס' }, wire: 'b',
+    profile: {
+      hands: 1, voices: 'one', bassLine: true, touch: false, clef: { sign: 'F', octave: -1 }, range: BASS_RANGE, speed: BASS_SPEED, steadiness: BASS_STEADINESS, mic: MIC_BASS,
+      // wider frets: stretches and low positions cost more
+      neck: { tuning: 'bass', phraseFret: 17, scaleFret: 12, threeNotes: false, cost: { shifts: 70, shiftSize: 30, skips: 50, stretch: 65, high: 15, low: 20 }, lowFret: 0.1 },
+      keySession: { bySubArea: false, modesFrom: BASS_MODES },
+      families: { reading: 'b-read', tunes: 'b-tune', first: ['b-pluck', 'b-time'] },
+      counts: { skill: 'instrument', line: 'instrument/bass-tech', tech: 'instrument/bass-tech' },
+    },
+  },
+  upright: {
+    setup: null, inTuneInst: false, inNeckInstrument: false, inHeadInstrument: false, inDrillCreatorInst: false, inPartnerInstrument: false, kind: 'strings-on-neck', storedAs: 'bass', variantOf: 'bass', inLadderInst: false, inKeyInstrument: false, inLickInstrument: false, piece: null, itemInput: 'guitar',
+    name: { en: 'Double bass', he: 'קונטרבס' }, wire: null,
+    profile: {
+      hands: 1, voices: 'one', bassLine: true, touch: false, clef: { sign: 'F', octave: -1 }, range: BASS_RANGE, speed: BASS_SPEED, steadiness: BASS_STEADINESS, mic: MIC_BASS,
+      neck: { tuning: 'upright', phraseFret: 17, scaleFret: 12, threeNotes: false, cost: { shifts: 70, shiftSize: 30, skips: 50, stretch: 65, high: 15, low: 20 }, lowFret: 0.1 },
+      keySession: { bySubArea: false, modesFrom: BASS_MODES },
+      families: { reading: 'b-up-read', tunes: 'b-tune', first: ['b-pluck', 'b-time'] },
+      counts: { skill: 'instrument', line: 'instrument/bass-tech', tech: 'instrument/bass-tech' },
+    },
+  },
+  drums: {
+    setup: 'kit', inTuneInst: false, inNeckInstrument: false, inHeadInstrument: false, inDrillCreatorInst: false, inPartnerInstrument: true, kind: 'kit', storedAs: 'drums', variantOf: null, inLadderInst: false, inKeyInstrument: false, inLickInstrument: false, piece: null, itemInput: 'drums',
+    name: { en: 'Drums', he: 'תופים' }, wire: null,
+    profile: {
+      hands: 1, voices: 'many', bassLine: false, touch: false, clef: null, neck: null, range: null, speed: null, steadiness: null, mic: MIC_SHARED, keySession: null,
+      families: { reading: 'd-read', tunes: null, first: ['d-strokes', 'd-time', 'd-rock'] },
+      counts: { skill: 'instrument', line: 'instrument/drum-tech', tech: 'instrument/drum-tech' },
+    },
+  },
+  voice: {
+    setup: { title: { en: 'Sing any note', he: 'שירו צליל כלשהו' }, hint: { en: 'Hold it for a moment. Toni echoes it back.', he: 'החזיקו אותו רגע. טוני יחזיר לכם אותו.' }, heard: { en: '{n}. That is your note.', he: '{n}. זה הצליל שלכם.' }, sim: 57, cal: { go: { en: 'Tap Start, then clap on every click.', he: 'לחצו על ״להתחיל״, ואז מחאו כף בכל קליק.' }, how: { en: 'Clap on every click.', he: 'מחאו כף בכל קליק.' } } }, inTuneInst: false, inNeckInstrument: false, inHeadInstrument: false, inDrillCreatorInst: false, inPartnerInstrument: true, kind: 'voice', storedAs: null, variantOf: null, inLadderInst: false, inKeyInstrument: true, inLickInstrument: true, piece: null, itemInput: 'sung',
+    name: { en: 'Voice', he: 'קול' }, wire: 'v',
+    profile: {
+      hands: 1, voices: 'one', bassLine: false, touch: false, clef: null, neck: null, range: { lick: [55, 72], line: [55, 72], phrase: null, solo: null, vocab: null, head: null }, speed: { line: 3, ceiling: 8, ladder: null }, steadiness: null, mic: MIC_SHARED, keySession: null,
+      families: { reading: null, tunes: null, first: [] },
+      counts: { skill: 'singing', line: 'singing/line', tech: null },
+    },
+  },
 } as const satisfies { readonly [I in InstrumentId]: InstrumentDef };
 
 const T = (en: string, he: string): T2 => ({ en, he });
