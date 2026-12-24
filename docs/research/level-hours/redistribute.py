@@ -679,8 +679,8 @@ for _code, _fig, _lv in (('M-O1a', 'triad on every degree', 4), ('M-O1b', '3rds 
     addm(_code, 'A half step below the first note: ' + _fig + ' (a wrap of the first note)', _lv, 60, 96, 4)
 for _code, _fig, _lv in (('M-O4a', 'triad on every degree', 5), ('M-O4b', '7th chord on every degree', 6), ('M-O4c', 'pivot', 7)):
     addm(_code, 'A half step below each note: ' + _fig, _lv, 56, 88, 4)
-for _code, _fig, _lv in (('M-L1', 'scale', 5), ('M-L2', '3rds broken', 6), ('M-L3', 'triad on every degree', 6), ('M-L4', '7th chord on every degree', 6), ('M-L5', 'pivot', 7), ('M-L6', 'chromatic scale on the beats', 7)):
-    addm(_code, 'Lydian dominant: ' + _fig + ' (one option in the scale list)', _lv, 60, 96, 4, 'scales' if _fig == 'scale' else 'lines')
+for _code, _fig, _lv in (('M-L2', '3rds broken', 7), ('M-L3', 'triad on every degree', 7), ('M-L4', '7th chord on every degree', 7), ('M-L5', 'pivot', 8), ('M-L6', 'chromatic scale on the beats', 8)):
+    addm(_code, 'Lydian dominant: ' + _fig + ' (one option in the scale list; the scale itself is k-mmhm-3, L6)', _lv, 60, 96, 4, 'lines')
 addm('M-H1', '1-2-3-5 cells on the four Harris scales', 4, 60, 100, 4, 'scales')
 addm('M-H2', '9th chords on every degree arpeggiated: the Harris scales', 6, 60, 92, 4, 'build')
 # the nine steps that mix ideas: each idea alone, one level before the mix (parts are named from the step title; the mix stays where it is)

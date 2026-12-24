@@ -18,7 +18,7 @@ CAP = [1.8, 2.0, 2.2, 2.7, 3.3, 4.0, 4.8, 5.3, 5.9]   # PIANO_GRADE_NPS by level
 FAM = ['major', 'minor', 'Mixolydian', 'Lydian dominant']
 HSC = {'major': 'major 6th-dim', 'minor': 'minor 6th-dim', 'harmonic minor': 'minor 6th-dim (+A)', 'melodic minor': 'minor 6th-dim (+A-flat)', 'Mixolydian': 'dominant 7th-dim', 'Lydian dominant': '7b5-dim'}
 HPLAIN = {'major': 3, 'minor': 4, 'harmonic minor': 4, 'melodic minor': 4, 'Mixolydian': 4, 'Lydian dominant': 5}      # the Harris scale itself, met as a plain scale first
-LD_PLAIN = 5                                                                  # Lydian dominant as a plain scale
+LD_PLAIN = 6                                                                  # Lydian dominant as a plain scale
 # figure: (name, base level on plain major, arpeggio-like (x0.78), ids that already do it by family, ornaments allowed)
 FIG = [
  ('scale, stepwise (2 octaves)', 2, False, {'plain': 'scales-* / k-sharm-1, -2', 'harris': 'harris-1 (major), harris-25 (minor), harris-26 (dominant, 7b5)'}, ()),
@@ -38,7 +38,7 @@ MISSING = {  # cells without an exercise today: (figure index, ornament, family|
 def plain_level(fi, orn, fam):
     name, base, arp, ids, ornaments = FIG[fi]
     l = base + OFF[orn]
-    if fam == 'Lydian dominant': l = max(l + 1, LD_PLAIN + (0 if fi == 0 else 1))
+    if fam == 'Lydian dominant': l = LD_PLAIN if fi == 0 else max(l + 1, LD_PLAIN + 1)
     return min(l, 8)
 def harris_level(fi, orn, fam, order):
     pl = plain_level(fi, orn, fam)
@@ -173,5 +173,19 @@ HRS = [['hours jazz today', 3.2, 4.8, 13.8, 18.4, 27.6, 37.4, 62.9, 60.0, 108.1,
        ['hours classical today', 2.7, 3.6, 8.9, 10.6, 13.8, 13.6, 21.1, 16.8, 24.3, 115], ['hours classical v0.4 = v0.5', 2.3, 5.2, 7.2, 15.8, 17.1, 18.1, 18.9, 20.4, 17.6, 123],
        ['Harris exercises today (all separate)', 4, 0, 3, 9, 7, 19, 28, 29, 41, 140], ['v0.5 separate exercises', 0, 0, 3, 10, 3, 15, 22, 31, 19, 103], ['v0.5 forms', 0, 0, 1, 2, 7, 14, 26, 16, 21, 87]]
 sheet('v0.5 Hours and counts', ['', 'L0', 'L1', 'L2', 'L3', 'L4', 'L5', 'L6', 'L7', 'L8', 'Total'], [40] + [8] * 10, HRS)
+
+OPEN = [['major 6th-diminished (form of major)', 'the major scale passed in that range, two octaves', 3, 'holds'], ['minor 6th-diminished (form of harmonic and of melodic minor)', 'harmonic minor (scales-5, L2) or melodic minor (scales-18, L4) passed; opens as a form of the one passed', 4, 'holds; melodic is the same level, after it in the session'],
+        ['dominant 7th-diminished (variation)', 'Mixolydian passed (scales-21, L2)', 6, 'holds'], ['7b5-diminished (variation)', 'Lydian dominant passed (k-mmhm-3, L6), or Lydian (scales-22, L3) and Mixolydian', 7, 'holds'],
+        ['minor 6th-diminished as a variation of natural minor / Dorian', 'natural minor or Dorian passed and the minor 6th-diminished already met', 6, 'holds']]
+sheet('v0.6 Opening conditions', ['Harris scale', 'Condition (the player has passed)', 'Earliest level', 'Check'], [60, 90, 10, 50], OPEN, wrap=(1, 2, 4))
+KN = [['major 6th-diminished', 'major', 'A-flat', '-'], ['minor 6th-diminished', 'harmonic minor', 'A', '-'], ['minor 6th-diminished', 'melodic minor', 'A-flat', '-'], ['minor 6th-diminished', 'natural minor', 'A, B', 'B-flat'], ['minor 6th-diminished', 'Dorian', 'A-flat, B', 'B-flat'],
+      ['dominant 7th-diminished', 'Mixolydian', 'A-flat, B', 'A'], ['7b5-diminished', 'Lydian dominant', 'F, A-flat, B', 'G, A']]
+sheet('v0.6 Key notes by pair', ['Harris scale', 'Practised beside', 'Telling notes (in C)', 'Lacks (wrong if played)'], [30, 24, 24, 24], KN)
+AUD = [['scales-30 scales-31 scales-33 scales-38 scales-39 scales-40 harris-1 harris-25 harris-26 harris-9 harris-10', 'yes (scale ask by the title)', 'data fix: bugs 1 and 2'],
+       ['k-sharm-2 -4 -6 -8 -10 -12 -14 -16 -18 -33 -34 -35 -37 -40 -41 -50 -52 -54 -69', 'yes (scale and colour)', 'data fix; pair from formOf'],
+       ['k-sharm-27 k-sharm-28', 'no (sf-line asks borrowed only)', 'BUG 3: ask the scale'], ['harris-20 harris-21', 'no (family harris, pivot kinds ask nothing)', 'BUG 4: ask the scale for the Harris-scale pivot'],
+       ['harris-24', 'exempt by test', 'none'], ['k-harrisline-15 -19 -34 k-hlfast-1', 'no (class b lines)', 'decide in the build (beat notes are chord tones)'],
+       ['k-sharm-19 -20 -22 -26 -31 -32 -38', 'borrowed voice and return', 'none'], ['k-sixdim-* k-dimcol-*', 'borrowed / colour', 'none'], ['harris-12 -13 -17 -18 -29 k-harrisline-6 -11 -13', 'no', 'none (plain scales or no figure on a Harris scale)']]
+sheet('v0.6 Key note audit', ['Ids', 'Marked today', 'To be marked / bug'], [90, 44, 60], AUD, wrap=(1, 2, 3))
 wb.save(OUT + '/piano-levels-final.xlsx')
 print('sheets ok', len(cells), 'cells; unplaced now', [i for i in allids if i not in PLACE])
