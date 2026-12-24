@@ -37,6 +37,8 @@ Living list. Every remark the owner makes after listening goes in here the same 
 16. Lines legato, accents on off-beats and on the top of a turn, soft notes leading up to them, the last note short or held by what it needs. [owner asked for articulation 12-24; details practice]
 17. Notes end with the instrument's own decay; several dynamic layers; a light room. [owner 12-24: the sound was cheap]
 
+24. **The soloist is a vibraphone, because the learner comps on a piano sound; it must be a really good sample, warm and rich on headphones, not a toy.** [owner 12-24]
+
 ## Whole solo
 18. Begin with space and few notes, grow, come down at the end. [practice]
 19. The soloist leaves room for the comping player and is louder than the band, never covering it. [practice]
