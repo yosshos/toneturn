@@ -389,7 +389,8 @@ export function mayPromote(events: readonly RatingEvent[], d: DayForm): boolean 
   // (a newer day of playing with good takes decides on its own)
   if (d.takes && d.takes.day > day) return true;
   const today = mine.filter((e) => localDayOf(e.at) === day);
-  const right = today.filter((e) => (e.score !== undefined ? e.score >= 0.5 : e.correct)).length;
+  // (an answer's share of right, as skillForm reads it)
+  const right = today.reduce((n, e) => n + (e.score !== undefined ? Math.max(0, Math.min(1, e.score)) : e.correct ? 1 : 0), 0);
   return right * 2 >= today.length;
 }
 

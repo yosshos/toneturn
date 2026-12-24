@@ -326,7 +326,7 @@ export function todayTech(a: { settings: Pick<Settings, 'courseStart'> & Partial
   const view = readMatrixView();
   // SPEC-STYLE-FOCUS §4–5: block H by the course's focus (60/30/10 in the plan's style slice)
   const crs = courseOfInstrument(inst);
-  const cells = steppedMatrix(a.cells ?? keyMatrix(families(inst), matrixTierOf(a.settings, a.ds, a.items, a.starts), a.items, { jazz: inJazz(a.settings, crs), day: a.day, instrument: inst, ...(inst === 'piano' ? { licks: lickPool(a.items, a.settings.lickBook), gates: pianoGatesOf(a.settings, a.ds, a.items, a.starts) } : {}), tracks: planRecordOf(a.settings, crs) }), a.settings, a.items, crs, a.day, () => ({ gates: inst === 'piano' ? pianoGatesOf(a.settings, a.ds, a.items, a.starts) : undefined, tier: matrixTierOf(a.settings, a.ds, a.items, a.starts) }));
+  const cells = steppedMatrix(a.cells ?? keyMatrix(families(inst), matrixTierOf(a.settings, a.ds, a.items, a.starts), a.items, { jazz: inJazz(a.settings, crs), day: a.day, instrument: inst, ...(inst === 'piano' ? { licks: lickPool(a.items, a.settings.lickBook), gates: pianoGatesOf(a.settings, a.ds, a.items, a.starts) } : {}), tracks: planRecordOf(a.settings, crs) }), a.settings, a.items, crs, a.day, () => ({ gates: pianoGatesOf(a.settings, a.ds, a.items, a.starts), tier: matrixTierOf(a.settings, a.ds, a.items, a.starts) }));
   // D3: the key of the week — a major or (T2+, alternating weeks) a harmonic-minor row
   const group: MatrixGroup = keptWeekGroup(inst, () => weekGroupFor(cells, weekOf(`${a.day}T12:00:00`)), `${a.day}T12:00:00`);
   const order = keysInOrder(a.ds.keyOrder, false);

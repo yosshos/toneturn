@@ -5,6 +5,7 @@
 // plan is the ordinary one again. Nothing stored falls: no level, pass, tempo or item is touched. Pure.
 
 import type { CourseId } from '../courses';
+import { COURSE_DEFS } from '../registry';
 import type { ItemState } from '../drills/types';
 import { takesFrom, wasPlayed } from '../drills/played';
 import { localDayOf } from '../localDay';
@@ -33,12 +34,12 @@ type Items = Readonly<Record<string, ItemState>>;
 /** The planning unit an item's takes belong to: its piano sub-area, else its area. */
 export function unitOfItem(course: CourseId, st: ItemState): string | null {
   const lv = itemHome(st)?.levelId;
-  const sub = course === 'keys' && lv ? subOf(lv) : undefined;
+  const sub = lv ? subOf(lv) : undefined;
   if (sub) return sub;
   return areaOf(course, String(st.family), lv) ?? null;
 }
 /** Are the course's takes drill items (so "two clean takes" can be counted)? */
-const counts = (course: CourseId): boolean => course !== 'ear' && course !== 'voice';
+const counts = (course: CourseId): boolean => COURSE_DEFS[course].entry.levelTest === 'drills';
 
 /** Takes per unit from `since` on (ms). */
 export function unitTakes(course: CourseId, items: Items, since: number): Map<string, { n: number; clean: number }> {

@@ -232,7 +232,7 @@ const CONCERNS: Concern[] = [
       'engine/licks.ts': 10, 'engine/measure/readingTier.ts': 7, 'engine/path.ts': 3, 'engine/piece/drillLink.ts': 1,
       'engine/piece/passageFigures.ts': 2, 'engine/repertoireArea.ts': 1, 'engine/repertoireDrills.ts': 2,
       'engine/riffEcho.ts': 1, 'engine/rotationNeck.ts': 4, 'engine/rush.ts': 1, 'engine/tuneLadder.ts': 3,
-      'engine/tuneUp.ts': 4, 'ui/App.tsx': 5, 'ui/ClassicalLibrary.tsx': 1, 'ui/dailyPlan.ts': 2,
+      'engine/tuneUp.ts': 4, 'ui/App.tsx': 5, 'ui/ClassicalLibrary.tsx': 1, 'ui/dailyPlan.ts': 1,
       'ui/DrillCreator.tsx': 2, 'ui/Drills.tsx': 29, 'ui/DrillTake.tsx': 7, 'ui/EarVocab.tsx': 1,
       'ui/encore/AudioRecord.tsx': 4, 'ui/encore/Challenge.tsx': 1, 'ui/encore/Encore.tsx': 1,
       'ui/encore/EncoreToday.tsx': 1, 'ui/Flight.tsx': 1, 'ui/HearPlay.tsx': 4, 'ui/Instrument.tsx': 5,
