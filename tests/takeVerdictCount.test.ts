@@ -59,7 +59,7 @@ describe('what is a measure of its own', () => {
     const ns = lineNotes(40);
     const m = analyzeTake(drillOf(ns), 80, perfect(ns).map((p, i) => ({ ...p, on: p.on + [110, -100, 90, -120, 20][i % 5] })));
     expect(m.verdict).toBe('not');
-    expect(missWhy(m).en).toMatch(/ms\); aim under \d+ ms$/);
+    expect(missWhy(m).en).toMatch(/^Timing unsteady, by about \d+ ms; aim under \d+ ms$/);
     expect(m.worst).toBeGreaterThan(1.5); // the tempo's drop still reads how loose it was
   });
 });

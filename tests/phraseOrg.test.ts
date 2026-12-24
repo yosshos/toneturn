@@ -93,7 +93,7 @@ describe('playRestCheck (play one, rest one)', () => {
 describe('profile and take hooks', () => {
   it('the model keeps the bands and the summary names the most common one', () => {
     expect(phrasingSummary(['organized', 'varied'])).toBeNull();
-    expect(phrasingSummary(['organized', 'organized', 'random'])!.en).toContain('mostly organized (3 takes)');
+    expect(phrasingSummary(['organized', 'organized', 'random'])!.en).toContain('mostly clear phrases (3 takes)');
   });
   const freeDrill = (extra: Partial<Drill['goal']> = {}): Drill => ({
     spec: { family: 'k-solo', kind: 'test', key: 0, hands: 'R' },
