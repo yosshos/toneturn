@@ -13,7 +13,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const SHORT = ['workout', 'piece', 'improv'];
-const FULL = ['workout', 'piece', 'improv', 'improvBlock', 'keySession', 'fingers', 'climb', 'phone', 'workoutPiece', 'technique', 'blockEnd'];
+const FULL = ['workout', 'piece', 'improv', 'improvBlock', 'keySession', 'fingers', 'climb', 'phone', 'workoutPiece', 'technique', 'blockEnd', 'stops'];
 const START_GB = 2;
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(HERE, '..', '..');

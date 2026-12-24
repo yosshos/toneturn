@@ -73,10 +73,11 @@ One pure module, `src/engine/stoppedTake.ts`; one hook in the take components, `
 - Not in My recordings: that is the learner's shelf of takes.
 
 ## 6. Acceptance
-- [ ] The pure rule: kept, cut, counted, reset, session gap, every way out (`tests/stoppedTakes.test.ts`)
-- [ ] Each host kind: the drill's item, the coach, the piece plan, the level test, the round (`tests/stoppedTakesHosts.test.ts`)
-- [ ] Every take component reports its stops (`tests/stoppedTakesGuard.test.ts`)
-- [ ] The tempo of a player who stops bad takes does not run away from that of one who plays them out (`tests/stoppedTakesSim.test.ts`)
+- [x] The pure rule: kept, cut, counted, reset, session gap, every way out (`tests/stoppedTakes.test.ts`)
+- [x] Each host kind: the drill's item, the coach, the piece plan, the level test, the round (`tests/stoppedTakesHosts.test.ts`)
+- [x] Every take component reports its stops (`tests/stoppedTakesGuard.test.ts`)
+- [x] Played in the app: three stops, the paused screen, the result with Resume, the tempo after it; a drill and a piece, both languages, 1371 and 390 px (`e2e/play/stops.play.ts`)
+- [x] The tempo of a player who stops bad takes does not run away from that of one who plays them out (`tests/stoppedTakesSim.test.ts`)
 
 **Measured 2026-12-24** (8 simulated players of one skill, tempo asked ÷ their own speed; `unseen` = the app before this spec):
 
