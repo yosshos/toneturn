@@ -61,6 +61,18 @@ async function play(run: Run, page: Page, tag: string, o: { beat: number; writte
   const before = await see(page);
   await run.shot(`${tag}-1-before`);
   run.log(`${tag} before ${JSON.stringify(before)}`);
+  // (the keyboard at a tap, and away again)
+  if (before.btn === 'show') {
+    const later = page.locator('[data-lat-skip]');
+    if (await later.count()) await later.first().click();
+    await page.locator('[data-impro-keys-btn="show"]').click();
+    await page.waitForTimeout(500);
+    const open = await see(page);
+    await run.shot(`${tag}-keyboard`);
+    if (!open.keys || open.btn !== 'hide') run.fault(`${tag}: "Show the keyboard" did not open it`);
+    if (open.scroll > 0) run.fault(`${tag}: with the keyboard open the ready screen scrolls ${open.scroll} px`);
+    await page.locator('[data-impro-keys-btn="hide"]').click();
+  }
   const driving = run.drive({ takes: 1, ms: 4 * 60_000, plan: () => (o.broken ? { how: 'broken', share: 0.95 } : { how: 'clean' }) });
   let during: Seen | null = null;
   if (await atBeat(page, o.beat)) {
