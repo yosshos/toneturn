@@ -9,8 +9,8 @@ import type { TakeError, TakeErrors } from './count';
 
 type T2 = { en: string; he: string };
 export interface SayOpts {
-  /** A pitch as a note name, spelled as the staff spells it. */
-  name: (midi: number) => string;
+  /** A pitch as a note name, spelled as the staff spells it there (`beat`: a piece's key may change on the way). */
+  name: (midi: number, beat: number) => string;
   /** The place of a beat ("bar 3"). */
   where: (beat: number) => T2;
   profile?: VerdictProfileName;
@@ -22,8 +22,8 @@ const iso = (s: string): string => `${FSI}${s}${PDI}`;
 export function errorSay(e: TakeError, o: SayOpts): T2 {
   const at = o.where(e.beat);
   const put = (en: string, he: string): T2 => ({ en: `${en}, ${at.en}`, he: `${he}, ${at.he}` });
-  const w = e.want === undefined ? '' : o.name(e.want);
-  const g = e.got === undefined ? '' : o.name(e.got);
+  const w = e.want === undefined ? '' : o.name(e.want, e.beat);
+  const g = e.got === undefined ? '' : o.name(e.got, e.beat);
   switch (e.kind) {
     case 'replaced':
       // the same name an octave off: the octave is the fault

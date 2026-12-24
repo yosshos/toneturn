@@ -19,6 +19,8 @@ import type { Piece } from './score';
 import type { TakeErrors } from '../verdict/count';
 import { errorNotes, handsApart, onsetSpread, takeErrors } from '../verdict/take';
 import { errorsSay } from '../verdict/say';
+import { keyAtBar } from './keySig';
+import { noteNameIn } from './waitTake';
 import { recoveryOf, type Recovery } from './recovery';
 
 /** The timing tolerance (ms) of a take at `tempo` toward `target`. */
@@ -121,8 +123,6 @@ export function judgeTake(p: Piece, from: number, m: TakeMetrics, tempo: number,
 
 // ---------------------------------------------------------------- the one line
 
-const NOTE = ['C', 'C♯', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B'];
-const nm = (midi: number) => NOTE[((midi % 12) + 12) % 12];
 const HAND = { en: { R: 'right hand', L: 'left hand' }, he: { R: 'יד ימין', L: 'יד שמאל' } } as const;
 type Lang = 'en' | 'he';
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
@@ -135,7 +135,10 @@ export function notesLine(p: Piece, from: number, errors: TakeErrors | undefined
 /** The same errors in words, whole (TakeErrors.say), with the piece's own bars. */
 export function saidErrors(p: Piece, from: number, errors: TakeErrors): ReturnType<typeof errorsSay> {
   const t0 = p.bars[from]?.start ?? 0;
-  return errorsSay(errors, { name: nm, where: (b) => { const bar = Math.max(from, barAt(p, b + t0)); return { en: barLabel(p, bar, bar, 'en'), he: barLabel(p, bar, bar, 'he') }; } });
+  const barOf = (b: number) => Math.max(from, barAt(p, b + t0));
+  // the names of the staff: the key of the note's own bar, and the score's own sharps
+  const name = (midi: number, b: number) => noteNameIn(keyAtBar(p, barOf(b)), p.sharps)(midi).replace(/-?\d+$/, '');
+  return errorsSay(errors, { name, where: (b) => { const bar = barOf(b); return { en: barLabel(p, bar, bar, 'en'), he: barLabel(p, bar, bar, 'he') }; } });
 }
 
 /**
