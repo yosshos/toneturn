@@ -96,7 +96,7 @@ describe('the detectors', () => {
     const T: [Parameters<typeof tellingInts>[0], number[]][] = [
       ['lydian', [6]], ['dorian', [9]], ['phrygian', [1]], ['mixolydian', [10]], ['locrian', [1, 6]], ['harmonic-minor', [11]], ['melodic-minor', [9, 11]],
       ['lydian-dominant', [6]], ['altered', [1, 3, 6, 8]], ['phrygian-dominant', [1, 8]], ['mixolydian-b6', [8]], ['bebop-dominant', [11]], ['whole-tone', [6, 8]],
-      ['sixth-dim', [8]], ['minor-sixth-dim', [8]], ['blues', [6]], ['locrian-sharp2', [2]],
+      ['sixth-dim', [8]], ['minor-sixth-dim', [8, 9]] /* owner 2026-12-24: both its sixths */, ['dom5-dim', [5, 6, 8, 11]], ['blues', [6]], ['locrian-sharp2', [2]],
       ['ionian', []], ['aeolian', []], ['chromatic', []], ['major-pentatonic', []], ['minor-pentatonic', []],
     ];
     for (const [m, want] of T) expect([m, tellingInts(m)]).toEqual([m, want]);

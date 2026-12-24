@@ -16,6 +16,7 @@ import { finish, place, type Ev, type GuitarFamilyDef, type GuitarLevelDef, type
 import { alt, drillOf, fold, rootOf, lowest, type BN } from './bass';
 import type { Tuning } from '../fretboard';
 import { candidates, fitOnSet, flatsFor, gradeVoicings, measuredOf, motion, optimalPath, typePcs, type VLChord, type VLGoal, type VLType } from './voiceLead';
+import { harrisAsk } from '../verdict/keyNotes';
 import { bridge, chordBeats, dimMove, directMove, iiVMove, keyName, moveName, pivotMove, PIVOTS, popMove, sixDimLine, totalBeats, tritoneMove, turnaround, TURN_NAME, KQ_INTS, type KChord, type TurnKind } from '../keyMoves';
 
 type T2 = { en: string; he: string };
@@ -280,8 +281,11 @@ function pianoLine(s: DrillSpec): Drill {
     startBpm: Math.round(s.tempo ?? 72),
     chart: lineChart(it),
     ...keyPathOf(A, it),
+    ...lineAsks(A, it.to),
   };
 }
+/** The line's scales (keyMoves.ts sixDimLine): key A's 6th-diminished in bar 1, key B's from bar 3. */
+const lineAsks = (A: number, B: number) => ({ asks: [harrisAsk(A, 'six-dim', 0, 4), harrisAsk(B, 'six-dim', 8)] });
 /** The line's chart: key A's 6 chord, the diminished and the V7, key B's 6 chord (twice). */
 const lineChart = (it: KMItem): string[] => {
   const [I, dim, V, J] = it.chords;
@@ -328,7 +332,7 @@ function guitarLine(s: DrillSpec, tu: Tuning): Drill {
   const ps = linePlaces(tu, line.map((n) => n.pitch), Math.max(1, (f6 >= 1 && f6 <= 8 ? f6 : f5 >= 1 ? f5 : 12) - 1));
   const evs: Ev[] = line.map((n, i) => ({ beat: n.beat, dur: n.dur, notes: [{ ...ps[i], stroke: i % 2 === 0 ? 'D' : 'U', ct: n.ct } as GN] }));
   const d = finish(s, tu, evs, { title: titleOf(A, it), bpm: 72, evenness: true, keySig: SIGS[A] });
-  return { ...d, chart: lineChart(it), ...keyPathOf(A, it) };
+  return { ...d, chart: lineChart(it), ...keyPathOf(A, it), ...lineAsks(A, it.to) };
 }
 
 // ───────────────────────────── bass ─────────────────────────────
@@ -379,7 +383,7 @@ export function generateBassKeyMove(s: DrillSpec, tu: Tuning): Drill {
   const it = kmItem(s.kind, s.option ?? 0, A);
   if (s.kind === 'km-line') {
     const line: BN[] = sixDimLine(A, it.to, 28).map((n) => ({ b: n.beat, d: n.dur, p: fold(tu, n.pitch), ct: n.ct }));
-    return { ...drillOf(s, tu, alt(line), { en: it.name.en, he: it.name.he, keyName: keysTitle(A, it), chart: lineChart(it), keySig: SIGS[A] }), ...keyPathOf(A, it) };
+    return { ...drillOf(s, tu, alt(line), { en: it.name.en, he: it.name.he, keyName: keysTitle(A, it), chart: lineChart(it), keySig: SIGS[A] }), ...keyPathOf(A, it), ...lineAsks(A, it.to) };
   }
   const two = s.kind === 'km-bridge' && (s.option ?? 0) === 1;
   const sevenths = s.kind === 'km-turn' && (s.option ?? 0) === 3;

@@ -54,6 +54,7 @@ import {
 } from '../harrisLines';
 import { pivotArp } from '../pivotArp';
 import { isVerified } from '../verifiedContent';
+import { harrisAsk, type AskedScale } from '../verdict/keyNotes';
 
 type T2 = { en: string; he: string };
 const t = (en: string, he: string): T2 => ({ en, he });
@@ -125,6 +126,8 @@ interface LineItem {
   sigOf: number;
   /** Chord tones / scale degrees on the beats is a goal of the item. */
   ctGoal: boolean;
+  /** The Harris scale the line spells (verdict/keyNotes.ts). */
+  asks?: AskedScale[];
   /** Two voices: [upper, lower] per note of `line` (the upper is the line). */
   pairs?: [number, number][];
   /** The hand of the lower voice on the piano (10ths take the left hand). */
@@ -190,6 +193,8 @@ export function lineItem(kind: string, op: number, key: number, lo: number, hi: 
         title: t(`Barry's chromatic scale · ${name.en}: scale degrees on the beats, skip back at each half step`, `הסולם הכרומטי של בארי · ${name.he}: דרגות הסולם על הפעמות, דילוג וחזרה בכל חצי טון`),
         chart: [ck === 'dom' ? `${kn}7` : ck === 'maj' ? `${kn}6` : `${keyName(k, true)}m6`, '%', '%', '%'],
         sigOf: ck === 'dom' ? 5 : ck === 'm6dim' ? 3 : 0,
+        // (its degrees on the beats; the half steps between them only lead on)
+        ...(ck === 'm6dim' ? { asks: [{ ...harrisAsk(k, 'six-dim-m'), beats: true as const }] } : {}),
         ctGoal: true,
       };
     }
@@ -515,7 +520,7 @@ export function genHarrisLine(s0: DrillSpec): Drill {
     return { ...d2, ...(it.chart ? { chart: it.chart } : {}) };
   }
   const d = lineDrill(s, it.line, pianoTitle([it.title], s), it.ctGoal ? { chordTonesOnBeats: true } : {}, SIG[mod12(key + it.sigOf)], LINE_TEMPO[0]);
-  return { ...d, ...(it.chart ? { chart: it.chart } : {}), ...(s.kind === 'hl-feel6' ? { drums: { groove: 'swing' } } : {}) };
+  return { ...d, ...(it.asks ? { asks: it.asks } : {}), ...(it.chart ? { chart: it.chart } : {}), ...(s.kind === 'hl-feel6' ? { drums: { groove: 'swing' } } : {}) };
 }
 
 /** The progression the comping items run over: the jazz blues, slow change (no quick change, no ii–V in bar 4; 12 bars). */
@@ -704,7 +709,7 @@ export function genGuitarHarrisLine(s0: DrillSpec, tu: Tuning): Drill {
   const pos = onNeck(tu, it.line.map((n) => n.p));
   const evs: Ev[] = it.line.map((n, i) => ({ beat: n.beat, dur: n.dur, notes: [{ ...pos[i], stroke: i % 2 === 0 ? ('D' as const) : ('U' as const), ct: n.ct }] }));
   const d = gFinish(s, tu, evs, { title: it.title, bpm: s.tempo ?? LINE_TEMPO[0], evenness: s.kind !== 'hl-feel6', keySig: SIG[mod12(key + it.sigOf)], ...(it.ctGoal ? { goal: { chordTonesOnBeats: true } } : {}) });
-  return { ...d, ...(it.chart ? { chart: it.chart } : {}), ...(s.kind === 'hl-feel6' ? { drums: { groove: 'swing' } } : {}) };
+  return { ...d, ...(it.asks ? { asks: it.asks } : {}), ...(it.chart ? { chart: it.chart } : {}), ...(s.kind === 'hl-feel6' ? { drums: { groove: 'swing' } } : {}) };
 }
 
 /** D16 on the guitar: drop-2 chords on strings 4-3-2-1, a hit on the "and" of 2 and 4 (op 0) or of 1 and 4 (op 1). */

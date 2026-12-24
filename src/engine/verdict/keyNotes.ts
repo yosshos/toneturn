@@ -9,6 +9,7 @@ import type { Drill, ExpNote, NoteResult } from '../drills/types';
 import { FSI, PDI } from '../drills/isoLatin';
 import { MODE_NAMES, MODE_STEPS, type ModeId } from '../modes';
 import { pcsAbove } from '../chordPcs';
+import { HARRIS_SCALE_IDS, HARRIS_SCALES, harrisInts, type HarrisScaleId } from '../harrisEngine';
 import { vchord } from '../voicing/chord';
 import { countNoun } from '../plural';
 import { errorsAllowed } from './bar';
@@ -31,18 +32,24 @@ export interface KeyTag {
 
 /** Scales the app names that engine/modes.ts has no id for (Harris's two dominant scales, the bebop Dorian). */
 type ScaleKey = ModeId | 'dom-dim' | 'dom5-dim' | 'bebop-dorian';
-const STEPS: Record<ScaleKey, readonly number[]> = { ...MODE_STEPS, 'dom-dim': [0, 2, 4, 5, 7, 8, 10, 11], 'dom5-dim': [0, 2, 4, 5, 6, 8, 10, 11], 'bebop-dorian': [0, 2, 3, 4, 5, 7, 9, 10] };
+const STEPS: Record<ScaleKey, readonly number[]> = { ...MODE_STEPS, 'dom-dim': harrisInts('dom-dim'), 'dom5-dim': harrisInts('dom5-dim'), 'bebop-dorian': [0, 2, 3, 4, 5, 7, 9, 10] };
 /** Compared with another plain scale than their family's: an added-note scale with the scale the note was added to, and a
  *  Locrian variant with Locrian. */
-const PLAIN_OF: Partial<Record<ScaleKey, ScaleKey>> = {
-  'minor-sixth-dim': 'melodic-minor', 'bebop-dorian': 'dorian', 'locrian-sharp2': 'locrian', 'locrian-nat6': 'locrian',
+const PLAIN_OF: Partial<Record<ScaleKey, ScaleKey | readonly ScaleKey[]>> = {
+  // Two scales stand beside a Harris one, and a drill does not know which: it tells what separates it from either (owner 2026-12-24: who
+  // forgets the A♭ of C 6th-diminished did not play the exercise). The minor: from melodic minor the A♭, from harmonic minor the A.
+  // The 7♭5: from Mixolydian the G♭, the A♭ and the B, from Lydian dominant the F too.
+  'minor-sixth-dim': ['melodic-minor', 'harmonic-minor'], 'dom5-dim': ['mixolydian', 'lydian-dominant'], 'bebop-dorian': 'dorian', 'locrian-sharp2': 'locrian', 'locrian-nat6': 'locrian',
 };
 /** Asked for as they are: they have no telling note (the plain scales, a part of one, every key). */
 const PLAIN: ReadonlySet<ScaleKey> = new Set<ScaleKey>(['ionian', 'aeolian', 'chromatic', 'major-pentatonic', 'minor-pentatonic', 'hirajoshi']);
 
-/** The plain scale a mode is heard against: the parallel major or natural minor; a dominant mode, Mixolydian (owner). */
-export function plainOf(m: ScaleKey): ScaleKey {
-  if (PLAIN_OF[m]) return PLAIN_OF[m]!;
+/** The plain scales a mode is heard against: the parallel major or natural minor; a dominant mode, Mixolydian (owner). */
+function plainsOf(m: ScaleKey): readonly ScaleKey[] {
+  const own = PLAIN_OF[m];
+  return own ? (typeof own === 'string' ? [own] : own) : [plainOf(m)];
+}
+function plainOf(m: ScaleKey): ScaleKey {
   const s = STEPS[m];
   const dominant = s.includes(4) && s.includes(10);
   if (m === 'mixolydian') return 'ionian';
@@ -53,14 +60,14 @@ const telling = new Map<ScaleKey, number[]>();
 export function tellingInts(m: ScaleKey): number[] {
   let t = telling.get(m);
   if (!t) {
-    const plain = new Set(STEPS[plainOf(m)].map(mod12));
-    t = PLAIN.has(m) ? [] : [...new Set(STEPS[m].map(mod12))].filter((x) => !plain.has(x));
+    const plains = plainsOf(m).map((p) => new Set(STEPS[p].map(mod12)));
+    t = PLAIN.has(m) ? [] : [...new Set(STEPS[m].map(mod12))].filter((x) => plains.some((p) => !p.has(x)));
     telling.set(m, t);
   }
   return t;
 }
 /** The plain notes a mode's telling notes stand instead of (Lydian: the natural 4), as intervals over its root. */
-export const replacedInts = (m: ScaleKey): number[] => (tellingInts(m).length ? [...new Set(STEPS[plainOf(m)].map(mod12))].filter((x) => !STEPS[m].map(mod12).includes(x)) : []);
+export const replacedInts = (m: ScaleKey): number[] => (tellingInts(m).length ? [...new Set(plainsOf(m).flatMap((p) => STEPS[p].map(mod12)))].filter((x) => !STEPS[m].map(mod12).includes(x)) : []);
 
 // ───────────────────────────── what the task names ─────────────────────────────
 
@@ -86,6 +93,21 @@ export interface NamedScale {
 export interface AskedScale extends NamedScale {
   from: number;
   to: number;
+  /** The scale's notes stand on the beats; what is between them only leads into one (Barry's chromatic scale: the approach to A is an A♭
+   *  too, and not the scale's). */
+  beats?: true;
+}
+const HARRIS_KEY: Record<HarrisScaleId, ScaleKey> = { 'six-dim': 'sixth-dim', 'six-dim-m': 'minor-sixth-dim', 'dom-dim': 'dom-dim', 'dom5-dim': 'dom5-dim' };
+/** One of the four Harris scales asked for over a stretch of an exercise (all of it: no beats given). */
+export const harrisAsk = (root: number, id: HarrisScaleId, from = 0, to = 1e6): AskedScale => ({ root: mod12(root), mode: HARRIS_KEY[id], from, to });
+/** The Harris scale each chord of an exercise moves on, by its chord and the diminished between (Dm6 and C♯°7: D minor 6th-diminished).
+ *  A pair that makes none (G7 and A♭°7) asks for none. */
+export function harrisAsks(bars: readonly { home: readonly number[]; dim: readonly number[]; from: number; to: number }[]): AskedScale[] {
+  const same = (a: readonly number[], b: readonly number[]) => a.length === b.length && a.every((x) => b.includes(x));
+  return bars.flatMap((b) => {
+    for (const id of HARRIS_SCALE_IDS) for (let r = 0; r < 12; r++) if (same(pcsAbove(r, HARRIS_SCALES[id].chord), b.home) && same(pcsAbove(r, HARRIS_SCALES[id].dim), b.dim)) return [harrisAsk(r, id, b.from, b.to)];
+    return [];
+  });
 }
 /** The one scale or mode a task names, on the root it names (else the exercise's own key); null: none, or more than one. */
 export function scaleNamed(title: string, key: number): NamedScale | null {
@@ -207,7 +229,7 @@ const DETECT: Record<Exclude<Ask, 'improv'>, Detector> = {
       if (!pcs.size) continue;
       const root = d.notes.find((n) => n.beat >= a.from - EPS && n.beat < a.to - EPS && mod12(n.pitch) === mod12(a.root) && n.spell)?.spell ?? titleRoot(d.title.en, a.root);
       const of = scaleOf(root, a.mode);
-      d.notes.forEach((n, i) => n.beat >= a.from - EPS && n.beat < a.to - EPS && pcs.has(mod12(n.pitch)) && tag(i, { k: 'scale', of }));
+      d.notes.forEach((n, i) => n.beat >= a.from - EPS && n.beat < a.to - EPS && pcs.has(mod12(n.pitch)) && (!a.beats || Math.abs(n.beat - Math.round(n.beat)) < EPS) && tag(i, { k: 'scale', of }));
     }
   },
   // a key change: the new key's notes the old one has not, from the change on

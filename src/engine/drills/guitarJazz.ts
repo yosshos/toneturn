@@ -5,6 +5,7 @@
 //
 // Imports guitar.ts helpers only inside functions (guitar.ts ↔ guitarJazz.ts load order).
 
+import { harrisAsk } from '../verdict/keyNotes';
 import { harrisInts } from '../harrisEngine'; // canon wave 6: the one Harris engine
 import type { Drill, DrillSpec } from './types';
 import { noteAt, type Tuning } from '../fretboard';
@@ -371,6 +372,7 @@ export function generateHarris(s: DrillSpec, tu: Tuning): Drill {
   let title: T2;
   let evs: Ev[] = [];
   let goal: Partial<Drill['goal']> | undefined;
+  let asks: Drill['asks'];
   let bpm = 80;
   // The tonic on string 6 (op even) or 5 (op odd), frets 2–13.
   const rootFret = (str: 6 | 5) => {
@@ -404,6 +406,7 @@ export function generateHarris(s: DrillSpec, tu: Tuning): Drill {
       const six = (minor ? [0, 3, 7, 9] : [0, 4, 7, 9]).map((x) => key + x);
       const dim = DIM7(key + 11);
       const sc = minor ? MIN_SIX_DIM : SIX_DIM;
+      asks = [harrisAsk(key, minor ? 'six-dim-m' : 'six-dim')];
       let near = Math.max(1, mod(key - tu.open[strs[strs.length - 1] - 1], 12) - 3);
       const tops: P[][] = [];
       for (let i = 0; i <= sc.length; i++) {
@@ -591,7 +594,7 @@ export function generateHarris(s: DrillSpec, tu: Tuning): Drill {
     default:
       throw new Error(`Unknown g-harris kind ${s.kind}`);
   }
-  return finish(s, tu, evs, { title, bpm, evenness: true, ...(goal ? { goal } : {}) });
+  return { ...finish(s, tu, evs, { title, bpm, evenness: true, ...(goal ? { goal } : {}) }), ...(asks ? { asks } : {}) };
 }
 
 /**
