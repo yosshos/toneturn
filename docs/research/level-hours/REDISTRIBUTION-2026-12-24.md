@@ -327,3 +327,5 @@ All hours of the new exercises, the improvisation path (keys by the research's c
 - **Source classes (jazz, 1,008 exercises today):** A 59, B 61, C 15, D 619 (plus the improvisation steps, mostly D), E 33, O 12; final A 70, B 40, C 29, D 624, E 27, O 9. Sourced now: pentatonic, blues scale, Dorian, Mixolydian, Lydian (A), solo over chords (A); still no source: walking bass speed, shells, guide-tone lines, Hanon, improvised eighth speed (owner decision O).
 - **The 107 steps** map to parents in the spreadsheet (sheet "Harris forms (107)"): 89 clear, 6 weak, 12 enter at L8 with the triad-pair rule.
 - **Fixes:** jazz Bass L8, classical L2 to L3 and the falling key counts: SPEC-LEVELS-2 section 7.
+
+**Update after the red team (SPEC-LEVELS-2 v0.2):** final jazz 313 h (3.4, 7.7, 12.7, 23.8, 31.5, 44.4, 57.3, 57.5, 74.5), classical 123 h (2.3, 5.2, 7.2, 15.8, 17.1, 18.1, 18.9, 20.4, 17.6); the table of section 10 is the v0.1 one.

@@ -240,7 +240,7 @@
   "target_today": "112 eighth (3.73/s)",
   "target_prop": "112 eighth (3.73/s)",
   "hours_today": 0.46,
-  "hours_after": 0.46
+  "hours_after": 0.42
  },
  {
   "id": "arpeggios-12",
@@ -267,7 +267,7 @@
   "target_today": "77 eighth (2.57/s)",
   "target_prop": "77 eighth (2.57/s)",
   "hours_today": 0.71,
-  "hours_after": 0.92
+  "hours_after": 0.99
  },
  {
   "id": "arpeggios-13",
@@ -348,7 +348,7 @@
   "target_today": "124 eighth (4.13/s)",
   "target_prop": "124 eighth (4.13/s)",
   "hours_today": 0.75,
-  "hours_after": 1.15
+  "hours_after": 1.14
  },
  {
   "id": "arpeggios-18",
@@ -375,7 +375,7 @@
   "target_today": "112 eighth (3.73/s)",
   "target_prop": "112 eighth (3.73/s)",
   "hours_today": 0.76,
-  "hours_after": 0.76
+  "hours_after": 0.73
  },
  {
   "id": "arpeggios-2",
@@ -456,7 +456,7 @@
   "target_today": "124 eighth (4.13/s)",
   "target_prop": "124 eighth (4.13/s)",
   "hours_today": 0.44,
-  "hours_after": 0.44
+  "hours_after": 0.42
  },
  {
   "id": "arpeggios-6",
@@ -483,7 +483,7 @@
   "target_today": "112 eighth (3.73/s)",
   "target_prop": "112 eighth (3.73/s)",
   "hours_today": 0.51,
-  "hours_after": 0.99
+  "hours_after": 0.98
  },
  {
   "id": "arpeggios-7",
@@ -537,7 +537,7 @@
   "target_today": "63 eighth (2.1/s)",
   "target_prop": "63 eighth (2.1/s)",
   "hours_today": 0.47,
-  "hours_after": 0.31
+  "hours_after": 0.37
  },
  {
   "id": "arpeggios-9",
@@ -942,7 +942,7 @@
   "target_today": "50 sixteenth (3.33/s)",
   "target_prop": "50 sixteenth (3.33/s)",
   "hours_today": 2.71,
-  "hours_after": 2.02
+  "hours_after": 2.46
  },
  {
   "id": "fingers-17",
@@ -969,7 +969,7 @@
   "target_today": "60 sixteenth (4.0/s)",
   "target_prop": "60 sixteenth (4.0/s)",
   "hours_today": 2.73,
-  "hours_after": 2.34
+  "hours_after": 2.75
  },
  {
   "id": "fingers-18",
@@ -996,7 +996,7 @@
   "target_today": "72 sixteenth (4.8/s)",
   "target_prop": "72 sixteenth (4.8/s)",
   "hours_today": 2.74,
-  "hours_after": 2.74
+  "hours_after": 2.72
  },
  {
   "id": "fingers-19",
@@ -1023,7 +1023,7 @@
   "target_today": "72 sixteenth (4.8/s)",
   "target_prop": "72 sixteenth (4.8/s)",
   "hours_today": 0.72,
-  "hours_after": 1.39
+  "hours_after": 1.32
  },
  {
   "id": "fingers-2",
@@ -1050,7 +1050,7 @@
   "target_today": "54 eighth (1.8/s)",
   "target_prop": "54 eighth (1.8/s)",
   "hours_today": 0.79,
-  "hours_after": 1.5
+  "hours_after": 1.39
  },
  {
   "id": "fingers-20",
@@ -1077,7 +1077,7 @@
   "target_today": "80 sixteenth (5.33/s)",
   "target_prop": "80 sixteenth (5.33/s)",
   "hours_today": 0.68,
-  "hours_after": 1.3
+  "hours_after": 1.22
  },
  {
   "id": "fingers-3",
@@ -1104,7 +1104,7 @@
   "target_today": "75 eighth (2.5/s)",
   "target_prop": "75 eighth (2.5/s)",
   "hours_today": 0.16,
-  "hours_after": 0.53
+  "hours_after": 0.61
  },
  {
   "id": "fingers-6",
@@ -1131,7 +1131,7 @@
   "target_today": "33 sixteenth (2.2/s)",
   "target_prop": "33 sixteenth (2.2/s)",
   "hours_today": 1.67,
-  "hours_after": 3.45
+  "hours_after": 2.7
  },
  {
   "id": "fingers-8",
@@ -1158,7 +1158,7 @@
   "target_today": "83 eighth (2.77/s)",
   "target_prop": "83 eighth (2.77/s)",
   "hours_today": 1.31,
-  "hours_after": 0.46
+  "hours_after": 0.66
  },
  {
   "id": "fingers-9",
@@ -1223,12 +1223,12 @@
   "tracks": "classical+jazz",
   "today": 5,
   "extraction": "beyond L8",
-  "verdict": "accept",
-  "bucket": "accepted",
-  "jazz": 9,
-  "classical": 9,
+  "verdict": "reject (owner: nothing playable disappears)",
+  "bucket": "rejected",
+  "jazz": 5,
+  "classical": 5,
   "merge_into": "",
-  "reason": "jazz-5 (12 variants of seven chord scales in one step): replaced by the Jazz table's separate rows. (its 12 variants are separate rows in the Jazz table already moved to L6-L7)",
+  "reason": "chord scales: a step open today stays open at its level (L5-L7); the earlier shelving is withdrawn",
   "line": "P02-c670f722",
   "research_level": "",
   "research_reason": "jazz-5 (12 variants of seven chord scales in one step): replaced by the Jazz table's separate rows.",
@@ -1239,7 +1239,7 @@
   "target_today": "83 eighth (2.77/s)",
   "target_prop": "83 eighth (2.77/s)",
   "hours_today": 0.8,
-  "hours_after": 0.0
+  "hours_after": 0.8
  },
  {
   "id": "k-bebop-7",
@@ -1925,12 +1925,12 @@
   "tracks": "classical+jazz",
   "today": 6,
   "extraction": 2,
-  "verdict": "accept (jazz only)",
+  "verdict": "accept (jazz only, target lowered)",
   "bucket": "accepted",
   "jazz": 2,
   "classical": 6,
   "merge_into": "",
-  "reason": "a five-note scale with one added note; in ABRSM's early jazz grades",
+  "reason": "jazz L2 (ABRSM early jazz grades, class A); the target was 3.33 a second against the L2 speed 2.2: lowered to 66",
   "line": "P02-e3e496a5",
   "research_level": "L2 (Jazz)",
   "research_reason": "a five-note scale with one added note; in ABRSM's early jazz grades",
@@ -1939,9 +1939,9 @@
   "class_prop": "B",
   "class_prop_why": "board named, level derived",
   "target_today": "100 eighth (3.33/s)",
-  "target_prop": "100 eighth (3.33/s)",
+  "target_prop": "66 eighth (2.2/s)",
   "hours_today": 1.09,
-  "hours_after": 0.81
+  "hours_after": 0.89
  },
  {
   "id": "k-harm-13",
@@ -2967,7 +2967,7 @@
   "target_today": "120 eighth (4.0/s)",
   "target_prop": "120 eighth (4.0/s)",
   "hours_today": 1.39,
-  "hours_after": 1.19
+  "hours_after": 1.34
  },
  {
   "id": "k-modes-11",
@@ -3048,7 +3048,7 @@
   "target_today": "120 eighth (4.0/s)",
   "target_prop": "120 eighth (4.0/s)",
   "hours_today": 0.52,
-  "hours_after": 0.74
+  "hours_after": 0.82
  },
  {
   "id": "k-modes-4",
@@ -3788,12 +3788,12 @@
   "tracks": "classical+jazz",
   "today": 6,
   "extraction": 4,
-  "verdict": "accept",
-  "bucket": "accepted",
-  "jazz": 4,
-  "classical": 4,
+  "verdict": "split (not moved)",
+  "bucket": "split, not moved",
+  "jazz": 6,
+  "classical": 6,
   "merge_into": "",
-  "reason": "6/8 is Grade 4; the quick-study format stays at L6",
+  "reason": "red team: 6/8 and 3/4 reading is Grade 4, the quick-study format (a 30-second look) is the L6 step: the format stays L6; the 6/8 and 3/4 content is a form at L4",
   "line": "P09-4bbcf803",
   "research_level": "plain sight at L4",
   "research_reason": "6/8 is Grade 4; the quick-study format stays at L6",
@@ -3804,7 +3804,7 @@
   "target_today": "197 quarter (3.28/s)",
   "target_prop": "197 quarter (3.28/s)",
   "hours_today": 0.7,
-  "hours_after": 0.45
+  "hours_after": 0.7
  },
  {
   "id": "k-read-11",
@@ -4301,12 +4301,12 @@
   "tracks": "classical+jazz",
   "today": 3,
   "extraction": 7,
-  "verdict": "accept",
-  "bucket": "accepted",
-  "jazz": 7,
-  "classical": 7,
+  "verdict": "correct",
+  "bucket": "corrected",
+  "jazz": 6,
+  "classical": 6,
   "merge_into": "",
-  "reason": "these are double 3rds in one hand",
+  "reason": "red team: double 3rds in one hand are Trinity G6 (A) and ABRSM G7 (A, the scale at speed); this step is the slow chord form (1.5 a second): L6. Two boards disagree by one grade: a question for the outside reader.",
   "line": "P02-145662ea",
   "research_level": "L7, with advanced-4",
   "research_reason": "these are double 3rds in one hand",
@@ -4436,12 +4436,12 @@
   "tracks": "classical+jazz",
   "today": 3,
   "extraction": 7,
-  "verdict": "accept",
-  "bucket": "accepted",
-  "jazz": 7,
-  "classical": 7,
+  "verdict": "correct",
+  "bucket": "corrected",
+  "jazz": 6,
+  "classical": 6,
   "merge_into": "",
-  "reason": "these are double 3rds in one hand",
+  "reason": "red team: double 3rds in one hand are Trinity G6 (A) and ABRSM G7 (A, the scale at speed); this step is the slow chord form (1.5 a second): L6. Two boards disagree by one grade: a question for the outside reader.",
   "line": "P02-145662ea",
   "research_level": "L7, with advanced-4",
   "research_reason": "these are double 3rds in one hand",
@@ -5046,7 +5046,7 @@
   "target_today": "144 eighth (4.8/s)",
   "target_prop": "144 eighth (4.8/s)",
   "hours_today": 1.47,
-  "hours_after": 1.47
+  "hours_after": 1.31
  },
  {
   "id": "scales-15",
@@ -5073,7 +5073,7 @@
   "target_today": "66 eighth (2.2/s)",
   "target_prop": "66 eighth (2.2/s)",
   "hours_today": 0.31,
-  "hours_after": 0.71
+  "hours_after": 0.01
  },
  {
   "id": "scales-16",
@@ -5127,7 +5127,7 @@
   "target_today": "60 eighth (2.0/s)",
   "target_prop": "60 eighth (2.0/s)",
   "hours_today": 0.14,
-  "hours_after": 0.13
+  "hours_after": 0.14
  },
  {
   "id": "scales-18",
@@ -5154,7 +5154,7 @@
   "target_today": "66 eighth (2.2/s)",
   "target_prop": "66 eighth (2.2/s)",
   "hours_today": 0.22,
-  "hours_after": 0.39
+  "hours_after": 0.01
  },
  {
   "id": "scales-19",
@@ -5208,7 +5208,7 @@
   "target_today": "54 eighth (1.8/s)",
   "target_prop": "54 eighth (1.8/s)",
   "hours_today": 0.14,
-  "hours_after": 0.45
+  "hours_after": 0.42
  },
  {
   "id": "scales-20",
@@ -5235,7 +5235,7 @@
   "target_today": "81 eighth (2.7/s)",
   "target_prop": "81 eighth (2.7/s)",
   "hours_today": 0.38,
-  "hours_after": 0.33
+  "hours_after": 0.34
  },
  {
   "id": "scales-21",
@@ -5262,7 +5262,7 @@
   "target_today": "99 eighth (3.3/s)",
   "target_prop": "99 eighth (3.3/s)",
   "hours_today": 0.47,
-  "hours_after": 0.36
+  "hours_after": 0.38
  },
  {
   "id": "scales-22",
@@ -5289,7 +5289,7 @@
   "target_today": "99 eighth (3.3/s)",
   "target_prop": "99 eighth (3.3/s)",
   "hours_today": 0.44,
-  "hours_after": 0.67
+  "hours_after": 0.71
  },
  {
   "id": "scales-28",
@@ -5478,7 +5478,7 @@
   "target_today": "72 sixteenth (4.8/s)",
   "target_prop": "72 sixteenth (4.8/s)",
   "hours_today": 0.93,
-  "hours_after": 0.93
+  "hours_after": 0.88
  },
  {
   "id": "scales-38",
@@ -5559,7 +5559,7 @@
   "target_today": "66 eighth (2.2/s)",
   "target_prop": "66 eighth (2.2/s)",
   "hours_today": 0.29,
-  "hours_after": 0.49
+  "hours_after": 0.01
  },
  {
   "id": "scales-7",
@@ -5586,7 +5586,7 @@
   "target_today": "66 eighth (2.2/s)",
   "target_prop": "66 eighth (2.2/s)",
   "hours_today": 0.5,
-  "hours_after": 0.85
+  "hours_after": 1.59
  },
  {
   "id": "scales-9",
@@ -5613,7 +5613,7 @@
   "target_today": "120 eighth (4.0/s)",
   "target_prop": "120 eighth (4.0/s)",
   "hours_today": 0.54,
-  "hours_after": 0.34
+  "hours_after": 0.42
  },
  {
   "id": "voicings-10",
@@ -5938,5 +5938,113 @@
   "target_prop": "88 0.25 (0.37/s)",
   "hours_today": 0.49,
   "hours_after": 0.0
+ },
+ {
+  "id": "fingers-7",
+  "in213": false,
+  "area": "Technique",
+  "sub": "scales",
+  "title": "Hanon Part II 39–43 (scales and arpeggios)",
+  "tracks": "classical+jazz",
+  "today": 3,
+  "extraction": "",
+  "verdict": "correct",
+  "bucket": "corrected",
+  "jazz": 5,
+  "classical": 5,
+  "merge_into": "",
+  "reason": "red team: Hanon Part II 39-43 (scales and arpeggios) targets 4.6 notes a second at L3, above Hanon 11-15 at L4 (4.0) and the L5 speed: placed L5, between Hanon 11-15 (L4) and 16-20 (L6). Class D (order of the book; no board grades Hanon).",
+  "line": "",
+  "research_level": "",
+  "research_reason": "",
+  "class_today": "",
+  "class_today_why": "",
+  "class_prop": "",
+  "class_prop_why": "",
+  "target_today": "69 sixteenth (4.6/s)",
+  "target_prop": "69 sixteenth (4.6/s)",
+  "hours_today": 0.4,
+  "hours_after": 0.65
+ },
+ {
+  "id": "k-keyx-5",
+  "in213": false,
+  "area": "Technique",
+  "sub": "hands",
+  "title": "The scale over a left-hand ostinato",
+  "tracks": "classical+jazz",
+  "today": 2,
+  "extraction": "",
+  "verdict": "correct",
+  "bucket": "corrected",
+  "jazz": 4,
+  "classical": 4,
+  "merge_into": "",
+  "reason": "red team: a scale hands together over a left-hand ostinato is 3.33 notes a second (the L4 speed) and asks hand independence (k-indep-1 at L1-L2 only holds notes): L4. Class D.",
+  "line": "",
+  "research_level": "",
+  "research_reason": "",
+  "class_today": "",
+  "class_today_why": "",
+  "class_prop": "",
+  "class_prop_why": "",
+  "target_today": "100 eighth (3.33/s)",
+  "target_prop": "100 eighth (3.33/s)",
+  "hours_today": 0.35,
+  "hours_after": 0.6
+ },
+ {
+  "id": "k-sharm-45",
+  "in213": false,
+  "area": "Technique",
+  "sub": "scales",
+  "title": "1-2-3-5 cells from every degree, 2 octaves up and down: major and the modes",
+  "tracks": "classical+jazz",
+  "today": 3,
+  "extraction": "",
+  "verdict": "accept (target lowered)",
+  "bucket": "accepted",
+  "jazz": 3,
+  "classical": 3,
+  "merge_into": "",
+  "reason": "red team: 4.0 notes a second at L3 against the L3 speed 2.7: the level stays (cells on one hand), the target is lowered to 80 (2.67 a second), as k-sharm-3 and -4 were",
+  "line": "",
+  "research_level": "",
+  "research_reason": "",
+  "class_today": "",
+  "class_today_why": "",
+  "class_prop": "",
+  "class_prop_why": "",
+  "target_today": "120 eighth (4.0/s)",
+  "target_prop": "80 eighth (2.67/s)",
+  "hours_today": 0.85,
+  "hours_after": 1.06
+ },
+ {
+  "id": "k-sharm-46",
+  "in213": false,
+  "area": "Technique",
+  "sub": "scales",
+  "title": "1-2-3-5 cells from every degree: harmonic and melodic minor",
+  "tracks": "classical+jazz",
+  "today": 3,
+  "extraction": "",
+  "verdict": "accept (target lowered)",
+  "bucket": "accepted",
+  "jazz": 3,
+  "classical": 3,
+  "merge_into": "",
+  "reason": "red team: 4.0 notes a second at L3 against the L3 speed 2.7: the level stays (cells on one hand), the target is lowered to 80 (2.67 a second), as k-sharm-3 and -4 were",
+  "line": "",
+  "research_level": "",
+  "research_reason": "",
+  "class_today": "",
+  "class_today_why": "",
+  "class_prop": "",
+  "class_prop_why": "",
+  "target_today": "120 eighth (4.0/s)",
+  "target_prop": "80 eighth (2.67/s)",
+  "hours_today": 0.76,
+  "hours_after": 0.93
  }
 ]
