@@ -247,6 +247,22 @@ for _i, _l, _w in (('harris-1', 3, 'the major 6th-diminished scale as a plain sc
                    ('harris-21', 7, 'the pivot from every chord tone and its mirror: after the pivot on the Harris scale')):
     O(_i, 'move (owner model v0.4)', _l, T0 if False else _l, _w)
 
+# ---- v0.5 (outside research HARRIS-ORDER-OUTSIDE-2026-12-24 where it has the better reason; owner decisions stand over it): moves, jazz track
+for _i, _l, _w in (('harris-26', 6, 'the dominant 7th-diminished scale is an advanced variation for jazz players, after the major and minor pair (owner 2026-12-24); the 7b5-diminished scale is a new part at L7'),
+                   ('k-dimcol-1', 4, 'research: lower one note of the diminished; the right-hand shape after the dominant 7th in inversions (L3)'),
+                   ('k-dimcol-2', 5, 'research and coordinator: raise one note, the twin of lowering one'),
+                   ('k-sixdim-13', 5, 'research: one minor 6th, three basses: a naming idea, easy to play'),
+                   ('k-sixdim-7', 5, 'research: the dominant b9 from the related diminished is in his basics'),
+                   ('k-sixdim-8', 6, 'research: ii-V-I in sixths, the first use in a progression'),
+                   ('k-sixdim-5', 6, 'research: diminished passing chords at 6'),
+                   ('k-sixdim-9', 7, 'research: a standard in sixths and diminished, the scale used in a tune'),
+                   ('k-sharm-38', 8, 'research: three voices (the step holds two ideas, split in section 11)'),
+                   ('k-sharm-36', 5, 'research: the sixth on the fifth at L5'),
+                   ('k-sharm-32', 6, 'research: minor ii-V-i voicings at 6 (the lines go to the improvisation path)'),
+                   ('k-harrisline-30', 8, 'research: no Level 9; the outline opens with its tune'),
+                   ('k-harrisline-10', 5, 'research: the outline of rhythm changes opens with the tune')):
+    O(_i, 'move (research v0.5)', _l, T(_i), _w)
+
 # ---------------------------------------------------------------- final levels and hours
 def level_of(r, track, after):
     i = r['id']
@@ -672,13 +688,28 @@ for _code, _id, _lv, _parts in (('M-S1', 'k-dimcol-4', 6, ['the note a tritone a
                                 ('M-S2', 'k-dimcol-5', 7, ['two neighbouring notes move: 13b9', 'the suspended 4th', '7#9']),
                                 ('M-S3', 'k-sharm-22', 6, ['borrowing from the chord above', 'borrowing from another diminished', 'passing through the scale']),
                                 ('M-S4', 'k-sharm-23', 6, ['borrowing while walking the scale', 'over ii-V-I and a turnaround']),
-                                ('M-S5', 'k-sixdim-6', 7, ['minor 6th-diminished inversions', 'minor 6th-diminished borrowing']),
+                                ('M-S5', 'k-sixdim-6', (5, 6), ['minor 6th-diminished inversions', 'minor 6th-diminished borrowing']),
                                 ('M-S6', 'k-sharm-31', 7, ['borrowing: the minor 6th', 'borrowing: the tritone brother']),
                                 ('M-S7', 'k-sharm-29', 7, ['mixing the expressions per bar', 'the important minor as one sound over ii-V']),
                                 ('M-S8', 'k-sharm-42', 7, ['a substitute on each V: itself and the family', 'the important minor', "the tritone's minor"]),
                                 ('M-S9', 'k-sharm-26', 7, ['the four brothers', 'the four minor 6ths', 'all eight in drop 2'])):
     for _n, _p in enumerate(_parts, 1):
-        addnew(_code + chr(96 + _n), 'Split of ' + _id + ' (idea alone): ' + _p, 'MEL-NEW', True, _lv, 60, 80, 4, 'connect' if _id.startswith(('k-sharm-2', 'k-sixdim', 'k-sharm-3', 'k-sharm-4')) and _id not in ('k-sharm-26',) else 'build', 'Harmony', 'owner model 2026-12-24: each idea alone, the mix last (the mix stays at its level)', 'D')
+        addnew(_code + chr(96 + _n), 'Split of ' + _id + ' (idea alone): ' + _p, 'MEL-NEW', True, (_lv[_n - 1] if isinstance(_lv, tuple) else _lv), 60, 80, 4, 'connect' if _id.startswith(('k-sharm-2', 'k-sixdim', 'k-sharm-3', 'k-sharm-4')) and _id not in ('k-sharm-26',) else 'build', 'Harmony', 'owner model 2026-12-24: each idea alone, the mix last (the mix stays at its level)', 'D')
+
+for _code, _t, _lv, _sub in (('M-D1', 'Dominant 7th-diminished scale: broken 3rds, every other note (the differing notes shown at the first meeting)', 7, 'lines'),
+                             ('M-D2', 'Dominant 7th-diminished scale: every other note, three notes (not always a triad), with a half step below', 7, 'lines'),
+                             ('M-D3', 'Dominant 7th-diminished scale: 7th chords on every degree, chord and diminished in turn', 7, 'lines'),
+                             ('M-D4', 'Dominant 7th-diminished scale: the pivot', 8, 'lines'),
+                             ('M-D5', '7b5-diminished scale as a plain scale (advanced variation; the notes it lacks shown at the first meeting)', 7, 'scales'),
+                             ('M-D6', '7b5-diminished scale: broken 3rds and 7th chords, every other note', 8, 'lines')):
+    addm(_code, _t, _lv, 60, 96, 4, _sub)
+for _code, _t, _lv, _sub in (('M-A1', 'The scale up to the 7th and back, one bar (his unit for every outline)', 2, 'lines'),
+                             ('M-A2', 'Scale outline of a blues', 3, 'lines'),
+                             ('M-A3', '5-4-3-2 phrases (the 4 a three-note enclosure, the 3 a pivot; students report it, source for the name not found)', 5, 'lines')):
+    addm(_code, _t, _lv, 60, 100, 4, _sub)
+for _code, _id, _lv, _parts in (('M-S10', 'k-sharm-37', 6, ['the first movement', 'the next move', 'major - minor - minor/6']), ('M-S11', 'harris-9', 6, ['drop 3 (drop 2 stays in the step)'])):
+    for _n, _p in enumerate(_parts, 1):
+        addnew(_code + chr(96 + _n), 'Split of ' + _id + ' (idea alone): ' + _p, 'MEL-NEW', True, _lv, 60, 80, 4, 'build', 'Harmony', 'outside research: each idea alone', 'D')
 json.dump(dict(rows=rows, V=V, TGT=TGT, univ=univ, path=path, disp=disp, newx=newx, checks=checks, imp_today={k: v for k, v in imp_today.items()}), open(OUT + '/model.json', 'w', encoding='utf-8'), ensure_ascii=False, default=str)
 H = lambda x: round(x / 3600, 1)
 print('path hours', H(sum(p['t'] for p in path if not p['excluded'])), 'steps', len(path), 'excluded', [p['code'] for p in path if p['excluded']])

@@ -16,13 +16,13 @@ def lv(i):
 
 CAP = [1.8, 2.0, 2.2, 2.7, 3.3, 4.0, 4.8, 5.3, 5.9]   # PIANO_GRADE_NPS by level
 FAM = ['major', 'minor', 'Mixolydian', 'Lydian dominant']
-HSC = {'major': 'major 6th-dim', 'minor': 'minor 6th-dim', 'Mixolydian': 'dominant 7th-dim', 'Lydian dominant': '7b5-dim'}
-HPLAIN = {'major': 3, 'minor': 4, 'Mixolydian': 4, 'Lydian dominant': 5}      # the Harris scale itself, met as a plain scale first
+HSC = {'major': 'major 6th-dim', 'minor': 'minor 6th-dim', 'harmonic minor': 'minor 6th-dim (+A)', 'melodic minor': 'minor 6th-dim (+A-flat)', 'Mixolydian': 'dominant 7th-dim', 'Lydian dominant': '7b5-dim'}
+HPLAIN = {'major': 3, 'minor': 4, 'harmonic minor': 4, 'melodic minor': 4, 'Mixolydian': 4, 'Lydian dominant': 5}      # the Harris scale itself, met as a plain scale first
 LD_PLAIN = 5                                                                  # Lydian dominant as a plain scale
 # figure: (name, base level on plain major, arpeggio-like (x0.78), ids that already do it by family, ornaments allowed)
 FIG = [
  ('scale, stepwise (2 octaves)', 2, False, {'plain': 'scales-* / k-sharm-1, -2', 'harris': 'harris-1 (major), harris-25 (minor), harris-26 (dominant, 7b5)'}, ()),
- ('3rds, broken', 3, False, {'plain': 'k-sharm-3 (major, modes), k-sharm-4 (minor)', 'harris': 'k-sharm-4 (Harris forms); k-harrisline-2 (a half step below each 3rd)'}, ('first', 'each')),
+ ('3rds, broken', 2, False, {'plain': 'k-sharm-3 (major, modes), k-sharm-4 (minor)', 'harris': 'k-sharm-4 (Harris forms); k-harrisline-2 (a half step below each 3rd)'}, ('first', 'each')),
  ('1-2-3-5 cells from every degree', 3, False, {'plain': 'k-sharm-45 (major, modes), k-sharm-46 (harmonic, melodic minor)', 'harris': 'missing (M-H1)'}, ()),
  ('triad on every degree', 3, True, {'plain': 'k-sharm-7, k-sharm-8; harris-3 (dominant, in lines)', 'harris': 'k-sharm-8 (Harris forms)'}, ('first', 'each', 'enclosure')),
  ('7th chord on every degree', 4, True, {'plain': 'k-sharm-11, k-sharm-12; harris-4 (dominant, 3 to 9)', 'harris': 'k-sharm-12 (Harris forms: chord and diminished in turn)'}, ('first', 'each', 'enclosure')),
@@ -48,16 +48,22 @@ def harris_level(fi, orn, fam, order):
     if order == 'B' and fi > 0: l = max(l, 5)       # chords of the scale (block, moving inversions, k-sharm-14 at L4) passed first
     return min(l, 8)
 
+ADV = {'dominant 7th-diminished': 6, '7b5-diminished': 7, 'minor 6th-diminished (variation of natural minor, Dorian)': 6}     # advanced variations for jazz players, own names, after the major and minor pair
+ADVNOTES = {'minor 6th-diminished (variation of natural minor, Dorian)': 'C D E-flat F G A-flat A B: against natural minor it lacks B-flat and adds A and B; against Dorian it lacks B-flat and adds A-flat and B (two notes, a different scale)', 'dominant 7th-diminished': 'C D E F G A-flat B-flat B: against Mixolydian it lacks the 6th (A) and adds A-flat and B', '7b5-diminished': 'C D E F G-flat A-flat B-flat B: against Lydian dominant it lacks the 5th (G) and the 6th (A) and adds F, A-flat and B'}
 cells = []
 for fi, (name, base, arp, ids, ornaments) in enumerate(FIG):
     for orn in ('none',) + tuple(ornaments):
-        for fam in FAM:
+        for fam in ('major', 'harmonic minor', 'melodic minor', 'Mixolydian', 'Lydian dominant'):
             p = plain_level(fi, orn, fam)
-            hA, hB = harris_level(fi, orn, fam, 'A'), harris_level(fi, orn, fam, 'B')
-            nps = round(CAP[p] * (0.78 if arp else 1), 1)
-            npsH = round(CAP[hA] * (0.78 if arp else 1), 1)
-            cells.append(dict(figure=name, ornament=ORN.get(orn, 'none'), family=fam, harris_scale=HSC[fam], plain=p, harrisA=hA, harrisB=hB, nps=nps, npsH=npsH,
-                              plain_ids=ids['plain'], harris_ids=ids['harris']))
+            h = harris_level(fi, orn, fam, 'A') if fam in ('major', 'harmonic minor', 'melodic minor') else None
+            cells.append(dict(figure=name, ornament=ORN.get(orn, 'none'), family=fam, harris_scale=HSC[fam] if h else 'none: see the variation rows', plain=p, plainT=min(8, p + (0 if fi == 0 else 1)), harris=h, harrisT=(min(8, h + (0 if fi == 0 else 1)) if h else None),
+                              nps=round(CAP[p] * (0.78 if arp else 1), 1), plain_ids=ids['plain'], harris_ids=ids['harris']))
+        for adv, sl in ADV.items():
+            if fi == 0 and orn == 'none': lvl = sl
+            elif orn != 'none' and fi == 0: continue
+            else: lvl = min(8, max(plain_level(fi, orn, 'Mixolydian') + 1, sl + 1))
+            cells.append(dict(figure=name, ornament=ORN.get(orn, 'none'), family=adv, harris_scale='own name: ' + adv, plain=lvl, plainT=min(8, lvl + (0 if fi == 0 else 1)), harris=None, harrisT=None,
+                              nps=round(CAP[lvl] * (0.78 if arp else 1), 1), plain_ids='missing' if fi else ('harris-26' if adv.startswith('dominant') else ('harris-25 (the same scale)' if adv.startswith('minor') else 'missing (M-D5)')), harris_ids=ADVNOTES[adv]))
 json.dump(cells, open(OUT + '/matrix04.json', 'w', encoding='utf-8'), ensure_ascii=False)
 
 # ------------------------------------------------------------------ placement of every step
@@ -123,32 +129,26 @@ print('ids', len(allids), 'unplaced', unplaced)
 for i in unplaced:
     PLACE[i] = ('outside', 'improvisation stages and tune contexts: the improvisation path (they use the figures; they are not figures)', 'vocabulary and contexts')
 
-LADDER = [  # rung, idea, level (final), must be passed before, ids
- ('H1', 'the four Harris scales as plain scales', 'major L3, minor L4, dominant L4-5, 7b5 L5', 'the plain scale of the family', 'harris-1, harris-25, harris-26'),
- ('H2', 'the chords of the scale in moving inversions (block): the 6th chord and the diminished in turn', 'L4 (triads L3)', 'H1 major; block 7th chords (k-sharm-13)', 'k-sharm-14, k-sharm-10'),
- ('H3', 'drop 2 / drop 3 and locked hands on the scale', 'L5-L6', 'H2', 'harris-9, -10, k-sharm-15 to -18, k-sharm-69, k-sixdim-1'),
- ('H4a', 'the diminished lowered a half step: the four dominants (brothers)', 'L5', 'H2', 'k-dimcol-1, harris-8'),
- ('H4b', 'the diminished raised a half step: the four minor 6ths', 'L6', 'H4a', 'k-dimcol-2'),
- ('H4c', 'colours: one note up a whole step (7b9); then the paired moves', 'L7 (the single moves one level earlier)', 'H4b', 'k-dimcol-3, -4, -5 (split), -6, -7'),
- ('H5a', 'borrowing, one voice (S, A, T, B)', 'L6', 'H3 (drop 2), H2', 'k-sharm-19, -20, k-sixdim-2'),
- ('H5b', 'borrowing, two voices', 'L7', 'H5a', 'k-sharm-21'),
- ('H5c', 'borrowing, three voices (before drop 2 and drop 3)', 'L7', 'H5b', 'k-sharm-38, then -24, -25'),
- ('H5d', 'borrowing: from the chord above / another diminished / through the scale; while walking the scale (split, one idea each)', 'L6-L7 parts, mix L7', 'H5a-c', 'k-sharm-22, -23 (split)'),
- ('H5e', 'borrowing in minor 6th-dim and in substitutions (split)', 'L7 parts, mix L8', 'H5d, H4b', 'k-sixdim-6, k-sharm-31 (split)'),
- ('H6', 'key centres through the shared diminished', 'L6, L6, L7, L8, L8', 'H4a-b; the diminished chord by ear', 'harris-13, k-keys-7, -8, -9, -12, k-sixdim-8'),
- ('H7', 'the elevator', 'L7', 'H3, H5a', 'k-sharm-33, -40'),
- ('H8', 'the brothers as chords, the eight expressions, the important minor (split)', 'L7 parts, mix L8', 'H4a-b, H5', 'k-ctx-3, k-sharm-26, -29, -39, -42, harris-18, -27, -28, -29'),
+LADDER = [  # rung, idea, level (v0.5), must be passed before, ids, source of the level
+ ('H1', 'the major and minor 6th-diminished scales as plain scales (a form of the scale: one added note, computed); the linear role beside the chords, neither waits', 'major L3, minor L4', 'the plain scale of the family', 'harris-1, harris-25', 'ours = research'),
+ ('H2', 'the diminished 7th as one shape: lower one note a half step, the four dominants', 'L4', 'dominant 7th in inversions (L3)', 'k-dimcol-1, harris-8 (brothers as lines)', 'research (L4; v0.4 had 5)'),
+ ('H3', 'the scale of chords, major: the 6th chord and the diminished in turn, block and broken in one session, beside the figures', 'L4 (triads L3)', 'H1 major, 6th chords in inversion', 'k-sharm-14, -10, -13', 'ours = research'),
+ ('H4', 'raise one note: the four minor 6ths; one minor 6th three basses; the related diminished (7b9); the sixth on the fifth; minor 6th-dim inversions', 'L5', 'H2, H3', 'k-dimcol-2, k-sixdim-13, -7, k-sharm-36, k-sixdim-6 (part 1)', 'research (v0.4: 6, 8, 8, 7, 7)'),
+ ('H5', 'drop 2 on the scale of chords; left hand added; minor scale of chords', 'L5', 'H3', 'harris-9 (drop 2), harris-10, k-sharm-15, -16', 'research'),
+ ('H6', 'drop 3; locked hands; "6th, 6th, 6th" ii-V-I; passing diminished; minor ii-V-i voicings; borrowing, ONE voice; one diminished into four keys', 'L6', 'H4, H5', 'harris-9 (drop 3), k-sharm-17, -18, -69, k-sixdim-1, -8, -5, k-sharm-32, -19, -20, k-sixdim-2, harris-13, k-keys-7', 'research (v0.4: 8, 8, 8)'),
+ ('H7', 'a tune in sixths and diminished; borrowing, TWO voices, and in drop 2 and 3; colours (single moves first); the movements (each alone); other key centres; the elevator', 'L7', 'H6', 'k-sixdim-9, k-sharm-21, -24, -25, k-dimcol-3, -4, -5 (parts), k-sharm-37 (parts), k-keys-8, k-sharm-33, -40', 'research; elevator is Echols\'s way (label it)'),
+ ('H8', 'borrowing, THREE voices, and inside substitutions; the eight expressions, the important minor, the mixes (each idea alone first, the mix last); drop 2&4', 'L8', 'H7', 'k-sharm-38, -31, -26, -29, -39, -42, k-dimcol-6, -7, k-keys-9, -12', 'research (three voices 8; v0.4: 7)'),
 ]
 LINES = [
- (0, 'plain scales and arpeggios; no Harris material.'),
- (1, 'plain scales and arpeggios in more keys; the major scale hands together; no figures beyond the arpeggio.'),
- (2, 'the major scale in 2 octaves, the dominant scale down from each chord tone (harris-2), shells; first lines.'),
- (3, 'broken 3rds, 1-2-3-5 cells, triads on every degree (plain, modes, minor); the major 6th-diminished scale as a plain scale; chord-tone lines on the dominant (harris-3 to -5).'),
- (4, '7th chords on every degree; a half step below the first note of a 3rd or a triad; the minor and dominant 6th-diminished scales as plain scales; chords of the scale in moving inversions (block).'),
- (5, 'a half step below each note (ABCs); enclosures; the chromatic scale on the beats; the pivot on plain scales; 9th and inverted 7th arpeggios; Harris triads and 7ths on the major 6th-diminished; drop 2/3 on the scale; the dominants from the diminished.'),
- (6, 'the pivot on the Harris scales; ornaments on the 7th chords; the extra-note rules from every degree; scale outlines; borrowing with one voice; key centres through the shared diminished; the minor 6ths from the diminished.'),
- (7, 'the pivot from every chord tone and inside a line; ornaments on the pivot; Lydian dominant figures; borrowing with two and three voices; colours; the elevator; the single ideas of the nine mixed steps.'),
- (8, 'ii-V-I lines by the rules, the family and the important minor, the eight expressions, substitutions, the nine mixes, speed work at bebop tempo.'),
+ (0, 'nothing of his', 'nothing'),
+ (1, 'the dominant scale as a scale (jazz)', 'nothing'),
+ (2, 'the scale up to the 7th and back in one bar; broken thirds, each hand alone', 'nothing'),
+ (3, 'triads on every degree; thirds together; 1-2-3-5 pattern; a half step below the first third; the major scale with one added note; a blues outline', 'the diminished chord as one shape'),
+ (4, '7th chords on every degree; a half step below a triad; harmonic and melodic minor with one added note; the one-added-note rule; the three important arpeggios', 'the scale of chords, block and broken together; lower one note: the four dominants'),
+ (5, 'the pivot on plain scales; a half step below each note and below a 7th chord; enclosure on triads; the chromatic scale on the beats; major-with-added-note triads and 7ths; 5-4-3-2 phrases', 'raise one note: the four minor 6ths; one minor 6th over three basses; the 7b9 from the diminished; the sixth on the fifth; drop 2'),
+ (6, 'the pivot on the major-with-added-note scale; a half step below a pivot; the dominant 7th-diminished scale and the natural minor / Dorian variation with their differing notes', 'drop 3; locked hands; ii-V-I in sixths; passing diminished chords; borrowing with one voice; one diminished into four keys; minor ii-V-i voicings'),
+ (7, 'figures on the dominant 7th-diminished scale; the 7b5-diminished scale; Lydian dominant figures; the pivot from every chord tone and inside a line', 'a tune in sixths and diminished; borrowing with two voices, in drop 2 and 3; colours; the movements; other key centres; the elevator'),
+ (8, 'figures on the 7b5-diminished scale; ii-V-I lines by the rules; speed at bebop tempo', 'borrowing with three voices and inside substitutions; the eight expressions; the important minor; the mixes; drop 2 and 4'),
 ]
 wb = openpyxl.load_workbook(OUT + '/piano-levels-final.xlsx')
 def sheet(name, head, widths, rows, wrap=()):
@@ -161,16 +161,17 @@ def sheet(name, head, widths, rows, wrap=()):
         for c in row:
             if c.column in wrap: c.alignment = Alignment(wrap_text=True, vertical='top')
     ws.freeze_panes = 'A2'
-sheet('v0.4 Melodic matrix', ['Figure', 'Ornament', 'Scale family', 'Harris form of it', 'Opens on plain scales (L)', 'Notes a second there', 'Opens on the Harris scale: figures after the scale (order A)', 'Same, chords of the scale first (order B)', 'Notes a second there', 'Source', 'Exercise that does it (plain)', 'Exercise that does it (Harris)'], [34, 30, 14, 18, 10, 9, 14, 14, 9, 30, 44, 50],
-      [[c['figure'], c['ornament'], c['family'], c['harris_scale'], c['plain'], c['nps'], c['harrisA'], c['harrisB'], c['npsH'], 'judgement D from the calibration of triads (L3) and 7th arpeggios (L4); ids with a research placement keep it', c['plain_ids'] if c['ornament'] == 'none' and c['family'] in ('major', 'minor', 'Mixolydian') else ('missing' if c['family'] == 'Lydian dominant' or c['ornament'] != 'none' else c['plain_ids']), c['harris_ids'] if c['ornament'] == 'none' else 'missing (ornament forms M-O*)'] for c in cells], wrap=(1, 11, 12))
-sheet('v0.4 Placement of steps', ['Id', 'Title', 'Level today', 'Level v0.4', 'Where', 'Cell / reason', 'Note'], [16, 70, 8, 8, 12, 80, 50],
+sheet('v0.5 Melodic matrix', ['Figure', 'Ornament', 'Scale', 'Harris form of it', 'Level, each hand', 'Level, together', 'Notes a second there (cap)', 'Harris form: each hand', 'Harris form: together', 'Exercise that does it (plain)', 'Exercise that does it (Harris form) / notes the advanced scale differs by'], [34, 30, 24, 28, 9, 9, 9, 9, 9, 44, 70],
+      [[c['figure'], c['ornament'], c['family'], c['harris_scale'], c['plain'], c['plainT'], c['nps'], c['harris'] or '', c['harrisT'] or '', c['plain_ids'] if (c['ornament'] == 'none' and c['family'] in ('major', 'harmonic minor', 'melodic minor', 'Mixolydian')) or c['family'].startswith(('dominant', '7b5', 'minor 6th')) else 'missing', c['harris_ids'] if c['ornament'] == 'none' else 'missing (wrap forms M-O*)'] for c in cells], wrap=(1, 10, 11))
+sheet('v0.5 Placement of steps', ['Id', 'Title', 'Level today', 'Level v0.4', 'Where', 'Cell / reason', 'Note'], [16, 70, 8, 8, 12, 80, 50],
       [[i, steps[i]['title'][:90] if i in steps else '', steps[i]['tier'] if i in steps else '', lv(i), PLACE[i][0], PLACE[i][1], PLACE[i][2]] for i in allids], wrap=(6,))
-sheet('v0.4 Harmonic ladder', ['Rung', 'Idea', 'Level', 'Must be passed before', 'Ids'], [6, 80, 34, 36, 60], [list(x) for x in LADDER], wrap=(2, 5))
+sheet('v0.5 Harmonic ladder', ['Rung', 'Idea', 'Level', 'Must be passed before', 'Ids', 'Source of the level'], [6, 80, 20, 36, 60, 34], [list(x) for x in LADDER], wrap=(2, 5))
 tab = json.load(open(SP + '/harris_tables.json', encoding='utf-8'))
-sheet('v0.4 Harris scale tables', ['Scale', '"3rds" (every other note, degrees 1-8)', 'Triads', '4-note chords (chord / bass)'], [30, 70, 70, 90], [[k, v['thirds'], ' | '.join(v['triads']), ' | '.join(v['four'])] for k, v in tab.items()], wrap=(2, 3, 4))
-sheet('v0.4 What a player meets', ['Level', 'Barry Harris material met (melodic figures first, harmony later)'], [8, 200], [[l, t] for l, t in LINES], wrap=(2,))
+sheet('v0.5 Harris scale tables', ['Scale', '"3rds" (every other note, degrees 1-8)', 'Triads', '4-note chords (chord / bass)'], [30, 70, 70, 90], [[k, v['thirds'], ' | '.join(v['triads']), ' | '.join(v['four'])] for k, v in tab.items()], wrap=(2, 3, 4))
+sheet('v0.5 What a player meets', ['Level', 'Melodic: new at this level', 'Harmonic: new at this level'], [8, 110, 100], [list(x) for x in LINES], wrap=(2, 3))
+HRS = [['hours jazz today', 3.2, 4.8, 13.8, 18.4, 27.6, 37.4, 62.9, 60.0, 108.1, 336], ['hours jazz v0.4', 3.4, 7.7, 12.7, 23.9, 32.4, 45.8, 63.3, 67.1, 75.9, 332], ['hours jazz v0.5', 3.4, 7.7, 12.8, 24.0, 32.5, 47.5, 65.6, 67.1, 75.7, 336],
+       ['hours classical today', 2.7, 3.6, 8.9, 10.6, 13.8, 13.6, 21.1, 16.8, 24.3, 115], ['hours classical v0.4 = v0.5', 2.3, 5.2, 7.2, 15.8, 17.1, 18.1, 18.9, 20.4, 17.6, 123],
+       ['Harris exercises today (all separate)', 4, 0, 3, 9, 7, 19, 28, 29, 41, 140], ['v0.5 separate exercises', 0, 0, 3, 10, 3, 15, 22, 31, 19, 103], ['v0.5 forms', 0, 0, 1, 2, 7, 14, 26, 16, 21, 87]]
+sheet('v0.5 Hours and counts', ['', 'L0', 'L1', 'L2', 'L3', 'L4', 'L5', 'L6', 'L7', 'L8', 'Total'], [40] + [8] * 10, HRS)
 wb.save(OUT + '/piano-levels-final.xlsx')
 print('sheets ok', len(cells), 'cells; unplaced now', [i for i in allids if i not in PLACE])
-# differences between the two orders
-d = [c for c in cells if c['harrisA'] != c['harrisB']]
-print('order A vs B differ in', len(d), 'of', len(cells), 'cells', sorted({(c['figure'][:12], c['ornament'][:10], c['family'][:5], c['harrisA'], c['harrisB']) for c in d})[:40])
