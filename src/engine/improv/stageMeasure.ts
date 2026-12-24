@@ -382,7 +382,46 @@ export function inferHands<T extends { midi: number; beat?: number; dur?: number
     const sounds = (l: T) => highs.some((h) => Math.min(l.beat! + l.dur!, h.beat! + h.dur!) - Math.max(l.beat!, h.beat!) >= 0.2);
     if (timed && 2 * lows.filter(sounds).length < lows.length) best = null;
   }
-  return ns.map((n) => (best && n.midi < best.at ? 'L' : 'R'));
+  if (best) return ns.map((n) => (n.midi < best!.at ? 'L' : 'R'));
+  // (no such gap: the chords held under the moving line)
+  const held = heldVoicings(ns);
+  return ns.map((_, i) => (held.has(i) ? 'L' : 'R'));
+}
+/** Two notes struck this near each other are one chord (beats). */
+const TOGETHER = 0.13;
+/**
+ * The left hand's voicings where no gap of the whole take parts the hands: over a long solo the line comes down to where the voicings
+ * reach (Cherokee, played review 2026-12-24: every chord was drawn into the treble staff). A voicing is two notes or more struck together,
+ * the lowest under middle C, that ring while the line moves on above them; a short stab is one too, where it lies no higher than they do.
+ * At least two that ring are needed, and no fewer than half of all such chords. Indexes into `ns`.
+ */
+function heldVoicings<T extends { midi: number; beat?: number; dur?: number }>(ns: readonly T[]): Set<number> {
+  const out = new Set<number>();
+  if (!ns.every((n) => n.beat !== undefined && n.dur !== undefined)) return out;
+  const order = ns.map((_, i) => i).sort((a, b) => ns[a].beat! - ns[b].beat!);
+  const groups: number[][] = [];
+  for (const i of order) {
+    const g = groups[groups.length - 1];
+    if (g && ns[i].beat! - ns[g[0]].beat! <= TOGETHER) g.push(i);
+    else groups.push([i]);
+  }
+  const chords = groups.filter((g) => g.length >= 2 && Math.min(...g.map((i) => ns[i].midi)) < 60);
+  const under = new Map<number[], number[]>();
+  for (const g of chords) {
+    const mine = g.filter((i) => {
+      const c = ns[i];
+      const end = c.beat! + c.dur! - 0.1;
+      return groups.some((o) => ns[o[0]].beat! > c.beat! + TOGETHER && ns[o[0]].beat! < end && o.every((k) => ns[k].midi > c.midi));
+    });
+    if (mine.length >= 2) under.set(g, mine);
+  }
+  if (under.size < 2 || under.size * 2 < chords.length) return out;
+  const top = Math.max(...[...under.values()].flat().map((i) => ns[i].midi));
+  for (const g of chords) {
+    const mine = under.get(g) ?? g.filter((i) => ns[i].midi <= top);
+    if (mine.length >= 2) for (const i of mine) out.add(i);
+  }
+  return out;
 }
 /** SPEC-IMPROV-FOLD §14: the hands a take's hand rule names (no split: the left hand is free) — the left hand's line
  *  (from middle C down: the left hand), or the line in both hands (each onset's lowest note the left hand's). Null: no

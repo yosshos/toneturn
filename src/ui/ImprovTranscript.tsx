@@ -1456,7 +1456,8 @@ export function LiveLeadSheet({
   const fills = useFills();
   const short = useShort() && !fills;
   const shape = pageShape(wide, false, true, short);
-  // (eight bars whose staves would be too small to read in the room there is: four, for as long as the window stays as it is)
+  // (eight bars whose staves would be too small to read in the room there is, or whose lines a page crowded with the rules hides: four, for
+  // as long as the window stays as it is — the page before the take is the take's page)
   const win = typeof innerWidth === 'number' ? `${innerWidth}x${innerHeight}` : '';
   const [small, setSmall] = useState<string | null>(null);
   const per = small === win && fills ? Math.min(4, shape.per) : shape.per;
@@ -1475,7 +1476,7 @@ export function LiveLeadSheet({
             <small>{tx('written', lang)}</small>
           </h4>
         )}
-        <LeadSheet t={t} from={from} count={per} line={shape.line} lang={lang} cursor={beat >= 0 ? beat : null} fill={fills} running={open} onPlan={(p) => p && p.scale * 10 < TAKE_FLOOR_GAP && p.lines > 1 && setSmall(win)} roles={roles} bass={fills ? bass : undefined} land={land} />
+        <LeadSheet t={t} from={from} count={per} line={shape.line} lang={lang} cursor={beat >= 0 ? beat : null} fill={fills} running={open} onPlan={(p) => p && (p.paged || p.scale * 10 < TAKE_FLOOR_GAP) && p.lines > 1 && setSmall(win)} roles={roles} bass={fills ? bass : undefined} land={land} />
         {/* (a stage's take keeps the switch by its "To pass") */}
         {!roles && (
           <div className="tx-hint">
