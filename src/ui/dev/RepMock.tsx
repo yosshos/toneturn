@@ -80,7 +80,7 @@ const CSS = `
 :root:root .rm-h .k-btn { margin-inline-start: auto; min-height: 0; height: auto; padding: 0; }
 .rm-ring.toward .level-mark { opacity: 0.38; }
 .k-sheet .lb-cgrid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-:root:root .k-sheet .k-legend { justify-content: flex-start; }
+[dir='rtl'] .rm-key.go > svg { transform: scaleX(-1); }
 .rm-cs { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); min-width: 0; }
 :root:root .rm-c { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: var(--space-2) var(--space-5); min-width: 0; margin: 0; padding: var(--space-2) var(--space-7) var(--space-4); border: 0; border-radius: 0; background: none; color: inherit; font: inherit; text-align: start; }
 .rm-c-tx { display: grid; gap: var(--space-2); min-width: 0; }
@@ -396,7 +396,7 @@ function Screen({ d, tab, setTab, at0, setAt, sheet, setSheet, narrow }: ScreenP
           ))}
           {jazz && xs.length < n && (
             <Tap className="rm-c" data-mock-goal={goal.id}>
-              <span className="rm-key" aria-hidden="true">
+              <span className="rm-key go" aria-hidden="true">
                 <LineIcon k="next" size={20} />
               </span>
               <span className="rm-c-tx">
@@ -791,7 +791,7 @@ function Screen({ d, tab, setTab, at0, setAt, sheet, setSheet, narrow }: ScreenP
             {tx('Essential: the pieces each level builds on.', 'חיונית: היצירות שכל רמה נשענת עליהן.')}
           </p>
           )}
-          <MarksLegend lang={LANG} />
+          <MarksLegend lang={LANG} className="lb-marks-legend" />
         </Sheet>
       )}
     </>
