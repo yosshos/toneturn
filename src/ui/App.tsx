@@ -1091,7 +1091,7 @@ export function App() {
     onVoiceFault((m) => reportError(new Error(m)));
     setEvidenceSource(() => collectEvidence());
     // the silent hand-load log reads the learner's own bests (storage/handLoadLog.ts)
-    setHandLoadLearner(() => ({ items: progressRef.current.drillItems ?? {}, readLevel: () => readingTierOf('keys', progressRef.current.drillItems) }));
+    setHandLoadLearner(() => ({ items: progressRef.current.drillItems ?? {}, readLevel: (inst) => readingTierOf(courseOfInstrument(inst), progressRef.current.drillItems) }));
     installBugReportFlush((cb) => onAuthChange((u) => u && cb()));
   }, []);
 

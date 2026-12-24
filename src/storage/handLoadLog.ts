@@ -9,7 +9,10 @@
 // The look-back (the hands' effort, the session's takes) lives in this tab's sessionStorage: it fades within the hour.
 
 import type { Drill, ItemState, TakeMetrics } from '../engine/drills/types';
+import { isDrumDrill } from '../engine/drills/events';
 import { itemTargetBpm } from '../engine/drills/plan';
+import { drillInst, type TierInst } from '../engine/drills/tierBounds';
+import { twoHandsOn } from '../engine/registry';
 import { itemHandOf } from '../engine/practice/passHand';
 import { readingTierOfDrill } from '../engine/measure/readingTier';
 import { COLD_GAP_MS } from '../engine/measure/sessionsAdapter';
@@ -34,7 +37,7 @@ interface Memo {
 /** What the log needs of the learner: the drill items, and the credited reading level. Set once by the app. */
 export interface LoadLearner {
   items: Record<string, ItemState>;
-  readLevel?: () => number | null;
+  readLevel?: (inst: TierInst) => number | null;
 }
 let learner: (() => LoadLearner) | null = null;
 export const setHandLoadLearner = (f: (() => LoadLearner) | null): void => {
@@ -90,7 +93,8 @@ export interface LoadTakeIn {
  *  item, no matched note). Never throws in the take's way (the callers fire and forget). */
 export function noteHandLoad(o: LoadTakeIn): HandLoadRow | null {
   const { drill: d, m } = o;
-  if ((d.spec.instrument ?? 'piano') !== 'piano' || d.sung || !m.perNote?.length || (m.src !== undefined && m.src !== 'midi')) return null;
+  const inst = drillInst(d);
+  if (!twoHandsOn(inst) || isDrumDrill(d) || d.sung || !m.perNote?.length || (m.src !== undefined && m.src !== 'midi')) return null;
   const mem = load();
   const now = (o.now ?? Date.now()) / 1000;
   const ss = { R: strokesOf(m, 'R'), L: strokesOf(m, 'L') };
@@ -147,7 +151,7 @@ export function noteHandLoad(o: LoadTakeIn): HandLoadRow | null {
   const half = Math.floor(n / 2);
   const own = m.hesitations > 0 && !bad.length;
   const isRead = !o.piece && /read/.test(d.spec.family);
-  const level = isRead ? readLevel?.() : undefined;
+  const level = isRead ? readLevel?.(inst) : undefined;
   const t: CauseTake = {
     id: d.itemId,
     at: now,

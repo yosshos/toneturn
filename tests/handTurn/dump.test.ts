@@ -1,16 +1,13 @@
 import { it } from 'vitest';
 import { writeFileSync } from 'node:fs';
-import { CLEAN, SLOPPY, WEAK_L, cellOf, matrix, planBlocks, play, playCells, playKey, playTopic, sum, topicFam, type HandRun, type Learner } from './sim';
-import { P } from './sim';
+import { CLEAN, SLOPPY, WEAK_L, cellOf, matrix, planBlocks, playCells, playKey, playTopic, sum, topicFam, type HandRun, type Learner } from './sim';
 
-it('dump', () => {
-  const out: Record<string, unknown> = {};
+// Not a check: the hands' table (minutes, longest run, progress) of every module and learner, before and after a change of the rule.
+//   HT_OUT=hands.txt npx vitest run tests/handTurn/dump.test.ts
+it.skipIf(!process.env.HT_OUT)('the hands\' table of every module', () => {
   const all = matrix({}, 8);
   const hasRL = (c: (typeof all)[number]) => { const h = (c.level.specs as { hands?: string }[]).map((s) => s.hands); return h.includes('R') && h.includes('L'); };
   const oneR = (c: (typeof all)[number]) => (c.level.specs as { hands?: string }[]).every((s) => s.hands === 'R');
-  const kinds = new Map<string, string>();
-  for (const c of all) if (c.root === 0) kinds.set(c.level.id, `${c.rung}|${(c.level.specs as { hands?: string; kind?: string }[]).map((s) => `${s.kind}:${s.hands}`).join(',')}`);
-  out.kinds = Object.fromEntries(kinds);
   const third = cellOf((c) => (c.level.specs as { kind?: string }[]).some((s) => s.kind === 'hl-3b'));
   const others = matrix({}, 4).filter((c) => c.root === 0 && c.group === 'major' && c.level.id !== third.level.id);
   const seen = new Set<string>();
@@ -40,7 +37,5 @@ it('dump', () => {
       rows.push(`${L.name.padEnd(15)} R ${av('R')} L ${av('L')} RL ${av('RL')} min | longest one-hand run ${mx('run')} min ${mx('runTakes')} takes, in one two-hand exercise ${mx('pairRun')} min | gain ${av('gain')} at target ${av('done')} exercises ${av('levels')} | takes ${rs[0].takes.length} left ${rs[0].left.toFixed(1)} | ${ss[0].seq}`);
     }
   }
-  void P; void play;
-  writeFileSync(process.env.HT_OUT ?? 'ht.txt', rows.join('\n'));
-  writeFileSync((process.env.HT_OUT ?? 'ht.txt') + '.kinds.json', JSON.stringify(out.kinds, null, 1));
+  writeFileSync(process.env.HT_OUT!, rows.join('\n'));
 }, 600_000);

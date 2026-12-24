@@ -52,6 +52,9 @@ import { localDayOf } from '../localDay';
 import { exerciseOver, handServed, LIMIT_BACK, handShares, noteHandTake, openingHand, turnOver, type HandPlace, type HandState, type Hands, type OneHand } from '../practice/handTurn';
 import { baseLevel, eachHand, handOf, inEachHand, isTwin, otherHand, practisedMs, twinOf } from './eachHand';
 import { handsServed } from './handsServed';
+import { drillInst } from './tierBounds';
+import { isDrumDrill } from './events';
+import { twoHandsOn } from '../registry';
 import { drillKnobs } from '../mastery/learnerRate';
 import { countNoun } from '../plural';
 type T2 = { en: string; he: string };
@@ -1238,8 +1241,8 @@ function toStep(fam: FamilyDef, c: CoachState, step: number, items: Record<strin
 // it: which items of the step are still open, where each hand's form was left, and the move.
 
 const dotted = (d: T2): T2 => ({ en: /[.!?]$/.test(d.en) ? d.en : `${d.en}.`, he: /[.!?]$/.test(d.he) ? d.he : `${d.he}.` });
-/** The hands that work in a take. Only a piano exercise has a form for each hand: the others use both, whatever their spec says. */
-export const workHands = (d: Drill): Hands => ((d.spec.instrument ?? 'piano') === 'piano' && !d.sung ? handsServed(d) : 'RL');
+/** The hands that work in a take. Only a keyboard exercise has a form for each hand (registry twoHandsOn): the others use both, whatever their spec says. */
+export const workHands = (d: Drill): Hands => (twoHandsOn(drillInst(d)) && !isDrumDrill(d) && !d.sung ? handsServed(d) : 'RL');
 /** The exercise a take's time belongs to: the key session's rung, else the step (in any key). */
 const handExOf = (c: CoachState, take: Pick<CoachTake, 'level' | 'stageInfo' | 'kind' | 'variation'>): string =>
   take.stageInfo?.rung ?? (take.kind === 'main' && !take.variation ? take.level.id : take.variation ? (c.steps[c.step] ?? take.level.id) : take.level.id);
