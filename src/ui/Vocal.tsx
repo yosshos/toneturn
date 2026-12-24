@@ -493,17 +493,19 @@ export function VocalScreen({ t, settings, progress, onSettings, onProgress, onB
         progress={progress}
         legacyStarts={legacyStarts(settings) as Record<string, number> | undefined}
         report={(settings.courseStart as Record<string, { report?: 'new' | 'bit' | 'well' } | undefined> | undefined)?.voice?.report ?? null}
-        onDone={(_starts, counts, result) => {
-          // A-LT-TV-1: one `test` row at Done, only with ≥ 1 take (no recordVocal; the row carries the takes' XP, the 20 XP bonus is the `test-xp` row)
-          const row = testResult('voice', counts.takes, counts.clean, true, new Date(), { xp: counts.xp, counted: false });
+        onPart={(result, xp) => {
+          // A-LT-TV-1: one `test` row as the test ends, only with ≥ 1 take (no recordVocal; the row carries the takes' XP, the 20 XP bonus is the `test-xp` row)
+          const row = testResult('voice', result.takes, result.clean, true, new Date(), { xp, counted: false });
           // SPEC-LEVEL-TEST §4.4–§6.1 (only with ≥ 1 take): placedTier, the start outcomes (a lower start only when
           // confirmed), the mark days; the folded starts mirror into the settings blob until the ax: rows sync
-          if (counts.takes > 0)
-            void writeLevelTest(store, result, legacyStarts(settings), localDayOf()).then(({ progress: p, starts }) => {
+          if (result.takes > 0)
+            return writeLevelTest(store, result, legacyStarts(settings), localDayOf()).then(({ progress: p, starts }) => {
               onSettings(startsMirror(starts, settings));
               onProgress(p);
               if (row) void store.recordCompletion(row).then(onProgress);
             });
+        }}
+        onDone={() => {
           if (startTest) onBack();
           else setView({ kind: 'home' });
         }}
