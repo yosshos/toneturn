@@ -298,7 +298,8 @@ PARENT = _ns['P']; SCALE_FORMS = _ns['SCALE_FORMS']; OWNIDEA = _ns['OWNIDEA']; F
 FORMSPLIT = {'arpeggios-13': [(1, lambda s: s['hands'] in ('R', 'L')), (4, lambda s: s['hands'] == 'RL')],
              'arpeggios-6': [(6, lambda s: s.get('octaves') == 4), (7, lambda s: s.get('octaves') != 4)],
              'arpeggios-15': [(7, lambda s: not s.get('minor')), (8, lambda s: bool(s.get('minor')))],
-             'scales-7': [(2, lambda s: s['hands'] in ('R', 'L')), (4, lambda s: s['hands'] == 'RL')]}
+             'scales-7': [(2, lambda s: s['hands'] in ('R', 'L')), (4, lambda s: s['hands'] == 'RL')],
+             'harris-26': [(6, lambda s: s.get('option') == 2), (7, lambda s: s.get('option') == 3)]}
 CAPFAM = ('scales', 'arpeggios', 'fingers', 'control', 'k-modes', 'k-mmhm')
 GRADE_NPS = [1.8, 2.0, 2.2, 2.7, 3.3, 4.0, 4.8, 5.3, 5.9]
 tchanges = []
@@ -333,7 +334,9 @@ def _recipe(q):
 _extra = []
 for q in list(rows):
     i = q['id']
-    if i in FORMSPLIT:
+    if i in SCALE_FORMS and q['track'] == 'classical':
+        q.update(L1='jazz only', anyN=None, handN=None, upN=None, newhand=None)
+    elif i in FORMSPLIT:
         r = D[i]
         for k, (L, flt) in enumerate(FORMSPLIT[i]):
             zero = dict(t=0, n=0, cells=0, req=0)
@@ -341,7 +344,7 @@ for q in list(rows):
             else: _extra.append(dict(q, L1=L, any0=zero, hand0=zero, virtual=True, formpart=1, formk=k, id=i, title=q['title'] + ' (form at L%d)' % L))
     elif i in SCALE_FORMS:
         if q['track'] == 'classical': q.update(L1='jazz only', anyN=None, handN=None, upN=None, newhand=None)
-        else: q.update(harrisform=1)
+        # v0.7: each Harris scale is an exercise of its own, closed in every key of its level by the normal rule (jazz only)
 rows.extend(_extra)
 # the content offered at each (sub, level, track) after the moves: which forms (red-team 5)
 for q in rows:
@@ -700,7 +703,6 @@ for _code, _t, _lv, _sub in (('M-D1', 'Dominant 7th-diminished scale: broken 3rd
                              ('M-D2', 'Dominant 7th-diminished scale: every other note, three notes (not always a triad), with a half step below', 7, 'lines'),
                              ('M-D3', 'Dominant 7th-diminished scale: 7th chords on every degree, chord and diminished in turn', 7, 'lines'),
                              ('M-D4', 'Dominant 7th-diminished scale: the pivot', 8, 'lines'),
-                             ('M-D5', '7b5-diminished scale as a plain scale (advanced variation; the notes it lacks shown at the first meeting)', 7, 'scales'),
                              ('M-D6', '7b5-diminished scale: broken 3rds and 7th chords, every other note', 8, 'lines')):
     addm(_code, _t, _lv, 60, 96, 4, _sub)
 for _code, _t, _lv, _sub in (('M-A1', 'The scale up to the 7th and back, one bar (his unit for every outline)', 2, 'lines'),
