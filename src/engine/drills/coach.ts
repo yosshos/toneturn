@@ -2520,7 +2520,7 @@ function announceBase(t: CoachTake, lang: 'he' | 'en', prev?: CoachTake): string
   // card and the line during the take carry the rest ("C major cadence · I–IV–V–I · root on top · HT" → "C major cadence")
   // (the same exercise in the other hand: the hand is the news, not the title: practice/handTurn.ts)
   const hw = t.drill.spec.hands;
-  if (prev && hw !== 'RL' && prev.drill.spec.hands !== hw && prev.drill.spec.hands !== 'RL' && titleHead(title) === titleHead(prev.drill.title[lang])) return `${PHRASES[hw === 'L' ? 'left' : 'right'][lang]} ${how}${clk}.`;
+  if (prev && hw !== 'RL' && prev.drill.spec.hands !== hw && prev.drill.spec.hands !== 'RL' && titleHead(title) === titleHead(prev.drill.title[lang])) return `${PHRASES[hw === 'L' ? 'left' : 'right'][lang]} ${t.stage === 'free' ? PHRASES.free[lang] : `${how}${clk}.`}`;
   if (prev) return lang === 'he' ? `הבא: ${titleHead(title)}, ${how}${clk}.` : `Next: ${titleHead(title)}, ${how}${clk}.`;
   return lang === 'he' ? `עכשיו: ${title}, ${how}${clk}.` : `Now: ${title}, ${how}${clk}.`;
 }

@@ -469,7 +469,7 @@ if (r.kind === 'timed' && r.verdict === true && item === r.item && bpm > 0 && de
     const out: { h: string; n: number; min: number }[] = [];
     const sum: Record<string, number> = {};
     this.rows.forEach((r, i) => {
-      const min = Math.max(0, (this.rows[i + 1]?.at ?? r.at + 20) - r.at) / 60;
+      const min = Math.max(0, (this.rows[i + 1]?.at ?? r.at + 20_000) - r.at) / 60_000;
       const h = of(r);
       const last = out[out.length - 1];
       if (last?.h === h) (last.n++, (last.min += min));
