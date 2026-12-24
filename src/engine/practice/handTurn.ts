@@ -25,9 +25,6 @@ export const OTHER: Record<OneHand, OneHand> = { R: 'L', L: 'R' };
  * recovery (SPEC-HAND-LOAD REST_MIN_S, 120 s: while one hand works its turn the other has had that rest).
  */
 export const HAND_TURN_MS = 2 * 60_000;
-/** A turn does not end on a miss: the hand plays it again first, up to this much of its turn. GUESS (the rotation's visits do the same,
- *  spiral.ts VISIT_EXTRA: a visit may run longer to end on a clean take). */
-export const TURN_ON_MISS = 1.5;
 /** The weaker hand's time against the stronger's, at most. Owner 2026-12-21 (Chang §II.20's first step, 2:1). */
 export const WEAK_HAND_SHARE = 2;
 /** A hand is the weaker one from this gap on (1 − its tempo reached ÷ the other's), and gets the whole WEAK_HAND_SHARE from
@@ -61,7 +58,7 @@ export interface HandState {
   /** Practice time per exercise this session: each hand's (hands together counts for both), and all of it. */
   ex: Record<string, { R: number; L: number; all: number }>;
   /** The hand working alone without a break, and for how long (null after hands together). */
-  run: { h: OneHand; ms: number } | null;
+  run: { h: OneHand; ms: number; /** …its last take alone. */ last?: number } | null;
   /** Items done for today: their target and stretch, or their limit. */
   fin: string[];
   /** …of them the ones that met their limit, and how often: such a hand comes back once after the other hand's turn (LIMIT_BACK). */
@@ -82,7 +79,7 @@ export function noteHandTake(s0: HandState | undefined, o: { ex: string; hands: 
     ...s,
     clock: Math.max(s.clock, o.elapsed),
     ex: { ...s.ex, [o.ex]: now },
-    run: o.hands === 'RL' ? null : { h: o.hands, ms: ms + (s.run?.h === o.hands ? s.run.ms : 0) },
+    run: o.hands === 'RL' ? null : { h: o.hands, ms: ms + (s.run?.h === o.hands ? s.run.ms : 0), last: ms },
   };
 }
 
@@ -100,19 +97,22 @@ export function handShares(reach: { R: number; L: number }): { R: number; L: num
 /**
  * Has hand `h` used its turn on exercise `ex` while the other hand's form waits? Either its turn's length (the stronger hand's
  * is the shorter one, by the shares), or its fair part of the time this exercise has, so a short block leaves the other hand
- * its turn too. `left`: the ms the exercise still has; Infinity = not known. `ok`: the take was clean; after one that was not, the hand
- * plays it again before it goes (TURN_ON_MISS).
+ * its turn too. `left`: the ms the exercise still has; Infinity = not known. `ok`: the take was clean. A turn does not end on a first
+ * miss: the hand plays it again, once; then it ends whatever that take was (until 2026-12-24 a hand that was never clean kept a short
+ * block to itself: eight right-hand takes in three minutes, none of the left).
  */
 export function turnOver(s: HandState | undefined, o: { ex: string; h: OneHand; shares: { R: number; L: number }; left: number; ok?: boolean }): boolean {
   if (!s?.run || s.run.h !== o.h || s.run.ms <= 0) return false;
   const w = o.shares;
   const turn = (HAND_TURN_MS * w[o.h]) / Math.max(w.R, w.L);
-  if (s.run.ms >= turn * (o.ok === false ? TURN_ON_MISS : 1)) return true;
-  if (!Number.isFinite(o.left) || o.ok === false) return false;
   const t = s.ex[o.ex] ?? { R: 0, L: 0 };
   const all = t.R + t.L + Math.max(0, o.left);
   const fair = (h: OneHand) => (all * w[h]) / (w.R + w.L);
-  return t[o.h] >= fair(o.h) && t[OTHER[o.h]] < fair(OTHER[o.h]) - EVEN_MS;
+  const waits = Number.isFinite(o.left) && t[OTHER[o.h]] < fair(OTHER[o.h]) - EVEN_MS;
+  /** Was the turn over `back` ms ago? */
+  const over = (back: number) => s.run!.ms - back >= turn || (waits && t[o.h] - back >= fair(o.h));
+  // (over before the take that missed: that take was the one more)
+  return over(o.ok === false ? (s.run.last ?? 0) : 0);
 }
 
 /** An exercise with no other form to go to (one hand by nature, or the other hand is done): its time is up once `waiting`

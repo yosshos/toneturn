@@ -109,6 +109,6 @@ export function otherHand(level: LevelDef, from: number, open: readonly number[]
 /** Has the exercise a form in each hand? */
 export const inEachHand = (level: Pick<LevelDef, 'specs'>): boolean => level.specs.some((_, k) => handOf(level, k) === 'R') && level.specs.some((_, k) => handOf(level, k) === 'L');
 /** The practice time an item has in the learner's records (ms): its takes' own times, or its music at that length when a take
- *  kept none (`takeMs`). */
-export const practisedMs = (st: Pick<ItemState, 'takeLog' | 'takes'> | undefined, takeMs: number): number =>
-  !st ? 0 : st.takeLog ? st.takeLog.reduce((a, x) => a + (x.ms ?? takeMs), 0) : (st.takes ?? 0) * takeMs;
+ *  kept none (`takeMs`); its takes in free time are practice too (`stageLog`). */
+export const practisedMs = (st: Pick<ItemState, 'takeLog' | 'takes' | 'stageLog'> | undefined, takeMs: number): number =>
+  !st ? 0 : (st.takeLog ? st.takeLog.reduce((a, x) => a + (x.ms ?? takeMs), 0) : (st.takes ?? 0) * takeMs) + (st.stageLog?.length ?? 0) * takeMs;
