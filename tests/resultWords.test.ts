@@ -1,5 +1,12 @@
 // The result strip's words (owner-approved 2026-12-23, docs/mockups/result-strip-2026-12-23), its countdown, and the finger numbers of
 // sight-reading. All pure: they repeat what the engines decided, in one form for every module.
+import { readdirSync, readFileSync } from 'node:fs';
+import { generate } from '../src/engine/drills/generate';
+import { analyzeTake } from '../src/engine/drills/analyze';
+import { reviewOf } from '../src/engine/drills/review';
+import { spotLine, takeSpots } from '../src/engine/drills/takeSpots';
+import { missWhy } from '../src/engine/diagnose/missWhy';
+import type { DrillSpec } from '../src/engine/drills/types';
 import { describe, expect, it } from 'vitest';
 import { askText, countedLine, errorsLine, goodLine, leftOver, nextAsk, pieceWords, takeWords, type Ask } from '../src/engine/resultWords';
 import { errorsAllowed } from '../src/engine/verdict/bar';
@@ -27,7 +34,8 @@ describe('the verdict, one line, the count', () => {
     const w = takeWords(take({ verdict: 'not', of: 7, ok: 5, missing: 2, wrong: 0 }));
     expect(w.line!.en).toBe('2 of 7 notes missing');
     expect(w.count).toBeNull();
-    expect(errorsLine({ wrong: 1, missing: 1, total: 9 })!.en).toBe('2 of 9 notes wrong or missing');
+    expect(errorsLine({ wrong: 1, missing: 1, total: 9 })!.en).toBe('1 wrong, 1 missing in 9 notes');
+    expect(errorsLine({ wrong: 3, missing: 1, extra: 2, total: 9 })!.he).toBe('3 שגויים, 1 חסר, 2 מיותרים, מתוך 9 צלילים');
     expect(errorsLine({ wrong: 0, total: 9 })).toBeNull();
   });
   it('how many are allowed: one function, unsaid at 0, said when the grader allows some', () => {
@@ -139,13 +147,31 @@ describe('the take\'s own errors (verdict/count.ts)', () => {
     expect(countedLine(e(['replaced', 'corrected'], 8))!.en).toBe('2 of 8 notes wrong');
     expect(countedLine(e(['time'], 8))!.en).toBe('1 of 8 notes off the beat');
     expect(countedLine(e(['added', 'added'], 8))!.en).toBe('2 extra notes');
-    expect(countedLine(e(['replaced', 'time', 'added'], 40))!.en).toBe('3 errors in 40 notes. 2 are allowed');
+    expect(countedLine(e(['replaced', 'time', 'added'], 40))!.en).toBe('1 wrong, 1 extra, 1 off the beat in 40 notes. 2 are allowed');
     expect(countedLine(e([], 8))).toBeNull();
   });
   it('the first error is the line, its bar first; the count stands under it', () => {
     const errors = { ...(e(['replaced', 'missing', 'missing'], 40) as object), share: 0.925, brushes: [], say: { line: { en: '3 errors, 2 allowed: C instead of D, bar 2', he: 'x' }, aim: { en: 'a', he: 'a' }, first: { en: 'C instead of D, bar 2', he: 'C במקום D, תיבה 2' }, most: 2 } };
     const w = takeWords(take({ verdict: 'almost', of: 40, ok: 37, wrong: 1, missing: 2, errors } as never));
     expect(w.line).toEqual({ en: 'Start with bar 2: C instead of D', he: 'להתחיל בתיבה 2: C במקום D' });
-    expect(w.count!.en).toBe('3 of 40 notes wrong or missing. 2 are allowed');
+    expect(w.count!.en).toBe('1 wrong, 2 missing in 40 notes. 2 are allowed');
+  });
+  // Coordinator 2026-12-24: the line said one spread and the sheet another, and both said "SD"
+  it('the spread is one number, on the line and in the sheet, in plain words; "every note came late" only when it is so', () => {
+    const d = generate({ family: 'scales', kind: 'scale', key: 0, scale: 'major', hands: 'R', octaves: 2 } as DrillSpec);
+    const ms = 60000 / 80;
+    const off = [0, 95, -80, 20, 110, -100, 5, -90, 105, 0];
+    const play = (f: (i: number) => number) => d.notes.map((n, i) => ({ pitch: n.pitch, on: n.beat * ms + f(i), off: n.beat * ms + f(i) + 200, vel: 70 }));
+    const m = analyzeTake(d, 80, play((i) => off[i % off.length]));
+    expect(m.verdict).toBe('not');
+    const said = /by about (\d+) ms/.exec(missWhy(m).en);
+    expect(said, missWhy(m).en).not.toBeNull();
+    expect(Number(said![1])).toBe(Math.round(reviewOf(m).time!.sd!));
+    const src = (function walk(dir: string): string[] { return readdirSync(dir, { withFileTypes: true }).flatMap((x) => (x.isDirectory() ? walk(`${dir}/${x.name}`) : /\.tsx?$/.test(x.name) ? [`${dir}/${x.name}`] : [])); })('src');
+    const bad = src.flatMap((f) => readFileSync(f, 'utf8').split('\n').flatMap((l, i) => (/\b(?:en|he): [`'"][^`'"]*(?:\bSD\b|סטיית תקן)/.test(l.replace(/\$\{[^}]*\}/g, '')) ? [`${f}:${i + 1}`] : [])));
+    expect(bad).toEqual([]);
+    const late = (n: number) => { const p = play((i) => (i < n ? 170 : 0)); const x = { ...analyzeTake(d, 80, p), steadyOffset: undefined }; return spotLine(d, takeSpots(d, { ...x, verdict: 'not', timingFail: true }, p, 80).spots, 80)?.en ?? ''; };
+    expect(late(d.notes.length)).toMatch(/^Every note came late/);
+    expect(late(Math.ceil(d.notes.length * 0.7))).toMatch(/^Most notes came late/);
   });
 });

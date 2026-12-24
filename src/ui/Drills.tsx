@@ -3,6 +3,7 @@
 
 import { handsServed, lineOnly } from '../engine/drills/handsServed';
 import { subGapShares } from '../engine/practice/subGate';
+import { activeSteps } from '../engine/practice/planStep';
 import { takeComponents, type TakeComponents } from '../engine/tunes/components';
 import { SessionOffNote } from './CrossCredit';
 import { endSitting, lastSoundingOf, noteAudience } from './dayCreditStore';
@@ -112,7 +113,7 @@ import { namedOnce } from './coachBar';
 import { RESULT_READ_MIN_MS } from '../speech/talk';
 import { piano, store, tts } from './services';
 import { spokenMs, toniSays, useToniReady } from './takeVoice';
-import type { TakeVerdict } from '../speech/spokenTake';
+import { verdictSaid, type TakeVerdict } from '../speech/spokenTake';
 import { HF_OFF, HF_REVIEW_MS, listTail, useHandsFree } from './handsFree';
 import { pauseActivity, resumeActivity } from './activity';
 import { afterLineGapMs, untilRead, type LineOnScreen } from '../engine/piece/between';
@@ -253,7 +254,7 @@ import { checkOf as ltCheckOf, knownFresh, nextProbe as ltNextProbe, variantsMet
 import type { Outcome as LtOutcome, Scope as LtScope, TestUnit as LtUnit } from '../engine/levelTest/types';
 import { isPlacedHow, unitsRun, type UnitsRun } from '../engine/levelTest/write';
 import { stepKeys, stepKeysAt, testEdges, unitStarts } from '../engine/testUnits';
-import { testProbeBpm } from '../engine/tempo/start';
+import { levelProbeBpm, probeSize } from '../engine/levelTest/fit';
 import { echoesBefore, echoProbeDrill } from '../engine/levelTest/echo';
 import { probeLickIds, probeOutcome, probeRuleMet, probeRuleOf, stageProbeDrill } from '../engine/improv/testProbe';
 import { IMPROV_TEST_TX, ImprovProbeCard, ImprovProbeNote, ImprovTestOffer, improvSomethingClosed, isImprovScope } from './ImprovTest';
@@ -295,7 +296,7 @@ import { pieceInstrument } from '../engine/piece/instrument';
 import { readingArea } from '../engine/progressView';
 import { readingTierOf } from './courseProgress';
 import { loadPieces as loadStoredPieces } from '../storage/pieceStore';
-import { KeysDiagram, ModeEarCard, NameCard, DiagramLegend, EarModeLegend, ModeWord, earPromptDrill, CauseLine, ModeChip } from './KeysDiagram';
+import { KeysDiagram, NamedKeys, ModeEarCard, NameCard, DiagramLegend, EarModeLegend, ModeWord, earPromptDrill, CauseLine, ModeChip } from './KeysDiagram';
 import { modeCause, type ModeCause } from '../engine/modeCause';
 import type { Mode } from '../engine/presentationMode';
 import { itemLevelOf, modeHash, playedFromNotation, stepModesOf, subOfDrill, symbolTaught, takeModeOf } from '../engine/drills/takeMode';
@@ -360,7 +361,7 @@ import { type HeardNote, TakeTranscript, encoreSender, txSourceOf, usePhraseBook
 import { lhTakeResult, type LhTakeResult } from '../engine/alsoEvidence';
 import { encoreSrcOf } from '../engine/improv/sendToEncore';
 import type { CapturedNote } from '../engine/improv/stageMeasure';
-import { aboveClosedTempo, channelOfMode, courseOfInstrument, fadeable, memoryOpenOf, READING_FAMILY, rhythmDrill, sightForToday, staffFade, type GateInput } from '../engine/channelPlan';
+import { aboveClosedTempo, channelOfMode, courseOfInstrument, fadeable, memoryOpenOf, readingStep, READING_FAMILY, rhythmDrill, sightForToday, staffFade, type GateInput } from '../engine/channelPlan';
 import type { Fade } from '../engine/presentation'; // phase 6: channels, visible
 import { FadedScore, ShowNotesButton } from './FadedScore';
 import { TakeStaff } from './TakeStaff';
@@ -376,7 +377,7 @@ import { coolingDown, heatLevel, itemStatus, withCeiling, type ItemStatus } from
 import { askedBpm, keySessionLadder, subDrill, takePlay } from '../engine/drills/stages';
 import { withKeyLead, withKeyRound } from '../engine/practice/keyRound';
 import { hearingAllowance, overHearings } from '../engine/practice/hearings';
-import { chunkedFor, isChunkTake } from '../engine/drills/earChunks';
+import { callSize, chunkedFor, isChunkTake } from '../engine/drills/earChunks';
 import { keyPreferOf } from './courseProgress';
 import { linkOpenSides } from '../engine/drills/switchFamily';
 import { KS_MINUTES, ksPlan, stageView, startLine } from '../engine/drills/keyCoach';
@@ -629,6 +630,7 @@ export function DrillScore({ drill, ds, result, beat = -1, lang = 'en', bpm, liv
           </p>
         )}
         <TakeStaff drill={drill} fingering={ds.showFingering} result={result} beat={beat} live={live} lang={lang} cue={cue} prior={prior} roles={roles} />
+        {drill.keyNames && !result && <NamedKeys drill={drill} beat={beat} lang={lang} />}
       </>
     );
   }
@@ -1086,7 +1088,7 @@ function DrillsScreen({ starts, testClean, tested = false, lang, settings, onSet
   }, [rate]); // eslint-disable-line react-hooks/exhaustive-deps
   const sight = useMemo(() => {
     const inst = ds.instrument ?? 'piano';
-    return sightForToday(settings.sightDose, { instrument: inst, items, order: ds.keyOrder, start: starts[READING_FAMILY[inst]], tier: readingTierOf(courseOfInstrument(inst), items), key: inst === 'drums' ? null : ((k) => (k ? improvRootOf(k) : null))(dayKeyIfKept(inst)), day: chDay });
+    return sightForToday(settings.sightDose, { instrument: inst, items, order: ds.keyOrder, start: starts[READING_FAMILY[inst]], tier: readingTierOf(courseOfInstrument(inst), items), key: inst === 'drums' ? null : ((k) => (k ? improvRootOf(k) : null))(dayKeyIfKept(inst)), day: chDay, ...readingStep(activeSteps(settings.planStep, courseOfInstrument(inst), items, Date.now())) });
   }, [settings.sightDose, items, ds.instrument, ds.keyOrder, chDay, starts]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (sight?.keep) onSettings({ sightDose: sight.keep });
@@ -3143,7 +3145,9 @@ function DrillRun({ onMode, subW, lang, ds, cal, queue, start, items, onTake, on
   const stayOf = (b: number) =>
     !drill || coach || round || atTarget
       ? null
-      : stayAfterClean({ itemId: drill.itemId, bpm: b, target: itemTargetBpm(drill), takes: count.current.takes, last: i >= queue.length - 1, single: solo, fresh: isFreshCall(drill.spec), reading: isReadingCall(drill.spec), timed: !drill.untimed });
+      : stayAfterClean({ itemId: drill.itemId, bpm: b, target: itemTargetBpm(drill), takes: count.current.takes, last: i >= queue.length - 1, single: solo, fresh: isFreshCall(drill.spec), reading: isReadingCall(drill.spec), timed: !drill.untimed, ...(drill.listen ? { earCleans: earRun.current.id === drill.itemId ? earRun.current.n : 0 } : {}) });
+  /** By ear: whole calls clean at the target, in a row (stepSession.ts EAR_CLEANS). */
+  const earRun = useRef<{ id: string; n: number }>({ id: '', n: 0 });
   const hfMiss = useRef(0);
   // SPEC-CLIMB-SYNC §9.2a: a list run's miss memory (misses in a row, the bars) and today's last clean speed per item
   const runMiss = useRef<MissRun | null>(null);
@@ -3795,7 +3799,9 @@ function DrillRun({ onMode, subW, lang, ds, cal, queue, start, items, onTake, on
   const done = (m00: TakeMetrics, _played: PlayedNote[], frames?: TakeFrames, diagPlayed?: PlayedNote[]) => {
     // AUDIT-BY-EAR G1 / G3: the take used up its fresh call (the next take draws a new one) and keeps its hearings and salt
     const fc = drill.spec.salt ? consumeFreshCall(drill.itemId) : null;
-    const m0: TakeMetrics = drill.spec.salt ? { ...m00, salt: drill.spec.salt, hearings: fc && fc.salt === drill.spec.salt ? fc.hearings : 1, ...(drill.chunk ? { ck: drill.chunk.len } : {}) } : m00;
+    // (the notes of the call it played: a whole short call too, so its misses are counted, earChunks.ts)
+    const earLen = drill.chunk?.len ?? callSize(drill);
+    const m0: TakeMetrics = drill.spec.salt ? { ...m00, salt: drill.spec.salt, hearings: fc && fc.salt === drill.spec.salt ? fc.hearings : 1, ...(earLen !== null ? { ck: earLen } : {}) } : m00;
     // SPEC-AREA-MEASURE §3.11: a take read at sight (its item's first contact) is judged by the sight profile, so the
     // fresh attempt the Sight-reading rank reads (ladder.ts c0) is REP §3.4's clean, not a drill's 100 %
     const sightTake = channelOf(drill, stateOf(drill)) === 'page-sight';
@@ -4071,10 +4077,12 @@ function DrillRun({ onMode, subW, lang, ds, cal, queue, start, items, onTake, on
     const rHold = m.verdict === 'almost' || (m.verdict === 'not' && (!rg || rg.grade === 'hold'));
     const rNext = (b: number) => (rHold || !rg ? b : Math.max(floorBpm(b, drill.startBpm), missBpm(b, rNpb, rg)));
     if (fgStop && !hfOn) setFgOfferStop(fgTd ? fgStop : null);
+    if (drill.listen) earRun.current = m.verdict === 'clean' && !isChunkTake(drill) && bpm >= itemTargetBpm(drill) - 0.5 ? { id: drill.itemId, n: (earRun.current.id === drill.itemId ? earRun.current.n : 0) + 1 } : { id: '', n: 0 };
     if (hfOn) {
       const nextD = queue[i + 1];
+      const earOver = m.verdict === 'clean' && !!drill.listen && stayOf(bpm) === 'done';
       // owner 2026-12-20: a fresh item at the end of its list goes on with a new passage by itself (listTail), no end-of-list line
-      const { tail: nextTx, passage, same } = listTail(nextD?.title, isFreshCall(drill.spec), !!nextD || drawsAnew(drill, generate));
+      const { tail: nextTx, passage, same } = listTail(nextD?.title, isFreshCall(drill.spec), !!nextD || (!earOver && drawsAnew(drill, generate)));
       const goNext = () => {
         if (!passage) return go(i + 1, true);
         hfMiss.current = 0;
@@ -4125,9 +4133,9 @@ function DrillRun({ onMode, subW, lang, ds, cal, queue, start, items, onTake, on
       const almost = m.verdict === 'almost';
       const gl = rg ? missGradeLine(rg, rr ? askedBpm(drill, rr.bpm) : undefined) : null;
       // a break suggested: the run pauses before the next count-in (Resume continues)
-      if (!rr || rr.step !== 'next') return hfSchedule(retryLine(ml, { from: bpm, to: rr ? rr.bpm : bpm, grade: rg?.grade, almost, gl }), false, () => (setRes(null), setAgain(true), setBpm(rr ? rr.bpm : bpm), setTake((t) => t + 1)), { rest: !!rg?.rest, bpm: rr ? rr.bpm : bpm, ...(rg?.rest || rg?.spot !== undefined ? {} : { next: { again: true, ...(rr && rr.bpm !== bpm ? { bpm: askedBpm(drill, rr.bpm), from: askedBpm(drill, bpm) } : {}) } }) });
+      if (!rr || rr.step !== 'next') return hfSchedule(retryLine(ml, { from: bpm, to: rr ? rr.bpm : bpm, grade: rg?.grade, almost, gl }), false, () => (setRes(null), setAgain(true), setBpm(rr ? rr.bpm : bpm), setTake((t) => t + 1)), { almost, rest: !!rg?.rest, bpm: rr ? rr.bpm : bpm, ...(rg?.rest || rg?.spot !== undefined ? {} : { next: { again: true, ...(rr && rr.bpm !== bpm ? { bpm: askedBpm(drill, rr.bpm), from: askedBpm(drill, bpm) } : {}) } }) });
       // (the same chart comes again: nothing to come back to)
-      return hfSchedule(same ? retryLine(ml, { from: bpm, to: bpm, grade: rg?.grade, almost, gl }) : RUN_LINES.comeBack(nextTx), false, goNext, { ...(passage ? { bpm } : {}), ...saidGoOn(nextD, passage, same) });
+      return hfSchedule(same ? retryLine(ml, { from: bpm, to: bpm, grade: rg?.grade, almost, gl }) : RUN_LINES.comeBack(nextTx), false, goNext, { almost, ...(passage ? { bpm } : {}), ...saidGoOn(nextD, passage, same) });
     }
     // (the same rule by hand: a clean take never lowers the tempo, a miss drops by the measured amount, "almost" holds)
     setBpm((b) => (m.verdict === 'clean' ? clampToStop(drill.itemId, Math.max(b, lad.next.bpm), fgStops.current) : rNext(b)));
@@ -4285,7 +4293,8 @@ function DrillRun({ onMode, subW, lang, ds, cal, queue, start, items, onTake, on
     const says = nx.end
       ? [...(dl?.voidLine ? (dl.voidLine.say ?? [dl.voidLine.en]) : [clean ? PHRASES.clean.en : `${missLine(mk).en.replace(/[.]$/, '')}.`]), ...(autoEnd ? [] : [PHRASES.done.en])]
       : nx.line.say?.length ? nx.line.say : nx.line.en.split(/(?<=[.!?])\s+/).filter((x) => x.trim());
-    const said: TakeVerdict = nx.end ? { clean, ...(autoEnd ? { last: true } : {}) } : { clean, ...(nx.rest || nx.spot !== undefined ? {} : saidNextOf(cTake, coachTake(coach, nx.state, { ...items, ...local.current }, ds.keyOrder, freeOk))) };
+    const v = verdictSaid(dl?.voidLine ? null : m.verdict);
+    const said: TakeVerdict = nx.end ? { ...v, ...(autoEnd ? { last: true } : {}) } : { ...v, ...(nx.rest || nx.spot !== undefined ? {} : saidNextOf(cTake, coachTake(coach, nx.state, { ...items, ...local.current }, ds.keyOrder, freeOk))) };
     const clock = new StartClock({ takeEndedAt: t0, gapMs: nx.spot !== undefined ? HF_REVIEW_MS : HF_REVIEW_MS + 300, read, lineMs: spokenMs('en', says, said), chained: true });
     cClock.current = nx.rest && !nx.end ? null : clock;
     // (ONE-ENGINE item 2: capped, as the shared hands-free loop — a speech that never settles cannot hold the count-in)
@@ -4325,7 +4334,9 @@ function DrillRun({ onMode, subW, lang, ds, cal, queue, start, items, onTake, on
   const saidNextOf = (now: CoachTake, raw: CoachTake): Pick<TakeVerdict, 'next'> => {
     const [a, b] = [askOfTake({ ...now, stage }), askOfTake(withOwn(raw))];
     const again = a.id === b.id;
-    return { next: { again, ...(again && a.bpm === b.bpm && a.pace === b.pace ? {} : { bpm: b.bpm, ...(again && a.unit === b.unit ? { from: a.bpm } : {}) }) } };
+    // (the same exercise in another note value, ♩60 after ♩60: "Shorter notes" on the screen, never "Faster")
+    const value = again && !!a.pace && !!b.pace && a.pace !== b.pace && (b.pace - a.pace) * ((b.bpm ?? 0) - (a.bpm ?? 0)) <= 0;
+    return { next: { again, ...(value ? { value: true as const } : {}), ...(!again && now.level.id === raw.level.id ? { more: true as const } : {}), ...(again && a.bpm === b.bpm && a.pace === b.pace ? {} : { bpm: b.bpm, ...(again && a.unit === b.unit ? { from: a.bpm } : {}) }) } };
   };
   /** S-100 / S-129: the coach steps aside into the loop (bars `from`…`to` of the take, about −10 %); its timer and voice
    *  stop until the loop ends (exitLoop resumes the session). */
@@ -4499,11 +4510,12 @@ function DrillRun({ onMode, subW, lang, ds, cal, queue, start, items, onTake, on
       }
       const n = ++hfMiss.current;
       const ml = missLine(smLine);
-      if (n < 3) return hfSchedule(RUN_LINES.noRush(ml), false, redo, { next: { again: true } });
+      const almost = m.verdict === 'almost';
+      if (n < 3) return hfSchedule(RUN_LINES.noRush(ml), false, redo, { almost, next: { again: true } });
       // the move-on of a free stage too (staff part 3: sight-reading hands-free): a fresh item at the end of its list goes
       // on with another passage by itself (listTail), never "that is the list" and a Play click
       const { tail: stageTail, passage: stagePassage, same } = listTail(queue[i + 1]?.title, isFreshCall(drill.spec), !!queue[i + 1] || drawsAnew(drill, generate));
-      return hfSchedule(same ? RUN_LINES.noRush(ml) : RUN_LINES.comeBack(stageTail), false, stagePassage ? () => ((hfMiss.current = 0), redo()) : () => go(i + 1, true), saidGoOn(queue[i + 1], stagePassage, same));
+      return hfSchedule(same ? RUN_LINES.noRush(ml) : RUN_LINES.comeBack(stageTail), false, stagePassage ? () => ((hfMiss.current = 0), redo()) : () => go(i + 1, true), { almost, ...saidGoOn(queue[i + 1], stagePassage, same) });
     }
   };
   // Piano fingering on the score: the review's "Other fingering?" and (the switch on) the next-key finger.
@@ -5841,6 +5853,18 @@ function SectionLevelTest({ autoBegin, lang, ds, lickBook, cal, items, onTake, o
     [cat, inst, tracks, bassTuning, kit, noJazz],
   );
   const edges = useMemo(() => testEdges(units), [units]);
+  const unitAreaOf = (k: string): string => units.find((u) => u.key === k)?.area ?? '';
+  // the size of a step's probe at a level (levelTest/fit.ts: no probe harder than the level above)
+  const sizes = useRef(new Map<string, ReturnType<typeof probeSize> | null>());
+  const sizeOf = (id: string, level: number) => {
+    const k = `${id}|${level}`;
+    if (!sizes.current.has(k)) {
+      const d = drillFor(id);
+      const area = units.find((u) => u.steps.some((s) => s.id === id))?.area ?? '';
+      sizes.current.set(k, d ? probeSize(d, levelProbeBpm(d, area, level)) : null);
+    }
+    return sizes.current.get(k)!;
+  };
   const catalogue = useMemo(() => String(units.reduce((h, u) => (h * 31 + u.steps.length + u.levels.length * 7) >>> 0, units.length)), [units]);
   const ctx = useRef<LtCtx | null>(null);
   const makeCtx = (p: Progress | null): LtCtx => {
@@ -5892,9 +5916,10 @@ function SectionLevelTest({ autoBegin, lang, ds, lickBook, cal, items, onTake, o
         return knownFresh(own ? lastOfUnit(u) : Math.max(0, ...units.filter((x) => x.area === u.area).map((x) => lastOfUnit(x) ?? 0)) || null, nowMs);
       },
       retest: (a) => flagged.has(a),
-      selfLevel: report === 'well' ? SELF_REPORT_WELL_TIER : null,
+      // ("New to this" starts at the bottom: the first check is a Level 0 one)
+      selfLevel: report === 'well' ? SELF_REPORT_WELL_TIER : report === 'new' ? 0 : null,
       cleanSteps: new Set(),
-      use: { takes, last, keyTakesOf: keyTakesOf, stepTakesOf: (id) => stepKeys(id).reduce((n, k) => n + keyTakesOf(id, k), 0) || keyTakesOf(id, -1) },
+      use: { takes, last, sizeOf, keyTakesOf: keyTakesOf, stepTakesOf: (id) => stepKeys(id).reduce((n, k) => n + keyTakesOf(id, k), 0) || keyTakesOf(id, -1) },
       keysOf: (id, at) => (at ? stepKeysAt(id, at.level) : stepKeys(id)),
       secondsOf: () => 45,
       // SPEC-CONTENT-PREREQ B.2: an improvisation probe = the plain stage + one rule of its level (improv/testProbe.ts)
@@ -5987,7 +6012,8 @@ function SectionLevelTest({ autoBegin, lang, ds, lickBook, cal, items, onTake, o
     const d2 = drillFor(probe.step, probe.key);
     if (!d2) return null;
     // a reading probe: a fresh passage of its step (level) in its key, noted as seen as it shows
-    const d1 = isReadingCall(d2.spec) ? servedReading(d2, `${ltRun.current}.${take}`, { sources: readSrc, items }) : d2;
+    // (at Level 0 the app's own short passage, never a library excerpt: no dynamics, nothing but the notes)
+    const d1 = isReadingCall(d2.spec) ? servedReading(d2, `${ltRun.current}.${take}`, { sources: probe.level > 0 ? readSrc : null, items }) : d2;
     // SPEC-LH-COMP-AXIS §3.1: an improvisation stage probe serves the learner's at-level comping rung (never the frontier;
     // the test does not grade the left hand: the verdict is the right hand's, §4)
     const d0 = lhCompTake(d1, lhLearnerOf(knownLearner(items, knownLevelsNow(items))), { kind: 'test', mic: inputSource(d1).src !== 'midi' });
@@ -6000,7 +6026,7 @@ function SectionLevelTest({ autoBegin, lang, ds, lickBook, cal, items, onTake, o
     const prior = (view?.state ?? st)?.units[probe.unit]?.probes ?? [];
     const echo = echoProbeDrill(d0, echoesBefore(prior, (r) => { const x = drillFor(r.step, r.key); return !!x && isEchoCall(x); }), itemTargetBpm(d0));
     if (echo) return echo;
-    return { ...d0, startBpm: testProbeBpm(itemTargetBpm(d0)) };
+    return { ...d0, startBpm: levelProbeBpm(d0, unitAreaOf(probe.unit), probe.level) };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [probe?.unit, probe?.step, probe?.key, probe?.level, probe?.variant, probe?.tempoUp, take]);
   const prevChips = useRef<{ key: string; bpm: number; mode?: string } | null>(null);
@@ -6060,8 +6086,10 @@ function SectionLevelTest({ autoBegin, lang, ds, lickBook, cal, items, onTake, o
   // a stopped reading passage was seen: another one comes, when the player is ready (a clean stop is no try)
   const readStops: StopHost = { kind: 'test', onStop: (s) => byPlayer(s) && drill && isReadingCall(drill.spec) && (setStoppedRead(true), setTake((t) => t + 1)) };
   const [stoppedRead, setStoppedRead] = useState(false);
-  const done = (m: TakeMetrics, played: PlayedNote[] = []) => {
+  const done = (mTake: TakeMetrics, played: PlayedNote[] = []) => {
     if (!drill || !unit || !probe) return;
+    // the one reading bar (analyze.ts sightVerdict): a passage read at sight is judged here as everywhere else
+    const m: TakeMetrics = unit.channel === 'reading' && !mTake.stopped ? { ...mTake, verdict: sightVerdict(mTake) } : mTake;
     const d = drill;
     const stt = items[d.itemId] ?? newItem(d);
     const measured = unit.area === 'reading' || unit.area === 'byear';
@@ -6241,6 +6269,8 @@ function SectionLevelTest({ autoBegin, lang, ds, lickBook, cal, items, onTake, o
     },
     level: probe.level,
     stage: 'c',
+    // (the very first check of someone new waits for him: no clock)
+    ...(probe.level === 0 && (view?.state ?? st)?.takes === 0 ? { open: true } : {}),
     scope: `lt:${course}:${probe.step}`,
     onBurn: (burns, same) => {
       if (burns >= 2) {

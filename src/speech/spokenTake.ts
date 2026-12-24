@@ -11,15 +11,20 @@ import { countLine, NOT_CLEAN, PASSED, PHRASES, TEMPO_MAX, TEMPO_MIN, tempoPhras
 export interface TakeVerdict {
   /** Clean / not clean; null or absent: no take was judged (a brief, a hand-over, a take that did not count). */
   clean?: boolean | null;
+  /** …and not clean, it was "almost": the word on the screen, from the same verdict (TakeMetrics.verdict; `verdictSaid`). */
+  almost?: boolean;
   /** The next take is the same one again. */
   again?: boolean;
   /** What comes next, from the coach itself (owner 2026-12-23: "he just says Passed and not what we play next"): said whatever the
    *  shown line's wording is. `bpm`: its tempo when it is news (another passage, another tempo); null: untimed. */
-  next?: { again: boolean; bpm?: number | null; /** The same take again: the tempo just played, so the move is named ("Faster."). */ from?: number | null };
+  next?: { again: boolean; bpm?: number | null; /** The same take again: the tempo just played, so the move is named ("Faster."). */ from?: number | null; /** The same take in another note value: the ♩ says nothing of its pace, so no "Faster" is said. */ value?: true; /** Another item of the same exercise (the other hand, the next key): it goes on, so it is no "Next exercise". */ more?: true };
   /** Nothing of this kind comes after it (the workout block is over, the session ends): only how it went is said — the hand-over says
    *  what follows (played run 2026-12-23: "the next one, sixty-one", then "Next exercise."). */
   last?: boolean;
 }
+
+/** The verdict of a take as the voice says it: the one the screen shows. Null: no take was judged. */
+export const verdictSaid = (v: 'clean' | 'almost' | 'not' | 'void' | null): Pick<TakeVerdict, 'clean' | 'almost'> => (v === null || v === 'void' ? { clean: null } : { clean: v === 'clean', ...(v === 'almost' ? { almost: true } : {}) });
 
 /** Wrong notes are said by number up to this many (each count has its recording). */
 const COUNT_MAX = 40;
@@ -119,6 +124,8 @@ const TEMPI = new Set(Array.from({ length: TEMPO_MAX - TEMPO_MIN + 1 }, (_, i) =
 /** Said of the take that ended, beside its verdict: a level or a mark earned, the best so far. */
 const PAST: readonly string[] = [P('newLevel'), P('target'), P('limit'), P('nice'), P('great'), P('easy')];
 
+/** The bare words of a take that was not clean. */
+const NOT_YET: readonly string[] = [P('notYet'), NOT_CLEAN.en, NOT_CLEAN.en.replace(/\s*—/g, ',')];
 /** A move of the take just played: said only when it comes again. */
 const SAME_TAKE: readonly string[] = [P('faster'), P('slower'), P('sameTempo'), P('again'), P('backTo')];
 
@@ -159,10 +166,14 @@ export function spokenTake(pieces: readonly string[], has: (s: string) => boolea
   const lines = o.last ? pieces.map((p) => p.replace(/\s*[—,]?\s*\bagain\b/gi, '')) : pieces;
   let found = lines.map((p) => p.trim()).filter(Boolean).flatMap((p) => read(p, has, !!o.clean));
   // (a take that did not count has no verdict: what the line says of it is said)
+  if (o.almost) found = found.map((f) => (f.verdict && NOT_YET.includes(f.say[0]) ? { ...f, say: [P('almost'), ...f.say.slice(1)] } : f));
   if (o.last) found = typeof o.clean !== 'boolean' ? found : found.filter((f) => f.verdict || f.say.every((s) => PAST.includes(s)));
   else if (o.next) {
-    const { again, bpm, from } = o.next;
-    const move: PhraseId = again && typeof bpm === 'number' && from && Math.round(bpm) !== Math.round(from) ? (bpm > from ? 'faster' : 'slower') : again ? 'again' : 'nextOne';
+    const { again, bpm, from, value, more } = o.next;
+    // (the exercise goes on: never "Next exercise")
+    if (again || more) found = found.flatMap((f) => (f.say[0] !== P('nextOther') ? [f] : again ? [] : [{ ...f, say: [P('nextOne')] }]));
+    if (value) found = found.filter((f) => f.verdict || !SAME_TAKE.includes(f.say[0]));
+    const move: PhraseId = value ? 'nextOne' : again && typeof bpm === 'number' && from && Math.round(bpm) !== Math.round(from) ? (bpm > from ? 'faster' : 'slower') : again ? 'again' : 'nextOne';
     // the coach's number is the next take's tempo: a number read from the words never stands against it
     const num = typeof bpm === 'number' ? tempoPhrase(Math.round(bpm)) : null;
     if (num) found = found.filter((f) => !f.tempo || f.say[0] === num);
@@ -179,7 +190,7 @@ export function spokenTake(pieces: readonly string[], has: (s: string) => boolea
   const exact = found.some((f) => !f.verdict && !f.weak && !f.tempo && !f.say.every((s) => PAST.includes(s)));
   let said = found.some((f) => f.verdict);
   if (!said && typeof o.clean === 'boolean') {
-    found.unshift({ at: 0, say: [o.clean ? PASSED.en : P('notYet')], verdict: true });
+    found.unshift({ at: 0, say: [o.clean ? PASSED.en : o.almost ? P('almost') : P('notYet')], verdict: true });
     said = true;
   }
   let one = false;

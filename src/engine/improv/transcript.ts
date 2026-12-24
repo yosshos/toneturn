@@ -312,7 +312,7 @@ export interface WhyLine {
   names: { note: string; root: string; want?: string; to?: string };
   sym: string;
   /** What the rules wanted: a chord tone, a 3rd or 7th, a note of the scale (named), or the chord's own altered note. */
-  want: { kind: 'ct' } | { kind: '37' } | { kind: 'scale'; mode: string; root: number; near: number } | { kind: 'has'; pc: number };
+  want: { kind: 'ct' } | { kind: '37' } | { kind: 'scale'; mode: string; root: number; near: number } | { kind: 'has'; pc: number } | { /** Played in a bar the task rests: silence. */ kind: 'rest' };
   /** The "Why?" detail: fine jazz in general — an approach to a note, or a note of the chord's scale. */
   elsewhere?: { kind: 'approach'; to: number } | { kind: 'scale'; mode: string; root: number };
   /** The piece note it is (the drawn head). */
@@ -447,6 +447,12 @@ export function transcriptOf(g: StageGoal, notes: readonly CapturedNote[], o: { 
       if (n.rule !== 'out') return;
       const sc = scaleOfNote(g, n.beat);
       if (!sc) return;
+      // (a rest bar is said once, whatever was played in it)
+      if (n.rest) {
+        const bar = pnotes[i].bar + 1;
+        if (!why.some((w) => w.want.kind === 'rest' && w.bar === bar)) why.push({ bar, hand: 'R', midi: n.midi, sym: sc.sym, names: { note: '', root: '' }, want: { kind: 'rest' }, ni: i });
+        return;
+      }
       const hand = pnotes[i].hand === 'L' ? 'L' : 'R';
       const pc = mod12(n.midi);
       const near = (pcs: number[]) => pcs.find((x) => mod12(x - pc) === 1 || mod12(pc - x) === 1);

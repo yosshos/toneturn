@@ -20,12 +20,13 @@ import { analyzeTouch, dottedTarget, measureDotted, measureSwing, pianoTouch, RA
 import { gradeAxes, lineAim } from './axisGrade';
 import { micTouchGoal, type EnvFrame } from './micTouch';
 import type { PedalEvent } from './pedal';
-import { steadyOffset } from '../latency';
+import { ownOffset, steadyOffset } from '../latency';
 import { MT, longShort } from '../../i18n/measureText';
 import { ALMOST_SEV, errorsAllowed, notesClean, verdictOf } from '../verdict/bar';
 import { driftOf, errorNotes, FAR_SDS, onsetSpread, takeErrors } from '../verdict/take';
-import { errorsSay } from '../verdict/say';
+import { errorsSay, spreadSay } from '../verdict/say';
 import type { TakeErrors } from '../verdict/count';
+import { levelLimits, sdLimOf, spreadRoom, type LevelLimits } from '../verdict/levelLimits';
 import { measureSwitches, switchWait, switchWhy, WAIT_LINE } from './switchMeasure';
 import { keyFault, modeFault, modesNamed } from '../verdict/keyNotes';
 import { octaveLine, octaveOff, octaveOnlyLine, wholeOctave } from '../diagnose/octave';
@@ -35,7 +36,7 @@ import { neckOf, specOnNeck } from '../registry/owner';
 import type { InstrumentProfile } from '../registry';
 import { twoHandsOn } from '../registry';
 import { lickBeats, lickById } from '../licks';
-import { capturedNotes, insidePcs, measureStage, poolKindOf, stageFactors, stageLine, type StageGoal } from '../improv/stageMeasure';
+import { capturedNotes, insidePcs, measureStage, poolKindOf, restMarked, stageFactors, stageLine, type StageGoal } from '../improv/stageMeasure';
 import { lhAccomp } from '../improv/lhAccomp';
 import { ownComp } from '../improv/ownComp';
 import { servesLeftHand } from './handsServed';
@@ -115,8 +116,8 @@ export function sightStops(m: Pick<TakeMetrics, 'perNote' | 'bpm'>): number {
 /** §3.11 the verdict of a take read at sight (profile `sight`): any stop over a beat → not; the pulse judged against the
  *  loose tolerance (the onset SD within ALMOST_SEV × its limit); then >= 85 % of the notes clean, >= 70 % almost.
  *  Restarts are not measured yet (a restart reads as a stop). Pure. */
-export function sightVerdict(m: Pick<TakeMetrics, 'perNote' | 'bpm' | 'accuracy' | 'timingSD' | 'sdLim' | 'marksSev'>): Verdict {
-  const loose = m.timingSD !== null && m.sdLim ? m.timingSD / (m.sdLim * ALMOST_SEV) : 0;
+export function sightVerdict(m: Pick<TakeMetrics, 'perNote' | 'bpm' | 'accuracy' | 'timingSD' | 'sdLim' | 'sdRoom' | 'marksSev'>): Verdict {
+  const loose = m.timingSD !== null && sdLimOf(m) ? m.timingSD / (sdLimOf(m)! * ALMOST_SEV) : 0;
   // SPEC-LEVELS-BY-COMBINATION R5: from the reading level that grades them, a missed written mark keeps the take from clean
   // (FRESH_PASS unchanged: R5 changes what counts as clean)
   return verdictOf({ right: m.accuracy, worst: Math.max(loose, m.marksSev ?? 0), stopped: sightStops(m) > 0, profile: 'sight' });
@@ -763,7 +764,8 @@ export function onsetDrift(exp: readonly ExpNote[], T: readonly number[], dev: r
   return d ? { ms: d.ms, dir: d.dir } : null;
 }
 
-export type AnalyzeOpts = { thresholds?: { cv: number; sd: number }; mic?: boolean; voice?: boolean; /** Untimed take: notes only (voice leading: each voicing when ready). */ rubato?: boolean; /** MEASUREMENT-AUDIT G6: the take's CC64 events (any MIDI take); pedal drills are graded on them. */ pedal?: PedalEvent[]; /** G13: the take's CC67 (soft pedal) events. */ softPedal?: PedalEvent[]; /** The piano by microphone: the take's energy (micTouch.ts). */ frames?: EnvFrame[]; /** Internal (owner 2026-12-22): the learner's own comping has left the take. */ compOut?: boolean; /** Internal: the octave-only re-grade (no second one inside it). */ octaveRegrade?: boolean; /** Internal (owner 2026-12-20): graded again with a dotted item's pairs as played (the share of the pair the second onset fell at): the ratio-only re-grade. */ pairRatio?: number; /** Internal: graded again with the take's steady offset removed (steadyOffset). */ offsetDone?: boolean; /** Internal (SPEC-VARIATION-STEPS §10.5 guard 1): the take's notes unshifted, the route's stored delay added back — the time-feel cards read only these. */ rawPlayed?: PlayedNote[]; /** SPEC-REPERTOIRE-READING §2.8: the keyboard's velocity map (velMap.ts); a score's dynamics by contrast on it. */ velMap?: readonly number[] | null; /** Owner 2026-12-21 (the cursor lagging on a long piece): the live marks' tick, which reads only the per-note results (liveGrade). The touch layer (dynamics, chords, pedal, lengths: 8 of 14 ms on a 76-bar run, every 120 ms) is not measured, so the metrics are NOT a verdict: never record or show them. */ live?: boolean };
+const RANK: Record<Verdict, number> = { not: 0, almost: 1, clean: 2 };
+export type AnalyzeOpts = { /** The exercise's level (takeMode.ts gradedLevelOf): Levels 0-3 have room in time (verdict/levelLimits.ts). */ level?: number | null; /** …that room, on the second grading (analyzeTake sets it). */ room?: LevelLimits; thresholds?: { cv: number; sd: number }; mic?: boolean; voice?: boolean; /** Untimed take: notes only (voice leading: each voicing when ready). */ rubato?: boolean; /** MEASUREMENT-AUDIT G6: the take's CC64 events (any MIDI take); pedal drills are graded on them. */ pedal?: PedalEvent[]; /** G13: the take's CC67 (soft pedal) events. */ softPedal?: PedalEvent[]; /** The piano by microphone: the take's energy (micTouch.ts). */ frames?: EnvFrame[]; /** Internal (owner 2026-12-22): the learner's own comping has left the take. */ compOut?: boolean; /** Internal: the octave-only re-grade (no second one inside it). */ octaveRegrade?: boolean; /** Internal (owner 2026-12-20): graded again with a dotted item's pairs as played (the share of the pair the second onset fell at): the ratio-only re-grade. */ pairRatio?: number; /** Internal: graded again with the take's steady offset removed (steadyOffset). */ offsetDone?: boolean; /** Internal (SPEC-VARIATION-STEPS §10.5 guard 1): the take's notes unshifted, the route's stored delay added back — the time-feel cards read only these. */ rawPlayed?: PlayedNote[]; /** SPEC-REPERTOIRE-READING §2.8: the keyboard's velocity map (velMap.ts); a score's dynamics by contrast on it. */ velMap?: readonly number[] | null; /** Owner 2026-12-21 (the cursor lagging on a long piece): the live marks' tick, which reads only the per-note results (liveGrade). The touch layer (dynamics, chords, pedal, lengths: 8 of 14 ms on a 76-bar run, every 120 ms) is not measured, so the metrics are NOT a verdict: never record or show them. */ live?: boolean };
 
 /**
  * Grade one take (the one grader of drills, the piece coach, licks and guitar). Owner 2026-12-13 (G♭ session: every take a
@@ -772,6 +774,16 @@ export type AnalyzeOpts = { thresholds?: { cv: number; sd: number }; mic?: boole
  * the timing input changes, never the pass rule — and carries `steadyOffset`. A growing offset (rushing) is untouched.
  */
 export function analyzeTake(drill: Drill, bpm: number, played0: PlayedNote[], cal?: DrillCalibration, opts: AnalyzeOpts = {}): TakeMetrics {
+  // owner 2026-12-24: the room of Levels 0-3. The limits of every level first; only a take that is not clean on them is graded with the
+  // room, and the better verdict stands: it can never make a take worse
+  if (opts.level !== undefined) {
+    const { level, ...rest } = opts;
+    const strict = analyzeTake(drill, bpm, played0, cal, rest);
+    const room = opts.thresholds || opts.voice || opts.rubato || drill.untimed ? null : levelLimits(level);
+    if (!room || strict.verdict === 'clean') return strict;
+    const roomy = analyzeTake(drill, bpm, played0, cal, { ...rest, room });
+    return RANK[roomy.verdict] >= RANK[strict.verdict] ? roomy : strict;
+  }
   // SPEC-VARIATION-STEPS §10.5: a time-feel take (or the session's baseline take) — the cards read the raw onsets (guard
   // 1); the take's own verdict is graded with the line's own placement removed, so an intended lay-back is never marked
   // late (guard 2); and it carries `feelRule`, so it never nudges the route's stored delay (guard 3)
@@ -780,7 +792,7 @@ export function analyzeTake(drill: Drill, bpm: number, played0: PlayedNote[], ca
   // before it is graded (the line alone is judged, exactly as without them) and one neutral message says where they count
   if (g && !opts.compOut && !opts.mic && !opts.voice && twoHandsOn(drillInst(drill)) && !servesLeftHand(drill.spec)) {
     const comp = ownComp(g, bpm, played0, drill.notes);
-    if (comp) return { ...analyzeTake(drill, bpm, comp.line, cal, { ...opts, compOut: true, ...(opts.rawPlayed ? { rawPlayed: comp.rest(opts.rawPlayed) } : {}) }), compOut: true, captured: capturedNotes(g, bpm, played0, comp.comp, drill.notes) };
+    if (comp) return { ...analyzeTake(drill, bpm, comp.line, cal, { ...opts, compOut: true, ...(opts.rawPlayed ? { rawPlayed: comp.rest(opts.rawPlayed) } : {}) }), compOut: true, captured: restMarked(drill, capturedNotes(g, bpm, played0, comp.comp, drill.notes)) };
   }
   if (g && isFeelTake(g) && !opts.offsetDone && !opts.rubato && !opts.voice && !drill.untimed) {
     const lat = cal?.latencyMs ?? 0;
@@ -791,7 +803,9 @@ export function analyzeTake(drill: Drill, bpm: number, played0: PlayedNote[], ca
   }
   const m = analyzeTakeCore(drill, bpm, played0, cal, opts);
   if (opts.octaveRegrade || opts.offsetDone || opts.rubato || opts.voice || drill.untimed || !m.perNote?.length) return m;
-  const so = steadyOffset(onsetPts(m.perNote), 60000 / bpm);
+  // (a route whose timing was not calibrated: where the take sits against the click is the route's, not the player's, whatever its size
+  // and however loose the take. The take is read against its own middle; a placement axis keeps its own baseline, played on the same route)
+  const so = cal?.uncal ? (drill.goal.expr?.some((x) => x.axis === 'place') ? null : ownOffset(onsetPts(m.perNote), 60000 / bpm)) : steadyOffset(onsetPts(m.perNote), 60000 / bpm);
   if (!so) return m;
   const sh = so.ms;
   const shifted = played0.map((p) => ({ ...p, on: p.on - sh, off: p.off === null || p.off === undefined ? p.off : p.off - sh }));
@@ -802,8 +816,12 @@ export function analyzeTake(drill: Drill, bpm: number, played0: PlayedNote[], ca
     ...(opts.softPedal ? { softPedal: opts.softPedal.map((e) => ({ ...e, at: e.at - sh })) } : {}),
     ...(opts.frames ? { frames: opts.frames.map((f) => ({ ...f, t: f.t - sh })) } : {}),
   });
-  return { ...m2, steadyOffset: so };
+  return { ...m2, steadyOffset: so, ...(cal?.uncal && m.beatPlace ? { beatPlace: m.beatPlace } : {}) };
 }
+
+/** Held notes let go early: how much it weighs, and its line (in time and in free time, rubato.ts). */
+export const holdSev = (h: { short: number; n: number }): number => 1 + (h.short / Math.max(1, h.n)) * 4;
+export const holdLine = (h: { short: number; n: number }): { en: string; he: string } => ({ en: `Held notes let go early (${h.short} of ${h.n})`, he: `צלילים מוחזקים שוחררו מוקדם (${h.short} מתוך ${h.n})` });
 
 /** The right notes' onsets (a chord once, at its mean offset) in written order, for steadyOffset. */
 function onsetPts(per: readonly NoteResult[]): { t: number; d: number }[] {
@@ -840,16 +858,16 @@ function touchOf(lhOut: boolean, inV: (i: number) => boolean, drill: Drill, bpm:
 function analyzeTakeCore(drill: Drill, bpm: number, played0: PlayedNote[], cal: DrillCalibration | undefined, opts: AnalyzeOpts): TakeMetrics {
   // Voice leading (k-vl / g-vl): the voicing chosen at each chord, graded by type + smallest motion (voiceLeadAnalyze.ts).
   // By microphone the piano can't tell which voicing was played: the take is not measured (below, like loudness goals).
-  if (drill.goal.vl && !opts.mic) return analyzeVoiceLeadTake(drill, bpm, played0, { rubato: opts.rubato });
+  if (drill.goal.vl && !opts.mic) return analyzeVoiceLeadTake(drill, bpm, played0, { rubato: opts.rubato, room: opts.room });
   // One note, many chords — the player's own chords under the held note (ctFreeAnalyze.ts).
-  if (drill.goal.ct && !opts.mic) return analyzeHeldChoiceTake(drill, bpm, played0, { rubato: opts.rubato });
+  if (drill.goal.ct && !opts.mic) return analyzeHeldChoiceTake(drill, bpm, played0, { rubato: opts.rubato, room: opts.room });
   // Reharm by rule (SPEC-REHARM v2): the learner's chords under the melody, graded by the rule (rbrDrills.ts, MIDI only).
-  if (drill.goal.rbr && !opts.mic) return analyzeRbrTake(drill, bpm, played0, { rubato: opts.rubato });
+  if (drill.goal.rbr && !opts.mic) return analyzeRbrTake(drill, bpm, played0, { rubato: opts.rubato, room: opts.room });
   // Phrases by ear (phraseDrills.ts): note by note with the transcription coach's comparer, partial credit.
   if (drill.phrase) return analyzePhraseTake(drill, bpm, played0);
   // Free comping by rule (Siskind, soloPiano.ts): the player's own rhythm, graded by density / variety / repeats /
   // anticipations — the written notes are only a model.
-  if (drill.goal.freeComp) return analyzeFreeCompTake(drill, bpm, played0);
+  if (drill.goal.freeComp) return analyzeFreeCompTake(drill, bpm, played0, opts.room);
   const exp = drill.notes;
   const goal = drill.goal;
   const tolK = Math.max(1, goal.timingTolerance ?? 1);
@@ -922,6 +940,14 @@ function analyzeTakeCore(drill: Drill, bpm: number, played0: PlayedNote[], cal: 
   // The reference is the shorter of the note interval and the beat (the click): long notes under a clicking beat are
   // timed against the beat, so a slow chord drill is not loosened by its long notes.
   if (!opts.thresholds && Math.min(ioiMs, beatMs) >= SLOW_FROM_MS) th.sd = Math.max(th.sd, SLOW_SD_SHARE * Math.min(ioiMs, beatMs));
+
+  const sdEvery = th.sd;
+  if (opts.room) {
+    th.sd = Math.max(th.sd, spreadRoom(opts.room, ioiMs, beatMs));
+    th.cv = Math.max(th.cv, opts.room.cv);
+    th.hands = Math.max(th.hands, opts.room.hands);
+  }
+  const chordLim = Math.max(25, opts.room?.chord ?? 0);
 
   // SPEC-TAKE-VERDICT §1 (owner 2026-12-23): THE error count of the take, note by note (verdict/count.ts), of the verdict's
   // own notes; the free keys that were a soft brush leave the take. A note at the wrong moment is an error, once: the time
@@ -1246,7 +1272,7 @@ function analyzeTakeCore(drill: Drill, bpm: number, played0: PlayedNote[], cal: 
   // (the touch and the axes read what was right: an error is counted once)
   const perGood = inError.size ? perNote.map((r, i) => (inError.has(i) && r.played ? { ...r, played: null, dev: null } : r)) : perNote;
   // MEASUREMENT-AUDIT: the touch of the take (touch.ts): shapes, levels, fingers, lengths, drift, swing, pedal, chords.
-  const touch: ReturnType<typeof analyzeTouch> = opts.live ? { report: { lines: [], marks: [], spans: [] }, factors: [], chordMedian: null } : touchOf(lhOut, inV, drill, bpm, perGood, cal, { mic: opts.mic, pedal: opts.pedal, rubato: opts.rubato, softPedal: opts.softPedal, frames: opts.frames, velMap: opts.velMap }, expT, swingMeasured ? { ratio: swingMeasured.ratio, sd: swingMeasured.sd, band: sBand } : null);
+  const touch: ReturnType<typeof analyzeTouch> = opts.live ? { report: { lines: [], marks: [], spans: [] }, factors: [], chordMedian: null } : touchOf(lhOut, inV, drill, bpm, perGood, cal, { mic: opts.mic, pedal: opts.pedal, rubato: opts.rubato, chordMs: opts.room?.chord, softPedal: opts.softPedal, frames: opts.frames, velMap: opts.velMap }, expT, swingMeasured ? { ratio: swingMeasured.ratio, sd: swingMeasured.sd, band: sBand } : null);
   // B12: the IOI ratio per note (computed for evenness) marks the hesitations on the staff, note by note.
   const hesLim = (opts.voice ? VOICE_TIMING.hesitation : 1.5) * Math.sqrt(tolK);
   ioiRatio.forEach((x, i) => {
@@ -1284,9 +1310,9 @@ function analyzeTakeCore(drill: Drill, bpm: number, played0: PlayedNote[], cal: 
   const looseSev = rawSD / th.sd;
   // a take that ran loose as a whole is named by its time, measured against the limit (owner 2026-12-11), not by one of its notes
   const loose = looseSev > 1 && lateN * 2 > errors.n ? rawSD : null;
-  const said = loose !== null ? null : errorsSay(errors, { name: (p) => noteName(drill, p), where: (b) => barWhere(drill, b) });
+  const said = loose !== null ? null : errorsSay(errors, { name: (p) => noteName(drill, p), where: (b) => barWhere(drill, b), ...(cal?.uncal ? { uncal: true } : {}) });
   if (said) errors.say = said;
-  const noteF: Factor | null = loose !== null ? { notes: true, sev: 1 + (errors.n / Math.max(1, nExp)) * 20, en: `Timing unsteady (SD ${Math.round(loose)} ms)`, he: `תזמון לא יציב (סטיית תקן ${Math.round(loose)} ms)`, aim: { en: `under ${Math.round(th.sd)} ms`, he: `מתחת ל־${Math.round(th.sd)} ms` } } : said ? { notes: true, sev: 1 + (errors.n / Math.max(1, nExp)) * 20, ...said.line, aim: said.aim } : null;
+  const noteF: Factor | null = loose !== null ? { notes: true, sev: 1 + (errors.n / Math.max(1, nExp)) * 20, ...spreadSay(loose), aim: { en: `under ${Math.round(th.sd)} ms`, he: `מתחת ל־${Math.round(th.sd)} ms` } } : said ? { notes: true, sev: 1 + (errors.n / Math.max(1, nExp)) * 20, ...said.line, aim: said.aim } : null;
   // Where the errors gather (a section of the tune, another register): the line of a take whose notes are not clean, no measure.
   const gathered: Factor[] = [];
   // the timing factors (IOI evenness, onset SD, hands together): F[timing0, timing1)
@@ -1318,8 +1344,7 @@ function analyzeTakeCore(drill: Drill, bpm: number, played0: PlayedNote[], cal: 
   if (timingSD !== null)
     F.push({
       sev: timingSD / th.sd,
-      en: `Timing unsteady (SD ${Math.round(timingSD)} ms)`,
-      he: `תזמון לא יציב (סטיית תקן ${Math.round(timingSD)} ms)`,
+      ...spreadSay(timingSD),
       aim: { en: `under ${Math.round(th.sd)} ms`, he: `מתחת ל־${Math.round(th.sd)} ms` },
     });
   if (goal.hands && handsAbs !== null) {
@@ -1337,18 +1362,18 @@ function analyzeTakeCore(drill: Drill, bpm: number, played0: PlayedNote[], cal: 
   // (no touch) the old limit on the widest chord stays.
   if (chordSpread !== null && !pianoTouch(drill, opts.mic))
     F.push({
-      sev: chordSpread / 25,
+      sev: chordSpread / chordLim,
       en: `Chord notes not together (${Math.round(chordSpread)} ms)`,
       he: `צלילי האקורד לא יחד (${Math.round(chordSpread)} ms)`,
-      aim: { en: `under 25 ms`, he: `מתחת ל־25 ms` },
+      aim: { en: `under ${chordLim} ms`, he: `מתחת ל־${chordLim} ms` },
     });
   if (lvl) {
     if (velSD !== null)
       F.push({
         sev: velSD / th.vsd,
-        en: `Uneven dynamics (velocity SD ${r1(velSD)})`,
-        he: `עוצמה לא אחידה (סטיית תקן ${r1(velSD)})`,
-        aim: { en: `SD under ${r1(th.vsd)}`, he: `סטיית תקן מתחת ל־${r1(th.vsd)}` },
+        en: `Loudness uneven, by about ${r1(velSD)}`,
+        he: `עוצמה לא אחידה, בערך ${r1(velSD)}`,
+        aim: { en: `under ${r1(th.vsd)}`, he: `מתחת ל־${r1(th.vsd)}` },
       });
     if (bandHit !== null) {
       // E4: which way it missed (getting faster by getting louder reads "too loud for p").
@@ -1441,9 +1466,9 @@ function analyzeTakeCore(drill: Drill, bpm: number, played0: PlayedNote[], cal: 
     // Borrowing: name the voice that let go (oblique motion — the other voices hold).
     const v = exp.find((n, i) => n.hold && n.vox !== undefined && match[i] !== null && played[match[i]!].off !== null && played[match[i]!].off! - played[match[i]!].on < goal.holds! * n.dur * beatMs)?.vox;
     F.push({
-      sev: 1 + (holdShort / holdN) * 4,
-      en: v !== undefined ? `${VOICE_EN[v]} didn't hold (${holdShort} of ${holdN} held notes let go early)` : `Held notes let go early (${holdShort} of ${holdN})`,
-      he: v !== undefined ? `${VOICE_HE[v]} לא החזיק (${holdShort} מתוך ${holdN} צלילים מוחזקים שוחררו מוקדם)` : `צלילים מוחזקים שוחררו מוקדם (${holdShort} מתוך ${holdN})`,
+      sev: holdSev({ short: holdShort, n: holdN }),
+      en: v !== undefined ? `${VOICE_EN[v]} didn't hold (${holdShort} of ${holdN} held notes let go early)` : holdLine({ short: holdShort, n: holdN }).en,
+      he: v !== undefined ? `${VOICE_HE[v]} לא החזיק (${holdShort} מתוך ${holdN} צלילים מוחזקים שוחררו מוקדם)` : holdLine({ short: holdShort, n: holdN }).he,
       aim: { en: `all ${holdN} held`, he: `כל ה־${holdN} מוחזקים` },
     });
   }
@@ -1524,10 +1549,11 @@ function analyzeTakeCore(drill: Drill, bpm: number, played0: PlayedNote[], cal: 
   if (po && goal.phrase && !goal.phrase.pass.includes(po.report.band))
     F.push({
       sev: 1.4,
-      en: `Phrasing ${PHRASE_BAND_NAME[po.report.band].en}: ${po.report.tip.en}`,
-      he: `משפטים: ${PHRASE_BAND_NAME[po.report.band].he}. ${po.report.tip.he}`,
+      en: `The line: ${PHRASE_BAND_NAME[po.report.band].en}. ${po.report.tip.en}`,
+      he: `הקו: ${PHRASE_BAND_NAME[po.report.band].he}. ${po.report.tip.he}`,
       aim: { en: `${goal.phrase.pass.map((b) => PHRASE_BAND_NAME[b].en).join(' / ')}`, he: `${goal.phrase.pass.map((b) => PHRASE_BAND_NAME[b].he).join(' / ')}` },
     });
+  const playRestMiss = !!po?.playRest && po.playRest.ok / Math.max(1, po.playRest.total) < 0.85;
   if (po?.playRest) {
     const sh = po.playRest.total ? po.playRest.ok / po.playRest.total : 0;
     if (sh < 0.85)
@@ -1641,10 +1667,13 @@ function analyzeTakeCore(drill: Drill, bpm: number, played0: PlayedNote[], cal: 
   // hold the tempo (tempoRule noTempoPenalty): slowing down is not the cure for rushing.
   const drift = verdict !== 'clean' && timingFail && !opts.rubato && !opts.voice && !goal.improv ? onsetDrift(exp, T, vdev, th.sd, beatMs) : null;
   const driftOnly = !!drift && clean && hesitations === 0 && graceMiss === 0 && F.every((f) => timingF.includes(f) || f.sev <= 1 || /^(Rushed|Dragged|Speeding|Slowing)/.test(f.en));
+  // (not calibrated: right notes whose time alone wavered count by their notes: noTempoPenalty)
+  const timeAlone = !!cal?.uncal && verdict !== 'clean' && wrong === 0 && missing === 0 && hesitations === 0 && !key.faults && F.every((f) => f === noteF || timingF.includes(f) || f.sev <= 1 || /^(Rushed|Dragged|Speeding|Slowing)/.test(f.en));
   if (drift) {
     // owner 2026-12-11: how far, and the limit (the timing band's SD)
     const dms = Math.round(Math.abs(drift.ms));
-    why = drift.dir === 'rush' ? { en: `Ahead of the click ${dms} ms`, he: `לפני הקליק ב־${dms} ms` } : { en: `Behind the click ${dms} ms`, he: `אחרי הקליק ב־${dms} ms` };
+    if (cal?.uncal) why = drift.dir === 'rush' ? { en: `Sped up by ${dms} ms`, he: `האצתם ב־${dms} ms` } : { en: `Slowed down by ${dms} ms`, he: `האטתם ב־${dms} ms` };
+    else why = drift.dir === 'rush' ? { en: `Ahead of the click ${dms} ms`, he: `לפני הקליק ב־${dms} ms` } : { en: `Behind the click ${dms} ms`, he: `אחרי הקליק ב־${dms} ms` };
     whyAim = { en: `±${Math.round(th.sd)} ms`, he: `±${Math.round(th.sd)} ms` };
   }
   // Owner 2026-12-20 (dotted 3:1 played as 2:1, the tempo dropped 5 BPM a take): a dotted item whose pairs sit at another
@@ -1664,7 +1693,8 @@ function analyzeTakeCore(drill: Drill, bpm: number, played0: PlayedNote[], cal: 
   if (ratioInfo?.only) ((why = ratioInfo.line), (whyAim = ratioInfo.aim));
   // owner 2026-12-22: an improvisation stage's take says what happened and what to do, with the bars (improv/stageSay.ts);
   // the verdict, its factors and `why` stay the grader's
-  const say = keyLed && goal.stage ? { line: { en: `${key.line!.en}. ${key.todo!.en}`, he: `${key.line!.he}. ${key.todo!.he}` }, aim: { en: 'the note of the mode', he: 'הצליל של המודוס' }, bars: key.at ?? [] } : goal.stage && !goal.stage.block && stageM && verdict !== 'clean' ? stageSay(drill, { bpm, played: played0, stage: stageM, worst: led && led.sev > 1 ? led : null, checks: improv, playRestMiss: !!po?.playRest && po.playRest.ok / Math.max(1, po.playRest.total) < 0.85 }) : null;
+  const say = keyLed && goal.stage ? { line: { en: `${key.line!.en}. ${key.todo!.en}`, he: `${key.line!.he}. ${key.todo!.he}` }, aim: { en: 'the note of the mode', he: 'הצליל של המודוס' }, bars: key.at ?? [] } : goal.stage && !goal.stage.block && stageM && verdict !== 'clean' ? stageSay(drill, { bpm, played: played0, stage: stageM, worst: led && led.sev > 1 ? led : null, checks: improv, playRestMiss }) : null;
+  // (nothing about playing slower keeps a rest: the tempo holds, noTempoPenalty)
   // SPEC-SCALE-SWITCHING §5.4: the coach line — the first named switch / change miss, else the wait, else the normal why
   let switchSaid: { en: string; he: string } | null = null;
   if (swm && verdict !== 'clean') {
@@ -1758,7 +1788,7 @@ function analyzeTakeCore(drill: Drill, bpm: number, played0: PlayedNote[], cal: 
   const written = !opts.voice && !drill.sung && !micStage && twoHandsOn(drillInst(drill)) ? lhPartVerdicts(drill, perNote, lhErrors ?? errors) : null;
   // SPEC-IMPROV-FOLD §14.3: an improvisation take's free left hand (no written LH, no hand rule) is accompaniment: graded as
   // a bass line or voicings (lhAccomp), its verdict the take's LH part — the same solo-piano also-credit as a written LH
-  const captured = goal.stage ? capturedNotes(goal.stage, bpm, played0, undefined, drill.notes) : null;
+  const captured = goal.stage ? restMarked(drill, capturedNotes(goal.stage, bpm, played0, undefined, drill.notes)) : null;
   // (SPEC-LH-COMP-AXIS §4, red team H4: walking in 4 is graded on every beat)
   // (owner 2026-12-22: only where the left hand has its role — Solo piano, a tune's role; never in Improvisation)
   const lhAcc = goal.stage && servesLeftHand(drill.spec) && captured && !written && !opts.voice && !micStage && twoHandsOn(drillInst(drill)) && !drill.notes.some((n) => n.hand === 'L') ? lhAccomp(goal.stage, captured, bpm, drill.meter || 4, { beats: goal.stage.lhFree === 'line4' ? 'all' : 'strong' }) : null;
@@ -1783,6 +1813,7 @@ function analyzeTakeCore(drill: Drill, bpm: number, played0: PlayedNote[], cal: 
     missing: regrade ? regrade.missing : missing,
     timingMean,
     timingSD,
+    ...(loose !== null ? { spread: loose } : {}),
     cvR: cv.R,
     cvL: cv.L,
     ...(ioiCv !== null ? { ioiCv } : {}),
@@ -1814,14 +1845,17 @@ function analyzeTakeCore(drill: Drill, bpm: number, played0: PlayedNote[], cal: 
     ...(key.of ? { key: { ...key, ...(keyLed && why === key.line ? { led: true as const } : {}) } } : {}),
     ...(octaveShift !== undefined ? { octaveShift } : {}),
     ...(slip ? { slip: true as const } : {}),
+    ...(playRestMiss && verdict !== 'clean' ? { playRestMiss: true as const } : {}),
     ...(oneHand ? { oneHand } : {}),
     // SPEC-CLIMB-SYNC §9.2a: the worst non-note factor (tempoRule missGrade sizes the drop by it and by the notes right)
     worst: Math.round(Math.max(worst?.sev ?? 0, looseSev) * 100) / 100,
     ...(touch.marksSev !== undefined ? { marksSev: Math.round(touch.marksSev * 100) / 100 } : {}),
-    sdLim: th.sd,
+    sdLim: sdEvery,
+    ...(th.sd > sdEvery ? { sdRoom: th.sd } : {}),
     ...(timingFail || looseSev > 1 ? { timingFail: true as const } : {}),
     ...(drift ? { drift: { ms: Math.round(drift.ms), dir: drift.dir, only: driftOnly } } : {}),
     ...(ratioInfo ? { ratio: ratioInfo } : {}),
+    ...(cal?.uncal ? { latUncal: true, ...(timeAlone ? { timeAlone: true as const } : {}) } : {}),
     ...(octOnly ? { octave: octOnly } : octave ? { octave: { shift: octave.shift, scope: octave.scope, hand: octave.hand, bar: octave.bar, line: octave.line } } : octaveShift !== undefined && verdict !== 'clean' ? { octave: { shift: octaveShift, scope: 'all' as const, hand: null, bar: 1, line: why } } : {}),
     ...(unmeasured.length ? { unmeasured } : {}),
     ...(sections ? { sections } : {}),

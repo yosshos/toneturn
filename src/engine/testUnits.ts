@@ -10,6 +10,7 @@
 //   • Ear course: the seven areas' rating skills as units, levels = the area's tiers (earTiers).
 // `testEdges(units)`: the hard step edges of the one graph (PREREQ_EDGES, soft and conditional ones out). Pure.
 
+import { anchorFamily } from './levelTest/fit';
 import type { CourseId } from './courses';
 import { COURSE_DEFS, COURSE_IDS, type HubInst } from './registry';
 import { courseLick, courseStored, singsIn } from './registry/owner';
@@ -111,7 +112,7 @@ export function defaultAnchors(steps: readonly UnitStep[], levels: readonly numb
     for (const f of c) used.add(f);
   }
   // a gap: a level where the anchors do not play two different families (the first of each chain with a step there)
-  const firstAt = (a: AnchorDef, L: number): string | undefined => [...a.families].reverse().find((f) => steps.some((s) => s.level === L && s.family === f));
+  const firstAt = (a: AnchorDef, L: number): string | null => anchorFamily({ steps, anchors }, a, L);
   const gap = levels.filter((L) => new Set(anchors.map((a) => firstAt(a, L)).filter(Boolean)).size < 2);
   return { anchors, gap };
 }
@@ -126,7 +127,7 @@ function makeUnit(base: Omit<TestUnit, 'levels' | 'anchors' | 'anchorGap'>, decl
   const d = defaultAnchors(base.steps, levels);
   const anchors = declared?.length ? [...declared] : d.anchors;
   // a level where the anchors used do not play two different families (declared anchors: their own gaps)
-  const gap = declared?.length ? levels.filter((L) => new Set(anchors.map((a) => [...a.families].reverse().find((f) => base.steps.some((s) => s.level === L && s.family === f))).filter(Boolean)).size < 2) : d.gap;
+  const gap = declared?.length ? levels.filter((L) => new Set(anchors.map((a) => anchorFamily({ steps: base.steps, anchors }, a, L)).filter(Boolean)).size < 2) : d.gap;
   return { ...base, levels, anchors, ...(gap.length ? { anchorGap: gap } : {}) };
 }
 

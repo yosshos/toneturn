@@ -6,11 +6,17 @@
 import type { Starts } from '../storage/testRows';
 import type { DrillSettings, ItemState } from '../engine/drills/types';
 import type { Settings } from '../storage/progress';
+import { activeSteps, heldBy, type StepForm } from '../engine/practice/planStep';
+import { isPianoSub, subOf } from '../engine/subAreas';
+import { gateOf, raisedGates, subWindow, type SubGates } from '../engine/practice/subGate';
+import { contentTier } from '../engine/contentTier';
+import { areaOf } from '../engine/areaMap';
+import { specDrills } from '../engine/drills/plan';
 import { families, itemKinds, levelDrills, levelPlayed, levelWarmSteps } from '../engine/drills/plan';
 import { keysInOrder } from '../engine/drills/generate';
 import { weekOf, type LadderInst } from '../engine/drills/keyIndex';
 import { playerTier, playerTierAcc } from '../engine/drills/tiers';
-import { keyMatrix, type MatrixCell, type MatrixGroup, type MatrixView } from '../engine/drills/keyMatrix';
+import { cellKey, keyMatrix, type MatrixCell, type MatrixGroup, type MatrixView } from '../engine/drills/keyMatrix';
 import { lickPool } from '../engine/vocab';
 import { keyPreferOf, keySubGates, progressStores } from './courseProgress';
 import { startsTierOf } from '../engine/testPlacement';
@@ -284,13 +290,43 @@ export function techBlockRuns(course: string | undefined, instrument: string | u
  * levels' drills). Kept for the day; built again when the block's minutes, the view or the instrument change. `cells`:
  * the matrix when the caller has it.
  */
-export function todayTech(a: { settings: Pick<Settings, 'courseStart'> & Partial<Pick<Settings, 'lickBook' | 'styleFocus' | 'drills'>>; starts: Starts; ds: DrillSettings; items: Record<string, ItemState>; minutes: number; day: string; cells?: MatrixCell[] }): TodayTech | null {
+/** The notes of each of a matrix cell's items, both hands counted twice (what "the basic form" means, practice/planStep.ts). */
+const specLoads = (cell: MatrixCell): number[] => cell.level.specs.map((_, k) => Math.min(Infinity, ...specDrills(cell.level, k, 'fifths-up').map((d) => d.notes.length * ((d.spec as { hands?: string }).hands === 'RL' ? 2 : 1))));
+export const cellLoad = (cell: MatrixCell | undefined): number => (cell ? Math.min(...specLoads(cell)) : Infinity);
+/** A cell in its basic or full form: the level with its lightest / heaviest item only (the first of equals: the teaching order). */
+export function formCell(cell: MatrixCell, form: StepForm | undefined): MatrixCell {
+  if (!form || cell.level.specs.length < 2) return cell;
+  const ls = specLoads(cell);
+  const want = form === 'basic' ? Math.min(...ls) : Math.max(...ls);
+  return { ...cell, level: { ...cell.level, specs: [cell.level.specs[ls.indexOf(want)]] } };
+}
+/** The piano's gates as the plan reads them: a sub-area on a harder step opens one level higher (practice/planStep.ts). */
+export function planGatesOf(settings: Pick<Settings, 'courseStart'>, ds: DrillSettings, items: Record<string, ItemState>, starts: Starts, tier: number, steps: Readonly<Record<string, -1 | 1>>, now?: number): SubGates | undefined {
+  const g = pianoGatesOf(settings, ds, items, starts, now);
+  return g ? raisedGates(g, Object.keys(steps).filter((u) => steps[u] > 0).filter(isPianoSub), tier) : undefined;
+}
+/** The top level of a sub-area's window at its gate (another unit: no top). */
+export const windowTop = (gates: SubGates | undefined, unit: string, tier: number): number => (gates && isPianoSub(unit) ? (subWindow(unit, gateOf(gates, unit, tier))?.hi ?? Infinity) : Infinity);
+/** Today's technique plan's cells on a "Too hard" / "Too easy" step: the held ones left out, the others in their form. */
+function steppedMatrix(cells: readonly MatrixCell[], settings: Partial<Pick<Settings, 'planStep'>>, items: Record<string, ItemState>, crs: ReturnType<typeof courseOfInstrument>, day: string, gatesNow: () => { gates: SubGates | undefined; tier: number }): MatrixCell[] {
+  const steps = activeSteps(settings.planStep, crs, items, Date.parse(`${day}T23:59:59Z`));
+  if (!Object.keys(steps).length) return [...cells];
+  const by = new Map(cells.map((c) => [cellKey(c), c]));
+  const cands = cells.filter((c) => !c.outKey).map((c) => {
+    const id = c.rung.slice(c.rung.indexOf(':') + 1);
+    return { id: cellKey(c), unit: subOf(id) ?? areaOf(crs, String((c.level.specs[0] as { family?: string } | undefined)?.family ?? ''), id) ?? '', tier: contentTier(id) ?? 0, open: c.need.s < 2 && !c.need.cool, rung: c.rung };
+  });
+  const { gates, tier } = gatesNow();
+  const { held, form } = heldBy(cands, steps, (k) => cellLoad(by.get(k)), (u) => windowTop(gates, u, tier));
+  return cells.filter((c) => !held.has(cellKey(c))).map((c) => formCell(c, form.get(cellKey(c))));
+}
+export function todayTech(a: { settings: Pick<Settings, 'courseStart'> & Partial<Pick<Settings, 'lickBook' | 'styleFocus' | 'drills' | 'planStep'>>; starts: Starts; ds: DrillSettings; items: Record<string, ItemState>; minutes: number; day: string; cells?: MatrixCell[] }): TodayTech | null {
   const inst = matrixInst(a.ds.instrument);
   if (!inst || a.minutes <= 0) return null;
   const view = readMatrixView();
   // SPEC-STYLE-FOCUS §4–5: block H by the course's focus (60/30/10 in the plan's style slice)
   const crs = courseOfInstrument(inst);
-  const cells = a.cells ?? keyMatrix(families(inst), matrixTierOf(a.settings, a.ds, a.items, a.starts), a.items, { jazz: inJazz(a.settings, crs), day: a.day, instrument: inst, ...(inst === 'piano' ? { licks: lickPool(a.items, a.settings.lickBook), gates: pianoGatesOf(a.settings, a.ds, a.items, a.starts) } : {}), tracks: planRecordOf(a.settings, crs) });
+  const cells = steppedMatrix(a.cells ?? keyMatrix(families(inst), matrixTierOf(a.settings, a.ds, a.items, a.starts), a.items, { jazz: inJazz(a.settings, crs), day: a.day, instrument: inst, ...(inst === 'piano' ? { licks: lickPool(a.items, a.settings.lickBook), gates: pianoGatesOf(a.settings, a.ds, a.items, a.starts) } : {}), tracks: planRecordOf(a.settings, crs) }), a.settings, a.items, crs, a.day, () => ({ gates: pianoGatesOf(a.settings, a.ds, a.items, a.starts), tier: matrixTierOf(a.settings, a.ds, a.items, a.starts) }));
   // D3: the key of the week — a major or (T2+, alternating weeks) a harmonic-minor row
   const group: MatrixGroup = keptWeekGroup(inst, () => weekGroupFor(cells, weekOf(`${a.day}T12:00:00`)), `${a.day}T12:00:00`);
   const order = keysInOrder(a.ds.keyOrder, false);
@@ -321,10 +357,11 @@ export function todayTech(a: { settings: Pick<Settings, 'courseStart'> & Partial
  * Phase 8 (D5): the matrix for the Progress page's measured time and projection — the same build as the key screen
  * (tier, jazz, the lick pool's block G on the piano, the focus's block H). Null off the piano / guitar / bass.
  */
-export function projectionInput(settings: Pick<Settings, 'courseStart'> & Partial<Pick<Settings, 'lickBook' | 'styleFocus' | 'drills'>>, ds: DrillSettings, items: Record<string, ItemState>, starts: Starts): { cells: MatrixCell[]; items: Record<string, ItemState>; weekRoot: number | null; weekGroup?: MatrixGroup } | null {
+export function projectionInput(settings: Pick<Settings, 'courseStart'> & Partial<Pick<Settings, 'lickBook' | 'styleFocus' | 'drills'>>, ds: DrillSettings, items: Record<string, ItemState>, starts: Starts, /** The plan's steps still on (the workout's run reads the cells the plan chose). */ steps: Readonly<Record<string, -1 | 1>> = {}): { cells: MatrixCell[]; items: Record<string, ItemState>; weekRoot: number | null; weekGroup?: MatrixGroup } | null {
   const inst = matrixInst(ds.instrument);
   if (!inst) return null;
-  const cells = keyMatrix(families(inst), matrixTierOf(settings, ds, items, starts), items, { jazz: inJazz(settings, courseOfInstrument(inst)), instrument: inst, ...(inst === 'piano' ? { licks: lickPool(items, settings.lickBook), gates: pianoGatesOf(settings, ds, items, starts) } : {}), tracks: planRecordOf(settings, courseOfInstrument(inst)) });
+  const tier = matrixTierOf(settings, ds, items, starts);
+  const cells = keyMatrix(families(inst), tier, items, { jazz: inJazz(settings, courseOfInstrument(inst)), instrument: inst, ...(inst === 'piano' ? { licks: lickPool(items, settings.lickBook), gates: planGatesOf(settings, ds, items, starts, tier, steps) } : {}), tracks: planRecordOf(settings, courseOfInstrument(inst)) });
   const wk = dayKeyIfKept(inst);
   return { cells, items, weekRoot: wk?.root ?? null, ...(wk ? { weekGroup: wk.group } : {}) };
 }

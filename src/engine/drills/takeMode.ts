@@ -52,9 +52,11 @@ export const modesOfSub = (sub: SubId | undefined, step?: readonly Mode[] | null
 };
 
 /** The item's level (its step's content tier; the level's number when the step has none). */
-export function itemLevelOf(d: Drill): number {
+export const itemLevelOf = (d: Drill): number => gradedLevelOf(d) ?? 0;
+/** …null where it is no step of a course (a piece, a drill of one's own): nothing is graded by a level there. */
+export function gradedLevelOf(d: Drill): number | null {
   const l = levelOfDrill(d);
-  return (l && (contentTier(l.id) ?? l.level)) ?? 0;
+  return l ? (contentTier(l.id) ?? l.level) : null;
 }
 
 const HARMONY_SUBS = new Set<SubId>(['build', 'connect', 'comping', 'lhharmony', 'chordmelody']);

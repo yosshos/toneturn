@@ -21,7 +21,7 @@
 .rep-mark.started { color: var(--ink); }
 
 .rep-kicker { margin: 0; font-size: 0.8rem; font-weight: 700; color: var(--ink-dim); }
-.rep-teaches { margin: 0; font-size: 1.25rem; line-height: 1.25; }
+.rep-teaches { margin: 0; font-size: 0.95rem; font-weight: 500; line-height: 1.35; color: var(--ink-dim); }
 
 .rep-leads { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 10px 12px; border-radius: 12px; background: var(--card-2); }
 .rep-leads small { font-weight: 700; color: var(--ink-dim); }

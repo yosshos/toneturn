@@ -285,7 +285,7 @@ const CONCERNS: Concern[] = [
     debt: {
       'partner/Depth.tsx': 1, 'ui/App.tsx': 86, 'ui/Arcade.tsx': 5, 'ui/axisWriters.ts': 1, 'ui/Call5432.tsx': 1,
       'ui/CaseShell.tsx': 3, 'ui/ChordBuilder.tsx': 3, 'ui/ClassicalLibrary.tsx': 1, 'ui/CoachTilt.tsx': 3,
-      'ui/CompCaller.tsx': 2, 'ui/dailyPlan.ts': 5, 'ui/drillAreas.ts': 1, 'ui/DrillCreator.tsx': 3, 'ui/Drills.tsx': 67,
+      'ui/CompCaller.tsx': 2, 'ui/dailyPlan.ts': 4, 'ui/drillAreas.ts': 1, 'ui/DrillCreator.tsx': 3, 'ui/Drills.tsx': 67,
       'ui/drillSettings.ts': 2, 'ui/DrillTake.tsx': 25, 'ui/EarVocab.tsx': 1, 'ui/EnclosureTarget.tsx': 1,
       'ui/encore/AudioRecord.tsx': 4, 'ui/encore/Challenge.tsx': 1, 'ui/encore/Encore.tsx': 1, 'ui/encore/EncoreToday.tsx': 1,
       'ui/fakeTake.ts': 2, 'ui/Flight.tsx': 1, 'ui/GuideToneRunner.tsx': 1, 'ui/HearDrill.tsx': 1, 'ui/HearPlay.tsx': 6,

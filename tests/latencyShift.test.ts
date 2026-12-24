@@ -11,6 +11,9 @@ import { levelDrills } from '../src/engine/drills/plan';
 import { analyzeTake, expTimeMs, setGradeTier } from '../src/engine/drills/analyze';
 import { analyzeGuitarTake } from '../src/engine/drills/guitarAnalyze';
 import { analyzeDrumTake, DRUM_TIERS, type DrumTakeHit } from '../src/engine/drills/drumAnalyze';
+import { missWhy } from '../src/engine/diagnose/missWhy';
+import { takeSpots } from '../src/engine/drills/takeSpots';
+import { missGrade, noTempoPenalty } from '../src/engine/tempo/step';
 import type { Drill, DrillCalibration, PlayedNote, TakeMetrics } from '../src/engine/drills/types';
 
 const SHIFTS = [0, 8, 15, 25] as const;
@@ -71,6 +74,43 @@ describe('latency injection: grading stability under a residual shift of 0 / 8 /
         }
       }
     expect(bad).toEqual([]);
+  });
+
+  // Coordinator 2026-12-24: the screen says early / late is not judged, and the piano grader never read `uncal`
+  it('piano, calibration skipped: one verdict at any delay a route has, no early / late mark for the delay, steadiness still judged', () => {
+    const items = sample(catalog() as never, ['scales', 'arpeggios', 'chords', 'cadences'], 4);
+    const UN = { ...CAL, uncal: true };
+    const bad: string[] = [];
+    let loose = 0;
+    for (const { d, bpm } of items)
+      for (const sd of [6, 24, 60]) {
+        const base = analyzeTake(d, bpm, take(d, bpm, sd, 0), UN);
+        if (sd === 6 && base.verdict !== 'clean') bad.push(`${d.itemId}: steady and not clean: ${base.why.en}`);
+        if (sd === 60 && base.verdict !== 'clean') loose++;
+        // (up to a third of a beat: past it the delay is the next note's place)
+        for (const s of [25, 60, 130, 200].filter((x) => x < (60000 / bpm) * 0.33)) {
+          const played = take(d, bpm, sd, s);
+          const m = analyzeTake(d, bpm, played, UN);
+          if (!m.latUncal) bad.push(`${d.itemId}: the take does not say its timing was not calibrated`);
+          if (m.verdict !== base.verdict) bad.push(`${d.itemId} sd ${sd} +${s}: ${base.verdict} -> ${m.verdict} (${m.why.en})`);
+          if (takeSpots(d, m, played, bpm).spots.some((x) => x.kind === 'early' || x.kind === 'late')) bad.push(`${d.itemId} +${s} sd ${sd}: early / late marks`);
+          if (sd === 60 && m.verdict !== 'clean' && /\b(?:late|early)\b/i.test(missWhy(m).en)) bad.push(`${d.itemId} +${s}: ${missWhy(m).en}`);
+          if (/click/i.test(m.why.en)) bad.push(`${d.itemId} sd ${sd} +${s}: said against the click: ${m.why.en}`);
+        }
+      }
+    expect(bad).toEqual([]);
+    expect(loose).toBeGreaterThan(items.length / 2);
+  });
+  it('piano, calibration skipped: right notes that only wavered count by their notes: the tempo holds; with a wrong note among them it does not', () => {
+    const { d, bpm } = sample(catalog() as never, ['scales'], 4)[1];
+    const played = take(d, bpm, 70, 60);
+    const m = analyzeTake(d, bpm, played, { ...CAL, uncal: true });
+    expect([m.verdict, m.wrong + m.missing]).toEqual(['not', 0]);
+    expect(missGrade(m).grade).toBe('hold');
+    expect(noTempoPenalty(m)).toBe(true);
+    expect(missGrade(analyzeTake(d, bpm, played, CAL)).grade).not.toBe('hold');
+    const wrong = played.map((p, i) => (i % 4 === 1 ? { ...p, pitch: p.pitch + 1 } : p));
+    expect(noTempoPenalty(analyzeTake(d, bpm, wrong, { ...CAL, uncal: true }))).toBe(false);
   });
 
   it('guitar: the verdict is identical at every shift (no absolute placement judged on these items)', () => {

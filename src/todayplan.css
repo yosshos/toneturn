@@ -174,6 +174,7 @@ html[data-motion='reduced'] .wk-split-bar .wk-split-seg { transition: none; }
 .wk-between h1 { display: flex; align-items: center; justify-content: center; gap: var(--space-4); }
 .wk-between .field-hint { text-align: center; }
 .wk-howwas-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-3); }
+.wk-howwas-line { margin: var(--space-3) auto 0; max-width: 42ch; text-align: center; text-wrap: balance; }
 
 /* ───────── the one block-to-block hand-over (ui/handoff.tsx): the count, "Next: area — sub-area", Go now, Stay ───────── */
 .wk-handoff { display: flex; align-items: center; gap: var(--space-6); flex-wrap: wrap; padding: var(--space-5) var(--space-7); margin: var(--space-3) auto; max-width: 520px; width: 100%; box-sizing: border-box; border-radius: var(--radius-xl); background: var(--c2-soft); text-align: start; }

@@ -21,6 +21,8 @@ import { piano } from './services';
 import { kName } from './encore/bits';
 import { playDrill } from './HearDrill';
 import { levelOfDrill } from '../engine/drills/plan';
+import { displayNote } from '../engine/pitch';
+import { namingFor } from '../storage/progress';
 import type { ModeCause } from '../engine/modeCause';
 import { axisNameText } from './AxisName';
 import { ShowNotesButton } from './FadedScore';
@@ -144,6 +146,24 @@ export function KeysDiagram({ drill, beat = -1, lang, live, labels = false, fing
       <div className="kd-card">
         <KeysPad lo={lo} hi={hi} dots={dots} octaves className="kd" label={label} />
         {chords && <Strip steps={steps} at={demo ? demoAt : at} labels={labels} pulse={!demo && beat >= 0} next={!demo} beat={beat} />}
+      </div>
+    </div>
+  );
+}
+
+/** The first lesson's keyboard (owner 2026-12-24): THE keyboard with every white key named, the note to play now and the next one
+ *  marked as in the diagram. The names are the learner's (C D E, or do re mi). */
+export function NamedKeys({ drill, beat = -1, lang }: { drill: Drill; beat?: number; lang: Lang }) {
+  const steps = useMemo(() => diagramSteps(drill), [drill]);
+  const [lo, hi] = useMemo(() => diagramRange(steps), [steps]);
+  const at = Math.max(0, stepAt(steps, beat));
+  const whites = Array.from({ length: hi - lo + 1 }, (_, i) => lo + i).filter((m) => [0, 2, 4, 5, 7, 9, 11].includes(m % 12));
+  const naming = namingFor('auto', lang);
+  const labels = whites.map((m) => displayNote({ letter: 'CDEFGAB'[[0, 2, 4, 5, 7, 9, 11].indexOf(m % 12)] as 'C', acc: 0 }, naming, lang));
+  return (
+    <div className="keys-diagram kd-named" data-named-keys="1">
+      <div className="kd-card">
+        <KeysPad lo={lo} hi={hi} dots={dotsOf(steps, at, { next: true, fingers: false })} aid={{ notes: whites, labels }} className="kd" label={T(lang, 'The keys with their names', 'הקלידים והשמות שלהם')} />
       </div>
     </div>
   );

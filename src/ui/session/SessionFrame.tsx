@@ -85,7 +85,9 @@ function leftItems(f: Frame, lang: Lang): { n: string; words: string }[] {
   const out: { n: string; words: string }[] = [];
   if (f.layout.kind === 'grid') {
     if (f.left.belowTarget) out.push({ n: String(f.left.belowTarget), words: he ? 'תרגילים מתחת ליעד' : f.left.belowTarget === 1 ? 'item below target' : 'items below target' });
-    if (f.left.toLearn) out.push({ n: String(f.left.toLearn), words: he ? 'שלא התחילו' : 'not started' });
+    const begun = f.left.begun ?? 0;
+    if (begun) out.push({ n: String(begun), words: he ? 'בתהליך' : 'in progress' });
+    if (f.left.toLearn > begun) out.push({ n: String(f.left.toLearn - begun), words: he ? 'שלא התחילו' : 'not started' });
     return out;
   }
   const t = f.target ?? 0;
@@ -147,7 +149,8 @@ export function SessionFrame({ mode, frame: f, lang, onBack, onStart, onDone, pr
           <section className={`sf-card${view === 'session' ? ' sg' : ''}`} data-sf-chart-card="1" data-sg={view}>
             <div className="sf-ch-head">
               <h3>{view === 'session' && f.takes ? graphTitle(f.takes, lang) : <HeText text={f.scope[lang]} lang={lang} values />}</h3>
-              {view === 'days' && last && (
+              {/* (practice with no clean tempo yet: no 0 % — the chart says when the line rises) */}
+              {view === 'days' && last && last.ready > 0 && (
                 <span className="sf-val" dir="ltr" data-sf-value={Math.round(last.ready * 100)}>
                   <bdi dir="ltr">{pct(last.ready)}</bdi>
                   {delta !== null && (

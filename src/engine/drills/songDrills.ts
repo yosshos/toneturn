@@ -5,9 +5,10 @@
 import type { CustomDrill, Drill } from './types';
 import { customToDrill, guitarTonic, tuningOfCustom } from './custom';
 import { generateGuitar } from './guitar';
-import { SONGBOOK, SONG_QUAL_IV, songChordParts, songChords, songNotes, songRange, type SongChord, type SongDef } from '../../content/songbook';
+import { SONGBOOK, SONG_QUAL_IV, songChordParts, songChords, songNotes, songRange, songRestIn, songStart, type SongChord, type SongDef } from '../../content/songbook';
 import { chordLabel } from './chartCells';
 import { BOUNDARY_DEFAULTS, neckOf } from '../registry/owner';
+import type { MeterSpec } from './timeline';
 
 export type SongPart = 'melody' | 'chords' | 'both';
 
@@ -43,21 +44,42 @@ function melodyRow(s: SongDef): { row: Row; marks: Marks } {
     row.push({ deg: d.deg, ...(d.alt ? { alt: d.alt } : {}), dur: n.beats, hand: 'R' });
     marks.push(null);
   }
-  // Leading rests (pickups) are dropped: the take starts on the first sung note.
-  while (marks.length && marks[0]?.rest) {
-    row.shift();
-    marks.shift();
+  // The rest that fills up a pickup bar is not waited out: the take starts on the first sung note, in its pickup bar (songMeters).
+  // A tune of ours that comes in after the beat (a blues riff) keeps its rest: that bar is the form's first one.
+  if (!s.own) {
+    while (marks.length && marks[0]?.rest) {
+      row.shift();
+      marks.shift();
+    }
+    // (a pickup that comes in after the click keeps the part of the beat it waits: the clicks stay on the tune's beats)
+    const wait = songRestIn(s) - songStart(s);
+    if (wait > 0) {
+      row.unshift({ deg: 1, dur: wait, hand: 'R' });
+      marks.unshift({ rest: true });
+    }
   }
   return { row, marks };
+}
+
+/**
+ * The song's bars (a hostile beginner review, 2026-12-24: with its leading rest dropped, a pickup stood on beat 1 and every
+ * bar line of the tune came early; a tune in three was ruled in four). The pickup is a bar of its own, the rest are the
+ * tune's meter: `meter` = beats a bar (a 3/8 tune two bars to a 6/8 one), `meters` = the plan with the pickup bar.
+ */
+export function songMeters(s: SongDef): Pick<Drill, 'meter' | 'meters'> {
+  const bar = s.compound ? 3 : s.meter;
+  const full: MeterSpec = s.compound ? { num: 6, den: 8, groups: [3, 3] } : { num: s.meter, den: 4 };
+  const up = songRestIn(s) > 0 ? s.meter - songStart(s) : 0;
+  if (!up) return s.compound ? { meter: bar, meters: [{ bar: 0, meter: full }] } : { meter: bar };
+  // (a pickup as long as the bar is that bar)
+  if (up >= bar) return { meter: bar };
+  return { meter: bar, meters: [{ bar: 0, meter: { num: up, den: 4, pickup: true } }, { bar: 1, meter: full }] };
 }
 
 /** Left-hand chords: root–3rd–5th (–7th) as a block per chord, an octave below the tonic. */
 function chordRow(s: SongDef, hand: 'L' | 'R'): Row {
   const row: Row = [];
-  const pickup = (() => {
-    const first = songNotes(s).find((n) => n.semi !== null);
-    return first ? first.at : 0;
-  })();
+  const pickup = songStart(s);
   for (const c of songChords(s)) {
     if (c.at + c.beats <= pickup) continue; // the pickup bar's chord is not played
     const tones = chordTonesClose(c);
@@ -120,7 +142,7 @@ export function songCustom(s: SongDef, part: SongPart, instrument: 'piano' | 'gu
 
 /** A runnable drill: piano parts and guitar melody through the creator; guitar chords as real strummed shapes. */
 export function songDrill(s: SongDef, part: SongPart, instrument: 'piano' | 'guitar' | 'bass' = BOUNDARY_DEFAULTS.instrumentDefault): Drill {
-  return { ...songDrillRaw(s, part, instrument), chart: songChart(s) };
+  return { ...songDrillRaw(s, part, instrument), ...songMeters(s), chart: songChart(s) };
 }
 
 /** Chord names per bar ("C | F C | G7 C"), in the song's key. */
@@ -128,7 +150,12 @@ export function songChart(s: SongDef): string[] {
   const flats = [5, 10, 3, 8, 1].includes(s.key);
   const bars = s.chords.split('|').length;
   const cs = songChords(s);
-  return Array.from({ length: bars }, (_, b) => cs.filter((c) => Math.floor(c.at / s.meter + 1e-9) === b).map((c) => chordLabel(songChordParts(c, s.key, flats))).join(' '));
+  const cells = Array.from({ length: bars }, (_, b) => cs.filter((c) => Math.floor(c.at / s.meter + 1e-9) === b).map((c) => chordLabel(songChordParts(c, s.key, flats))).join(' '));
+  // (a 3/8 tune: its bars in pairs, the pickup bar on its own)
+  if (!s.compound || s.meter >= 3) return cells;
+  const lead = songRestIn(s) > 0 ? cells.slice(0, 1) : [];
+  const body = cells.slice(lead.length);
+  return [...lead, ...Array.from({ length: Math.ceil(body.length / 2) }, (_, i) => body.slice(i * 2, i * 2 + 2).join(' '))];
 }
 
 function songDrillRaw(s: SongDef, part: SongPart, instrument: 'piano' | 'guitar' | 'bass'): Drill {

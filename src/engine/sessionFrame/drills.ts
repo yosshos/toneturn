@@ -2,7 +2,7 @@
 // frame. A unit is a cell of the map: By key = a sub-area of the key's ladder × hands (R / L / both), By topic = a spec
 // of the current level × a key. A cell's share is the mean of its items' min(best ÷ target, 1), best = bestBpmOf (the
 // one record model), target = itemTargetBpm. Readiness per session is replayed from the items' own records (history
-// without warm / lead points, passLog; takeLog for the session split and the minutes), split with sessionsOf (the 2 h
+// without warm / lead points, passLog; takeLog and the takes in free time for the session split, takeLog for the minutes), split with sessionsOf (the 2 h
 // rule). Today's result comes from the session's summary takes (engine/drills/sessionEnd.ts). Words never show a zero.
 // Pure.
 
@@ -11,6 +11,7 @@ import { stageDrill } from '../drills/stages';
 import { itemTargetBpm, specDrills } from '../drills/plan';
 import { bestBpmOf, reachedAt, tempoShare } from '../drills/itemStatus';
 import { drillSummary, type DrillSumTake } from '../drills/sessionEnd';
+import { playedTakes, stageTimes } from '../drills/played';
 import { keyName } from '../drills/generate';
 import { isoLatin } from '../drills/isoLatin';
 import type { Drill, ItemState } from '../drills/types';
@@ -164,6 +165,8 @@ export function replayDrillSessions(cells: readonly DrillCell[], items: Record<s
     for (const h of st.history ?? []) if (!h.kind && h.bpm > 0) evs.push({ at: h.at, id, bpm: h.bpm });
     for (const p of st.passLog ?? []) if (p.bpm > 0) evs.push({ at: p.at, id, bpm: p.bpm });
     for (const t of st.takeLog ?? []) evs.push({ at: t.at, id, ms: t.ms ?? 0 });
+    // (a take in free time or in quarters is practice of the material: a session of them is a session)
+    for (const at of stageTimes(st)) evs.push({ at, id });
   }
   const groups = sessionsOf(evs.filter((e) => Number.isFinite(Date.parse(e.at))));
   const best = new Map<string, number>();
@@ -247,7 +250,7 @@ export function drillFrame(o: DrillFrameInput): Frame {
   const since = exit ? (o.since ?? null) : null;
   const rep = replayDrillSessions(grid.cells, items, since);
   const bestNow = (id: string) => bestBpmOf(items[id]);
-  const takesOf = (id: string) => items[id]?.takes ?? 0;
+  const takesOf = (id: string) => playedTakes(items[id]);
   const bestPrev = (id: string) => (since === null ? bestNow(id) : (rep.before.get(id) ?? 0));
   const focus = new Set(o.focus ?? []);
   const summary = exit && o.takes?.length ? drillSummary(o.takes) : null;
@@ -271,6 +274,7 @@ export function drillFrame(o: DrillFrameInput): Frame {
   const newSession = isNewSession(lastAt, o.now);
   const session = exit ? Math.max(1, sessions.length) : sessions.length + (newSession ? 1 : 0) || 1;
   const toLearn = units.filter((u) => u.state === 'none' || u.state === 'learning').length;
+  const begun = units.filter((u) => u.state === 'learning').length;
   const below = units.filter((u) => u.state === 'clean').length;
   // goals: the cells today's plan starts on (at most 2)
   const goalCells = o.noGoals ? [] : grid.cells.filter((c) => c.items.some((it) => focus.has(it.id))).slice(0, 2);
@@ -321,7 +325,7 @@ export function drillFrame(o: DrillFrameInput): Frame {
     sessions: drawn,
     totals: { sessions: sessions.length, minutes: rep.minutesAll },
     session,
-    left: done ? null : { toLearn, belowTarget: below },
+    left: done ? null : { toLearn, belowTarget: below, ...(begun ? { begun } : {}) },
     plan: exit ? null : (o.plan ?? null),
     goals,
     today,

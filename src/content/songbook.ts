@@ -23,6 +23,8 @@ export interface SongDef {
   credit: string;
   /** Beats per bar (quarter-note beats; 6/8 = 3). */
   meter: number;
+  /** Counted in dotted quarters: written in 6/8 (a 3/8 tune two bars to the bar). Absent: quarters. */
+  compound?: true;
   minor?: boolean;
   /** Written key (tonic pitch class 0–11) — exercises transpose freely. */
   key: number;
@@ -99,6 +101,15 @@ export function songNotes(s: Pick<SongDef, 'melody' | 'meter' | 'minor' | 'id'>)
       if (Math.abs(sum - s.meter) > 1e-6) throw new Error(`${s.id}: bar ${bi + 1} has ${sum} beats, meter ${s.meter}`);
     });
   return out;
+}
+
+/** The beats of rest before a song's pickup (0: it starts on the bar, or its first bar is the form's own). */
+export const songRestIn = (s: SongDef): number => (s.own ? 0 : (songNotes(s).find((n) => n.semi !== null)?.at ?? 0));
+
+/** Where the take starts in the song (beats): its pickup, on the beat it falls in. */
+export function songStart(s: SongDef): number {
+  const rest = songRestIn(s);
+  return rest > 0 ? s.meter - Math.ceil(s.meter - rest - 1e-9) : 0;
 }
 
 export interface SongChord {
@@ -263,6 +274,7 @@ export const SONGBOOK: SongDef[] = [
     title: { en: 'Row, Row, Row Your Boat', he: 'חתירה בסירה' },
     credit: 'Traditional (1852)',
     meter: 3,
+    compound: true,
     key: 0,
     melody: "1q. 1q. | 1q 2e 3q. | 3q 2e 3q 4e | 5h. | 1'e 1'e 1'e 5e 5e 5e | 3e 3e 3e 1e 1e 1e | 5q 4e 3q 2e | 1h.",
     chords: 'I | I | I | I | I | I | V | I',
@@ -641,6 +653,7 @@ export const SONGBOOK: SongDef[] = [
     title: { en: 'Für Elise (opening)', he: 'לאליזה (הפתיחה)' },
     credit: 'Ludwig van Beethoven (1810)',
     meter: 1.5,
+    compound: true,
     minor: true,
     key: 9,
     melody: 'r 5s 4#s | 5s 4#s 5s 2s 4s 3s | 1e rs 3,s 5,s 1s | 2e rs 5,s 7#,s 2s | 3e rs 5,s 5s 4#s | 5s 4#s 5s 2s 4s 3s | 1e rs 3,s 5,s 1s | 2e rs 5,s 3s 2s | 1e r',
@@ -654,6 +667,7 @@ export const SONGBOOK: SongDef[] = [
     title: { en: 'The Irish Washerwoman (first part)', he: 'הכובסת האירית (החלק הראשון)' },
     credit: 'Irish traditional jig',
     meter: 3,
+    compound: true,
     key: 7,
     melody: 'rh 5e 4e | 3e 1e 1e 5,e 1e 1e | 3e 1e 3e 5e 4e 3e | 4e 2e 2e 6,e 2e 2e | 4e 2e 4e 6e 5e 4e | 3e 1e 1e 5,e 1e 1e | 3e 1e 3e 5e 4e 3e | 4e 3e 4e 2e 5e 4e | 3e 1e 1e 1q.',
     chords: 'I | I | I | V7 | V7 | I | I | IV V7 | I',

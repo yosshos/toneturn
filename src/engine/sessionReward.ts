@@ -219,7 +219,7 @@ export function sessionReward(x: RewardInput): SessionReward {
     parts: x.parts ?? [],
     big,
     small,
-    ring: { nowMin, goalMin: x.weeklyGoalMin, lastWeekMin, upMin: nowMin > lastWeekMin ? nowMin - lastWeekMin : null, days: Math.max(sessMs > 0 ? 1 : 0, wk.days + (sessMs > 0 && !wk.perDay.some((d) => d.day === x.today && d.inApp + d.away >= 60_000) ? 1 : 0)) },
+    ring: { nowMin, goalMin: x.weeklyGoalMin, lastWeekMin, upMin: lastWeekMin > 0 && nowMin > lastWeekMin ? nowMin - lastWeekMin : null, days: Math.max(sessMs > 0 ? 1 : 0, wk.days + (sessMs > 0 && !wk.perDay.some((d) => d.day === x.today && d.inApp + d.away >= 60_000) ? 1 : 0)) },
     totals: { weekMs: nowMs, monthMs: Math.max(nowMs, monthTotals(x.ledger, x.today, 1, x.course)[0]?.ms ?? 0), yearMs: Math.max(nowMs, yearTotal(x.ledger, x.today, x.course).ms) },
     stretch: x.stretchMs !== undefined && minutes > 0 ? { stretchMin: Math.min(minutes, Math.round(x.stretchMs / 60000)), totalMin: minutes } : null,
     graph,

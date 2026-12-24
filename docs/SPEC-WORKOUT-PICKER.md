@@ -21,7 +21,7 @@ What this spec adds, in one list:
 
 | # | Decision | Section |
 |---|---|---|
-| D1 | The picker appears only when the Repertoire block has no item in progress. It never replaces or reorders an item already under way. | §3.1 |
+| D1 | (Amended 2026-12-24, owner: at Level 0, on every piano track, a block with nothing in progress opens on one easy song in the level's keys, the melody in one hand first — `engine/easySongs.ts` — and the picker is one tap away under Change.) The picker appears only when the Repertoire block has no item in progress. It never replaces or reorders an item already under way. | §3.1 |
 | D2 | Its three suggestions are the shelf engine's picks (`shelfOf`, `pickLimit` 3), read for the sub-area that holds the Repertoire level (Pieces, Études, or Standards on the jazz track); the other sub-area is one tab away. | §3.2, §4 |
 | D3 | Every suggestion carries the same "Fills it" line the library shows. Nothing is hidden or locked; a pick that fills nothing is never offered while a pick that fills something exists. | §3.3 |
 | D4 | One primary button, "Choose and start"; the first suggestion is preselected. | §3.3 |

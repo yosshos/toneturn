@@ -161,7 +161,7 @@ export function VoiceLevelTest({
       edges: testEdges(units),
       known: () => null,
       knownArea: (a) => placedT(prev[a]),
-      selfLevel: report === 'well' ? SELF_REPORT_WELL_TIER : null,
+      selfLevel: report === 'well' ? SELF_REPORT_WELL_TIER : report === 'new' ? 0 : null,
       cleanSteps: new Set(),
       use: { takes: {} },
       keysOf: () => [],

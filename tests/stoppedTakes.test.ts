@@ -9,7 +9,7 @@ import type { Drill, PlayedNote } from '../src/engine/drills/types';
 import { missWhy } from '../src/engine/diagnose/missWhy';
 import { takeWords } from '../src/engine/resultWords';
 import { drillDetailOf, STOPPED, stoppedDetailOf } from '../src/engine/takeDetail';
-import { liveTally, partOf, passageOf, stopMark, stopOutcome, STOPS_AS_ONE, STOPS_GAP_MS, stoppedPart, stopRecord, type StopKind, type StoppedPart, type StopWhy } from '../src/engine/stoppedTake';
+import { liveTally, partOf, passageOf, playerStopped, stopMark, stopOutcome, STOPS_AS_ONE, STOPS_GAP_MS, stoppedPart, stopRecord, type StopKind, type StoppedPart, type StopWhy } from '../src/engine/stoppedTake';
 import { COLD_GAP_MS } from '../src/engine/measureSession';
 import { drillOf, lineNotes, perfect, STOP_BPM as BPM, wrongAt } from './stopFixtures';
 
@@ -18,6 +18,40 @@ const D = drillOf(lineNotes(40));
 const upTo = (n: number): PlayedNote[] => perfect(D.notes).slice(0, n);
 const part = (played: PlayedNote[], d: Drill = D) => stoppedPart({ drill: d, bpm: BPM, played, grade: (x) => analyzeTake(x, BPM, played) });
 const out = (p: StoppedPart | null, kind: StopKind, why: StopWhy = 'pause', tally: Parameters<typeof stopOutcome>[0]['tally'] = null, now = 1e12) => stopOutcome({ kind, why, part: p, tally, now });
+
+// Coordinator 2026-12-24: a player who simply stopped played on in silence to the end, and every note left was missing
+describe('a player who stops without Pause', () => {
+  const at = (beat: number) => beat * BEAT;
+  const BAR = 4 * BEAT;
+  it('after two bars of due notes let pass (never under 4 s) the take is over; before that it goes on', () => {
+    const last = at(3.5); // the first bar played, eighths
+    expect(playerStopped(D, BPM, last, at(4) + Math.max(4000, 2 * BAR) - 50)).toBe(false);
+    expect(playerStopped(D, BPM, last, at(4) + Math.max(4000, 2 * BAR) + 50)).toBe(true);
+    // a fast tempo: two bars pass in under two seconds, four seconds do not
+    expect(playerStopped(D, 300, 3.5 * 200, 4 * 200 + 2 * 4 * 200 + 50)).toBe(false);
+  });
+  it('a player who plays on, however wrong, is not stopped; nor one who never began', () => {
+    expect(playerStopped(D, BPM, at(11.5), at(12.4))).toBe(false);
+    expect(playerStopped(D, BPM, null, at(16))).toBe(false);
+  });
+  it('a written rest is no silence of his, however long; nor are the bars after the last note', () => {
+    const rest = drillOf([...lineNotes(8), ...lineNotes(8).map((n) => ({ ...n, beat: n.beat + 20 }))]);
+    expect(playerStopped(rest, BPM, at(3.5), at(19.9))).toBe(false);
+    expect(playerStopped(rest, BPM, at(3.5), at(20) + BAR)).toBe(false);
+    expect(playerStopped(drillOf(lineNotes(8)), BPM, at(3.5), at(40))).toBe(false);
+  });
+  it('what no written note judges is left alone: an improvisation, free time', () => {
+    expect(playerStopped({ ...D, goal: { ...D.goal, improv: { cards: ['inside'], spans: [] } } } as unknown as Drill, BPM, at(3.5), at(20))).toBe(false);
+    expect(playerStopped({ ...D, untimed: true } as unknown as Drill, BPM, at(3.5), at(20))).toBe(false);
+    expect(playerStopped(D, 0, at(3.5), at(20))).toBe(false);
+  });
+  it('its end is a stop like his own: what was played is judged, and nothing left is missing', () => {
+    const p = part(upTo(8))!;
+    expect([p.errors, p.of]).toEqual([0, 8]);
+    expect(out(p, 'practice').effect).toBe('none');
+    expect(out(part(wrongAt(upTo(8), 2))!, 'practice').effect).toBe('break');
+  });
+});
 
 describe('the part up to the stop (§2)', () => {
   it('nothing played: nothing to keep', () => expect(part([])).toBeNull());

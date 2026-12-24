@@ -142,7 +142,11 @@ import { TrueFalseScreen } from './lazyScreens';
 import { FreezeToast, StreakSheet } from './Streak';
 import { canBuy, canBuyCosmetic, metRestDays, streakState, weekStartOf } from '../engine/streak';
 import { appearanceOf, resolvedTheme } from './themes';
-import { modesLevelFor, recommendFor } from '../engine/recommend';
+import { modesLevelFor, recommendFor, workoutSkill } from '../engine/recommend';
+import { activeSteps, saidTooHard, stepLine, stepsOf, withSteps } from '../engine/practice/planStep';
+import { lastDayTakes } from '../engine/drills/played';
+import { easySongRun, easySongTitle } from '../engine/easySongs';
+import { PART_NAME } from '../engine/drills/songDrills';
 import { Fragment, useCallback, useEffect, useRef, useState, useMemo, type ReactNode } from 'react';
 import { LESSON_ORDER, runLevelFor, runsWorkshop, type LessonDef, type LessonId, type Question, type SkillId } from '../engine/lesson';
 import type { SessionState } from '../engine/session';
@@ -266,7 +270,7 @@ import { hubTodayDrills, improvOffered, inKeyDrills, lickOffered, tasteBeyond } 
 import { blockLabel, blockSubName, FreshWorkoutContext, mapBlocksOf, nothingMeasured, setLabelCourse, WorkoutCard, WorkoutRunScreen, type DaCardInfo } from './Workout';
 import { WorkoutMap } from './WorkoutMap';
 import type { WorkoutDebriefProps } from './session/WorkoutDebrief';
-import { addSession, fillBlock, improvBlockTarget, isTodayTech, creditLive, markTried, noteRound, repeatsRound, roundSig, servedSteps, withConceptSkip, plusFive, areaMinutes, betweenNow, blockLeftMs, liveLeftMs, minutesOf, repertoireOpens, canRescale, clearBetween, contextSwap, extendLast, feedbackNudge, focusAreas, focusBlocks, focusIdOf, improvMode, markServed, parseFocus, reasonLine, rescale, sessionReason, targetFocusBlocks, total as blocksTotal, nextBlock, nextForBlock, nudgedRatings, runLeftMs, startRun, suggestWorkout, improvLevelToday, pieceWhyToday, teacherItems, teacherToday, openTeacherWork, teacherPick, workedToday, servedLesson, unitRemaining, unserved, waitingArea, withTeacher, type Block, type BlockTarget, type FocusMode, type FocusTarget, type RepPick, type SuggestInput, type WorkoutRun } from '../engine/workout2';
+import { addSession, endBlockEarly, reviewsDone, fillBlock, improvBlockTarget, isTodayTech, creditLive, markTried, noteRound, repeatsRound, roundSig, servedSteps, withConceptSkip, plusFive, areaMinutes, betweenNow, blockLeftMs, liveLeftMs, minutesOf, repertoireOpens, canRescale, clearBetween, contextSwap, extendLast, feedbackNudge, focusAreas, focusBlocks, focusIdOf, improvMode, markServed, parseFocus, reasonLine, rescale, sessionReason, targetFocusBlocks, total as blocksTotal, nextBlock, nextForBlock, nudgedRatings, runLeftMs, startRun, suggestWorkout, improvLevelToday, pieceWhyToday, teacherItems, teacherToday, openTeacherWork, teacherPick, workedToday, servedLesson, unitRemaining, unserved, waitingArea, withTeacher, type Block, type BlockTarget, type FocusMode, type FocusTarget, type RepPick, type SuggestInput, type WorkoutRun } from '../engine/workout2';
 import { closeness, improvCloseOf, slippingItems, weekAreaMinutes } from '../engine/sessionNeed';
 import { focusSheet, itemCells, rungCells, type CellState } from '../engine/drills/focusSheet';
 import { cellDue, cellItemIds, cellKey, keyMatrix, type MatrixCell } from '../engine/drills/keyMatrix';
@@ -278,10 +282,10 @@ import { lickPool } from '../engine/vocab';
 import { keysInOrder } from '../engine/drills/generate';
 import { itemStatus, type ItemStatus } from '../engine/drills/itemStatus';
 import type { SheetData, SheetWhich } from './Workout';
-import { dayKeyIfKept, ensureDayKey, improvRootOf, keptPlan, matrixInst, matrixTierOf, pianoGatesOf, projectionInput, techBlockRuns, todayTech } from './todayTech';
+import { dayKeyIfKept, ensureDayKey, formCell, improvRootOf, keptPlan, matrixInst, matrixTierOf, pianoGatesOf, projectionInput, techBlockRuns, todayTech } from './todayTech';
 import { drillXp } from '../engine/drills/events';
-import { axisName, blockAxis, daOn, daPlan, loadCover, saveCover, sessionStamp, practisedAxes, vocalBlockRef, type DaPlan } from './dailyPlan';
-import { READING_FAMILY, sightForToday } from '../engine/channelPlan';
+import { axisName, blockAxis, blockUnits, daOn, daPlan, loadCover, saveCover, sessionStamp, practisedAxes, vocalBlockRef, type DaPlan } from './dailyPlan';
+import { readingStep, READING_FAMILY, sightForToday } from '../engine/channelPlan';
 import { axesOf, daTiltLine, noteCover, paceOf, presetPace, streakTargetOf, weeklyCountOf } from '../engine/dailyAllocation';
 import { weekStripOf } from '../engine/weekStrip';
 import { WeekStrip } from './WeekStrip';
@@ -944,12 +948,15 @@ export function App() {
     if (c === activeC) return { pathFacts: drop(st.pathFacts), pathKeep: [] };
     return { pathFactsBy: { ...(st.pathFactsBy ?? {}), [c]: drop(st.pathFactsBy?.[c]) }, pathKeepBy: { ...(st.pathKeepBy ?? {}), [c]: [] } };
   };
+  /** "Where are you?" was answered before the tracks (D2, owner 2026-12-24): taken up as the course's report once it is committed. */
+  const entryReport = useRef<{ course: CourseId; report: SelfReport } | null>(null);
   /** §2.1 commit (Continue on Tracks, or at once when the course has no Tracks step): the course joins, becomes active,
    *  gets its tracks and its start stamp, the drills instrument follows it; the pending entry is cleared. */
   const commitCourseEntry = (st: Settings): Partial<Settings> => {
     const e = st.courseEntry;
     if (!e?.course) return { courseEntry: null };
     const c = e.course;
+    entryReport.current = e.report ? { course: c, report: e.report } : null;
     const done = commitEntry(st);
     const sw = e.kind === 'add' ? switchCourse(st, c) : {};
     return { ...sw, ...done, ...instrumentPatch(st, c) } as Partial<Settings>;
@@ -2599,9 +2606,13 @@ export function App() {
     if (ref === null) return go('vocal');
     gate(`vocal:${ref}`, () => go('vocal'));
   };
-  const practiceSkill = (k: SkillId) => {
+  const practiceSkill = (k: SkillId): void => {
     const rec = recommendFor(k, ratingsOf(progress), (id) => lessonMastered(progress, id));
-    if (rec.kind === 'puzzle') return openPuzzle();
+    if (rec.kind === 'puzzle') {
+      // one puzzle a week: played already, the weakest skill with an exercise of its own opens instead
+      const other = progress.puzzles?.[weekId(new Date())] ? workoutSkill(ratingsOf(progress), (id) => lessonMastered(progress, id)) : null;
+      return other ? practiceSkill(other) : openPuzzle();
+    }
     if (rec.kind === 'runs-workshop') return openRuns();
     if (rec.kind === 'modes') return openModes(rec.level);
     if (rec.kind === 'absolute') return openAbsolute(1);
@@ -2652,7 +2663,7 @@ export function App() {
     recalSeen.current = realHistoryLen;
     const now = new Date();
     const snoozed = Object.entries(settings.recalSnooze ?? {}).filter(([, at]) => now.getTime() - Date.parse(at) < 7 * 864e5).map(([k]) => k);
-    const rc = recalibration(progress.ratingEvents ?? [], ratingsOf(progress), now, PLACEMENT_ORDER, snoozed as SkillId[]);
+    const rc = recalibration(progress.ratingEvents ?? [], ratingsOf(progress), now, PLACEMENT_ORDER, snoozed as SkillId[], { takes: lastDayTakes(progress.drillItems ?? {}), tooHard: saidTooHard(settings.planStep, courseOf(settings.activeCourse).id, progress.drillItems ?? {}, now.getTime()) });
     // Harder than expected, or the frozen unit's skills moved ≥ 100: the current unit is rebuilt if under half done.
     const unit = pathView.units.find((u) => u.status === 'current');
     const unitSkills = unit ? [...new Set(unit.steps.map((x) => x.step.skill))] : [];
@@ -4357,6 +4368,13 @@ export function App() {
     }
     next();
   };
+  useEffect(() => {
+    const e = entryReport.current;
+    if (!e || route !== 'coursestart' || pendingAdd || e.course !== activeC || cStage !== 'welcome') return;
+    entryReport.current = null;
+    onCourseReport(e.report);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [route, activeC, cStage, !!pendingAdd]);
   const csNow = () => new Date().toISOString();
   const leaveWin = (then: () => void) => {
     updateCourseStart((m) => markWinSeen(m, activeC, csNow()));
@@ -5218,7 +5236,7 @@ export function App() {
   const repItemText = repTarget?.piece ? (() => {
     const it = repTarget.piece!.startsWith('lib:') ? libItemOf(repTarget.piece!.slice(4)) : undefined;
     return it ? [shortTitle(it.title[s.uiLang])] : null;
-  })() : repTarget?.tune ? [standardById(repTarget.tune.id)?.title.en ?? repTarget.tune.id, tuneRoleName(repTarget.tune.role, s.uiLang)] : null;
+  })() : repTarget?.tune ? [standardById(repTarget.tune.id)?.title.en ?? repTarget.tune.id, tuneRoleName(repTarget.tune.role, s.uiLang)] : repTarget?.song ? [easySongTitle(repTarget.song)?.[s.uiLang] ?? '', PART_NAME[repTarget.song.part][s.uiLang]] : null;
   // §5.4: a teacher's open piece owns the block (no Change)
   /** The Repertoire block's piece / tune: its own, else the one in progress now (today's plan, through the same gate). */
   const repResolved = (t: RepPick): RepPick => repertoireOpens(t, repTarget);
@@ -5228,7 +5246,7 @@ export function App() {
         label: blockLabel(t, repBlock.target, s.uiLang, repBlock.id),
         minutes: repBlock.minutes,
         item: repItemText,
-        onOpen: () => (repTarget.piece ? openLibraryInCoach(repTarget.piece) : repTarget.tune ? startRepTune(repTarget.tune.id, repTarget.tune.role) : setRepPick({})),
+        onOpen: () => (repTarget.piece ? openLibraryInCoach(repTarget.piece) : repTarget.tune ? startRepTune(repTarget.tune.id, repTarget.tune.role) : repBlock && repTarget.song ? void runTargetBlock(repBlock) : setRepPick({})),
         ...(repAssigned ? {} : { onChange: () => setRepPick({ change: true }) }),
       }
     : null;
@@ -5545,17 +5563,21 @@ export function App() {
       return { title: blockLabel(t, tg, s.uiLang), open: () => false };
     }
     const ratings = ratingsOf(progress);
-    if (tg.kind === 'warmup' || tg.kind === 'mistakes') {
-      if (dueReviews(progress.review, new Date()).length > 0 && canReview()) return { title: t.review, open: () => openReview() };
-      return skillOpen(weakestSkill(ratings));
-    }
+    // the due reviews are done (or none can be asked): the block ends and its time is the next block's, never a filler
+    if (reviewsDone(r, reviewsLeft())) return workoutNext(endBlockEarly(r));
+    if (tg.kind === 'warmup' || tg.kind === 'mistakes') return { title: t.review, open: () => openReview() };
+    // free practice inside the workout: the weakest skill with an exercise of its own, never the weekly puzzle
+    const free = (available?: SkillId[]): { title: string; open: () => void; skill?: SkillId } => {
+      const k = workoutSkill(ratings, (id) => lessonMastered(progress, id), available);
+      return k ? skillOpen(k) : { title: blockLabel(t, tg, s.uiLang), open: () => endEarly(r) };
+    };
     // SPEC-PATH-ROLE §3: strengthen — an instrument course plays its opened technique levels (weak keys first, run from
     // the workout screen); otherwise the weakest opened ear / theory step, whose stars a clean run raises.
     if (tg.kind === 'strengthen') {
       if (instrumentCourse) return { title: blockLabel(t, tg, s.uiLang), open: () => go('workoutrun') };
       const st = strengthenStep(mview, mctx.facts);
       if (st && stepOpens(st.x.step)) return { title: nodeTitle(st.x.step, s, s.uiLang), open: () => openPathStep(st.x, st.unit, 'practice') };
-      return skillOpen(weakestSkill(ratings));
+      return free();
     }
     const nx = nextForBlock(b, pathView, servedSteps(r, s.conceptSkips));
     if (nx && 'step' in nx) {
@@ -5577,8 +5599,9 @@ export function App() {
     // Free practice (§9.1.3): the area's / skill's weakest skill, or the topic at its first level. W16: a sub-skill an
     // earlier block served today is skipped (unless every one of the area's was).
     if (tg.kind === 'area') {
-      const k = weakestSkill(ratings, unserved(DOMAINS.find((d) => d.id === tg.area)?.skills ?? [], r.served));
-      return { ...skillOpen(k), skill: k };
+      const mine = unserved(DOMAINS.find((d) => d.id === tg.area)?.skills ?? [], r.served);
+      const k = workoutSkill(ratings, (id) => lessonMastered(progress, id), mine);
+      return k ? { ...skillOpen(k), skill: k } : free(mine);
     }
     if (tg.kind === 'skill') return skillOpen(tg.skill);
     if (tg.kind === 'topic' && TOPIC_GEN[tg.topic]) return { title: `${TOPIC_GEN[tg.topic].title[s.uiLang]} · ${tg.level ?? 1}`, open: () => openTopic(tg.topic, tg.level ?? 1) };
@@ -5586,7 +5609,18 @@ export function App() {
     const unit = pathView.units.find((u) => u.status === 'current');
     // fix list 2026-12-02 item 17: never the lesson this session already served (a practice copy of it included)
     if (cur && unit && stepOpens(cur.step) && !servedLesson(cur.step.id, [...servedSteps(r, s.conceptSkips)])) return { title: nodeTitle(cur.step, s, s.uiLang), open: () => openConcept(cur, unit, r) };
-    return skillOpen(weakestSkill(ratings));
+    return free();
+  };
+  /** Is there a due mistake the review can still ask? */
+  const reviewsLeft = (): boolean => dueReviews(progress.review, new Date()).length > 0 && canReview();
+  /** A block with nothing (left) to do ends; its time joins the next block, which opens. */
+  const endEarly = (r: WorkoutRun, o: { direct?: boolean } = {}): void => {
+    workoutPending.current = null;
+    liveBlock.current = null;
+    const nr = endBlockEarly(r);
+    saveRun(nr);
+    if (!nr.finished) runCurrent(nr, o);
+    else go('workoutrun');
   };
   /**
    * `direct`: a hand-over between blocks (the countdown ran out, Go now, a block done or skipped): a block with a screen of
@@ -5595,6 +5629,7 @@ export function App() {
   const runCurrent = (r: WorkoutRun, o: { direct?: boolean } = {}): void => {
     // §5: a block whose time ran out shows its summary and the countdown first (the run screen)
     if (r.between && !r.finished) return go('workoutrun');
+    if (reviewsDone(r, reviewsLeft())) return endEarly(r, o);
     const nx = workoutNext(r);
     const tg = r.blocks[r.at]?.target;
     // owner 2026-11-25: a block stopped earlier today opens straight where it stopped (its intro says so; one press goes on)
@@ -5643,7 +5678,7 @@ export function App() {
     let fam: FamilyDef | null = null;
     let walk = false;
     let queue: Drill[] | null = null;
-    const cellsNow = () => (inst && techBlockRuns(s.activeCourse, ds.instrument) === 'matrix' ? projectionInput(s, ds, items, startsNow())?.cells ?? [] : []);
+    const cellsNow = () => (inst && techBlockRuns(s.activeCourse, ds.instrument) === 'matrix' ? projectionInput(s, ds, items, startsNow(), activeSteps(s.planStep, courseOfInstrument(inst), items, Date.now()))?.cells ?? [] : []);
     if (tg.kind === 'rubato' && tg.cells?.length && inst) {
       // the new daily workout's warm-up: its picked cell, slowly, in free time (the coach starts a new item untimed)
       const byKey = new Map(cellsNow().map((c) => [cellKey(c), c]));
@@ -5667,7 +5702,7 @@ export function App() {
       if (inst) fam = keySessionLadder(families(inst), tg.root, tg.group, matrixTierOf(s, ds, items, startsNow()), items, { jazz: inJazz(s, courseOfInstrument(inst)), instrument: inst, ...(inst === 'piano' ? { licks: lickPool(items, s.lickBook), gates: pianoGatesOf(s, ds, items, startsNow()) } : {}), tracks: planRecordOf(s, courseOfInstrument(inst)), keyRound: ds.keyRound, keyLead: ds.keyLead, closerN: ds.keyCloser?.n ?? 0, unconfirmed: unconfirmedOf({ inst, starts: startsNow(), items, order: ds.keyOrder, testClean: testCleanNow, mic: !midiInUse }).covers });
     } else if (tg.kind === 'rung' && tg.cells?.length) {
       // the new daily workout's segment: the cells the offer gate allowed, in the picked order, walked as long as the block
-      const byKey = new Map(cellsNow().map((c) => [cellKey(c), c]));
+      const byKey = new Map(cellsNow().map((c) => [cellKey(c), formCell(c, tg.form?.[cellKey(c)])]));
       const cs = tg.cells.map((k) => byKey.get(k)).filter((c): c is MatrixCell => !!c);
       if (cs.length) {
         // SPEC-LEVEL-TEST-ADAPTIVE §6.6: the block's "Not yet checked" steps are quick confirmation takes (once, at the target)
@@ -5695,10 +5730,12 @@ export function App() {
         }
         if (d) queue = [d, ...rest];
       }
+    } else if (tg.kind === 'improv' && tg.song) {
+      queue = easySongRun(tg.song, tracksOf(s, courseOfInstrument(inst ?? undefined)).tracks, matrixTierOf(s, ds, items, startsNow()));
     } else if (tg.kind === 'family' && tg.sight && inst) {
       // the new daily workout's Sight-reading: today's one fresh reading item (channelPlan sightForToday)
       const wk = dayKeyIfKept(inst, `${today}T12:00:00`);
-      const sd = sightForToday(s.sightDose, { instrument: inst, items, order: ds.keyOrder, start: startsNow()[READING_FAMILY[inst]], tier: readingTierOf(courseOfInstrument(inst), items), key: wk ? improvRootOf(wk) : null, day: today });
+      const sd = sightForToday(s.sightDose, { instrument: inst, items, order: ds.keyOrder, start: startsNow()[READING_FAMILY[inst]], tier: readingTierOf(courseOfInstrument(inst), items), key: wk ? improvRootOf(wk) : null, day: today, ...readingStep(activeSteps(s.planStep, courseOfInstrument(inst), items, Date.now())) });
       if (sd?.keep) updateSettings({ sightDose: sd.keep });
       if (sd) queue = [sd.drill];
     } else if (tg.kind === 'family' && tg.levels) {
@@ -5824,6 +5861,8 @@ export function App() {
     const repNow = b.target.kind === 'improv' && b.target.mode === 'repertoire' ? repResolved(b.target) : null;
     if (repNow && !repNow.piece) {
       if (repNow.tune) return startRepTune(repNow.tune.id, repNow.tune.role, b.id);
+      // (Level 0, nothing in progress: today's easy song opens straight away)
+      if (b.target.kind === 'improv' && b.target.song && runTargetBlock(b)) return;
       return setRepPick({ block: b.id });
     }
     if (b.target.kind === 'improv') {
@@ -6922,15 +6961,24 @@ export function App() {
         />
       )}
       {route === 'coursestart' && pendingAdd && (
-        <EntryDotsContext.Provider value={entryDots(pendingAdd.course, 'add', undefined, REAL_REGISTRY)}>
-          {tracksStepShown(REAL_REGISTRY, pendingAdd.course!) ? (
+        <EntryDotsContext.Provider value={entryDots(pendingAdd.course, 'add', pendingAdd.report, REAL_REGISTRY)}>
+          {!pendingAdd.report ? (
+            <CourseWelcome
+              key={pendingAdd.course!}
+              course={pendingAdd.course!}
+              lang={s.uiLang}
+              undecided
+              onReport={(report) => updateSettings((cur) => (cur.courseEntry ? { courseEntry: { ...cur.courseEntry, report, at: new Date().toISOString() } } : {}))}
+              onBack={() => (updateSettings({ courseEntry: null }), go('home'))}
+            />
+          ) : tracksStepShown(REAL_REGISTRY, pendingAdd.course!) ? (
             <TracksStep
               key={pendingAdd.course!}
               course={pendingAdd.course!}
               lang={s.uiLang}
               value={pendingTracks(REAL_REGISTRY, pendingAdd)!}
               onChange={(r) => updateSettings((cur) => (cur.courseEntry ? { courseEntry: { ...cur.courseEntry, tracks: r, at: new Date().toISOString() } } : {}))}
-              onBack={() => (updateSettings({ courseEntry: null }), go('home'))}
+              onBack={() => updateSettings((cur) => (cur.courseEntry ? { courseEntry: { ...cur.courseEntry, report: undefined, tracks: null } } : {}))}
               onNext={() => updateSettings((cur) => commitCourseEntry(cur))}
             />
           ) : (
@@ -6940,7 +6988,7 @@ export function App() {
       )}
       {route === 'coursestart' && !pendingAdd && (
         <EntryDotsContext.Provider value={entryDots(activeC, cStart?.fromOnboarding ? 'first' : 'add', cStart?.report, REAL_REGISTRY)}>
-        {cStage === 'welcome' || csWelcomeAgain ? (
+        {cStage === 'welcome' && entryReport.current ? null : cStage === 'welcome' || csWelcomeAgain ? (
           <CourseWelcome key={activeC} course={activeC} track={entryTrack(activeC)} lang={s.uiLang} report={cStart?.report} onReport={onCourseReport} onBack={() => (csWelcomeAgain ? setCsWelcomeAgain(false) : go('home'))} />
         ) : cStage === 'ratings' ? (
           <SelfRatings
@@ -7158,7 +7206,12 @@ export function App() {
           onFeedback={(f) => {
             // W11: tomorrow's total ±5 and the step window ±50 rating, for 3 days (the end screen stays open)
             const until = localDay(new Date(Date.now() + 3 * 86400000));
-            updateSettings({ workoutNudge: { until, ...feedbackNudge(f) } });
+            const crs = courseOf(s.activeCourse).id;
+            const items = progress.drillItems ?? {};
+            // the units the answer is about go one step easier or harder in the next plan, until two clean takes (planStep.ts)
+            const moved = f === 'hard' || f === 'easy' ? stepsOf(f, { course: crs, items, day: wrun.day, planned: wrun.blocks.flatMap(blockUnits), at: new Date().toISOString() }) : null;
+            updateSettings((cur) => ({ workoutNudge: { until, ...feedbackNudge(f) }, planStep: withSteps(cur.planStep, crs, moved, wrun.day) }));
+            return stepLine(crs, f, Object.keys(moved?.steps ?? {}));
           }}
         />
       )}

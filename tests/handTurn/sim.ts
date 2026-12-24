@@ -38,10 +38,15 @@ export interface Learner {
   R: number;
   L: number;
   slip: number;
+  /** A slipped take is "almost", not a miss. */
+  almost?: true;
 }
 export const CLEAN: Learner = { name: 'clean climber', R: 9, L: 9, slip: 0 };
 export const WEAK_L: Learner = { name: 'weak left hand', R: 1.4, L: 0.7, slip: 0.08 };
 export const SLOPPY: Learner = { name: 'sloppy', R: 0.95, L: 0.85, slip: 0.35 };
+/** Short blocks (coordinator 2026-12-24: eight right-hand takes in three minutes and none left): half the takes slip; none is clean. */
+export const MIXED: Learner = { name: 'mixed', R: 9, L: 9, slip: 0.5 };
+export const ALMOST: Learner = { name: 'always almost', R: 9, L: 9, slip: 1, almost: true };
 
 export interface HandTake {
   item: string;
@@ -104,7 +109,7 @@ export function play(fam: FamilyDef, bg: CoachBackground, L: Learner, minutes: n
     const lim = h === 'RL' ? Math.min(L.R, L.L) : L[h];
     const tgt = (itemTargetBpm(d) * notesPerBeat(d)) / 60;
     const ok = rng() >= L.slip && (free || nps <= lim * tgt + 1e-9);
-    const m = metrics(d, t.bpm, nps, ok, free);
+    const m: TakeMetrics = { ...metrics(d, t.bpm, nps, ok, free), ...(!ok && L.almost ? { verdict: 'almost' as const, accuracy: 0.93, wrong: 1 } : {}) };
     const st0 = items[d.itemId] ?? newItem(d);
     if (t.stage === 'free' || t.stage === 'quarters') items[d.itemId] = withStageTake(st0, t.stage, m);
     else items[d.itemId] = applyDrillTake(items, st0, m, t.bpm, new Date(now).toISOString(), DEFAULT_DRILL_SETTINGS, { targetBpm: itemTargetBpm(d), ...takeKindOf(t), ...measureOf(t), ...(coldOkOf(t, !!c.probe) ? { coldOk: true } : {}) }).state;

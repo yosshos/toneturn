@@ -63,19 +63,22 @@ export function stepOfItemId(family: FamilyDef | undefined, itemId: string, orde
 /** The key a step's session is kept under for the day (storage/coachRun.ts): opened again, it continues. */
 export const stepRunKey = (inst: string = 'piano', family: string, s: Pick<StepStart, 'levelId' | 'key' | 'spec'>): string => `fam:${inst}:${family}:${s.levelId}:k${s.key}:s${s.spec}`;
 
+/** By ear: this many clean calls in a row at the target, and the next thing comes. */
+export const EAR_CLEANS = 2;
 /**
  * What a clean take of a list run is followed by on the exercise it stays with (null: the run does not stay — the next one).
  * A clean take climbs, every one of them (owner rule; 2026-12-23: a lick stood at 86, 86, 86 and climbed on the third):
  *  - a list of ONE exercise (owner 2026-12-22: one take and it was over) climbs to its target and is done when it was played
  *    clean there, never after a single take; not where the plan says how often it is played (`single` false);
  *  - a fresh one (improvisation, a call by ear, a phrase: other music every take) has no end: it climbs to its target and
- *    stays there with new music; an improvisation stage has no ceiling and goes on climbing (ladder.ts noCeiling);
+ *    stays there with new music; a call by ear is over after EAR_CLEANS clean ones there; an improvisation stage has no ceiling and goes on climbing (ladder.ts noCeiling);
  *  - a page read at sight stays at its step's tempo: every take is another page, so a clean one says nothing about the next
  *    page faster; its tempo is the step's, and the ladder moves it (three clean pages);
  *  - an untimed one has no tempo to climb.
  */
-export function stayAfterClean(o: { itemId: string; bpm: number; target: number; takes: number; /** the list's last exercise */ last: boolean; single: boolean; fresh: boolean; reading: boolean; timed: boolean }): 'done' | 'climb' | 'again' | null {
+export function stayAfterClean(o: { itemId: string; bpm: number; target: number; takes: number; /** the list's last exercise */ last: boolean; single: boolean; fresh: boolean; reading: boolean; timed: boolean; /** By ear: whole calls clean at the target in a row, this one with them. */ earCleans?: number }): 'done' | 'climb' | 'again' | null {
   if (!o.last || o.reading || !(o.single || o.fresh)) return null;
   if (o.timed && (noCeiling(o.itemId) || (o.target > 0 && o.bpm < o.target - 0.5))) return 'climb';
+  if (o.fresh && (o.earCleans ?? 0) >= EAR_CLEANS) return 'done';
   return o.fresh ? null : o.takes >= 2 ? 'done' : 'again';
 }

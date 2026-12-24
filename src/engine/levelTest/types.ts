@@ -95,6 +95,14 @@ export interface UseData {
   keyTakesOf?: (stepId: string, key: number) => number;
   /** Takes of a step over all its keys (read lazily). §3.5: the least practised step of the level is probed. */
   stepTakesOf?: (stepId: string) => number;
+  /** The size of a step's probe at a level (levelTest/fit.ts probeSize); absent (a course without drills): every step fits. */
+  sizeOf?: (stepId: string, level: number) => ProbeSize | null;
+}
+/** What a probe asks: its notes, their speed (a second) and its length (s). */
+export interface ProbeSize {
+  notes: number;
+  nps: number;
+  sec: number;
 }
 
 /** What the scope tests (§2.3). */

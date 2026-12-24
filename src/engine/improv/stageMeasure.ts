@@ -17,7 +17,8 @@
 // The constants marked "guess" are §11 #17's: calibrated on recorded takes later (B5h), never pass-rule constants.
 
 import { playingProfile, type PlayingProfile } from './profile';
-import type { PlayedNote } from '../drills/types';
+import type { Drill, PlayedNote } from '../drills/types';
+import { playRestBars } from '../phraseOrg';
 import { isoLatin, tempoMark, FSI, LRI, PDI } from '../drills/isoLatin';
 import type { HarmonySpan } from '../rotation';
 import { MODE_SHARE } from '../verdict/keyNotes';
@@ -338,6 +339,8 @@ export interface CapturedNote {
   /** A chromatic approach resolved by a half step into the pool within a beat, where the rules allow approach notes (the
    *  scale pool): 'in', drawn with an arc to its target. */
   appr?: true;
+  /** Played in a bar the task rests (goal.playRest): 'out', whatever its pitch. */
+  rest?: true;
   ct: boolean;
 }
 /** The note pool a take's rules allow: a 3rd-and-7th pool, chord tones only, or the scale shown over each chord. */
@@ -413,6 +416,17 @@ export function capturedNotes(g: StageGoal, bpm: number, played: readonly Played
  *  measure and the words (stageTask, stageSay) read this one number. */
 export const restsAllowed = (g: Pick<StageGoal, 'restBars' | 'windows'>, meter: number): number =>
   g.restBars ? Math.floor(g.windows.reduce((s, [a, z]) => s + Math.ceil((z - a - EPS) / meter), 0) / 4) : 0;
+/** The captured notes with those played in the rest bars marked (the bars the check itself found: phraseOrg.ts playRestBars). */
+export function restMarked(d: Pick<Drill, 'goal' | 'meter' | 'beats'>, ns: CapturedNote[]): CapturedNote[] {
+  const pr = d.goal.playRest;
+  if (!pr) return ns;
+  const meter = d.meter || 4;
+  // (a left hand of its own, under the split, does not rest with the line; without a split every note is the line's)
+  const mine = (n: CapturedNote): boolean => d.goal.stage?.split === undefined || n.hand !== 'L';
+  const line = ns.filter(mine);
+  const filled = new Set(playRestBars(line.map((n) => ({ beat: n.beat, dur: n.dur, midi: n.midi })), { play: pr.play, rest: pr.rest, meter, totalBeats: d.beats }).filled);
+  return ns.map((n) => (mine(n) && filled.has(Math.floor((n.beat + 0.15) / meter) + 1) ? { ...n, rule: 'out' as const, rest: true as const } : n));
+}
 /** What the take's rules say of each note (capturedNotes' verdicts) — the take's notes, or the live notes heard so far. */
 export function classifyNotes(g: StageGoal, notes: readonly BeatNoteIn[], written: readonly WrittenNote[] = []): CapturedNote[] {
   const asWritten = (n: { beat: number; midi: number }) => written.some((w) => w.pitch === n.midi && Math.abs(w.beat - n.beat) <= WRITTEN_BEATS);

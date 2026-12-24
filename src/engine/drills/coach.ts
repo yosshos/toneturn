@@ -33,6 +33,7 @@ import { arcStartRec, noteArcStart } from '../tempo/arc';
 import { TF } from './placement';
 import { keyFacet } from './keyFacet';
 import { subOf, type SubId } from '../subAreas';
+import { runKeys } from '../practice/plannedKeys';
 import { contentTier } from '../contentTier';
 import { nextLickStep, pickVariation, varyAcquired, variationDrill, varyEligible, varyFirst, varyLong, varyMark, varyMemory, varyName, varyNote, varyPhrase, pickStepDown, type Variation, type VaryMemory, type VaryPending } from './variation';
 import { itemStatusIn } from '../practice/passUnion';
@@ -444,6 +445,15 @@ function keysOf(level: LevelDef, items: Record<string, ItemState>, order: Order,
   return { keys: exact ? all : keysInProgress(baseLevel(level), items, order), passed };
 }
 
+/** The keys the coach chooses among for a step, By topic: the ones of the learner's level (practice/plannedKeys.ts). A list run, a
+ *  teacher's exact exercise and a run without the piano's levels keep the step's own keys. */
+function chosenKeys(level: LevelDef, keys: number[], gates: CoachBackground['subW'], free: boolean): number[] {
+  const sub = subOf(level.id);
+  const gate = sub ? gates?.[sub] : undefined;
+  if (free || gate === undefined) return keys;
+  return runKeys(level.id, level.keys === 'minor' || level.specs.every((s) => !!(s as { minor?: boolean }).minor), gate, keys, KEYS_TO_PROMOTE);
+}
+
 /** Where the player stands before the session: the course self-report and the level test (SPEC-COACH-2 §3). */
 export interface CoachBackground {
   /** The step-down returns owed from earlier sessions (set by coachStart from the items; the key session pays them as it opens). */
@@ -566,7 +576,8 @@ function coachStartCore(fam0: FamilyDef, items: Record<string, ItemState>, order
   if (step < 0) step = fam.levels.findIndex((l) => !solid(l, items, order));
   if (step < 0) step = steps.length - 1;
   const src = !!pick?.chain;
-  const { keys, passed } = src ? srcKeysOf(fam.levels[step], items, order, now) : keysOf(fam.levels[step], items, order, !!bg.exact);
+  const { keys: keys0, passed } = src ? srcKeysOf(fam.levels[step], items, order, now) : keysOf(fam.levels[step], items, order, !!bg.exact);
+  const keys = chosenKeys(fam.levels[step], keys0, bg.subW, !!bg.walk || !!bg.exact);
   // SPEC-WARMUP (2026-12-18): no warm-up on another item (the step below) — every item's own first take in a new session
   // is its warm-up (tempo/warm.ts warmPlan, coachTake)
   const side: CoachState['side'] = null;
@@ -645,7 +656,8 @@ function armSpiral(fam: FamilyDef, c: CoachState, items: Record<string, ItemStat
  *  size: the last key of the set waits). A level without that key keeps its own order. */
 function startInKey(fam: FamilyDef, c: CoachState, items: Record<string, ItemState>, order: Order, k0: number): void {
   const k = ((k0 % 12) + 12) % 12;
-  if (!c.keys.includes(k)) return;
+  // (the player's own key: outside the keys of his level too, when the step has it)
+  if (!c.keys.includes(k) && !levelKeys(levelOf(fam, c.steps[c.step]), order).some((x) => ((x % 12) + 12) % 12 === k)) return;
   c.keys = [k, ...c.keys.filter((x) => x !== k)];
   c.keyIdx = 0;
   if (!c.spiral) return;
@@ -1220,7 +1232,8 @@ function toStep(fam: FamilyDef, c: CoachState, step: number, items: Record<strin
   if (c.walk && !c.entered?.includes(step)) c.entered = [...(c.entered ?? []), step];
   c.at = undefined;
   const nl = levelOf(fam, c.steps[c.step]);
-  const kp = c.src ? srcKeysOf(nl, items, order, Date.now()) : keysOf(nl, items, order, !!c.exact);
+  const kp0 = c.src ? srcKeysOf(nl, items, order, Date.now()) : keysOf(nl, items, order, !!c.exact);
+  const kp = { ...kp0, keys: chosenKeys(nl, kp0.keys, c.subW, !!c.walk || !!c.exact) };
   const first = c.keys[0];
   c.keys = [first, ...kp.keys.filter((k) => k !== first)].filter((k) => levelKeys(nl, order).includes(k));
   if (!c.keys.length) c.keys = kp.keys;

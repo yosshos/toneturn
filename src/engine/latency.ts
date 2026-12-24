@@ -163,6 +163,16 @@ export function steadyOffset(pts: readonly { t: number; d: number }[], beatMs: n
   return { ms: Math.round(med), sd: Math.round(sd * 10) / 10 };
 }
 
+/** Where a take sits against the click as a whole (its middle onset), whatever its size and spread: what a route that was never calibrated
+ *  adds to every note. Null under three onsets, or near half a beat (another beat's note, not a delay). */
+export function ownOffset(pts: readonly { d: number }[], beatMs: number): SteadyOffset | null {
+  const ds = pts.map((p) => p.d).filter(Number.isFinite).sort((a, b) => a - b);
+  if (ds.length < 3) return null;
+  const med = ds[ds.length >> 1];
+  if (Math.abs(med) < 1 || Math.abs(med) > STEADY.MAX_BEAT * beatMs) return null;
+  return { ms: Math.round(med), sd: Math.round(Math.sqrt(ds.reduce((a, d) => a + (d - med) ** 2, 0) / ds.length) * 10) / 10 };
+}
+
 /** ⚙ Adaptive calibration (owner 2026-12-13, decision b). */
 export const NUDGE = {
   /** Two takes in a row agree within this (ms). */

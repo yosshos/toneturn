@@ -140,6 +140,13 @@
 // Improvisation (areaMap.ts): k-keylick-20 / -9 cells join that block. (5) `gen` only: the generated learner closes ~6 % of the matrix by a
 // seeded draw in matrix order and the matrix order moved, so it is a different learner (a closed Touch step now owes the touch dose, k-istage-1
 // and k-keylick-1 are closed): the only plans whose minutes move. No other cause.
+// Re-recorded 2026-12-24 on the owner's beginner round (item numbers of that brief): 1,087 of 1,270 cases (keys 406, guitar 369, bass 312).
+// Causes, read case by case: (1) equal keys of one exercise go in the order of the key ladder (C, G, F, D, A, B flat; D, A, E minor),
+// never by the text of the cell id ("10" before "2"): every guitar and bass case and the keys `tested` / `gen` / `adv` ones, only the
+// cells inside a block, the same blocks and minutes. (2) The piano plans keys of the learner's level only (practice/plannedKeys.ts):
+// `new` loses B flat and B major. (3) At Level 0 the Repertoire block is an easy song on every track: 64 `new` cases with a classical
+// or both tracks name the song on the block they had; 51 `new` cases of a jazz-only learner gain the block and the other areas give its
+// minutes. No other cause.
 import { describe, expect, it } from 'vitest';
 import { appendFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';

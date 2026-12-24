@@ -154,7 +154,11 @@ export function mergeItem(a: ItemState, b: ItemState, preferA = false): ItemStat
   // the LH components' clean takes (SOLO v0.6) and the rubato stage takes' times: unions by moment
   const partLog = unionLog(a.partLog, b.partLog, 60);
   if (partLog) out.partLog = partLog;
-  if (a.stageLog || b.stageLog) out.stageLog = [...new Set([...(a.stageLog ?? []), ...(b.stageLog ?? [])].map((x) => x.at))].sort().slice(-30).map((at) => ({ at }));
+  if (a.stageLog || b.stageLog) {
+    const byAt = new Map<string, NonNullable<ItemState['stageLog']>[number]>();
+    for (const x of [...(a.stageLog ?? []), ...(b.stageLog ?? [])]) if (!byAt.get(x.at)?.c) byAt.set(x.at, x);
+    out.stageLog = [...byAt.values()].sort((x, y) => (x.at < y.at ? -1 : x.at > y.at ? 1 : 0)).slice(-30);
+  }
   for (const k of ['lastQual', 'coldAt', 'warmAt', 'measAt'] as const) {
     const v = later(a[k], b[k]);
     if (v) out[k] = v;

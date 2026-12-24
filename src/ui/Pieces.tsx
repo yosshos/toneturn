@@ -1972,7 +1972,7 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
     // (a line only read — Hebrew, the talk switch off, no voice yet — has its whole earned part in the toast: nothing is lost)
     const tr0 = takeTransition(tin);
     // (2026-12-23: Toni says the verdict, the move and the tempo; what else the coach's step tells — bars, a reason — is in the toast)
-    const verdict: TakeVerdict = o.take ? (last ? { clean: !!o.clean, last: true } : { clean: !!o.clean, again: tin.same }) : {};
+    const verdict: TakeVerdict = o.take ? ({ clean: !!o.clean, ...(!o.clean && (o.words?.verdict ?? o.strip?.graded) === 'almost' ? { almost: true } : {}), ...(last ? { last: true } : { again: tin.same }) }) : {};
     const voiced = tts.speaksTake(tr0.line ? [tr0.line] : [], lang, verdict) && tr0.parts.slice(1).every((x) => tts.saysWhole(x));
     const tr = voiced ? tr0 : takeTransition({ ...tin, voiced: false });
     const ln = tr.line;
@@ -2173,7 +2173,7 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
   };
   // owner 2026-12-03 ("check the wrong-note marks again"): the right note off the beat is early / late, not wrong
   const colour = (m: TakeMetrics, from: number): { wrong: number; wrongBars: Record<number, number> } => {
-    const t = scoreTake(p, from, m.perNote, m.extras);
+    const t = scoreTake(p, from, m.perNote, m.extras, untimed);
     setMarks(t.marks);
     setPlayed(t.played);
     // the pink notes on the staff: the count said after the take, and their bars for the session's summary

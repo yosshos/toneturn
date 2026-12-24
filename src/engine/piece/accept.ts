@@ -14,6 +14,7 @@
 // Recomputed after acceptance: the per-note results, the extra notes, accuracy, missing, wrong. Timing statistics stay
 // as measured except a spread wide chord's notes, which share their onset's mean deviation (a roll is one onset).
 
+import { sdLimOf } from '../verdict/levelLimits';
 import type { ExpNote, NoteResult, TakeMetrics } from '../drills/types';
 import { FAR_SDS, recount, takeErrors, withErr } from '../verdict/take';
 import type { TakeErrors } from '../verdict/count';
@@ -85,7 +86,8 @@ function rebuilt(m: TakeMetrics, per: NoteResult[], drop: Set<Extra>): TakeMetri
   if (extras.length) out.extras = extras;
   else delete out.extras;
   // (what was accepted moved the take's own time too: the moments are read again without it, on the take's own limits)
-  const errors = m.sdLim && m.bpm > 0 ? takeErrors(per, extras, { time: { far: FAR_SDS * m.sdLim, sdLim: m.sdLim, beatMs: 60000 / m.bpm } }) : recount(out);
+  const lim = sdLimOf(m);
+  const errors = lim && m.bpm > 0 ? takeErrors(per, extras, { time: { far: FAR_SDS * lim, sdLim: lim, beatMs: 60000 / m.bpm } }) : recount(out);
   return { ...out, perNote: withErr(per, errors), errors, accuracy: errors.share };
 }
 

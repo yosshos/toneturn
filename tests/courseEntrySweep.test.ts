@@ -68,8 +68,8 @@ describe('T1: a fake course and a fake track are data only', () => {
     expect(html).toMatch(new RegExp(`aria-checked="true"[^>]*data-track-opt="${FAKE.course.defaultTracks[0]}"`));
   });
   it('entrySteps and commitEntry write exactly §2.1\'s fields', () => {
-    expect(entrySteps(reg, K, 'first')).toEqual(['taste', 'course', 'tracks', 'where', 'setup', 'start']);
-    expect(entrySteps(reg, K, 'add', 'new')).toEqual(['tracks', 'where', 'setup']);
+    expect(entrySteps(reg, K, 'first')).toEqual(['taste', 'course', 'where', 'tracks', 'setup', 'start']);
+    expect(entrySteps(reg, K, 'add', 'new')).toEqual(['where', 'tracks', 'setup']);
     const e: CourseEntryPending = { kind: 'add', course: K as CourseId, tracks: { tracks: [FT] as never, electives: [] }, at: '2026-12-18T10:00:00.000Z' };
     const out = commitEntry({ courses: ['ear'], activeCourse: 'ear', courseEntry: e }, reg);
     expect(Object.keys(out).sort()).toEqual(['activeCourse', 'courseEntry', 'courseStart', 'courseTracks', 'courses']);

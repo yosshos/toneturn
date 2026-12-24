@@ -1,6 +1,8 @@
 // Owner report 2026-12-22 (stage 0a, live): only the left hand played was "Rule broken: Inside the changes (0/1)", a line
 // through the rests "Play / rest pattern kept in 4 of 8 bars". A take that did not pass says what happened and what to do,
 // with the bars; the verdicts are the grader's as they were (tests/improvShadowSweep.test.ts holds them).
+import { liveNotes, txSourceOf } from '../src/ui/ImprovTranscript';
+import { missGrade, noTempoPenalty } from '../src/engine/tempo/step';
 import { describe, expect, it } from 'vitest';
 import '../src/engine/topics';
 import { generate } from '../src/engine/drills/generate';
@@ -38,9 +40,25 @@ describe("the owner's takes of stage 0a", () => {
   it('a line through all 8 bars: the rest bars by number', () => {
     const m = take(d, line);
     expect(m.verdict).toBe('not');
-    expect(missWhy(m).en).toBe('You also played in the rest bars: 3, 4, 7, 8. Improvise only in bars 1–2 and 5–6');
-    expect(plain(missWhy(m).he)).toBe('ניגנתם גם בתיבות המנוחה: 3, 4, 7, 8. אלתרו רק בתיבות 1–2 ו־5–6');
+    expect(missWhy(m).en).toBe('You also played in the rest bars: 3–4, 7–8. Improvise only in bars 1–2 and 5–6');
+    expect(plain(missWhy(m).he)).toBe('ניגנתם גם בתיבות המנוחה: 3–4, 7–8. אלתרו רק בתיבות 1–2 ו־5–6');
     expect(m.say!.bars).toEqual([3, 4, 7, 8]);
+  });
+  // Coordinator 2026-12-24: the tempo fell after a line that only filled its rests, and nothing on the staff showed where
+  it('the notes in the rest bars are marked, the others not; the tempo holds; the aim is one short line', () => {
+    const m = take(d, line);
+    const marked = m.captured!.filter((n) => n.rest);
+    expect([...new Set(marked.map((n) => Math.floor(n.beat / 4) + 1))]).toEqual([3, 4, 7, 8]);
+    expect(marked.every((n) => n.rule === 'out')).toBe(true);
+    expect(m.captured!.filter((n) => [1, 2, 5, 6].includes(Math.floor(n.beat / 4) + 1)).some((n) => n.rest)).toBe(false);
+    expect([noTempoPenalty(m), missGrade(m).grade]).toEqual([true, 'hold']);
+    // the staff the player sees is drawn from the notes heard, during the take and after it: the same marks there (picture 2026-12-24: they
+    // were green, "by the rules")
+    const heard = m.captured!.map((n) => ({ beat: n.beat, dur: n.dur, midi: n.midi }));
+    expect(liveNotes(txSourceOf(d), [], heard).filter((n) => n.rule === 'out').map((n) => Math.floor(n.beat / 4) + 1)).toEqual(marked.map((n) => Math.floor(n.beat / 4) + 1));
+    const w = missWhy(m);
+    expect(w.aim).toEqual({ en: 'silence in the rest bars', he: 'שקט בתיבות המנוחה' });
+    expect(take(d, inBars(d, line, [1, 2, 5, 6])).playRestMiss).toBeUndefined();
   });
   it('empty play bars are named', () => {
     const m = take(d, inBars(d, line, [1, 6]));
@@ -60,7 +78,7 @@ describe('stage 0a in Improvisation: the right hand alone', () => {
   it('the same line, the same verdict; a silent take asks for notes, never for a hand', () => {
     expect(take(d, inBars(d, line, [1, 2, 5, 6])).verdict).toBe('clean');
     expect(missWhy(take(d, [])).en).toBe('No notes of your own. Improvise in bars 1–2 and 5–6');
-    expect(missWhy(take(d, line)).en).toBe('You also played in the rest bars: 3, 4, 7, 8. Improvise only in bars 1–2 and 5–6');
+    expect(missWhy(take(d, line)).en).toBe('You also played in the rest bars: 3–4, 7–8. Improvise only in bars 1–2 and 5–6');
   });
   it('under middle C is the line too', () => expect(take(d, inBars(d, line, [1, 2, 5, 6]).map((n) => ({ ...n, pitch: n.pitch - 12 }))).verdict).toBe('clean'));
 });

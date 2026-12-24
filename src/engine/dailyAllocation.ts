@@ -14,6 +14,7 @@ import { countNoun } from './plural';
 import { weekStartOf } from './streak';
 import { courseTrackIds, defaultTrackOf, hasTracks } from './styles';
 import { sharedAreaIds, subOf } from './subAreas';
+import { ladderRankOf } from './practice/keySets';
 import { COLD_GAP_MS } from './measureSession';
 import { COURSE_DEFS, type CourseDay, type DayPresets } from './registry';
 
@@ -306,6 +307,10 @@ export interface CandCell {
   /** SPEC-LEVEL-TEST-ADAPTIVE §6.6: an unconfirmed ("Not yet checked") step — how many unconfirmed steps its clean take
    *  confirms (select.ts SelectCand.confirm). It stays a candidate below the placed start: a quick confirmation take. */
   confirm?: number;
+  /** The cell's content level (practice/planStep.ts: "Too hard" / "Too easy" compare the levels a unit is planned at). */
+  tier?: number;
+  /** On a "Too hard" / "Too easy" step with no other level: the cell is played in its basic / full form (ui/todayTech.ts formCell). */
+  form?: 'basic' | 'full';
   /** The cell's content level against its sub-area's gate (tier − gate; src/ui/dailyPlan.ts): 1 = the frontier (the
    *  sub-area's level + 1), 0 = at the level, < 0 below it. Absent: a course or cell with no sub-area gate. */
   lvl?: number;
@@ -407,6 +412,7 @@ export function pickCells(cands: readonly CandCell[], axis: string, minutes: num
       id: c.key,
       group: c.rung,
       order: c.i,
+      keyRank: ladderRankOf(c.root, c.group === 'minor'),
       gap: c.s === 2 || c.placed ? 0 : Math.max(0, Math.min(1, 1 - c.share)),
       last: c.last ? c.last.slice(0, 10) : c.placed && !c.confirm ? today : '',
       week: c.week ?? 0,

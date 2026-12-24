@@ -5,7 +5,7 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { lookup, type VoiceManifest } from '../src/speech/voice/manifest';
-import { saidWhole, spokenTake, takeVocabulary, tempiAround } from '../src/speech/spokenTake';
+import { saidWhole, spokenTake, takeVocabulary, tempiAround, verdictSaid } from '../src/speech/spokenTake';
 import { LADDER_LINES, nextTail, PHRASES, retryLine, RUN_LINES, SPOT_LINES, tempoPhrase } from '../src/engine/drills/coachPhrases';
 import { takeTransition, type TransitionIn } from '../src/engine/piece/transition';
 import { handoffLine } from '../src/ui/handoff';
@@ -178,5 +178,32 @@ describe('what is made ready before a take ends', () => {
     const v = takeVocabulary(80);
     expect(v.filter((x) => !has(x))).toEqual([]);
     for (const l of ['Clean — up to ♩ = 84.', 'A little slower: ♩ = 74.', '3 wrong notes — again.', 'Passed — now bars 5–8, ♩ = 80.']) for (const p of say(l)) expect(v, `${l}: ${p}`).toContain(p);
+  });
+});
+
+// Coordinator 2026-12-24, played: the screen said "Almost" and the voice "Not yet"; "Faster, sixty" after sixty; "Next exercise" in the
+// middle of one.
+describe('the voice and the screen say one thing', () => {
+  it('"almost" on the screen is "Almost" in the voice, whatever the line', () => {
+    for (const l of ['Not yet — again at ♩ 60.', 'Timing unsteady, by about 48 ms; aim: under 35 ms.', 'Not clean yet.', 'Bar 3: F instead of E.']) {
+      expect(spokenTake([l], has, { ...verdictSaid('almost'), next: { again: true } })[0], l).toBe(PHRASES.almost.en);
+      expect(spokenTake([l], has, { ...verdictSaid('almost'), last: true }), l).toEqual([PHRASES.almost.en]);
+      expect(spokenTake([l], has, { ...verdictSaid('not'), next: { again: true } }), l).not.toContain(PHRASES.almost.en);
+    }
+    expect([verdictSaid('clean'), verdictSaid('almost'), verdictSaid(null)]).toEqual([{ clean: true }, { clean: false, almost: true }, { clean: null }]);
+    // the screens hand on the take's own verdict, no copy of it
+    expect(readFileSync('src/ui/Drills.tsx', 'utf8')).toMatch(/verdictSaid\(/);
+    expect(readFileSync('src/ui/Pieces.tsx', 'utf8')).toMatch(/graded\) === 'almost' \? \{ almost: true \}/);
+  });
+  it('another note value at the same ♩ is no "Faster"', () => {
+    const said = spokenTake(['Clean. Faster: ♩ = 60.'], has, { clean: true, next: { again: true, value: true, bpm: 60, from: 60 } });
+    expect(said).not.toContain(PHRASES.faster.en);
+    expect(said.slice(-2)).toEqual([PHRASES.nextOne.en, 'Sixty.']);
+  });
+  it('"Next exercise" is said when another one comes, never while this one goes on', () => {
+    const lines = ['Clean.', 'Next: C major, left hand, ♩ = 60.'];
+    expect(spokenTake(lines, has, { clean: true, next: { again: false, bpm: 60 } })).toContain(PHRASES.nextOther.en);
+    expect(spokenTake(lines, has, { clean: true, next: { again: false, more: true, bpm: 60 } })).not.toContain(PHRASES.nextOther.en);
+    expect(spokenTake(lines, has, { clean: true, next: { again: true, bpm: 60 } })).not.toContain(PHRASES.nextOther.en);
   });
 });

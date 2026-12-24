@@ -9,7 +9,7 @@
 // Per hand (owner 2026-12-12): keys whose other hand already passed form their own item, named with the hand still
 // missing — "Left-hand arpeggios in D" / "ארפג׳יו ביד שמאל ב־D".
 
-import { isSole, SUB_AREA, SUB_AREAS, type SubId, type TrackLike } from '../subAreas';
+import { isSole, SUB_AREA, subOrder, type SubId, type TrackLike } from '../subAreas';
 import { levelLabel } from '../levelLabel';
 import { keyId, keyLabel, type KeyRef } from './keySets';
 import { contentAt } from './keyState';
@@ -46,7 +46,7 @@ export interface KeyGap {
 
 export const GAPS_SHOWN = 3;
 
-const SUB_ORDER = new Map(SUB_AREAS.map((s, i) => [s.id, i]));
+
 
 /** The step of a sub-area's level-L content that offers this key in this form (the lowest in STEP_SUB order); for a
  *  missing hand, a step with items for each hand first. A one-track learner's gap opens a step of their own track
@@ -73,7 +73,7 @@ export function keyGaps(rows: readonly { area: string; keys?: { left: KeysLeft; 
   }
   // stable: closest gap first
   const hs = (g: KeyGap) => (g.hand === 'L' ? 1 : g.hand === 'R' ? 2 : 0);
-  return out.sort((a, b) => a.keys.length - b.keys.length || a.level - b.level || (SUB_ORDER.get(a.sub) ?? 99) - (SUB_ORDER.get(b.sub) ?? 99) || Number(a.minor) - Number(b.minor) || hs(a) - hs(b) || keyId(a.keys[0]).localeCompare(keyId(b.keys[0])));
+  return out.sort((a, b) => a.keys.length - b.keys.length || a.level - b.level || subOrder(a.sub) - subOrder(b.sub) || Number(a.minor) - Number(b.minor) || hs(a) - hs(b) || keyId(a.keys[0]).localeCompare(keyId(b.keys[0])));
 }
 
 /** A hand's words: "left hand" / "יד שמאל". */

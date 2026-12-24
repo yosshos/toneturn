@@ -14,9 +14,18 @@ export interface SayOpts {
   /** The place of a beat ("bar 3"). */
   where: (beat: number) => T2;
   profile?: VerdictProfileName;
+  /** The route's timing was not calibrated: a note off the take's own time is said so, never early or late. */
+  uncal?: boolean;
 }
 
 const iso = (s: string): string => `${FSI}${s}${PDI}`;
+
+/** How far the notes stray from the take's own time (ms), in plain words: the one line for it, with the number the sheet shows (TakeMetrics
+ *  `spread`). */
+export const spreadSay = (ms: number): T2 => ({ en: `Timing unsteady, by about ${Math.round(ms)} ms`, he: `התזמון לא יציב, בערך ${Math.round(ms)} ms` });
+/** The spread a take is told by: of all its notes when it ran loose as a whole (its notes at the wrong moment are what is said), else of
+ *  the notes without an error. The headline and the sheet read this, never two numbers. */
+export const spreadOf = (m: { spread?: number; timingSD?: number | null }): number | null => m.spread ?? m.timingSD ?? null;
 
 /** One error: what was played against what was written, and where. */
 export function errorSay(e: TakeError, o: SayOpts): T2 {
@@ -38,7 +47,7 @@ export function errorSay(e: TakeError, o: SayOpts): T2 {
     case 'restart':
       return put(`started again at ${g}`, `התחלה מחדש מ־${iso(g)}`);
     case 'time':
-      if (e.ms === undefined || e.ms === 0) return put(`${w} at the wrong moment`, `${iso(w)} לא בזמן`);
+      if (e.ms === undefined || e.ms === 0 || o.uncal) return put(`${w} at the wrong moment`, `${iso(w)} לא בזמן`);
       return e.ms > 0 ? put(`${w} late`, `${iso(w)} מאוחר`) : put(`${w} early`, `${iso(w)} מוקדם`);
   }
 }
