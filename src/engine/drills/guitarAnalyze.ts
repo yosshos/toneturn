@@ -10,6 +10,7 @@
 import type { Drill, DrillCalibration, ExpNote, PlayedNote, TakeMetrics, TakeRules, Verdict } from './types';
 import { analyzeTake, bassThresholds, expTimeMs, median, npsOf, tempoBand } from './analyze';
 import { recount, withErr } from '../verdict/take';
+import { inCall, isAnswer } from './callAnswer';
 import { meanChroma, ringCheck } from '../chroma';
 import { recognizeFromChroma } from '../chordRecognize';
 import { chordSymbol as chordLabel } from '../chordFinder'; // a candidate's chord symbol (C, Am7, G/B): the one chord label
@@ -157,6 +158,13 @@ export function detectOnsets(frames: GFrame[], opts: { ratio?: number; floor?: n
     n.off = fall ? fall.t : null;
   }
   return out;
+}
+/** What a guitar or bass played by microphone: its onsets, without the call's own (callAnswer.ts), and the frames they are judged on.
+ *  The onsets are read from the whole sound: cut at the call's end, its ring looked like a new attack. */
+export function heardByMic(drill: Drill, msAt: (beat: number) => number, frames: GFrame[]): { played: PlayedNote[]; heard: GFrame[] } {
+  const on = detectOnsets(frames, onsetOptsFor(drill));
+  if (!drill.listen) return { played: on, heard: frames };
+  return { played: on.filter((p) => isAnswer(drill, msAt, p, 'strings')), heard: frames.filter((f) => !inCall(drill, msAt, f.t)) };
 }
 function velOf(rms: number): number {
   if (rms <= 0) return 1;
