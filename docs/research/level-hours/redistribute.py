@@ -1,6 +1,6 @@
 # Redistribution check (owner 2026-12-24). Plain python, no app code. Usage: python -I redistribute.py <scratch dir with steps.json, steps-keys.json, calc2.json, moves.json, moves-src.json, improv-parsed.json> <out dir>
 # Reads: ledger.csv, the two researches, src/engine/tierOverride.ts (sources of today's levels). Writes verdicts.json and model.json for xl2.py.
-import csv, json, math, re, sys, collections
+import os, csv, json, math, re, sys, collections
 sys.stdout.reconfigure(encoding='utf-8')
 S, OUT = sys.argv[1], sys.argv[2]
 D = {r['id']: r for r in json.load(open(S + '/steps.json', encoding='utf-8'))}
@@ -38,7 +38,7 @@ def nxt(s, T):
 
 # ---------------------------------------------------------------- per-step cost with the closing rules
 ADD_HAND = set('k-sharm-1 k-sharm-2 k-sharm-3 k-sharm-4 k-sharm-5 k-sharm-6 k-sharm-45 k-sharm-46 scales-12 k-mmhm-25 k-mmhm-26 arpeggios-5 arpeggios-8 arpeggios-10 arpeggios-14 fingers-4 fingers-14 scales-34 arpeggios-30 k-first-6 k-gospel-12'.split())
-def cost(r, track, level, tgt=None, rule='hand', addhand=False, keys_override=None):
+def cost(r, track, level, tgt=None, rule='hand', addhand=False, keys_override=None, tscale=None, offer=None):
     """-> dict(t, n, cells) hours in seconds for one step, one track, at `level`. rule: any | hand | handU"""
     if level is None or level > 8 or not r.get('sub'): return None
     k = K.get(f"{r['sub']}@{level}")
@@ -47,6 +47,8 @@ def cost(r, track, level, tgt=None, rule='hand', addhand=False, keys_override=No
     if not F: return None
     if tgt:
         for s in F: s['targetBpm'] = tgt; s['startBpm'] = min(s['startBpm'], tgt * 0.85)
+    if tscale and not tgt:
+        for s in F: s['targetBpm'] = s['targetBpm'] * tscale; s['startBpm'] = min(s['startBpm'], s['targetBpm'] * 0.8)
     if addhand:
         have = {s['hands'] for s in F}
         for s in list(F):
@@ -55,6 +57,11 @@ def cost(r, track, level, tgt=None, rule='hand', addhand=False, keys_override=No
     f = r.get('forms') or []; anyMin = any(s.get('minor') for s in F)
     nk = len(r['keys']) or 1
     maj = min(k['major'] if k else 0, nk); mnr = min(k['minor'] if k else 0, nk)
+    if offer is not None:   # red-team 5: never require a key that no step offers at the level
+        majO, minO = offer
+        if not majO: maj = 0
+        if not minO: mnr = 0
+        req = min(req, maj + mnr) if (maj or mnr) else req
     if keys_override is not None: req = keys_override; maj = min(keys_override, nk); mnr = 0
     if not req: groups = [(F, 1)]
     elif len(f) == 1: groups = [(F, mnr if f[0] == 'minor' else maj)]
@@ -201,10 +208,34 @@ for i in ('arpeggios-10', 'arpeggios-30'): V[i]['why'] += ' [A against A: the ap
 V['k-mmhm-7']  # keep
 for i in ('jazz-5',): V[i]['why'] += ' (its 12 variants are separate rows in the Jazz table already moved to L6-L7)'
 # owner-decision check results are recorded in the reasons above; anything else follows the researches (owner: canonical)
+# ---- 2026-12-24 evening: the owner's decisions and the syllabus check (SYLLABUS-CHECK-2026-12-24.md); verified in code first:
+#      genBlocked (generate.ts ~3641) is three-note triads unless kind 'blocked-7'; scales-35 is mel() = melodic minor (topLadder.ts line 107)
+O('arpeggios-13', 'split (form level)', 4, 4, 'syllabus check Q3: our step is triads (genBlocked); RCM solid triads HS L1-L3, HT 2 octaves L4. Hands apart L1, together L4; counted: the together form at L4, the apart forms as a virtual row at L1. Today L8 is wrong (the four-note blocked form is the separate kind blocked-7).')
+O('advanced-10', 'correct', 9, 9, 'syllabus check Q4: chromatic scale in octaves is RCM L10 only, and RCM 10 sits above ABRSM G8 (ABTD accepts RCM 9 for G8): beyond Level 8 (a speed stage at L8, never a level target)')
+O('scales-35', 'correct', 9, 9, 'syllabus check Q7 (verified in code: scales-35 is melodic minor apart): no board asks melodic minor a 3rd, 6th or 10th apart (ABRSM G7 harmonic or major, G8 a 6th; RCM L10 major only): beyond Level 8 in both tracks. Overrides the earlier class A claim, which cited the major-scale rows.')
+O('arpeggios-6', 'split (form level)', 6, 6, 'syllabus check Q5: contrary-motion arpeggios exist (Trinity G7, triads, 2 octaves HT); the research fact "in no board" is wrong. Parallel 4 octaves stays L6, the contrary form is L7. Counted at L6 / L7 as two rows.')
+O('arpeggios-15', 'split (form level)', 7, 7, 'syllabus check Q5: Trinity G8 asks the minor contrary form (F# minor), so the minor form is L8; the contrary dominant and diminished 7ths have no source (CALIBRATION misquotes Trinity): they stay where they are, class E, an open question. Counted: major L7, minor L8.')
+for i in ('arpeggios-17', 'k-ear-7'):
+    O(i, 'correct (RCM 10)', 9, 9, 'recheck of the placements resting on RCM Level 10: RCM 10 is above ABRSM G8 (syllabus check Q4), so a placement that rests on RCM 10 alone is beyond Level 8 (a speed stage at L8). Default; the alternative is to keep L8 as the top of the scale (owner decision).')
+O('cadences-2', 'accept', M['mv'].get('cadences-2', T('cadences-2')), M['mv'].get('cadences-2', T('cadences-2')), 'reverses the earlier rejection: today L4 cited RCM L9 for the cadential 6/4, but RCM L9 is the ABRSM G8 level (syllabus check Q4) and cannot support L4; the other basis is a tradition marked unverified. The research gives the order argument (class D against D): accept.')
+for i in ('scales-15', 'scales-6', 'scales-18'):
+    if i in V: V[i]['why'] += ' [syllabus check Q2b: one minor form is the player\'s choice through G5 (ABRSM, Trinity), not G4; RCM asks both HS at L2. The second form is a rotation form, not a separate demand (owner 12-24).]'
+if 'k-rhythm-1' in V: V['k-rhythm-1']['why'] += ' [syllabus check Q2a: triplets as a steady pattern are L3 (Trinity G1, RCM L1/L3); as a reading rhythm ABRSM G6, so L5 stays for reading and switching; split by form]'
+
 TGT = {'k-sharm-3': 100, 'k-sharm-4': 100, 'k-sharm-7': 66, 'k-sharm-8': 66, 'k-lh-7': 80, 'k-lh-8': 108, 'accomp-30': 92, 'accomp-31': 100, 'k-pop-7': 78, 'accomp-3': 80, 'k-nola-1': 80, 'k-nola-2': 80, 'k-comp-1': 120, 'k-comp-2': 120, 'k-comp-6': 132}
 for i in ('accomp-21', 'accomp-22', 'accomp-25', 'accomp-26', 'accomp-27', 'accomp-28', 'accomp-29'):
     if i in D: TGT[i] = round(max(s['targetBpm'] for s in D[i]['specs'] if s.get('targetBpm')) * 0.85)
 if 'accomp-36' in D: TGT['accomp-36'] = round(max(s['targetBpm'] for s in D['accomp-36']['specs'] if s.get('targetBpm')) * 4.2 / 5.3)
+
+# ---- red team of SPEC-LEVELS-2 v0.1 (owner 2026-12-24 evening): placements looked at again
+TGT.update({'k-sharm-45': 80, 'k-sharm-46': 80, 'k-gospel-12': 66})
+O('jazz-5', 'reject (owner: nothing playable disappears)', T('jazz-5'), T('jazz-5'), 'chord scales: a step open today stays open at its level (L5-L7); the earlier shelving is withdrawn')
+O('fingers-7', 'correct', 5, 5, 'red team: Hanon Part II 39-43 (scales and arpeggios) targets 4.6 notes a second at L3, above Hanon 11-15 at L4 (4.0) and the L5 speed: placed L5, between Hanon 11-15 (L4) and 16-20 (L6). Class D (order of the book; no board grades Hanon).')
+for i in ('k-sharm-5', 'k-sharm-6'): O(i, 'correct', 6, 6, 'red team: double 3rds in one hand are Trinity G6 (A) and ABRSM G7 (A, the scale at speed); this step is the slow chord form (1.5 a second): L6. Two boards disagree by one grade: a question for the outside reader.')
+O('k-keyx-5', 'correct', 4, 4, 'red team: a scale hands together over a left-hand ostinato is 3.33 notes a second (the L4 speed) and asks hand independence (k-indep-1 at L1-L2 only holds notes): L4. Class D.')
+O('k-read-10', 'split (not moved)', T('k-read-10'), T('k-read-10'), 'red team: 6/8 and 3/4 reading is Grade 4, the quick-study format (a 30-second look) is the L6 step: the format stays L6; the 6/8 and 3/4 content is a form at L4')
+for i in ('k-sharm-45', 'k-sharm-46'): V.setdefault(i, dict(verdict='accept (target lowered)', lj=T(i), lc=T(i), why='red team: 4.0 notes a second at L3 against the L3 speed 2.7: the level stays (cells on one hand), the target is lowered to 80 (2.67 a second), as k-sharm-3 and -4 were'))
+O('k-gospel-12', 'accept (jazz only, target lowered)', 2, 6, 'jazz L2 (ABRSM early jazz grades, class A); the target was 3.33 a second against the L2 speed 2.2: lowered to 66')
 
 # ---------------------------------------------------------------- final levels and hours
 def level_of(r, track, after):
@@ -234,6 +265,83 @@ for r in D.values():
         # with the missing hand forms (Part 3)
         c2 = None if c1h is None else (cost(r, track, L1, tg, 'hand', addhand=True) if r['id'] in ADD_HAND else c1h)
         rows.append(dict(id=r['id'], track=track, sub=r['sub'], area=AREA.get(r['sub'], '?'), title=r['title'], L0=L0, L1=L1, src0=class_today(r), any0=c_today_any, hand0=c_today_hand, anyN=c1a, handN=c1h, upN=c1u, newhand=c2))
+
+# ---- 2026-12-24 evening: form-level splits, the Harris scale forms, parents of the 107 steps
+_ns = {}; exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'parents_data.py'), encoding='utf-8').read(), _ns)
+PARENT = _ns['P']; SCALE_FORMS = _ns['SCALE_FORMS']
+FORMSPLIT = {'arpeggios-13': [(1, lambda s: s['hands'] in ('R', 'L')), (4, lambda s: s['hands'] == 'RL')],
+             'arpeggios-6': [(6, lambda s: s.get('octaves') == 4), (7, lambda s: s.get('octaves') != 4)],
+             'arpeggios-15': [(7, lambda s: not s.get('minor')), (8, lambda s: bool(s.get('minor')))],
+             'scales-7': [(2, lambda s: s['hands'] in ('R', 'L')), (4, lambda s: s['hands'] == 'RL')]}
+CAPFAM = ('scales', 'arpeggios', 'fingers', 'control', 'k-modes', 'k-mmhm')
+GRADE_NPS = [1.8, 2.0, 2.2, 2.7, 3.3, 4.0, 4.8, 5.3, 5.9]
+tchanges = []
+def capscale(r, track, L0, L):
+    """gradeSpeeds.ts levelGradeCap: a capped family's target never exceeds its content level's grade speed; a level with no
+    stated range takes the cap. Down move: min(old, cap). Up move: the cap (an upper bound: a level with a stated range keeps it)."""
+    fam = r['id'].rsplit('-', 1)[0]
+    if fam not in CAPFAM or not isinstance(L, int) or L > 8 or L == L0: return None
+    sp = [s for s in r['specs'] if s.get('targetBpm') and s.get('beats')]
+    if not sp or any(s.get('target') for s in sp): return None
+    s0 = max(sp, key=lambda s: s['targetBpm'] * s['npb']); old = s0['targetBpm'] * s0['npb'] / 60
+    cap = GRADE_NPS[L] * (0.78 if fam == 'arpeggios' else 1.0)
+    new = min(old, cap) if L < L0 else cap
+    if abs(new - old) < 0.02: return None
+    tchanges.append(dict(id=r['id'], track=track, L0=L0, L1=L, old_bpm=round(s0['targetBpm']), new_bpm=round(s0['targetBpm'] * new / old), old_nps=round(old, 2), new_nps=round(new, 2), note='down: min(old, cap)' if L < L0 else 'up: raised to the cap (upper bound)'))
+    return new / old
+OFFER = {}
+def _costs(r2, track, L, tg, keys_override=None, L0=None):
+    ts = capscale(r2, track, L0, L) if L0 is not None else None
+    of = OFFER.get((r2['sub'], L, track))
+    kw = dict(keys_override=keys_override, tscale=ts, offer=of)
+    a = cost(r2, track, L, tg, 'any', **kw); h = cost(r2, track, L, tg, 'hand', **kw); u = cost(r2, track, L, tg, 'handU', **kw)
+    n = (cost(r2, track, L, tg, 'hand', addhand=True, **kw) if r2['id'] in ADD_HAND else h)
+    return a, h, u, n
+def _recipe(q):
+    """-> (r2, level) the cost recipe of a row: the whole step, one form part, or the Harris form's first key"""
+    r = D[q['id']]
+    if q.get('formpart') and q['id'] in FORMSPLIT:
+        k = q['formk']; L, flt = FORMSPLIT[q['id']][k]; return dict(r, specs=[s for s in r['specs'] if flt(s)]), L, None
+    if q.get('harrisform'): return r, q['L1'], 1
+    return r, q['L1'], None
+_extra = []
+for q in list(rows):
+    i = q['id']
+    if i in FORMSPLIT:
+        r = D[i]
+        for k, (L, flt) in enumerate(FORMSPLIT[i]):
+            zero = dict(t=0, n=0, cells=0, req=0)
+            if k == 0: q.update(L1=L, formpart=1, formk=0)
+            else: _extra.append(dict(q, L1=L, any0=zero, hand0=zero, virtual=True, formpart=1, formk=k, id=i, title=q['title'] + ' (form at L%d)' % L))
+    elif i in SCALE_FORMS:
+        if q['track'] == 'classical': q.update(L1='jazz only', anyN=None, handN=None, upN=None, newhand=None)
+        else: q.update(harrisform=1)
+rows.extend(_extra)
+# the content offered at each (sub, level, track) after the moves: which forms (red-team 5)
+for q in rows:
+    if isinstance(q['L1'], int) and q['L1'] <= 8 and q.get('anyN') is not None or q.get('harrisform') or q.get('formpart'):
+        r = D[q['id']]; fs = set(r.get('forms') or ['major'])
+        o = OFFER.setdefault((q['sub'], q['L1'], q['track']), [False, False])
+        if 'major' in fs: o[0] = True
+        if 'minor' in fs: o[1] = True
+# recompute every final cost with the offered keys and the capped targets
+for q in rows:
+    if q['L1'] == 'merged' or q.get('anyN') is None and not q.get('formpart') and not q.get('harrisform'): continue
+    if not isinstance(q['L1'], int) or q['L1'] > 8: continue
+    r2, L, ko = _recipe(q)
+    a, h, u, n = _costs(r2, q['track'], L, TGT.get(q['id']), keys_override=ko, L0=q['L0'])
+    q.update(anyN=a, handN=h, upN=u, newhand=n)
+
+
+# rule 11: the second minor form is a rotation form of the minor scale (scales-5), not a step of its own: no hours of its own,
+# only its first meeting (one take at 85 % of its target, once per parent)
+RFORM = {'scales-15': 'scales-5', 'scales-6': 'scales-5', 'scales-18': 'scales-5'}
+for q in rows:
+    if q['id'] in RFORM and q['handN'] and isinstance(q['L1'], int):
+        s = max([s for s in D[q['id']]['specs'] if s.get('targetBpm') and s.get('beats')], key=lambda s: s['targetBpm'])
+        c = dict(t=take(s, .85 * s['targetBpm']), n=1, cells=0, req=0)
+        q.update(anyN=c, handN=c, upN=c, newhand=c, rform=RFORM[q['id']])
+
 # today's calc2 check
 chk = [(x['t'], next((q['any0']['t'] for q in rows if q['id'] == x['id'] and q['track'] == x['track']), None)) for x in C2 if x['q'] == 1][:400]
 errs = [abs(a - b) / a for a, b in chk if b]
@@ -277,8 +385,8 @@ for st in IMP['steps']:
     lv = st['lv']; fr = st.get('Frame', '')
     free = 30 if (lv == 0 and st['n'] == 1) else None
     sp, bars = spec_from(fr, lv, free)
-    t, n = keyed(sp, IK[lv])
-    path.append(dict(kind='Lines', lv=lv, n=st['n'], code=f"{lv}.{st['n']}", title=st['title'], frame=fr, rule=st.get('Rule', ''), maps=st.get('Maps to', ''), bars=bars, start=sp['startBpm'], target=sp['targetBpm'], npb=sp['npb'], meter=sp['meter'], keys=IK[lv], t=t, n_takes=n, excluded=(lv == 8 and st['n'] == 6)))
+    t, n = keyed(sp, IK_TODAY[lv]); t_r, n_r = keyed(sp, IK[lv])
+    path.append(dict(t_r=t_r, kind='Lines', lv=lv, n=st['n'], code=f"{lv}.{st['n']}", title=st['title'], frame=fr, rule=st.get('Rule', ''), maps=st.get('Maps to', ''), bars=bars, start=sp['startBpm'], target=sp['targetBpm'], npb=sp['npb'], meter=sp['meter'], keys=IK_TODAY[lv], t=t, n_takes=n, excluded=(lv == 8 and st['n'] == 6)))
 for code, cells in IMP['voc']:
     parts_ = [x.strip() for x in cells.split('|')]
     mat, how, cnt, maps = (parts_ + ['', '', '', ''])[:4]
@@ -292,8 +400,8 @@ for code, cells in IMP['voc']:
     bars = 8 if duty else 32 if 'whole forms' in mat else 12 if 'jazz blues' in mat else 4
     npb = 2 if re.search(r'eighth|lines|licks|cell|1-2-3-5|enclos|approach', (mat + how).lower()) else 1
     sp = dict(meter=4, beats=bars * 4, npb=npb, startBpm=a, targetBpm=b)
-    t, n = keyed(sp, IK[lv])
-    path.append(dict(kind='Vocabulary', lv=lv, n=int(code.split('.')[1]), code=code, title=mat[:90], frame=how, rule=cnt, maps=maps, bars=bars, start=a, target=b, npb=npb, meter=4, keys=IK[lv], t=t, n_takes=n, excluded=False))
+    t, n = keyed(sp, IK_TODAY[lv]); t_r, n_r = keyed(sp, IK[lv])
+    path.append(dict(t_r=t_r, kind='Vocabulary', lv=lv, n=int(code.split('.')[1]), code=code, title=mat[:90], frame=how, rule=cnt, maps=maps, bars=bars, start=a, target=b, npb=npb, meter=4, keys=IK_TODAY[lv], t=t, n_takes=n, excluded=False))
 # ---- mapping of today's 210 steps
 def ids_in(s):
     out = []; pre = None
@@ -404,6 +512,7 @@ checks['prereq'] = viol; checks['prereq_checked'] = len([1 for u, b, w in PAIRS 
 # 3. hands rule: where it breaks
 HTL = {'scales': (1, 'A', 'ABRSM G1: C major hands together, one octave'), 'arpeggios': (3, 'A', 'ABRSM G3: the first hands-together arpeggios, 2 octaves'), 'fingers': (2, 'B', 'Hanon 2-5 hands together at L2 (CALIBRATION table, RCM / ABRSM speed)'), 'dynamics': (2, 'B', 'Trinity G2 scales at f / p; ABRSM G1 hairpins'), 'articulation': (1, 'A', 'ABRSM / Trinity G1: legato and staccato over one octave'), 'build': (3, 'D', 'research order: two-hand voicings L3+'), 'connect': (3, 'D', 'research order'), 'comping': (3, 'C', 'Levine / Galper: two hands from the rhythm set at L3'), 'bass': (2, 'D', 'own judgement'), 'lhharmony': (2, 'D', 'own judgement'), 'pulse': (1, 'A', 'ABRSM G1: quarters and halves, hands together, 8 bars'), 'subdivision': (2, 'B', 'ABRSM G2 sight-reading'), 'reading': (1, 'A', 'ABRSM G1 sight-reading: both hands'), 'melodic': (3, 'B', 'RCM L4: playback with both hands'), 'harmonic': (3, 'B', 'RCM L5: triads in any voicing')}
 HTSTEP = {'scales-7': (4, 'A', 'ABRSM G4: the first hands-together chromatic scale'), 'scales-8': (7, 'A', 'ABRSM G7: a 3rd apart'), 'scales-13': (8, 'A', 'ABRSM G8: a 6th / 10th apart'), 'scales-14': (8, 'A', 'ABRSM G8'), 'scales-35': (7, 'A', 'ABRSM G7'), 'scales-39': (8, 'D', 'no board')}
+HTSTEP['arpeggios-13'] = (4, 'A', 'RCM L4: solid tonic triads hands together, 2 octaves (syllabus check Q3)')
 breaks = []
 for q in rows:
     r = D[q['id']]; L = q['L1'] if isinstance(q['L1'], int) else q['L0']
@@ -432,6 +541,16 @@ for i in univ + ['k-sharm-7', 'k-sharm-8', 'k-indep-12']:
     pc = class_prop((pp[3] if len(pp) > 3 else '') or v.get('why', ''))
     if i in ('scales-7', 'arpeggios-10', 'arpeggios-30'): pc = ('A', 'board named')
     cls[i] = dict(today=class_today(r), prop=pc)
+
+CLS_FIX = {'scales-28': ('A', 'pentatonic: ABJ G1 (minor G2), LCJ G1, RSLold G1'), 'scales-29': ('A', 'blues scale: ABJ G2, LCJ G3, RSLold G3'), 'scales-19': ('A', 'Dorian: ABJ G1 HS / G2 HT, RSL16 G1'), 'scales-20': ('A', 'Dorian HT: ABJ G2'), 'scales-21': ('A', 'Mixolydian: ABJ G1 HS / G2 HT, RSL16 G2, LCJ G4'), 'scales-22': ('A', 'Lydian: ABJ G3, RSL16 G3, LCJ G5'),
+           'arpeggios-13': ('A', 'RCM L1 triads HS, L4 HT'), 'arpeggios-10': ('B', 'RCM L9 HT 4 octaves; the one-hand form has no board'), 'arpeggios-30': ('B', 'RCM L9; the left-hand-alone form has no board, L7 only as preparation'),
+           'arpeggios-6': ('A', 'Trinity G7 contrary triads 2 octaves'), 'arpeggios-15': ('A', 'Trinity G8 minor contrary; the contrary 7ths: no source'), 'advanced-10': ('A', 'RCM L10 only, above ABRSM G8'), 'scales-35': ('E', 'melodic minor apart: no board')}
+for i, c in CLS_FIX.items():
+    if i not in cls and i in D: cls[i] = dict(today=class_today(D[i]), prop=c)
+    elif i in cls: cls[i]['prop'] = c
+if 'cadences-2' in cls: cls['cadences-2']['today'] = ('D', 'RCM L9 is the ABRSM G8 level and cannot support L4; the tradition is unverified')
+for i in ('arpeggios-17', 'k-ear-7'):
+    if i in D: cls[i] = dict(today=('B', 'RCM L10 alone; RCM 10 is above G8'), prop=('B', 'RCM L10: beyond Level 8'))
 checks['cls'] = cls
 today_cls = collections.Counter()
 for q in rows:
@@ -443,6 +562,90 @@ def tgt_of(r):
     if not sp: return None
     s = max(sp, key=lambda x: x['targetBpm']); return dict(bpm=s['targetBpm'], npb=s['npb'], nps=s.get('npsTarget'))
 checks['targets'] = {i: tgt_of(D[i]) for i in D if D[i].get('sub')}
+
+# ---- rule 7: a form attaches to a parent within 2 levels, else it stays an exercise of its own (counted)
+def _plevel(par, kind):
+    if kind == 'P': return int(re.sub(r'^V', '', par).split('.')[0])
+    return D[par]['tier']
+OWN = {}; FORMOK = {}
+for i, (par, kind, conf) in PARENT.items():
+    d = abs((D[i]['tier'] or 0) - _plevel(par, kind))
+    (OWN if d > 2 else FORMOK)[i] = d
+checks['rform'] = RFORM; checks['own'] = sorted(OWN); checks['own_gap'] = OWN
+STAY = 'k-tpair-1 k-tpair-2 k-tpair-3 k-tpair-4 k-tpair-5 k-harrisline-10 k-harrisline-13 k-harrisline-14 k-harrisline-19 harris-7 harris-8 k-solo-5 jazz-5'.split()
+checks['stay'] = STAY
+checks['tchanges'] = tchanges
+# moves up and down (red team 1): steps whose final level differs from today's
+up = collections.Counter(); dn = collections.Counter(); upl = []; dnl = []
+for q in rows:
+    if q.get('virtual') or not isinstance(q['L1'], int) or q['L1'] > 8 or q['L0'] is None: continue
+    if q['L1'] > q['L0']: up[q['track']] += 1; upl.append((q['id'], q['track'], q['L0'], q['L1']))
+    elif q['L1'] < q['L0']: dn[q['track']] += 1; dnl.append((q['id'], q['track'], q['L0'], q['L1']))
+checks['moves_up'] = upl; checks['moves_down'] = dnl; checks['move_counts'] = dict(up=dict(up), down=dict(dn))
+# forms of the largest parents (rule 4)
+pc = collections.Counter(v[0] for v in PARENT.values()); checks['parent_forms'] = pc.most_common(8)
+# hands-together gate (rule 8): only where the family really has a together step at the level
+NOGATE = ('bass', 'lhharmony', 'melodic', 'harmonic', 'reharm', 'chordmelody')
+tog = collections.defaultdict(bool)
+for q in rows:
+    r = D[q['id']]
+    if isinstance(q['L1'], int) and any(s['hands'] == 'RL' for s in r['specs'] if s.get('targetBpm')): tog[(q['track'], q['sub'], q['L1'])] = True
+gate = []; missing = []
+for b in checks['ht_break']:
+    if b['sub'] in NOGATE: continue
+    (gate if tog[(b['track'], b['sub'], b['level'])] else missing).append(b)
+checks['ht_gate'] = gate; checks['ht_missing_form'] = missing
+# empty or thin cells and steps under their sub-area's opening level (rule 10)
+OPEN = dict(scales=0, arpeggios=0, fingers=0, hands=1, dynamics=0, balance=1, articulation=0, pedal=4, pulse=0, subdivision=2, oddmeter=6, build=1, connect=0, comping=2, bass=0, lhharmony=1, reharm=1, chordmelody=5, vocabulary=2, lines=0, melodic=0, harmonic=3, transpose=1, reading=0, pieces=0, standards=0, memory=8)
+under = []
+for q in rows:
+    if q.get('virtual') or not isinstance(q['L1'], int) or q['L1'] > 8: continue
+    o = OPEN.get(q['sub'])
+    if o is not None and q['L1'] < o: under.append(dict(id=q['id'], track=q['track'], sub=q['sub'], level=q['L1'], opens=o))
+checks['under_opening'] = under
+cellc = collections.Counter(); 
+for q in rows:
+    if isinstance(q['L1'], int) and q['L1'] <= 8 and q['handN']: cellc[(q['track'], q['sub'], q['L1'])] += 1
+empty = []
+for tr in ('jazz', 'classical'):
+    for sub in sorted({q['sub'] for q in rows if q['track'] == tr}):
+        o = OPEN.get(sub, 0); lv = [l for l in range(9) if cellc[(tr, sub, l)]]
+        if not lv: continue
+        for l in range(max(o, min(lv)), 9):
+            if not cellc[(tr, sub, l)] and l <= max(lv): empty.append(dict(track=tr, sub=sub, level=l, opens=o))
+checks['empty'] = empty; checks['open'] = OPEN
+
+# ---- the fixes proposed, costed
+checks['parents'] = PARENT
+_hf = lambda kk: sum(q['handN']['t'] for q in rows if q['handN'] and q['track'] == kk[0] and q['L1'] == kk[1] and q['sub'] in kk[2])
+_keyfix = {}
+for tr, key in (('jazz', 'requiredJazz'), ('classical', 'requiredClassical')):
+    base = [sum(q['handN']['t'] for q in rows if q['handN'] and q['track'] == tr and q['L1'] == l and q['sub'] in ('connect', 'comping')) for l in range(9)]
+    saved = {}
+    for sub in ('connect', 'comping'):
+        for l in range(9):
+            e = K.get(f'{sub}@{l}')
+            if e: saved[(sub, l)] = dict(e)
+    for sub in ('connect', 'comping'):
+        for l in range(1, 9):
+            e, pe = K.get(f'{sub}@{l}'), K.get(f'{sub}@{l-1}')
+            if e and pe:
+                for kx in ('major', 'minor', 'requiredJazz', 'requiredClassical'):
+                    if (pe.get(kx) or 0) > (e.get(kx) or 0): e[kx] = pe[kx]
+    new = []
+    for l in range(9):
+        s_ = 0
+        for q in rows:
+            if q['handN'] and q['track'] == tr and q['L1'] == l and q['sub'] in ('connect', 'comping'):
+                r_ = D[q['id']]; c_ = cost(r_, tr, l, TGT.get(q['id']), 'hand')
+                s_ += c_['t'] if c_ else 0
+        new.append(s_)
+    for (sub, l), e in saved.items(): K[f'{sub}@{l}'] = e
+    _keyfix[tr] = [round((new[l] - base[l]) / 3600, 2) for l in range(9)]
+checks['keyfix'] = _keyfix
+_kb = (K.get('bass@8') or {}).get('requiredJazz') or 12
+_sp = dict(meter=4, beats=32, npb=1, startBpm=120, targetBpm=200)
+checks['bass8'] = dict(keys=_kb, hours=round(keyed(_sp, _kb)[0] / 3600, 2), note='walking quarter notes, 8 bars, 120 to 200 beats a minute (3.3 notes a second), keys of Bass at L8; Utah placement quotes 120 for shells and walking; the 200 target is a proposal (no source), an estimate')
 json.dump(dict(rows=rows, V=V, TGT=TGT, univ=univ, path=path, disp=disp, newx=newx, checks=checks, imp_today={k: v for k, v in imp_today.items()}), open(OUT + '/model.json', 'w', encoding='utf-8'), ensure_ascii=False, default=str)
 H = lambda x: round(x / 3600, 1)
 print('path hours', H(sum(p['t'] for p in path if not p['excluded'])), 'steps', len(path), 'excluded', [p['code'] for p in path if p['excluded']])

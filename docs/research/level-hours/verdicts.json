@@ -91,21 +91,21 @@
   "extraction": 8,
   "verdict": "correct",
   "bucket": "corrected",
-  "jazz": 8,
-  "classical": 8,
+  "jazz": 9,
+  "classical": 9,
   "merge_into": "",
-  "reason": "the line says beyond L8 and the extraction read L8; RCM L10 is read as ABRSM G8 in CALIBRATION, so L8 is kept; an open question for the outside reader",
+  "reason": "syllabus check Q4: chromatic scale in octaves is RCM L10 only, and RCM 10 sits above ABRSM G8 (ABTD accepts RCM 9 for G8): beyond Level 8 (a speed stage at L8, never a level target)",
   "line": "P02-bd1cb63b",
   "research_level": "beyond L8",
   "research_reason": "chromatic octaves at 5.3 is RCM Level 10",
   "class_today": "B",
   "class_today_why": "rung tier from the ABRSM speed table",
   "class_prop": "A",
-  "class_prop_why": "board named",
+  "class_prop_why": "RCM L10 only, above ABRSM G8",
   "target_today": "80 sixteenth (5.33/s)",
   "target_prop": "80 sixteenth (5.33/s)",
   "hours_today": 0.81,
-  "hours_after": 0.81
+  "hours_after": 0.0
  },
  {
   "id": "advanced-12",
@@ -235,12 +235,12 @@
   "research_reason": "RCM Levels 9-10",
   "class_today": "A",
   "class_today_why": "CALIBRATION-PIANO-GRADES 5.2 rung move: grade named",
-  "class_prop": "A",
-  "class_prop_why": "board named",
+  "class_prop": "B",
+  "class_prop_why": "RCM L9 HT 4 octaves; the one-hand form has no board",
   "target_today": "112 eighth (3.73/s)",
   "target_prop": "112 eighth (3.73/s)",
   "hours_today": 0.46,
-  "hours_after": 0.46
+  "hours_after": 0.42
  },
  {
   "id": "arpeggios-12",
@@ -267,7 +267,7 @@
   "target_today": "77 eighth (2.57/s)",
   "target_prop": "77 eighth (2.57/s)",
   "hours_today": 0.71,
-  "hours_after": 0.92
+  "hours_after": 0.99
  },
  {
   "id": "arpeggios-13",
@@ -278,23 +278,23 @@
   "tracks": "classical+jazz",
   "today": 8,
   "extraction": 2,
-  "verdict": "question",
-  "bucket": "open question",
-  "jazz": 8,
-  "classical": 8,
+  "verdict": "split (form level)",
+  "bucket": "split, not moved",
+  "jazz": 4,
+  "classical": 4,
   "merge_into": "",
-  "reason": "the research gives L2 for triads and L8 for four-note chords; the generated step shows chord lists of 7 left-hand chords per form and no chord size. Unresolved: stays L8 until the generator is read. SPEED table says four-note blocked chords start at L5 (the two researches disagree)",
+  "reason": "syllabus check Q3: our step is triads (genBlocked); RCM solid triads HS L1-L3, HT 2 octaves L4. Hands apart L1, together L4; counted: the together form at L4, the apart forms as a virtual row at L1. Today L8 is wrong (the four-note blocked form is the separate kind blocked-7).",
   "line": "P02-26b85783",
   "research_level": "L2 if it is triads; L8 only if four-note chords",
   "research_reason": "the title does not say; RCM has blocked triads at Levels 1-3 and four-note chords at 9",
   "class_today": "D",
   "class_today_why": "Appendix B path-rating proposal",
-  "class_prop": "B",
-  "class_prop_why": "board named, level derived",
+  "class_prop": "A",
+  "class_prop_why": "RCM L1 triads HS, L4 HT",
   "target_today": "75 quarter (1.25/s)",
   "target_prop": "75 quarter (1.25/s)",
   "hours_today": 0.45,
-  "hours_after": 0.45
+  "hours_after": 0.62
  },
  {
   "id": "arpeggios-14",
@@ -332,23 +332,23 @@
   "tracks": "classical+jazz",
   "today": 7,
   "extraction": "beyond L8",
-  "verdict": "reject",
-  "bucket": "rejected",
+  "verdict": "split (form level)",
+  "bucket": "split, not moved",
   "jazz": 7,
   "classical": 7,
   "merge_into": "",
-  "reason": "the research says contrary-motion arpeggios are in no board; the code cites Trinity G7 for contrary dominant/diminished arpeggios (CALIBRATION-PIANO-GRADES). A fact about our app is wrong; stays",
+  "reason": "syllabus check Q5: Trinity G8 asks the minor contrary form (F# minor), so the minor form is L8; the contrary dominant and diminished 7ths have no source (CALIBRATION misquotes Trinity): they stay where they are, class E, an open question. Counted: major L7, minor L8.",
   "line": "P02-a8f3b361",
   "research_level": "",
   "research_reason": "arpeggios-6 (contrary), arpeggios-15: contrary-motion arpeggios are in no board. Nice-to-have only.",
   "class_today": "A",
   "class_today_why": "CALIBRATION-PIANO-GRADES 5.2 rung move: grade named",
   "class_prop": "A",
-  "class_prop_why": "board named",
+  "class_prop_why": "Trinity G8 minor contrary; the contrary 7ths: no source",
   "target_today": "124 eighth (4.13/s)",
   "target_prop": "124 eighth (4.13/s)",
   "hours_today": 0.75,
-  "hours_after": 0.75
+  "hours_after": 1.14
  },
  {
   "id": "arpeggios-18",
@@ -375,7 +375,7 @@
   "target_today": "112 eighth (3.73/s)",
   "target_prop": "112 eighth (3.73/s)",
   "hours_today": 0.76,
-  "hours_after": 0.76
+  "hours_after": 0.73
  },
  {
   "id": "arpeggios-2",
@@ -451,12 +451,12 @@
   "research_reason": "RCM Levels 9-10",
   "class_today": "A",
   "class_today_why": "board and grade named",
-  "class_prop": "A",
-  "class_prop_why": "board named",
+  "class_prop": "B",
+  "class_prop_why": "RCM L9; the left-hand-alone form has no board, L7 only as preparation",
   "target_today": "124 eighth (4.13/s)",
   "target_prop": "124 eighth (4.13/s)",
   "hours_today": 0.44,
-  "hours_after": 0.44
+  "hours_after": 0.42
  },
  {
   "id": "arpeggios-6",
@@ -467,23 +467,23 @@
   "tracks": "classical+jazz",
   "today": 6,
   "extraction": "beyond L8",
-  "verdict": "reject",
-  "bucket": "rejected",
+  "verdict": "split (form level)",
+  "bucket": "split, not moved",
   "jazz": 6,
   "classical": 6,
   "merge_into": "",
-  "reason": "the research says contrary-motion arpeggios are in no board; the code cites Trinity G7 for contrary dominant/diminished arpeggios (CALIBRATION-PIANO-GRADES). A fact about our app is wrong; stays",
+  "reason": "syllabus check Q5: contrary-motion arpeggios exist (Trinity G7, triads, 2 octaves HT); the research fact \"in no board\" is wrong. Parallel 4 octaves stays L6, the contrary form is L7. Counted at L6 / L7 as two rows.",
   "line": "P02-a8f3b361",
   "research_level": "",
   "research_reason": "arpeggios-6 (contrary), arpeggios-15: contrary-motion arpeggios are in no board. Nice-to-have only.",
   "class_today": "A",
   "class_today_why": "CALIBRATION-PIANO-GRADES 5.2 rung move: grade named",
   "class_prop": "A",
-  "class_prop_why": "board named",
+  "class_prop_why": "Trinity G7 contrary triads 2 octaves",
   "target_today": "112 eighth (3.73/s)",
   "target_prop": "112 eighth (3.73/s)",
   "hours_today": 0.51,
-  "hours_after": 0.51
+  "hours_after": 0.98
  },
  {
   "id": "arpeggios-7",
@@ -537,7 +537,7 @@
   "target_today": "63 eighth (2.1/s)",
   "target_prop": "63 eighth (2.1/s)",
   "hours_today": 0.47,
-  "hours_after": 0.31
+  "hours_after": 0.37
  },
  {
   "id": "arpeggios-9",
@@ -683,23 +683,23 @@
   "tracks": "classical",
   "today": 4,
   "extraction": 3,
-  "verdict": "reject",
-  "bucket": "rejected",
-  "jazz": 4,
-  "classical": 4,
+  "verdict": "accept",
+  "bucket": "accepted",
+  "jazz": 3,
+  "classical": 3,
   "merge_into": "",
-  "reason": "today L4 rests on the keyboard-harmony tradition (about G5) and RCM L9 for the cadential 6/4 (CALIBRATION 5.2); the research gives only an order argument (a level has one step). Stays; the empty Classical L3 is filled with new exercises instead (H-1, H-5, H-6)",
+  "reason": "reverses the earlier rejection: today L4 cited RCM L9 for the cadential 6/4, but RCM L9 is the ABRSM G8 level (syllabus check Q4) and cannot support L4; the other basis is a tradition marked unverified. The research gives the order argument (class D against D): accept.",
   "line": "P05-e21d96db",
   "research_level": "L3",
   "research_reason": "Classical L3 has one step, and the cadential 6/4 follows I-IV-V-I directly",
-  "class_today": "A",
-  "class_today_why": "CALIBRATION-PIANO-GRADES 5.2 rung move: grade named",
+  "class_today": "D",
+  "class_today_why": "RCM L9 is the ABRSM G8 level and cannot support L4; the tradition is unverified",
   "class_prop": "D",
   "class_prop_why": "research judgement by difficulty / order",
   "target_today": "75 0.5 (0.62/s)",
   "target_prop": "75 0.5 (0.62/s)",
   "hours_today": 0.16,
-  "hours_after": 0.16
+  "hours_after": 0.13
  },
  {
   "id": "cadences-26",
@@ -942,7 +942,7 @@
   "target_today": "50 sixteenth (3.33/s)",
   "target_prop": "50 sixteenth (3.33/s)",
   "hours_today": 2.71,
-  "hours_after": 2.02
+  "hours_after": 2.46
  },
  {
   "id": "fingers-17",
@@ -969,7 +969,7 @@
   "target_today": "60 sixteenth (4.0/s)",
   "target_prop": "60 sixteenth (4.0/s)",
   "hours_today": 2.73,
-  "hours_after": 2.34
+  "hours_after": 2.75
  },
  {
   "id": "fingers-18",
@@ -996,7 +996,7 @@
   "target_today": "72 sixteenth (4.8/s)",
   "target_prop": "72 sixteenth (4.8/s)",
   "hours_today": 2.74,
-  "hours_after": 2.74
+  "hours_after": 2.72
  },
  {
   "id": "fingers-19",
@@ -1023,7 +1023,7 @@
   "target_today": "72 sixteenth (4.8/s)",
   "target_prop": "72 sixteenth (4.8/s)",
   "hours_today": 0.72,
-  "hours_after": 1.39
+  "hours_after": 1.32
  },
  {
   "id": "fingers-2",
@@ -1050,7 +1050,7 @@
   "target_today": "54 eighth (1.8/s)",
   "target_prop": "54 eighth (1.8/s)",
   "hours_today": 0.79,
-  "hours_after": 1.5
+  "hours_after": 1.39
  },
  {
   "id": "fingers-20",
@@ -1077,7 +1077,7 @@
   "target_today": "80 sixteenth (5.33/s)",
   "target_prop": "80 sixteenth (5.33/s)",
   "hours_today": 0.68,
-  "hours_after": 1.3
+  "hours_after": 1.22
  },
  {
   "id": "fingers-3",
@@ -1104,7 +1104,7 @@
   "target_today": "75 eighth (2.5/s)",
   "target_prop": "75 eighth (2.5/s)",
   "hours_today": 0.16,
-  "hours_after": 0.53
+  "hours_after": 0.61
  },
  {
   "id": "fingers-6",
@@ -1131,7 +1131,7 @@
   "target_today": "33 sixteenth (2.2/s)",
   "target_prop": "33 sixteenth (2.2/s)",
   "hours_today": 1.67,
-  "hours_after": 3.45
+  "hours_after": 2.7
  },
  {
   "id": "fingers-8",
@@ -1158,7 +1158,7 @@
   "target_today": "83 eighth (2.77/s)",
   "target_prop": "83 eighth (2.77/s)",
   "hours_today": 1.31,
-  "hours_after": 0.46
+  "hours_after": 0.66
  },
  {
   "id": "fingers-9",
@@ -1223,12 +1223,12 @@
   "tracks": "classical+jazz",
   "today": 5,
   "extraction": "beyond L8",
-  "verdict": "accept",
-  "bucket": "accepted",
-  "jazz": 9,
-  "classical": 9,
+  "verdict": "reject (owner: nothing playable disappears)",
+  "bucket": "rejected",
+  "jazz": 5,
+  "classical": 5,
   "merge_into": "",
-  "reason": "jazz-5 (12 variants of seven chord scales in one step): replaced by the Jazz table's separate rows. (its 12 variants are separate rows in the Jazz table already moved to L6-L7)",
+  "reason": "chord scales: a step open today stays open at its level (L5-L7); the earlier shelving is withdrawn",
   "line": "P02-c670f722",
   "research_level": "",
   "research_reason": "jazz-5 (12 variants of seven chord scales in one step): replaced by the Jazz table's separate rows.",
@@ -1239,7 +1239,7 @@
   "target_today": "83 eighth (2.77/s)",
   "target_prop": "83 eighth (2.77/s)",
   "hours_today": 0.8,
-  "hours_after": 0.0
+  "hours_after": 0.8
  },
  {
   "id": "k-bebop-7",
@@ -1925,12 +1925,12 @@
   "tracks": "classical+jazz",
   "today": 6,
   "extraction": 2,
-  "verdict": "accept (jazz only)",
+  "verdict": "accept (jazz only, target lowered)",
   "bucket": "accepted",
   "jazz": 2,
   "classical": 6,
   "merge_into": "",
-  "reason": "a five-note scale with one added note; in ABRSM's early jazz grades",
+  "reason": "jazz L2 (ABRSM early jazz grades, class A); the target was 3.33 a second against the L2 speed 2.2: lowered to 66",
   "line": "P02-e3e496a5",
   "research_level": "L2 (Jazz)",
   "research_reason": "a five-note scale with one added note; in ABRSM's early jazz grades",
@@ -1939,9 +1939,9 @@
   "class_prop": "B",
   "class_prop_why": "board named, level derived",
   "target_today": "100 eighth (3.33/s)",
-  "target_prop": "100 eighth (3.33/s)",
+  "target_prop": "66 eighth (2.2/s)",
   "hours_today": 1.09,
-  "hours_after": 0.81
+  "hours_after": 0.89
  },
  {
   "id": "k-harm-13",
@@ -2967,7 +2967,7 @@
   "target_today": "120 eighth (4.0/s)",
   "target_prop": "120 eighth (4.0/s)",
   "hours_today": 1.39,
-  "hours_after": 1.19
+  "hours_after": 1.34
  },
  {
   "id": "k-modes-11",
@@ -3048,7 +3048,7 @@
   "target_today": "120 eighth (4.0/s)",
   "target_prop": "120 eighth (4.0/s)",
   "hours_today": 0.52,
-  "hours_after": 0.74
+  "hours_after": 0.82
  },
  {
   "id": "k-modes-4",
@@ -3788,12 +3788,12 @@
   "tracks": "classical+jazz",
   "today": 6,
   "extraction": 4,
-  "verdict": "accept",
-  "bucket": "accepted",
-  "jazz": 4,
-  "classical": 4,
+  "verdict": "split (not moved)",
+  "bucket": "split, not moved",
+  "jazz": 6,
+  "classical": 6,
   "merge_into": "",
-  "reason": "6/8 is Grade 4; the quick-study format stays at L6",
+  "reason": "red team: 6/8 and 3/4 reading is Grade 4, the quick-study format (a 30-second look) is the L6 step: the format stays L6; the 6/8 and 3/4 content is a form at L4",
   "line": "P09-4bbcf803",
   "research_level": "plain sight at L4",
   "research_reason": "6/8 is Grade 4; the quick-study format stays at L6",
@@ -3804,7 +3804,7 @@
   "target_today": "197 quarter (3.28/s)",
   "target_prop": "197 quarter (3.28/s)",
   "hours_today": 0.7,
-  "hours_after": 0.45
+  "hours_after": 0.7
  },
  {
   "id": "k-read-11",
@@ -4009,7 +4009,7 @@
   "jazz": 2,
   "classical": 2,
   "merge_into": "",
-  "reason": "8ths L1 accepted for that form; triplets: ABRSM sight-reading G6 puts them at L5 (class A) against the research L3 (D) -> stay; 16ths L3 already in code (:2). Step counted at its level.",
+  "reason": "8ths L1 accepted for that form; triplets: ABRSM sight-reading G6 puts them at L5 (class A) against the research L3 (D) -> stay; 16ths L3 already in code (:2). Step counted at its level. [syllabus check Q2a: triplets as a steady pattern are L3 (Trinity G1, RCM L1/L3); as a reading rhythm ABRSM G6, so L5 stays for reading and switching; split by form]",
   "line": "P04-6730d3b1",
   "research_level": "8ths L1; triplets and 16ths L3 at 2.7",
   "research_reason": "the source of \"triplets too early\"; three divisions in one step",
@@ -4301,12 +4301,12 @@
   "tracks": "classical+jazz",
   "today": 3,
   "extraction": 7,
-  "verdict": "accept",
-  "bucket": "accepted",
-  "jazz": 7,
-  "classical": 7,
+  "verdict": "correct",
+  "bucket": "corrected",
+  "jazz": 6,
+  "classical": 6,
   "merge_into": "",
-  "reason": "these are double 3rds in one hand",
+  "reason": "red team: double 3rds in one hand are Trinity G6 (A) and ABRSM G7 (A, the scale at speed); this step is the slow chord form (1.5 a second): L6. Two boards disagree by one grade: a question for the outside reader.",
   "line": "P02-145662ea",
   "research_level": "L7, with advanced-4",
   "research_reason": "these are double 3rds in one hand",
@@ -4436,12 +4436,12 @@
   "tracks": "classical+jazz",
   "today": 3,
   "extraction": 7,
-  "verdict": "accept",
-  "bucket": "accepted",
-  "jazz": 7,
-  "classical": 7,
+  "verdict": "correct",
+  "bucket": "corrected",
+  "jazz": 6,
+  "classical": 6,
   "merge_into": "",
-  "reason": "these are double 3rds in one hand",
+  "reason": "red team: double 3rds in one hand are Trinity G6 (A) and ABRSM G7 (A, the scale at speed); this step is the slow chord form (1.5 a second): L6. Two boards disagree by one grade: a question for the outside reader.",
   "line": "P02-145662ea",
   "research_level": "L7, with advanced-4",
   "research_reason": "these are double 3rds in one hand",
@@ -5046,7 +5046,7 @@
   "target_today": "144 eighth (4.8/s)",
   "target_prop": "144 eighth (4.8/s)",
   "hours_today": 1.47,
-  "hours_after": 1.47
+  "hours_after": 1.31
  },
  {
   "id": "scales-15",
@@ -5062,7 +5062,7 @@
   "jazz": 3,
   "classical": 3,
   "merge_into": "",
-  "reason": "three minor forms, together and contrary, all at L2 is five new things at once; ABRSM lets the player choose one form until Grade 4",
+  "reason": "three minor forms, together and contrary, all at L2 is five new things at once; ABRSM lets the player choose one form until Grade 4 [syllabus check Q2b: one minor form is the player's choice through G5 (ABRSM, Trinity), not G4; RCM asks both HS at L2. The second form is a rotation form, not a separate demand (owner 12-24).]",
   "line": "P02-bb5002d2",
   "research_level": "melodic each hand L3, together L4; contrary minor L4",
   "research_reason": "three minor forms, together and contrary, all at L2 is five new things at once; ABRSM lets the player choose one form until Grade 4",
@@ -5073,7 +5073,7 @@
   "target_today": "66 eighth (2.2/s)",
   "target_prop": "66 eighth (2.2/s)",
   "hours_today": 0.31,
-  "hours_after": 0.71
+  "hours_after": 0.01
  },
  {
   "id": "scales-16",
@@ -5127,7 +5127,7 @@
   "target_today": "60 eighth (2.0/s)",
   "target_prop": "60 eighth (2.0/s)",
   "hours_today": 0.14,
-  "hours_after": 0.13
+  "hours_after": 0.14
  },
  {
   "id": "scales-18",
@@ -5143,7 +5143,7 @@
   "jazz": 4,
   "classical": 4,
   "merge_into": "",
-  "reason": "three minor forms, together and contrary, all at L2 is five new things at once; ABRSM lets the player choose one form until Grade 4",
+  "reason": "three minor forms, together and contrary, all at L2 is five new things at once; ABRSM lets the player choose one form until Grade 4 [syllabus check Q2b: one minor form is the player's choice through G5 (ABRSM, Trinity), not G4; RCM asks both HS at L2. The second form is a rotation form, not a separate demand (owner 12-24).]",
   "line": "P02-bb5002d2",
   "research_level": "melodic each hand L3, together L4; contrary minor L4",
   "research_reason": "three minor forms, together and contrary, all at L2 is five new things at once; ABRSM lets the player choose one form until Grade 4",
@@ -5154,7 +5154,7 @@
   "target_today": "66 eighth (2.2/s)",
   "target_prop": "66 eighth (2.2/s)",
   "hours_today": 0.22,
-  "hours_after": 0.39
+  "hours_after": 0.01
  },
  {
   "id": "scales-19",
@@ -5176,8 +5176,8 @@
   "research_reason": "Dorian and Mixolydian are first-grade material in every jazz board I could see; form 1a needs them",
   "class_today": "D",
   "class_today_why": "spec override by audit / own judgement",
-  "class_prop": "D",
-  "class_prop_why": "research judgement by difficulty / order",
+  "class_prop": "A",
+  "class_prop_why": "Dorian: ABJ G1 HS / G2 HT, RSL16 G1",
   "target_today": "81 eighth (2.7/s)",
   "target_prop": "81 eighth (2.7/s)",
   "hours_today": 0.38,
@@ -5208,7 +5208,7 @@
   "target_today": "54 eighth (1.8/s)",
   "target_prop": "54 eighth (1.8/s)",
   "hours_today": 0.14,
-  "hours_after": 0.45
+  "hours_after": 0.42
  },
  {
   "id": "scales-20",
@@ -5230,12 +5230,12 @@
   "research_reason": "Dorian and Mixolydian are first-grade material in every jazz board I could see; form 1a needs them",
   "class_today": "D",
   "class_today_why": "Appendix B path-rating proposal",
-  "class_prop": "D",
-  "class_prop_why": "research judgement by difficulty / order",
+  "class_prop": "A",
+  "class_prop_why": "Dorian HT: ABJ G2",
   "target_today": "81 eighth (2.7/s)",
   "target_prop": "81 eighth (2.7/s)",
   "hours_today": 0.38,
-  "hours_after": 0.33
+  "hours_after": 0.34
  },
  {
   "id": "scales-21",
@@ -5257,12 +5257,12 @@
   "research_reason": "Dorian and Mixolydian are first-grade material in every jazz board I could see; form 1a needs them",
   "class_today": "B",
   "class_today_why": "rung tier from the ABRSM speed table",
-  "class_prop": "D",
-  "class_prop_why": "research judgement by difficulty / order",
+  "class_prop": "A",
+  "class_prop_why": "Mixolydian: ABJ G1 HS / G2 HT, RSL16 G2, LCJ G4",
   "target_today": "99 eighth (3.3/s)",
   "target_prop": "99 eighth (3.3/s)",
   "hours_today": 0.47,
-  "hours_after": 0.36
+  "hours_after": 0.38
  },
  {
   "id": "scales-22",
@@ -5284,12 +5284,12 @@
   "research_reason": "form 3c is a Lydian vamp at L3",
   "class_today": "B",
   "class_today_why": "rung tier from the ABRSM speed table",
-  "class_prop": "D",
-  "class_prop_why": "research judgement by difficulty / order",
+  "class_prop": "A",
+  "class_prop_why": "Lydian: ABJ G3, RSL16 G3, LCJ G5",
   "target_today": "99 eighth (3.3/s)",
   "target_prop": "99 eighth (3.3/s)",
   "hours_today": 0.44,
-  "hours_after": 0.67
+  "hours_after": 0.71
  },
  {
   "id": "scales-28",
@@ -5311,8 +5311,8 @@
   "research_reason": "the pentatonic is the first improvising pool",
   "class_today": "B",
   "class_today_why": "rung tier from the ABRSM speed table",
-  "class_prop": "D",
-  "class_prop_why": "research judgement by difficulty / order",
+  "class_prop": "A",
+  "class_prop_why": "pentatonic: ABJ G1 (minor G2), LCJ G1, RSLold G1",
   "target_today": "66 eighth (2.2/s)",
   "target_prop": "66 eighth (2.2/s)",
   "hours_today": 0.25,
@@ -5338,8 +5338,8 @@
   "research_reason": "the basic blues (form 2a) is at L2",
   "class_today": "B",
   "class_today_why": "rung tier from the ABRSM speed table",
-  "class_prop": "D",
-  "class_prop_why": "research judgement by difficulty / order",
+  "class_prop": "A",
+  "class_prop_why": "blues scale: ABJ G2, LCJ G3, RSLold G3",
   "target_today": "81 eighth (2.7/s)",
   "target_prop": "81 eighth (2.7/s)",
   "hours_today": 0.38,
@@ -5435,23 +5435,23 @@
   "tracks": "classical+jazz",
   "today": 7,
   "extraction": "beyond L8",
-  "verdict": "accept (jazz only)",
-  "bucket": "accepted",
+  "verdict": "correct",
+  "bucket": "corrected",
   "jazz": 9,
-  "classical": 7,
+  "classical": 9,
   "merge_into": "",
-  "reason": "melodic minor a 3rd, 6th, 10th apart: ABRSM G7-8 (class A) keeps it for classical at L7; jazz may shelve it (owner question 7, optional above Level 6)",
+  "reason": "syllabus check Q7 (verified in code: scales-35 is melodic minor apart): no board asks melodic minor a 3rd, 6th or 10th apart (ABRSM G7 harmonic or major, G8 a 6th; RCM L10 major only): beyond Level 8 in both tracks. Overrides the earlier class A claim, which cited the major-scale rows.",
   "line": "P02-35591036",
   "research_level": "",
   "research_reason": "k-mmhm-13 to -16 (36 variants: modes of melodic and harmonic minor a 3rd, 6th and 10th apart); k-modes-5, -6, -7 (church modes a 3rd, 6th, 10th apart); scales-39 (Harris scales a 3rd, 6th, 10th apart, 12 variants); scales-35 (melodic minor in intervals). No board, no jazz method I know (b) asks for modes in parallel intervals. Beyond Level 8, never required.",
   "class_today": "B",
   "class_today_why": "rung tier from the ABRSM speed table",
-  "class_prop": "O",
-  "class_prop_why": "",
+  "class_prop": "E",
+  "class_prop_why": "melodic minor apart: no board",
   "target_today": "120 eighth (4.0/s)",
   "target_prop": "120 eighth (4.0/s)",
   "hours_today": 0.56,
-  "hours_after": 0.28
+  "hours_after": 0.0
  },
  {
   "id": "scales-36",
@@ -5478,7 +5478,7 @@
   "target_today": "72 sixteenth (4.8/s)",
   "target_prop": "72 sixteenth (4.8/s)",
   "hours_today": 0.93,
-  "hours_after": 0.93
+  "hours_after": 0.88
  },
  {
   "id": "scales-38",
@@ -5548,7 +5548,7 @@
   "jazz": 4,
   "classical": 4,
   "merge_into": "",
-  "reason": "three minor forms, together and contrary, all at L2 is five new things at once; ABRSM lets the player choose one form until Grade 4",
+  "reason": "three minor forms, together and contrary, all at L2 is five new things at once; ABRSM lets the player choose one form until Grade 4 [syllabus check Q2b: one minor form is the player's choice through G5 (ABRSM, Trinity), not G4; RCM asks both HS at L2. The second form is a rotation form, not a separate demand (owner 12-24).]",
   "line": "P02-bb5002d2",
   "research_level": "melodic each hand L3, together L4; contrary minor L4",
   "research_reason": "three minor forms, together and contrary, all at L2 is five new things at once; ABRSM lets the player choose one form until Grade 4",
@@ -5559,7 +5559,7 @@
   "target_today": "66 eighth (2.2/s)",
   "target_prop": "66 eighth (2.2/s)",
   "hours_today": 0.29,
-  "hours_after": 0.49
+  "hours_after": 0.01
  },
  {
   "id": "scales-7",
@@ -5586,7 +5586,7 @@
   "target_today": "66 eighth (2.2/s)",
   "target_prop": "66 eighth (2.2/s)",
   "hours_today": 0.5,
-  "hours_after": 0.85
+  "hours_after": 1.59
  },
  {
   "id": "scales-9",
@@ -5613,7 +5613,7 @@
   "target_today": "120 eighth (4.0/s)",
   "target_prop": "120 eighth (4.0/s)",
   "hours_today": 0.54,
-  "hours_after": 0.34
+  "hours_after": 0.42
  },
  {
   "id": "voicings-10",
@@ -5884,5 +5884,167 @@
   "target_prop": "66 eighth triplet (3.3/s)",
   "hours_today": 0.2,
   "hours_after": 0.8
+ },
+ {
+  "id": "arpeggios-17",
+  "in213": false,
+  "area": "Technique",
+  "sub": "arpeggios",
+  "title": "Broken four-note chords, alternate notes: I, V7, vii°7",
+  "tracks": "classical+jazz",
+  "today": 8,
+  "extraction": "",
+  "verdict": "correct (RCM 10)",
+  "bucket": "corrected",
+  "jazz": 9,
+  "classical": 9,
+  "merge_into": "",
+  "reason": "recheck of the placements resting on RCM Level 10: RCM 10 is above ABRSM G8 (syllabus check Q4), so a placement that rests on RCM 10 alone is beyond Level 8 (a speed stage at L8). Default; the alternative is to keep L8 as the top of the scale (owner decision).",
+  "line": "",
+  "research_level": "",
+  "research_reason": "",
+  "class_today": "B",
+  "class_today_why": "RCM L10 alone; RCM 10 is above G8",
+  "class_prop": "B",
+  "class_prop_why": "RCM L10: beyond Level 8",
+  "target_today": "69 sixteenth (4.6/s)",
+  "target_prop": "69 sixteenth (4.6/s)",
+  "hours_today": 0.63,
+  "hours_after": 0.0
+ },
+ {
+  "id": "k-ear-7",
+  "in213": false,
+  "area": "By ear",
+  "sub": "harmonic",
+  "title": "Harmonize a melody with I, IV, V",
+  "tracks": "classical",
+  "today": 8,
+  "extraction": "",
+  "verdict": "correct (RCM 10)",
+  "bucket": "corrected",
+  "jazz": 9,
+  "classical": 9,
+  "merge_into": "",
+  "reason": "recheck of the placements resting on RCM Level 10: RCM 10 is above ABRSM G8 (syllabus check Q4), so a placement that rests on RCM 10 alone is beyond Level 8 (a speed stage at L8). Default; the alternative is to keep L8 as the top of the scale (owner decision).",
+  "line": "",
+  "research_level": "",
+  "research_reason": "",
+  "class_today": "B",
+  "class_today_why": "RCM L10 alone; RCM 10 is above G8",
+  "class_prop": "B",
+  "class_prop_why": "RCM L10: beyond Level 8",
+  "target_today": "88 0.25 (0.37/s)",
+  "target_prop": "88 0.25 (0.37/s)",
+  "hours_today": 0.49,
+  "hours_after": 0.0
+ },
+ {
+  "id": "fingers-7",
+  "in213": false,
+  "area": "Technique",
+  "sub": "scales",
+  "title": "Hanon Part II 39–43 (scales and arpeggios)",
+  "tracks": "classical+jazz",
+  "today": 3,
+  "extraction": "",
+  "verdict": "correct",
+  "bucket": "corrected",
+  "jazz": 5,
+  "classical": 5,
+  "merge_into": "",
+  "reason": "red team: Hanon Part II 39-43 (scales and arpeggios) targets 4.6 notes a second at L3, above Hanon 11-15 at L4 (4.0) and the L5 speed: placed L5, between Hanon 11-15 (L4) and 16-20 (L6). Class D (order of the book; no board grades Hanon).",
+  "line": "",
+  "research_level": "",
+  "research_reason": "",
+  "class_today": "",
+  "class_today_why": "",
+  "class_prop": "",
+  "class_prop_why": "",
+  "target_today": "69 sixteenth (4.6/s)",
+  "target_prop": "69 sixteenth (4.6/s)",
+  "hours_today": 0.4,
+  "hours_after": 0.65
+ },
+ {
+  "id": "k-keyx-5",
+  "in213": false,
+  "area": "Technique",
+  "sub": "hands",
+  "title": "The scale over a left-hand ostinato",
+  "tracks": "classical+jazz",
+  "today": 2,
+  "extraction": "",
+  "verdict": "correct",
+  "bucket": "corrected",
+  "jazz": 4,
+  "classical": 4,
+  "merge_into": "",
+  "reason": "red team: a scale hands together over a left-hand ostinato is 3.33 notes a second (the L4 speed) and asks hand independence (k-indep-1 at L1-L2 only holds notes): L4. Class D.",
+  "line": "",
+  "research_level": "",
+  "research_reason": "",
+  "class_today": "",
+  "class_today_why": "",
+  "class_prop": "",
+  "class_prop_why": "",
+  "target_today": "100 eighth (3.33/s)",
+  "target_prop": "100 eighth (3.33/s)",
+  "hours_today": 0.35,
+  "hours_after": 0.6
+ },
+ {
+  "id": "k-sharm-45",
+  "in213": false,
+  "area": "Technique",
+  "sub": "scales",
+  "title": "1-2-3-5 cells from every degree, 2 octaves up and down: major and the modes",
+  "tracks": "classical+jazz",
+  "today": 3,
+  "extraction": "",
+  "verdict": "accept (target lowered)",
+  "bucket": "accepted",
+  "jazz": 3,
+  "classical": 3,
+  "merge_into": "",
+  "reason": "red team: 4.0 notes a second at L3 against the L3 speed 2.7: the level stays (cells on one hand), the target is lowered to 80 (2.67 a second), as k-sharm-3 and -4 were",
+  "line": "",
+  "research_level": "",
+  "research_reason": "",
+  "class_today": "",
+  "class_today_why": "",
+  "class_prop": "",
+  "class_prop_why": "",
+  "target_today": "120 eighth (4.0/s)",
+  "target_prop": "80 eighth (2.67/s)",
+  "hours_today": 0.85,
+  "hours_after": 1.06
+ },
+ {
+  "id": "k-sharm-46",
+  "in213": false,
+  "area": "Technique",
+  "sub": "scales",
+  "title": "1-2-3-5 cells from every degree: harmonic and melodic minor",
+  "tracks": "classical+jazz",
+  "today": 3,
+  "extraction": "",
+  "verdict": "accept (target lowered)",
+  "bucket": "accepted",
+  "jazz": 3,
+  "classical": 3,
+  "merge_into": "",
+  "reason": "red team: 4.0 notes a second at L3 against the L3 speed 2.7: the level stays (cells on one hand), the target is lowered to 80 (2.67 a second), as k-sharm-3 and -4 were",
+  "line": "",
+  "research_level": "",
+  "research_reason": "",
+  "class_today": "",
+  "class_today_why": "",
+  "class_prop": "",
+  "class_prop_why": "",
+  "target_today": "120 eighth (4.0/s)",
+  "target_prop": "80 eighth (2.67/s)",
+  "hours_today": 0.76,
+  "hours_after": 0.93
  }
 ]

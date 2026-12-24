@@ -14,14 +14,15 @@ import { mulberry32 } from '../src/engine/measure/sim/prng';
 
 const minuet = parseMusicXml(readFileSync('src/content/library/minuet-g-anh114.musicxml', 'utf8'));
 const inMay = parseMusicXml(readFileSync('src/content/library/behr-in-may.musicxml', 'utf8'));
-const seeds = Array.from({ length: 8 }, (_, i) => (20261209 + 7919 * (i + 1)) >>> 0);
+// 2026-12-24: "In May" on 32 seeds, the same bar: at 8 its reach moved by a single learner (0.6875 against 0.7).
+const seedsOf = (n: number) => Array.from({ length: n }, (_, i) => (20261209 + 7919 * (i + 1)) >>> 0);
 const mean = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / Math.max(1, xs.length);
 const H = 42;
 
-function pooled(sh: ReturnType<typeof shapeOf>, pol: 'A' | 'B', floors: boolean) {
+function pooled(sh: ReturnType<typeof shapeOf>, pol: 'A' | 'B', floors: boolean, n: number) {
   const ms: Metrics[] = [];
   for (const p of PROFILES)
-    for (const s of seeds) {
+    for (const s of seedsOf(n)) {
       const learner = new PieceLearner(sh, mulberry32(s), p);
       ms.push(metricsOf(runPolicy(pol, sh, learner, { days: H, sessionSec: 25 * 60, stopAtMastery: true, floors, ...(pol === 'B' ? { bps: BPS_TUNED } : {}) }), H * 25, H));
     }
@@ -33,8 +34,9 @@ describe('the musical floor in the simulation', () => {
     it(`${name}: minutes to even mastery and the struggle share, before → after`, { timeout: 600_000 }, () => {
       const sh = shapeOf(piece, target);
       for (const pol of ['A', 'B'] as const) {
-        const b = pooled(sh, pol, false);
-        const a = pooled(sh, pol, true);
+        const n = name === 'in-may' ? 32 : 8;
+        const b = pooled(sh, pol, false, n);
+        const a = pooled(sh, pol, true, n);
         if (process.env.PIECE_SIM_PRINT)
           console.log(`${name} ${pol}: minutes ${b.minutes.toFixed(0)} → ${a.minutes.toFixed(0)}, reached ${b.reached.toFixed(2)} → ${a.reached.toFixed(2)}, struggle ${(b.struggle * 100).toFixed(1)}% → ${(a.struggle * 100).toFixed(1)}%, longest miss run ${b.missRun.toFixed(1)} → ${a.missRun.toFixed(1)}`);
         // In May on the classic coach (A, the app's backward-chaining plans): a miss at the floor goes untimed (floorFree,

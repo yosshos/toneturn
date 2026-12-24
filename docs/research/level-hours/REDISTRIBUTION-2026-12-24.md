@@ -1,5 +1,7 @@
 # Redistribution of the piano exercises over Levels 0-8, checked (2026-12-24)
 
+> **Updated the same evening.** Sections 1-9 are the first pass. Section 10 (end of file) applies the owner's final decisions and the syllabus check and supersedes the numbers and verdicts above where they differ. The rules and the build plan are in `docs/SPEC-LEVELS-2.md`; the final table is `piano-levels-final.xlsx` (scratchpad `redistribution/`).
+
 Status: analysis only. No app code was changed. Files beside this one: `verdicts.json` and `verdicts.csv` (one row a line), `piano-redistribution.xlsx` (21 sheets; plain values; one sheet of the exceptions; reviewer sheets without any verdict), and the scripts `redistribute.py`, `report.py`, `mkmd.py` (they read `docs/research/ledger/ledger.csv`, the two researches and the exported steps; run them in that order).
 Rule of the count (owner): an ideal pianist, no mistake; every exercise in every key its level asks, **recounted at the new level**; one form a key, forms rotating; a key closes with two clean takes at the target in two sessions, with the closing rule of 12-24 (each hand two clean takes, hands together counts for both, from the level where the boards ask the family together at least one take together, a one-hand exercise closes on its hand); opening tempi and steps as `calc.ts.txt`. Both researches are canonical for the owner: the default for a line is ACCEPT; a correction or rejection needs a misreading by the extraction, a wrong fact about our app, an owner decision, or a contradiction between the researches (or, from the owner's source rule, a board-based placement against judgement), and the verdict names which. Difficulty decides a level, never the hours.
 
@@ -306,3 +308,24 @@ Of the 213 lines: today's placement A 12, B 38, C 4, D 149, E 7, O 3; the propos
 
 ## 9. What stays an estimate
 All hours of the new exercises, the improvisation path (keys by the research's counts) and the missing hand forms; the effect of the speed-table lines (not applied); the real app's halving of the step near the target (+12 %); every source class (by rule); the six split steps (no form-level data); the 22 prerequisite pairs (a sample). Nothing here was played, seen or run in the app: "done" is 0.
+
+## 10. After the owner's decisions and the syllabus check (2026-12-24, evening)
+
+**Final hours** (ideal pianist; hand rule; today's key sets for improvisation; the 107 Barry Harris steps are forms, with no hours of their own):
+
+| | L0 | L1 | L2 | L3 | L4 | L5 | L6 | L7 | L8 | Total |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Jazz today | 3.2 | 4.8 | 13.8 | 18.4 | 27.6 | 37.4 | 62.9 | 60.0 | 108.1 | 336 |
+| Jazz after the moves | 2.5 | 5.9 | 10.9 | 20.8 | 31.5 | 44.4 | 61.6 | 64.0 | 99.2 | 341 |
+| Jazz + improvisation path | 3.0 | 6.9 | 11.5 | 20.7 | 31.4 | 42.2 | 53.5 | 58.0 | 70.5 | 298 |
+| **Jazz final** | 3.4 | 7.7 | 12.3 | 23.5 | 31.6 | 43.8 | 55.3 | 59.2 | 72.5 | **309** |
+| Classical today | 2.7 | 3.6 | 8.9 | 10.6 | 13.8 | 13.6 | 21.1 | 16.8 | 24.3 | 115 |
+| **Classical final** | 2.3 | 5.1 | 6.9 | 15.6 | 17.2 | 17.7 | 16.9 | 22.1 | 17.7 | **122** |
+
+- The improvisation path at today's key sets costs 49.7 h (30.3 h at the research's own key counts, which the owner's rule replaces).
+- **Verdicts:** 177 accepted, 15 corrected, 12 rejected, 9 split by form level, 7 further rows of mine. Changed by the check: `arpeggios-13` (triads: apart L1, together L4), `advanced-10`, `arpeggios-17`, `k-ear-7` and `scales-35` beyond L8 (RCM 10 is above G8; `scales-35` is melodic minor apart, which no board asks), `arpeggios-6` contrary form L7, `arpeggios-15` minor form L8, `cadences-2` follows the research (its RCM L9 basis is G8).
+- **Source classes (jazz, 1,008 exercises today):** A 59, B 61, C 15, D 619 (plus the improvisation steps, mostly D), E 33, O 12; final A 70, B 40, C 29, D 624, E 27, O 9. Sourced now: pentatonic, blues scale, Dorian, Mixolydian, Lydian (A), solo over chords (A); still no source: walking bass speed, shells, guide-tone lines, Hanon, improvised eighth speed (owner decision O).
+- **The 107 steps** map to parents in the spreadsheet (sheet "Harris forms (107)"): 89 clear, 6 weak, 12 enter at L8 with the triad-pair rule.
+- **Fixes:** jazz Bass L8, classical L2 to L3 and the falling key counts: SPEC-LEVELS-2 section 7.
+
+**Update after the red team (SPEC-LEVELS-2 v0.2):** final jazz 313 h (3.4, 7.7, 12.7, 23.8, 31.5, 44.4, 57.3, 57.5, 74.5), classical 123 h (2.3, 5.2, 7.2, 15.8, 17.1, 18.1, 18.9, 20.4, 17.6); the table of section 10 is the v0.1 one.
