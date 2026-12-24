@@ -165,6 +165,15 @@ let courseOfLabel = 'keys';
 export const setLabelCourse = (c: string) => {
   courseOfLabel = c;
 };
+/**
+ * The area a technique segment is named by: the one its cells' sub-areas belong to, when they all share one. The plan homes some
+ * steps by their family (areaMap.ts), so a segment of comping steps of a line family was titled "Improvisation" over the sub-line
+ * "Comping" (reviewer 2, 2026-12-24). Null: cells of several areas, or of no piano sub-area; the segment's own area names it.
+ */
+const taughtArea = (cells: readonly string[] | undefined): string | null => {
+  const areas = new Set((cells ?? []).map((c) => { const sub = subAreaOf(c.split(':').slice(2).join(':')); return sub ? SUB_AREA[sub].area : null; }));
+  return areas.size === 1 ? [...areas][0] : null;
+};
 export function blockLabel(t: Strings, b: BlockTarget, lang: Lang, id?: string): string {
   const tx = W[lang];
   // The four-slot session's Tunes and Recordings blocks (practiceMethod.ts) are named by their block id.
@@ -193,7 +202,7 @@ export function blockLabel(t: Strings, b: BlockTarget, lang: Lang, id?: string):
       return familyById(b.family as FamilyId)?.title[lang] ?? tx.kinds.family;
     case 'rung':
       if (b.back) return tx.backCheck;
-      return b.axis ? axisName(courseOfLabel, b.axis, lang) : (tx.kinds.rung ?? 'rung');
+      return b.axis ? axisName(courseOfLabel, taughtArea(b.cells) ?? b.axis, lang) : (tx.kinds.rung ?? 'rung');
     case 'round':
       // SKILLS-FIX §1.9: "Level 3 check · Harmony" (the area's English name, SM D10)
       // (a no-break space keeps "· Technique" together: a wrapped line never ends on the dot)
