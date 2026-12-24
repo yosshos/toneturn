@@ -84,7 +84,7 @@ The first line that fits. All numbers are guesses.
 - **First the tail of the take ends:** nothing held and 1.2 s of quiet (`GoOnGate`), as today.
 - **On a pause and a waiting strip** the button lights as the key goes down and acts when it comes up. It must be a short press (up to 0.6 s, guess), with no other key from its start to its end. Another key puts the light out and nothing happens, so a scale up to the top of the keyboard presses nothing.
 - **In the countdown** the highest key and all others act at once; the lowest key and its white neighbour wait as in §2.4.
-- **The marks:** a small keyboard with its end key filled, and the words "Lowest key" / "Highest key". They name themselves. The countdown card says "Other keys: now".
+- **The marks:** a small keyboard with its end key filled, and the words "Lowest key" / "Highest key". They name themselves. The countdown card says "Other keys: now". On a phone it says only "Starts by itself."
 
 ### 2.3 Which keys are the end keys
 - **Never assumed.** With no learned range there are no marks and no answers.
@@ -213,7 +213,7 @@ Each step is a release of its own. Tests in UTC and local time.
 | 8–11 | Stage 2, one by one: microphone, one hand, to the end with hear my run, one bar | each | its own rule; no tempo or pass moves where §7 says so |
 
 **Deleted on the way:** step 3 the Resume / End session bars, the "Again" at the top of a paused screen, the tally (`STOPS_AS_ONE` in practice, `storage/stopCounts.ts`, the held take); step 5 the double press and the wide zones; step 7 the words Kept and Refresh.
-**Specs amended as each step ships:** SPEC-STOPPED-TAKES (rule 4), SPEC-FINGERING §3.4, §8.3, §14.3, SPEC-REPERTOIRE-READING §2.5, §2.7, SPEC-PIECE §2.10, SPEC-WORKOUT §5.
+**Specs amended as each step ships:** SPEC-STOPPED-TAKES (rule 4), SPEC-FINGERING §3.4, §8.3, §14.3, SPEC-REPERTOIRE-READING §2.5, §2.7, SPEC-PIECE §2 (maintenance), SPEC-WORKOUT §5.
 
 ## 10. Completeness (the spec-check list)
 | | |

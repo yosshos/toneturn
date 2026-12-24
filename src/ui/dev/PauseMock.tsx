@@ -78,6 +78,7 @@ const CSS = `
   :root:root .pm-strip.pm-next .k-res-acts .pm-b > small { gap: var(--space-2); font-size: var(--fs-sm); white-space: nowrap; }
   .pm-strip.pm-next .pm-b > small svg { inline-size: 30px; }
   .pm-next .k-res-nt > b > * { display: block; }
+  .pm-next .k-res-ring { zoom: 0.68; }
   .pm-next :is(.pm-sep, .pm-now) { display: none !important; }
   :root:root .pm-top { flex: 0 0 100%; text-align: end; justify-content: flex-end; padding: 0 var(--space-3); }
   .pm-gap { display: none; }
