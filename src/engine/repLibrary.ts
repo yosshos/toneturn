@@ -76,7 +76,8 @@ export const stdTier = (s: Pick<StandardEntry, 'group' | 'level'>): RepTier => (
 const stars = (level: number): string => '★'.repeat(Math.max(1, Math.min(5, level)));
 
 const stdTitle = (s: StandardEntry): Bi => {
-  const whole = s.part.en.startsWith('Whole');
+  // (a title that already says its part, "Chameleon (vamp)", does not say it twice)
+  const whole = s.part.en.startsWith('Whole') || s.title.en.toLowerCase().includes(s.part.en.toLowerCase());
   return { en: whole ? s.title.en : `${s.title.en} (${s.part.en})`, he: whole ? s.title.en : `${s.title.en} (${s.part.he})` };
 };
 

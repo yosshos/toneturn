@@ -170,7 +170,7 @@
 :root:root .rec-pl-items li.now .rec-pl-take { font-weight: 700; } /* recordings2.css */
 :root:root .rec-pl-n { font-weight: 700; border: 1px solid var(--line-strong); } /* recordings2.css */
 :root:root .enc-recdot-s { border: 1px solid var(--line-strong); } /* recordings2.css */
-:root:root .rep-goal-foot > span:first-child { font-weight: 700; } /* repertoire.css */
+ /* repertoire.css */
 :root:root .rep-mark { font-weight: 700; } /* repertoire.css */
 :root:root .ms-score { font-weight: 700; } /* mysong.css */
 :root:root .pn-beat { font-weight: 700; } /* pulse.css */

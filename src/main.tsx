@@ -153,9 +153,6 @@ if (import.meta.env.DEV && location.hash.startsWith('#/dev/glyphs')) {
 } else if (import.meta.env.DEV && location.hash.startsWith('#/dev/pausemock')) {
   // Dev-only MOCKUP (owner 2026-12-24): the paused take and the run that was not clean on one strip (#/dev/pausemock?m=piece|drill&s=early|eighth|better|result&lang=he|en), for screenshots; nothing wired.
   void import('./ui/dev/PauseMock').then(({ PauseMock }) => createRoot(document.getElementById('root')!).render(<PauseMock />));
-} else if (import.meta.env.DEV && location.hash.startsWith('#/dev/repmock')) {
-  // Dev-only MOCKUP (owner 2026-12-24): Repertoire laid out again (#/dev/repmock?v=A|B&tab=classical|jazz&lang=he|en), for screenshots; nothing wired.
-  void import('./ui/dev/RepMock').then(({ RepMock }) => createRoot(document.getElementById('root')!).render(<RepMock />));
 } else if (import.meta.env.DEV && location.hash.startsWith('#/dev/elements')) {
   // Dev-only: the studio design elements (#/dev/elements), for screenshots.
   void import('./ui/studio/ElementsGallery').then(({ ElementsGallery }) => createRoot(document.getElementById('root')!).render(<ElementsGallery />));

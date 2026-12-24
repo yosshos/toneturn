@@ -7207,6 +7207,8 @@ export function App() {
             go(workoutPending.current?.live ? 'workoutrun' : 'arcade');
           }}
           onOpen={openLibraryInCoach}
+          // a score or a recording of one's own (My song's one import button); Back returns here
+          onAdd={() => ((repReturn.current = location.hash), openRecording(null))}
         />
       )}
       {CHALLENGES_ON() && challengeSignedIn && <TogetherChip lang={s.uiLang} />}
@@ -7601,6 +7603,7 @@ export function App() {
       {route === 'repertoire' && !repClassicalOnly && (
         <RepertoireScreen
           tabs={repTabs('jazz')}
+          soleTrack={courseCtx.tracks?.length === 1}
           lang={s.uiLang}
           course={(s.activeCourse ?? 'ear') as CourseId}
           jazz={jazzFocusOn(s, (s.activeCourse ?? 'ear') as CourseId) ? 'focus' : jazzOpenIn(s, (s.activeCourse ?? 'ear') as CourseId) ? 'on' : 'off'}

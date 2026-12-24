@@ -38,19 +38,13 @@
 .cl-memory { align-self: center; }
 
 /* the library rows shared with My pieces (the library screen itself: kit.css, .lb) */
-.cl-lib { display: flex; flex-direction: column; gap: 10px; }
-.cl-level { margin: 8px 0 2px; font-size: 0.95rem; display: flex; align-items: baseline; gap: 8px; }
-.cl-list { display: grid; grid-template-columns: 1fr; gap: 6px; margin: 0; padding: 0; list-style: none; }
+
 .cl-row {
   width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 10px; text-align: start;
   padding: 9px 12px; border-radius: 12px; border: 1.5px solid var(--stroke);
   background: var(--card); color: var(--ink); font: inherit; cursor: pointer;
 }
-.cl-row-text { display: flex; flex-direction: column; min-width: 0; }
-.cl-row-text b { font-size: 0.95rem; line-height: 1.2; display: flex; align-items: center; gap: 6px; }
-.cl-row-text small { color: var(--ink-dim); font-size: 0.8rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.cl-stage { flex: none; font-size: 0.75rem; font-weight: 700; padding: 3px 9px; border-radius: 12px; background: var(--card-2); }
-.cl-stage.learned { background: var(--teal); color: var(--teal-on); }
+
 /* owner 2026-12-20 (docs/mock-repertoire-etudes.html frame `mine`): My pieces, two lists (In progress, Learned) of the kit's
    rows; a row under way carries its x beside it (the row opens the piece) */
 .mp { margin: var(--space-3) 0 var(--space-7); min-width: 0; }
@@ -78,17 +72,12 @@
 .pt-lib span { display: flex; flex-direction: column; min-width: 0; }
 .pt-lib small { color: var(--ink-dim); }
 
-@media (min-width: 960px) {
-  .cl-list { grid-template-columns: 1fr 1fr; }
-}
 /* The guitar library's optional tab */
 .pc-tab { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; overflow-x: auto; }
 
 /* SPEC-REPERTOIRE-READING §6.1 the ladder: "Toward Level N" shelf, the Fills line on a card, the round, the piece-page line */
 :root:root .lb-row .k-row-tx small .rs-fills { display: block; color: var(--c2-acc); font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.rs-card .k-btn.k-block { margin-top: 10px; }
-.rs-foot { display: flex; justify-content: flex-end; padding: 2px 0 6px; }
-.rs-why { margin: 0; padding-inline-start: 20px; display: grid; gap: 8px; font-size: 0.9375rem; line-height: 1.45; }
+
 .pc-rep { font-size: 0.8125rem; color: var(--ink-soft); margin: 2px 0 6px; }
 .pc-rep-need { font-size: 0.75rem; color: var(--ink-dim); margin: 0 0 8px; }
 .pc-rep-soft { font-size: 0.75rem; color: var(--c2-acc); margin: 0 0 8px; }
@@ -107,9 +96,7 @@
 .pc-syl { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 0.75rem; color: var(--ink-dim); margin: 0 0 8px; }
 .pc-syl .syl-btn { font: inherit; font-size: 0.6875rem; font-weight: 500; cursor: pointer; min-height: 24px; padding: 0 8px; }
 .pc-syl .syl-btn[aria-expanded='true'] { color: var(--ink); border-color: color-mix(in srgb, var(--ink) 40%, transparent); }
-.rs-gate { max-width: 520px; margin: 0 auto; }
-.rs-gate ul { margin: 0 0 4px; padding-inline-start: 20px; display: grid; gap: 6px; font-size: 0.9375rem; line-height: 1.45; }
-.rs-gate .rs-gate-act { display: grid; gap: 8px; margin-top: 14px; }
+
 /* the stage label and the repertoire status share one line above the strip; a long pair wraps the status under it
    (each part whole, never clipped) */
 .pc-striprow { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; column-gap: 12px; min-width: 0; margin: 2px 0 4px; }
@@ -143,8 +130,6 @@
 .pl-line > .pl-row { margin: 0; flex: 1 1 auto; justify-content: flex-end; }
 
 /* owner 2026-12-19 (docs/mock-repertoire-etudes.html): a level's Pieces / Études sub-lists (the Drills sub-area heading look) */
-.lb-sub { display: flex; align-items: baseline; flex-wrap: wrap; column-gap: 8px; margin: 12px 14px 2px; font: 600 0.875rem/1.3 var(--font, inherit); color: var(--ink); }
-.lb-sub small { font-weight: 400; font-size: 0.8125rem; color: var(--ink-dim); }
-.lb-lv .lb-sub:first-child { margin-top: 10px; }
+
 .lb-marks { display: block; margin: 10px 2px 6px; line-height: 1.45; }
 .lb-marks b { font-weight: 600; color: var(--ink-soft); }

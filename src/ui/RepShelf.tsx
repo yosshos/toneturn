@@ -31,8 +31,7 @@ import { hasTracks } from '../engine/styles';
 import { ETUDE_PART_NAME } from '../engine/etudes';
 import { progressStores } from './courseProgress';
 import { loadPieces, onPiecesSaved, type StoredPiece } from '../storage/pieceStore';
-import { Button, Card, GroupLabel, IconButton, Pill, Row, RowIcon, Rows, Sheet, Num } from './kit';
-import { LineIcon } from './LineIcon';
+import { Card, Pill, Row, RowIcon, Rows } from './kit';
 import { ComposerPortrait } from './ComposerPortrait';
 import type { PieceInstrumentId } from '../engine/piece/instrument';
 import type { Period } from '../engine/library/schema';
@@ -41,9 +40,6 @@ import { countNoun } from '../engine/plural';
 import { levelLabel } from '../engine/levelLabel';
 
 type Lang = 'en' | 'he';
-
-/** The classical library's remembered view (sessionStorage, per instrument): composer, search, filters. */
-export const LIBRARY_VIEW_KEY = 'toneturn.library.view';
 
 /** The course whose pieces are this piece instrument's (the registry's piece source; a stored piece without one is piano). */
 export const courseOfInstrument = (inst: PieceInstrumentId | string | undefined): CourseId | null => COURSE_IDS.find((c) => pieceInstOfCourse(c) === (inst || 'piano')) ?? null;
@@ -298,153 +294,6 @@ export function useStoredPieces(): StoredPiece[] | null {
 }
 
 const exLib = (exId: string) => libraryItem(libraryIdOf(exId.replace(/^rep:/, '')) ?? '');
-
-// ───────── 1. the "Toward Level N" shelf (§6.1) ─────────
-
-export function RepShelfCard({ ladder, lang, onOpenPiece, onFilter, filterOn, compact = false }: { ladder: Ladder; lang: Lang; /** Open a library piece (by its library id) or a stored piece (by key). */ onOpenPiece: (libId: string | null, key: string | null) => void; /** Show the library filtered to the pieces that fill something. */ onFilter: () => void; filterOn: boolean; /** Above another list (Repertoire, Pieces): the count in the caption, the top pick only, the list below in view. */ compact?: boolean }) {
-  const he = lang === 'he';
-  const [why, setWhy] = useState(false);
-  const s = ladder.shelf;
-  if (!s) return null;
-  const whySheet = why && (
-    <Sheet title={he ? 'איך עולים רמה ברפרטואר' : 'How Repertoire levels rise'} onClose={() => setWhy(false)} lang={lang} data-rep-why="1">
-      <ol className="rs-why">
-        <li>{he ? '3 יצירות שנלמדו ברמה הזו ומעלה, בשני סולמות לפחות.' : '3 learned pieces at this level or above, in 2 keys or more.'}</li>
-        <li>{he ? 'מרמה 2: שני אופיים (זריזה, לירית, סגנון אחר). מרמה 4: גם שתי תקופות.' : 'From Level 2: 2 characters (agile, lyrical, other style). From Level 4: 2 periods too.'}</li>
-      </ol>
-      <p className="k-note">{he ? 'יצירה שלא משלימה דבר עדיין נותנת דקות ו־XP.' : 'A piece that fills nothing still gives minutes and XP.'}</p>
-    </Sheet>
-  );
-  const whyBtn = <IconButton icon={<LineIcon k="about" size={18} />} label={he ? 'למה אלה?' : 'Why these?'} onClick={() => setWhy(true)} data-rep-why-open="1" />;
-
-  if (!s) return null;
-  // owner 2026-12-19: the caption names WHAT the level still needs (the one need engine), never a bare count
-  const first = pieceNeedOf(s)?.kind;
-  // never "0 of 3" (no discouraging zeros): before the first learned piece the caption names only what comes next
-  // compact (no slot rows): before the first learned piece the caption says what the level takes ("3 learned pieces")
-  const caption = (
-    <>
-      {s.done.length > 0 ? (
-        <>
-          {he ? `${Math.min(s.done.length, s.need)} מתוך ${countNoun(s.need, 'יצירות', 'he')}` : `${Math.min(s.done.length, s.need)} of ${countNoun(s.need, 'pieces', 'en')}`}
-          {first ? ' · ' : ''}
-        </>
-      ) : (
-        compact && (
-          <>
-            {he ? `ללמוד ${countNoun(s.need, 'יצירות', 'he')}` : `Learn ${countNoun(s.need, 'pieces', 'en')}`}
-            {first ? ' · ' : ''}
-          </>
-        )
-      )}
-      {first ? `${he ? 'חסרה' : 'Next'}: ${missingText(first, s, lang)}` : ''}
-    </>
-  );
-  const pickRow = (p: Shelf['picks'][number]) => {
-    const it = exLib(p.exId);
-    if (!it) return null;
-    const k = keyName(p.key);
-    const lp = ladder.pieces.find((x) => x.libId === it.id);
-    return (
-      <Row
-        key={p.exId}
-        className="lb-row rs-pick"
-        icon={<ComposerPortrait k={it.composerKey} size={40} />}
-        name={<span dir="auto"><TitleText text={it.title[lang]} /></span>}
-        hint={
-          <>
-            {lp && lp.state.state === 'learning' ? <span data-rep-pick-learning="1">{he ? 'בלמידה' : 'Learning'}</span> : <span>{clsName(p.cls, lang, it.period)}</span>}
-            {k && (
-              <>
-                {' · '}
-                {he ? 'סולם ' : 'in '}
-                <Num>{k}</Num>
-              </>
-            )}
-            {' · '}
-            {levelWord(p.tier, lang)}
-            <span className="rs-fills" data-rep-fills={p.fills.join(' ')}>
-              {fillsLine(p.fills, s!.target, lang, it.period)}
-            </span>
-          </>
-        }
-        chevron={false}
-        onClick={() => onOpenPiece(it.id, lp?.key ?? null)}
-        data-rep-pick={it.id}
-      />
-    );
-  };
-  if (compact)
-    return (
-      <Card flush title={he ? `לקראת ${levelWord(s.target, lang)}` : `Toward ${levelWord(s.target, lang)}`} caption={caption} trailing={whyBtn} className="rs-card rs-compact" data-rep-shelf={s.target} data-rep-missing={s.missing.join(' ')} data-rep-compact="1">
-        {s.picks.length > 0 && <Rows label={he ? 'הצעה' : 'Pick'}>{pickRow(s.picks[0])}</Rows>}
-        <div className="rs-foot">
-          <Button size="sm" variant="ghost" onClick={onFilter} data-rep-filter="1">
-            {he ? 'כל מה שמשלים' : 'Everything that fills it'}
-          </Button>
-        </div>
-        {whySheet}
-      </Card>
-    );
-  const countFor = (m: Shelf['missing'][number]) => [...s.fills.values()].filter((f) => (m === 'exercise' ? f.includes('level') : m === 'key' ? f.includes('key') : m === 'period' ? f.includes('period') : f.some((x) => x === 'A' || x === 'B' || x === 'C'))).length;
-  const emptyRows: ReactNode[] = [];
-  const freeSlots = s.missing.includes('exercise') ? Math.max(1, s.need - s.done.length) : 0;
-  const conds = s.missing.filter((m) => m !== 'exercise');
-  for (let i = 0; i < freeSlots; i++) emptyRows.push(slotRow('exercise', `x${i}`));
-  for (const m of conds) emptyRows.push(slotRow(m, m));
-  function slotRow(m: Shelf['missing'][number], k: string): ReactNode {
-    const n = countFor(m);
-    const t = missingText(m, s!, lang);
-    return <Row key={k} icon={<RowIcon k="find" />} name={t.charAt(0).toUpperCase() + t.slice(1)} hint={n ? (he ? `${n} יצירות משלימות` : `${countNoun(n, 'pieces', 'en')} fill it`) : undefined} onClick={n ? onFilter : undefined} data-rep-slot={m} />;
-  }
-  return (
-    <Card flush title={he ? `לקראת ${levelWord(s.target, lang)}` : `Toward ${levelWord(s.target, lang)}`} caption={caption} trailing={whyBtn} className="rs-card" data-rep-shelf={s.target} data-rep-missing={s.missing.join(' ')}>
-      <Rows label={he ? 'המקומות' : 'Slots'}>
-        {s.done.slice(0, s.need).map((d) => {
-          const it = exLib(d.exId);
-          const key = d.exId.replace(/^rep:/, '');
-          return (
-            <Row
-              key={d.exId}
-              className="lb-row"
-              icon={it ? <ComposerPortrait k={it.composerKey} size={40} /> : <RowIcon k="check" />}
-              name={<span dir="auto"><TitleText text={it ? it.title[lang] : key} /></span>}
-              hint={levelWord(d.tier, lang)}
-              end={<Pill>{he ? 'נלמדה' : 'Learned'}</Pill>}
-              chevron={false}
-              onClick={() => onOpenPiece(it?.id ?? null, key)}
-              data-rep-slot="done"
-            />
-          );
-        })}
-        {emptyRows}
-      </Rows>
-      {s.picks.length > 0 && (
-        <>
-          <GroupLabel>{he ? 'הצעות' : 'Picks'}</GroupLabel>
-          <Rows label={he ? 'הצעות' : 'Picks'}>{s.picks.map(pickRow)}</Rows>
-        </>
-      )}
-      <div className="rs-foot">
-        <Button size="sm" variant="ghost" onClick={onFilter} aria-pressed={filterOn} data-rep-filter="1">
-          {filterOn ? (he ? 'כל היצירות' : 'All pieces') : he ? 'כל מה שמשלים' : 'Everything that fills it'}
-        </Button>
-      </div>
-      {whySheet}
-    </Card>
-  );
-}
-
-/** Open the classical library on the pieces that fill something toward the next level (its §6.1 filter). */
-export function libraryFillsView(instrument: PieceInstrumentId): void {
-  try {
-    const k = `${LIBRARY_VIEW_KEY}.${instrument}`;
-    const v = JSON.parse(sessionStorage.getItem(k) ?? 'null') as Record<string, unknown> | null;
-    sessionStorage.setItem(k, JSON.stringify({ status: null, ...(v && typeof v === 'object' ? v : {}), composer: null, f: {}, fills: true }));
-  } catch {
-    /* private mode: the library opens unfiltered */
-  }
-}
 
 // ───────── 2. a piece's state (library card pill, piece page line) ─────────
 
