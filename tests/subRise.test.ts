@@ -162,10 +162,14 @@ describe('what the area still waits for', () => {
   const row = (o: object) => ({ area: 'technique', level: 1, top: 8, bar: { next: 2, have: 1, need: 3 }, ...o }) as unknown as Parameters<typeof areaLeft>[0];
   const cells = (n: number, ready = 0) => [...Array(n).fill({ mark: 'left' }), ...Array(ready).fill({ mark: 'ready' })];
   const line = (l: ReturnType<typeof areaLeft>, lang: 'en' | 'he', area = 'technique') => renderToStaticMarkup(h(AreaLeftLine, { course: 'keys', area, left: l!, lang })).replace(/<[^>]+>/g, '');
-  it('keys of a sub-area, the closest first; two by name, the rest counted', () => {
+  it('keys of a sub-area, the closest first; three or more: how many, then each by its name', () => {
     const l = areaLeft(row({ levelBar: { next: 2, segs: [{ sub: 'scales', kind: 'keys', cells: cells(0, 4) }, { sub: 'arpeggios', kind: 'keys', cells: cells(3) }, { sub: 'fingers', kind: 'keys', cells: cells(1, 3) }, { sub: 'hands', kind: 'keys', cells: cells(4) }] } }));
-    expect(line(l, 'en')).toBe('One more key in Fingers, 3 more keys in Arpeggios and 1 more sub-area, and Technique is Level 2.');
-    expect(line(l, 'he')).toBe('עוד סולם אחד ב־Fingers, עוד 3 סולמות ב־Arpeggios ועוד תת־תחום אחד, ו־Technique ברמה 2.');
+    expect(line(l, 'en')).toBe('3 more sub-areas to Technique Level 2FingersArpeggiosHands apart');
+    expect(line(l, 'he')).toBe('עוד 3 תתי־תחומים ל־Technique ברמה 2FingersArpeggiosHands apart');
+  });
+  it('two left: one sentence with both', () => {
+    const l = areaLeft(row({ levelBar: { next: 2, segs: [{ sub: 'arpeggios', kind: 'keys', cells: cells(3) }, { sub: 'fingers', kind: 'keys', cells: cells(1, 3) }] } }));
+    expect(line(l, 'en')).toBe('One more key in Fingers and 3 more keys in Arpeggios, and Technique is Level 2.');
   });
   it('the check, and more exercises of the level', () => {
     expect(line(areaLeft(row({ round: { tier: 2 } })), 'en')).toBe('A 3-minute check, and Technique is Level 2.');

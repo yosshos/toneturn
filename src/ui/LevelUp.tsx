@@ -166,6 +166,24 @@ export function AreaLeftLine({ course, area, left, lang }: { course: CourseId; a
   const named = left.parts.slice(0, 2);
   const rest = left.parts.length - named.length;
   const and = (p: LeftPart): string => (!he ? ' and ' : p.kind === 'piece' && /^\d/.test(needLeftText(p.need, 'he', p.sub)) ? ' ו־' : ' ו');
+  const subs = [...new Set(left.parts.flatMap((p) => ('sub' in p && p.sub ? [p.sub] : [])))];
+  // three sub-areas or more: how many, then their names one by one (one sentence of all of it was hard to read)
+  if (left.level >= 1 && left.parts.length > 2 && subs.length === left.parts.length)
+    return (
+      <span className="lu-left many" data-area-left={left.level}>
+        <span>
+          {he ? `עוד ${countNoun(subs.length, 'תתי־תחומים', 'he')} ל־` : `${subs.length} more sub-areas to `}
+          <AxisName course={course} axis={area} /> <span className="lu-nw">{he ? `ב${levelLabel(left.level, 'he')}` : levelLabel(left.level, 'en')}</span>
+        </span>
+        <span className="lu-subs">
+          {subs.map((x) => (
+            <span key={x} className="lu-open">
+              <SubName sub={x} />
+            </span>
+          ))}
+        </span>
+      </span>
+    );
   return (
     <span className="lu-left" data-area-left={left.level}>
       {named.map((p, k) => (
