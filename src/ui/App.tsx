@@ -142,7 +142,8 @@ import { FreezeToast, StreakSheet } from './Streak';
 import { canBuy, canBuyCosmetic, metRestDays, streakState, weekStartOf } from '../engine/streak';
 import { appearanceOf, resolvedTheme } from './themes';
 import { modesLevelFor, recommendFor, workoutSkill } from '../engine/recommend';
-import { activeSteps, stepLine, stepsOf, withSteps } from '../engine/practice/planStep';
+import { activeSteps, saidTooHard, stepLine, stepsOf, withSteps } from '../engine/practice/planStep';
+import { lastDayTakes } from '../engine/drills/played';
 import { Fragment, useCallback, useEffect, useRef, useState, useMemo, type ReactNode } from 'react';
 import { LESSON_ORDER, runLevelFor, runsWorkshop, type LessonDef, type LessonId, type Question, type SkillId } from '../engine/lesson';
 import type { SessionState } from '../engine/session';
@@ -2656,7 +2657,7 @@ export function App() {
     recalSeen.current = realHistoryLen;
     const now = new Date();
     const snoozed = Object.entries(settings.recalSnooze ?? {}).filter(([, at]) => now.getTime() - Date.parse(at) < 7 * 864e5).map(([k]) => k);
-    const rc = recalibration(progress.ratingEvents ?? [], ratingsOf(progress), now, PLACEMENT_ORDER, snoozed as SkillId[]);
+    const rc = recalibration(progress.ratingEvents ?? [], ratingsOf(progress), now, PLACEMENT_ORDER, snoozed as SkillId[], { takes: lastDayTakes(progress.drillItems ?? {}), tooHard: saidTooHard(settings.planStep, courseOf(settings.activeCourse).id, progress.drillItems ?? {}, now.getTime()) });
     // Harder than expected, or the frozen unit's skills moved ≥ 100: the current unit is rebuilt if under half done.
     const unit = pathView.units.find((u) => u.status === 'current');
     const unitSkills = unit ? [...new Set(unit.steps.map((x) => x.step.skill))] : [];
