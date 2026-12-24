@@ -366,7 +366,7 @@ import { AllLessons, newlyTicked, nodeTitle, stepTitle, useMasteryView, usePathV
 import { dayNumber, daysOf, daysRows, tickKey } from '../storage/testRows';
 import { unconfirmedOf } from '../engine/practice/unconfirmedOf';
 import { checkpointTech, checkTechStars, leadsTo, masteryLine, strengthenDrills, strengthenStep, unitMastery, UNIT_MASTERY_XP } from '../engine/pathMastery';
-import { THEMES, checkpointParts, checkpointSession, quickCheckLesson, quickCheckSeed, recordStep, stepSession, stepStars, testOutPassed, testOutSession, type PathStep, type PathUnit, type UnitStep } from '../engine/path';
+import { THEMES, checkpointParts, checkpointSession, quickCheckLesson, quickCheckSeed, recordStep, stepSession, stepStars, testOutLeft, testOutPassed, testOutSession, type PathStep, type PathUnit, type UnitStep } from '../engine/path';
 import { FriendsScreen } from './lazyScreens';
 import { useWakeLock } from './useWakeLock';
 import { clearPendingFriend, friendFromHash, pendingFriend, savePendingFriend, setFriendFlash } from '../engine/shareLinks';
@@ -516,6 +516,8 @@ const WORKOUT_STRIP_ROUTES: ReadonlySet<string> = new Set(['improv', 'pieces', '
 const REP_REVIEW_ROUTES = ['repertoire', 'drills', 'charts', 'vocal', 'pieces', 'mysong', 'transcribe', 'transcribe-coach', 'improv', 'singalong', 'perform', 'lesson', 'game', 'slowdown', 'mixer'] as const;
 const BAND_ROUTES = new Set<string>(['charts', 'improv', 'groove', 'metronome', 'mixer', 'slowdown', 'perform', 'highway', 'drills', 'workoutrun', 'land', 'groove-echo', 'odd-echo', 'time-lock', 'ghost-control', 'rudiment-rush', 'groove-off']);
 /** Screens where an offer sheet (jump-ahead test) may open: never during practice, a run or a game. */
+/** When a test-out was last taken from the offer or finished (kept beside the offers' snoozes): placement.ts DayForm.offerAfter. */
+const TEST_OUT_AT = 'testout';
 const RECAL_CALM = new Set<string>(['home', 'path', 'skills', 'insights', 'me']);
 
 type Route = 'intake' | 'home' | 'path' | 'arcade' | 'lesson' | 'settings' | 'diagnostics' | 'games' | 'game' | 'friends' | 'skills' | 'daily' | 'duel' | 'duelplay' | 'online' | 'drone' | 'classes' | 'ghost' | 'truefalse' | 'vocal' | 'singalong' | 'perform' | 'learned' | 'tuner' | 'metronome' | 'songs' | 'repertoire' | 'drills' | 'workoutrun' | 'peakhunter' | 'rush-chord' | 'rush-note' | 'rush-fretboard' | 'rush-interval' | 'rush-keysig' | 'rush-progression' | 'rush-voicing' | 'rush-scale' | 'rush-standard' | 'reharm' | 'transcribe' | 'bhtime' | 'riffecho' | 'polylock' | 'gameboard' | 'flight' | 'pitchmemory' | 'nametune' | 'tuneup' | 'highway' | 'melodypuzzle' | 'charts' | 'slowdown' | 'pieces' | 'mixer' | 'insights' | 'groove' | 'welcome' | 'coursestart' | 'puzzle' | 'improv' | 'exams' | 'plans' | 'admin' | 'land' | 'groove-echo' | 'odd-echo' | 'time-lock' | 'ghost-control' | 'rudiment-rush' | 'groove-off' | 'transcribe-coach' | 'chordfinder' | 'mysong' | 'chordbuilder' | 'playback' | 'voicingsprint' | 'changerace' | 'walkchanges' | 'rootsear' | 'harmonyhold' | 'singinterval' | 'kitread' | 'namegroove' | 'depth' | 'guidetone' | 'call5432' | 'enclosure' | 'crossword' | 'holdnote' | 'bordercontrol' | 'whichbrother' | 'runcatcher' | 'compcaller' | 'elevator' | 'diary' | 'staffrunner' | 'rootcatch' | 'strumchange' | 'rebound' | 'singback' | 'singline' | 'thirdjump' | 'darkside' | 'recordings' | 'encore' | 'whichpair' | 'mirror' | 'tonnetz' | 'teach' | 'challenges' | 'euclid' | 'classical' | 'earround' | 'me' | 'alltools';
@@ -2650,8 +2652,10 @@ export function App() {
   // ---- re-calibration after every session (docs/SPEC-PLACEMENT.md §6): the level, the path and the workout follow
   // the evidence more often than at unit boundaries ----
   const [recalOffer, setRecalOffer] = useState<{ kind: 'promote' | 'retest'; key: string; area?: DomainId } | null>(null);
-  const snoozeRecal = () => {
-    if (recalOffer) updateSettings({ recalSnooze: { ...(settings?.recalSnooze ?? {}), [recalOffer.key]: new Date().toISOString() } });
+  /** An answered offer (taken or not) does not come back for its week; a taken one also needs new answers (TEST_OUT_AT). */
+  const snoozeRecal = (taken = false) => {
+    const at = new Date().toISOString();
+    if (recalOffer) updateSettings((cur) => ({ recalSnooze: { ...(cur.recalSnooze ?? {}), [recalOffer.key]: at, ...(taken && recalOffer.kind === 'promote' ? { [TEST_OUT_AT]: at } : {}) } }));
     setRecalOffer(null);
   };
   /** Appendix A: the effects below key on the real sessions, not on XP-only rows (a bonus is not a new session). */
@@ -2662,7 +2666,7 @@ export function App() {
     recalSeen.current = realHistoryLen;
     const now = new Date();
     const snoozed = Object.entries(settings.recalSnooze ?? {}).filter(([, at]) => now.getTime() - Date.parse(at) < 7 * 864e5).map(([k]) => k);
-    const rc = recalibration(progress.ratingEvents ?? [], ratingsOf(progress), now, PLACEMENT_ORDER, snoozed as SkillId[], { takes: lastDayTakes(progress.drillItems ?? {}), tooHard: saidTooHard(settings.planStep, courseOf(settings.activeCourse).id, progress.drillItems ?? {}, now.getTime()) });
+    const rc = recalibration(progress.ratingEvents ?? [], ratingsOf(progress), now, PLACEMENT_ORDER, snoozed as SkillId[], { takes: lastDayTakes(progress.drillItems ?? {}), tooHard: saidTooHard(settings.planStep, courseOf(settings.activeCourse).id, progress.drillItems ?? {}, now.getTime()), offerAfter: settings.recalSnooze?.[TEST_OUT_AT] });
     // Harder than expected, or the frozen unit's skills moved ≥ 100: the current unit is rebuilt if under half done.
     const unit = pathView.units.find((u) => u.status === 'current');
     const unitSkills = unit ? [...new Set(unit.steps.map((x) => x.step.skill))] : [];
@@ -2673,7 +2677,7 @@ export function App() {
       const next = unfreezeIfEarly(settings.pathFacts);
       if (next !== settings.pathFacts) updateSettings({ pathFacts: next });
     }
-    if (rc.promote.some((k) => unitSkills.includes(k)) && !snoozed.includes('promote:' + (unit?.id ?? ''))) setRecalOffer({ kind: 'promote', key: 'promote:' + (unit?.id ?? '') });
+    if (unit && testOutLeft(unit) && rc.promote.some((k) => unitSkills.includes(k)) && !snoozed.includes('promote:' + (unit?.id ?? ''))) setRecalOffer({ kind: 'promote', key: 'promote:' + (unit?.id ?? '') });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [realHistoryLen, route]);
 
@@ -4479,9 +4483,11 @@ export function App() {
     if (!own) pendingStep.current = null;
     const at = new Date().toISOString();
     if (ps.testOut) {
+      // its answers are spent: "above this unit" is asked again only on new ones
+      updateSettings((cur) => ({ recalSnooze: { ...(cur.recalSnooze ?? {}), [TEST_OUT_AT]: at } }));
       const passed = testOutPassed(ps.testOut, (r.items ?? []).map((it) => ({ id: it.id, correct: it.correct })));
       if (passed.length) {
-        updateSettings({ pathFacts: { ...(settings.pathFacts ?? {}), tests: { ...(settings.pathFacts?.tests ?? {}), ...Object.fromEntries(passed.map((id) => [id, at])) } } });
+        updateSettings((cur) => ({ pathFacts: { ...(cur.pathFacts ?? {}), tests: { ...(cur.pathFacts?.tests ?? {}), ...Object.fromEntries(passed.map((id) => [id, at])) } } }));
         // §6.3: a unit test-out's steps enter the durable ✓ set at once
         void store.recordAxisRows(daysRows('ticked', passed.map((id) => tickKey(s.activeCourse ?? 'ear', id)), dayNumber(localDay(new Date())))).then(setProgress);
         void store.updateProgress((q) => ({ ...q, counts: bumpCount(q.counts, 'stepsByTest', passed.length) })).then(setProgress);
@@ -7112,7 +7118,7 @@ export function App() {
             <h2 id="recal-title">{recalOffer.kind === 'promote' ? (s.uiLang === 'en' ? 'You seem above this unit' : 'נראה שאתם מעל היחידה הזאת') : s.uiLang === 'en' ? `Your answers moved a lot: ${domainTopic(recalOffer.area!, 'en')}` : `התשובות שלכם זזו הרבה: ${domainTopic(recalOffer.area!, 'he')}`}</h2>
             <p>{recalOffer.kind === 'promote' ? (s.uiLang === 'en' ? 'Your last answers are well above what this unit expects. Take the short jump-ahead test and skip what you already know?' : 'התשובות האחרונות שלכם הרבה מעל מה שהיחידה מצפה לו. לעשות את מבחן הקפיצה הקצר ולדלג על מה שאתם כבר יודעים?') : s.uiLang === 'en' ? 'A quick re-test (about 8 questions) puts your path back where you are.' : 'מבחן קצר מחדש (כ־8 שאלות) מחזיר את המסלול למקום שבו אתם נמצאים.'}</p>
             <div className="row">
-              <button className="btn primary" onClick={() => { const o = recalOffer; setRecalOffer(null); if (o.kind === 'promote') { const u = pathView.units.find((x) => x.status === 'current'); if (u) openTestOut(u); } else openLevelTest(instrumentCourse ? { kind: 'course' } : earScopeOf(o.area)); }}>{recalOffer.kind === 'promote' ? (s.uiLang === 'en' ? 'Test out' : 'למבחן') : s.uiLang === 'en' ? 'Re-test' : 'למבחן קצר'}</button>
+              <button className="btn primary" onClick={() => { const o = recalOffer; snoozeRecal(true); if (o.kind === 'promote') { const u = pathView.units.find((x) => x.status === 'current'); if (u) openTestOut(u); } else openLevelTest(instrumentCourse ? { kind: 'course' } : earScopeOf(o.area)); }}>{recalOffer.kind === 'promote' ? (s.uiLang === 'en' ? 'Test out' : 'למבחן') : s.uiLang === 'en' ? 'Re-test' : 'למבחן קצר'}</button>
               <button className="btn ghost" onClick={() => snoozeRecal()}>{s.uiLang === 'en' ? 'Not now' : 'לא עכשיו'}</button>
             </div>
           </div>

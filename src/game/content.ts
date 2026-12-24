@@ -283,7 +283,7 @@ export const LESSON_META: Record<LessonId, LessonMeta> = {
     title: { en: 'Practice', he: 'תרגול' },
     blurb: { en: 'Focused practice on one topic.', he: 'תרגול ממוקד בנושא אחד.' },
     icon: 'ear',
-    tip: { en: 'Listen once more to the ones you missed.', he: 'הקשיבו שוב לאלה שפספסתם.' },
+    tip: { en: 'Nothing to repeat: every answer was right the first time.', he: 'אין מה לחזור עליו: כל התשובות היו נכונות בפעם הראשונה.' },
   },
   'absolute-pitch': {
     title: { en: 'Absolute pitch corner (optional)', he: 'פינת שמיעה מוחלטת (רשות)' },

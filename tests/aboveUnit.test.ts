@@ -1,5 +1,6 @@
 // A hostile first-year beginner's review, 2026-12-24 (item 7): after a bad day the app said "Your last answers are well above what
 // this unit expects", and the end screen compared the week with a last week the learner did not have.
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import '../src/engine/topics';
 import { families, levelDrills } from '../src/engine/drills/plan';
@@ -10,6 +11,8 @@ import { mayPromote, recalibration } from '../src/engine/placement';
 import { saidTooHard, type PlanStepStore } from '../src/engine/practice/planStep';
 import { sessionReward, type RewardInput } from '../src/engine/sessionReward';
 import { bookTime, emptyLedger } from '../src/engine/practiceTime';
+import { testOutLeft, type PathUnit } from '../src/engine/path';
+import { LESSON_META } from '../src/game/content';
 import type { RatingEvent } from '../src/engine/rating';
 import type { Drill, ItemState, TakeMetrics } from '../src/engine/drills/types';
 
@@ -36,6 +39,43 @@ describe('"well above this unit" (item 7)', () => {
     expect(saidTooHard(store, 'keys', {}, Date.parse('2027-01-03T10:00:00Z'))).toBe(false);
     expect(saidTooHard({ keys: { steps: { scales: { d: -1, at: AT } }, said: { f: 'hard', at: AT } } }, 'keys', {}, Date.parse('2027-01-03T10:00:00Z'))).toBe(true);
     expect(offered(good, { tooHard: true })).toBe(false);
+  });
+});
+
+// Reviewer 2, 2026-12-24 (item 16): the offer came back after it was taken and passed, 18 times. The test's own right answers were
+// the evidence of the next offer, and taking the offer did not mark it answered.
+describe('"well above this unit" is answered by taking it (item 16)', () => {
+  const ev = (i: number, at: string): RatingEvent => ({ id: `${at}-${i}`, skill: 'chords', difficulty: 1200, correct: true, at: `${at}:${String(i).padStart(2, '0')}.000Z` });
+  const run = (n: number, at: string) => Array.from({ length: n }, (_, i) => ev(i, at));
+  const ratings = { chords: { r: 1200, n: 30 } } as never;
+  const offered = (events: RatingEvent[], day = {}) => recalibration(events, ratings, new Date(`${DAY}T20:00:00Z`), ['chords'], [], day).promote.length > 0;
+  const before = run(10, `${DAY}T09:00`);
+  const test = run(8, `${DAY}T09:10`);
+  const finished = `${DAY}T09:10:59.000Z`;
+  it('the answers up to the test, and the test itself, are spent; the next day too', () => {
+    expect(offered(before)).toBe(true);
+    expect(offered([...before, ...test])).toBe(true); // the loop: nothing said the offer was answered
+    expect(offered([...before, ...test], { offerAfter: finished })).toBe(false);
+    expect(offered([...before, ...test, ...run(3, '2026-12-25T09:00')], { offerAfter: finished })).toBe(false);
+  });
+  it('a full window of new right answers brings a new offer', () => {
+    expect(offered([...before, ...test, ...run(8, '2026-12-25T09:00')], { offerAfter: finished })).toBe(true);
+  });
+  it('a unit with no question step left has nothing to test out of', () => {
+    const unit = (state: string, kind = 'topic') => ({ id: 'u', steps: [{ step: { id: 'a', kind }, state }, { step: { id: 'b', kind: 'game' }, state: 'open' }] }) as unknown as PathUnit;
+    expect(testOutLeft(unit('current'))).toBe(true);
+    for (const s of ['done', 'mastered', 'tested', 'placed']) expect(testOutLeft(unit(s))).toBe(false);
+    expect(testOutLeft(unit('open', 'tech'))).toBe(false);
+  });
+  it('the app marks the offer when it is taken and when the test ends', () => {
+    const app = readFileSync('src/ui/App.tsx', 'utf8');
+    expect(app).toMatch(/const o = recalOffer; snoozeRecal\(true\);/);
+    expect(app).toMatch(/if \(ps\.testOut\) \{[\s\S]{0,240}\[TEST_OUT_AT\]: at/);
+    expect(app).toMatch(/unit && testOutLeft\(unit\) && rc\.promote/);
+  });
+  it('a session with every answer right is never told to go back to missed ones', () => {
+    // (the tip shows only with nothing missed: LessonDebrief)
+    for (const [id, m] of Object.entries(LESSON_META)) expect(m.tip.en, id).not.toMatch(/you missed/i);
   });
 });
 
