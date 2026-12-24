@@ -827,8 +827,9 @@ export interface TxSource {
   written?: Drill['notes'];
   /** The notes the take asks to land on (engine/landing.ts). */
   land?: readonly LandMark[];
-  /** The take's own bars of rest are in its goal (stageMeasure.ts restMarked): a note there is against the rules, in the take as after it. */
-  drill?: Pick<Drill, 'goal' | 'meter' | 'beats'>;
+  /** The take's own bars of rest are in its goal (stageMeasure.ts restMarked): a note there is against the rules, in the take as after it. Said even
+   *  when there is none (Play-along): left out, a sheet painted those notes green. */
+  drill: Pick<Drill, 'goal' | 'meter' | 'beats'> | undefined;
 }
 /** The take's notes as its rules read them. */
 const classed = (src: Pick<TxSource, 'g' | 'drill'>, ns: Parameters<typeof classifyNotes>[1], written?: Parameters<typeof classifyNotes>[2]): CapturedNote[] => {
@@ -1423,8 +1424,8 @@ export function LiveLeadSheet({
    *  phone, which has no room for a second staff before it is played: as the notes come). */
   bass?: boolean;
 }) {
-  const { g, meter, key, written } = src;
-  const notes = useMemo(() => liveNotes({ g, meter, written }, given ?? [], heard ?? [], roles), [g, heard, given, roles, meter, written]);
+  const { g, meter, key, written, drill } = src;
+  const notes = useMemo(() => liveNotes({ g, meter, written, drill }, given ?? [], heard ?? [], roles), [g, heard, given, roles, meter, written, drill]);
   const t = useMemo(
     () =>
       transcriptOf({ ...g, feel: 'straight' }, notes, {
