@@ -107,7 +107,7 @@ function AfterStrip({ total }: { total: number }) {
       verdict="almost"
       line={barLine(PLACE, 2)[lang]}
       count={errorsLine({ wrong: 2, total })?.[lang]}
-      next={{ ask: { what: drillMode ? { en: 'Again', he: 'שוב' } : { en: 'Bars 16–17', he: 'תיבות 16–17' }, bpm: 61, unit: '♩', noClick: false }, how: 'auto', input: 'keys', onGo: () => {}, clock: () => ({ left: 3000, total: 5000 }) }}
+      next={{ ask: { what: drillMode ? { en: 'Again', he: 'שוב' } : { en: 'Bars 16–17', he: 'תיבות ⁨16–17⁩' }, bpm: 61, unit: '♩', noClick: false }, how: 'auto', input: 'keys', onGo: () => {}, clock: () => ({ left: 3000, total: 5000 }) }}
     >
       {!VB && (
         <Button size="sm" variant="ghost" icon={<Icon k="speaker" size={14} />}>
@@ -220,7 +220,7 @@ function Strip({ total }: { total: number }) {
       )}
       <Tap className={`pm-b pm-run${rec ? '' : ' pm-main'}`} data-pm="run">
         <span>{s === 'back' ? tx('Back to my run', 'חזרה לריצה שלי') : tx('Again, my run', 'שוב, הריצה שלי')}</span>
-        {s === 'back' ? <small><BidiText text={tx('Bars 1–32, ♩84', 'תיבות 1–32, ♩84')} /></small> : hints && <small>{rec ? tx('Any other key', 'כל קליד אחר') : tx('Any key', 'כל קליד')}</small>}
+        {s === 'back' ? <small><BidiText text={tx('Bars 1–32, ♩84', 'תיבות ⁨1–32⁩, ♩84')} /></small> : hints && <small>{rec ? tx('Any other key', 'כל קליד אחר') : tx('Any key', 'כל קליד')}</small>}
       </Tap>
     </ResultStrip>
   );
@@ -296,7 +296,7 @@ export function PauseMock() {
   const from = near ? BAD - 1 : 0;
   const to = near ? BAD : (p?.bars.length ?? 1) - 1;
   const small = s === 'detour' || s === 'back' || s === 'after' || free;
-  const range = small ? tx('Bars 16–17', 'תיבות 16–17') : tx('Whole piece', 'כל היצירה');
+  const range = small ? tx('Bars 16–17', 'תיבות ⁨16–17⁩') : tx('Whole piece', 'כל היצירה');
   const toggle = <TakeToggle paused={false} lang={lang} onToggle={() => {}} className="pc-toggle" />;
   // paused, the one toggle stays where it is and says the strip's word: the same action, quiet (the filled button is the coach's)
   const again = (
@@ -396,7 +396,7 @@ export function PauseMock() {
                     )}
                   </span>
                   {s === 'detour' && <span className="pm-then">
-                      <BidiText text={tx('then your run again, bars 1–32, ♩84', 'אחר כך שוב הריצה שלך, תיבות 1–32, ♩84')} />
+                      <BidiText text={tx('then your run again, bars 1–32, ♩84', 'אחר כך שוב הריצה שלך, תיבות ⁨1–32⁩, ♩84')} />
                     </span>}
                 </TakeLine>
                 <ScoreView piece={p} lang={lang} part={{ from, to }} rangeFrom={from} rangeTo={to} marks={marks} cursorBeat={at} activeBar={s === 'free' ? BAD : at === null ? null : p.bars.findIndex((b) => b.start + b.beats > at)} focusKey={1} />
