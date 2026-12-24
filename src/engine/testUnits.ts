@@ -10,7 +10,7 @@
 //   • Ear course: the seven areas' rating skills as units, levels = the area's tiers (earTiers).
 // `testEdges(units)`: the hard step edges of the one graph (PREREQ_EDGES, soft and conditional ones out). Pure.
 
-import { anchorFamily } from './levelTest/fit';
+import { anchorFamily, settingSteps } from './levelTest/fit';
 import type { CourseId } from './courses';
 import { COURSE_DEFS, COURSE_IDS, type HubInst } from './registry';
 import { courseLick, courseStored } from './registry/owner';
@@ -23,7 +23,7 @@ import { contentTier, countsTowardLevels } from './contentTier';
 import { STEP_SUB, SUB_AREAS, SUB_SCOPE, type SubAreaDef } from './subAreas';
 import { FORM_NEW_AT, keySet } from './practice/keySets';
 import { stepsOfSub } from './subAreaLevels';
-import { offeredInTrack, stepInTracks } from './tracks';
+import { offeredInTrack, stepInTracks, trackCore } from './tracks';
 import { areasOf, channelOfArea, familyOfLevelId, rankAreaOf } from './areaMap';
 import { EAR_AREA_DEFS } from './earAreas';
 import { earTiers } from './earPlacedTier';
@@ -60,6 +60,29 @@ export function stepAnswer(stepId: string): StepAnswer {
     ANSWERS.set(stepId, a);
   }
   return a;
+}
+/** What a step's take asks for: its hands (a harmonized melody writes the melody, the chords are the player's: both hands), and the
+ *  most notes at once. Read from the drill the test would show (the step's first item); cached. */
+const SHAPES = new Map<string, { hands: 1 | 2; voices: number }>();
+export function stepShape(stepId: string): { hands: 1 | 2; voices: number } {
+  let s = SHAPES.get(stepId);
+  if (!s) {
+    const l = levelDef(stepId);
+    const d = l ? generate({ ...l.specs[0], key: Array.isArray(l.keys) && typeof l.keys[0] === 'number' ? l.keys[0] : 0 } as DrillSpec) : null;
+    const at = new Map<number, number>();
+    for (const n of d?.notes ?? []) at.set(n.beat, (at.get(n.beat) ?? 0) + 1);
+    s = { hands: d && (d.goal.hands || new Set(d.notes.map((n) => n.hand)).size > 1) ? 2 : 1, voices: d?.goal.rbr ? Infinity : Math.max(0, ...at.values()) };
+    SHAPES.set(stepId, s);
+  }
+  return s;
+}
+/** May a take of the step set the level of the sub-area in the level test? Its track's core, and what the skill needs (`testNeeds`). */
+export function setsLevel(d: Pick<SubAreaDef, 'testNeeds'>, stepId: string): boolean {
+  if (!trackCore(stepId)) return false;
+  const need = d.testNeeds;
+  if (!need) return true;
+  const s = stepShape(stepId);
+  return s.hands >= (need.hands ?? 1) && s.voices >= (need.voices ?? 1);
 }
 /** The keys a step can be asked in ([] = keyless: drums, untimed by-ear calls with no key list). */
 export function stepKeys(stepId: string): number[] {
@@ -123,11 +146,13 @@ const ANCHOR_MAX = 12;
 const loadOf = (id: string): number => levelDef(id)?.level ?? 0;
 
 function makeUnit(base: Omit<TestUnit, 'levels' | 'anchors' | 'anchorGap'>, declared?: readonly AnchorDef[]): TestUnit {
-  const levels = [...new Set(base.steps.map((s) => s.level))].sort((a, b) => a - b);
-  const d = defaultAnchors(base.steps, levels);
+  // the unit's levels and anchors are those of the steps that may set a level (UnitStep.sets)
+  const steps = settingSteps(base.steps);
+  const levels = [...new Set(steps.map((s) => s.level))].sort((a, b) => a - b);
+  const d = defaultAnchors(steps, levels);
   const anchors = declared?.length ? [...declared] : d.anchors;
   // a level where the anchors used do not play two different families (declared anchors: their own gaps)
-  const gap = declared?.length ? levels.filter((L) => new Set(anchors.map((a) => anchorFamily({ steps: base.steps, anchors }, a, L)).filter(Boolean)).size < 2) : d.gap;
+  const gap = declared?.length ? levels.filter((L) => new Set(anchors.map((a) => anchorFamily({ steps, anchors }, a, L)).filter(Boolean)).size < 2) : d.gap;
   return { ...base, levels, anchors, ...(gap.length ? { anchorGap: gap } : {}) };
 }
 
@@ -165,6 +190,12 @@ function restExempt(d: SubAreaDef, steps: readonly UnitStep[]): Record<string, s
   return Object.fromEntries([...new Set(steps.map((s) => s.family))].filter((f) => !covered.has(f)).map((f) => [f, d.anchorRest!]));
 }
 
+/** The families none of whose steps may set a level here: no anchor plays them. */
+function sideExempt(steps: readonly UnitStep[]): Record<string, string> {
+  const sets = new Set(settingSteps(steps).map((s) => s.family));
+  return Object.fromEntries([...new Set(steps.map((s) => s.family))].filter((f) => !sets.has(f)).map((f) => [f, 'owner 2026-12-24: a side style of the track, or one hand or a melody alone, never sets a level (setsLevel)']));
+}
+
 function pianoUnits(o: TestUnitOpts): TestUnit[] {
   const tracks = o.tracks?.length ? o.tracks : (['classical', 'jazz'] as TrackId[]);
   const ok = o.stepOk ?? (() => true);
@@ -175,7 +206,7 @@ function pianoUnits(o: TestUnitOpts): TestUnit[] {
     const ids = stepsOfSub(d.id).filter((id) => ok(id) && stepInTracks(id, tracks) && (track ? offeredInTrack(id, track) : tracks.some((t) => offeredInTrack(id, t))));
     const all: UnitStep[] = ids.flatMap((id) => {
       const t = contentTier(id);
-      return t !== null && countsTowardLevels(t) ? [{ id, level: t, family: familyOf(id), load: loadOf(id), dims: dimsOf(id, d.id) }] : [];
+      return t !== null && countsTowardLevels(t) ? [{ id, level: t, family: familyOf(id), load: loadOf(id), dims: dimsOf(id, d.id), ...(setsLevel(d, id) ? {} : { sets: false as const }) }] : [];
     });
     const steps = earRuleSteps(all, channelOfArea(d.area), o.earAnswer ?? 'any', stepAnswer);
     return makeUnit(
@@ -196,7 +227,7 @@ function pianoUnits(o: TestUnitOpts): TestUnit[] {
         ...(d.first !== null ? { first: d.first } : {}),
         ...(d.passiveFrom ? { passiveFrom: d.passiveFrom } : {}),
         ...(d.modes ? { modes: d.modes } : {}),
-        ...(d.anchorExempt || d.anchorRest ? { anchorExempt: { ...restExempt(d, steps), ...(d.anchorExempt ?? {}) } } : {}),
+        ...(d.anchorExempt || d.anchorRest || steps.some((s) => s.sets === false) ? { anchorExempt: { ...sideExempt(steps), ...restExempt(d, steps), ...(d.anchorExempt ?? {}) } } : {}),
         ...(d.testConfirm ? { confirmBy: d.testConfirm } : {}),
       },
       d.anchors,

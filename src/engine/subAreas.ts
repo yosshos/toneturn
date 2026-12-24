@@ -75,6 +75,10 @@ export interface SubAreaDef {
   micBlind?: boolean;
   /** §3.6 (owner-approved 2026-12-18): read from every other take of the test; dedicated takes only for `dedicated`. */
   passiveFrom?: PassiveFrom;
+  /** What a step must ask for to set a level here in the level test (owner 2026-12-24): both hands, and at least so many notes
+   *  sounding at once (a chord). One hand alone, or a melody alone, never sets the level of a skill of two hands or of chords:
+   *  the left hand alone of a tune had set Chord melody at Level 6. Absent: the skill is one hand's or one line's by nature. */
+  testNeeds?: { hands?: 2; voices?: number };
   /** §3.5: declared anchor chains (families); absent = the registry's default chains (testUnits.ts defaultAnchors). */
   anchors?: readonly AnchorDef[];
   /** §3.5: features or families no anchor covers, with the reason. */
@@ -125,7 +129,7 @@ export const SUB_AREAS: readonly SubAreaDef[] = [
   S('scales', 'technique', 0, 'key', 'Scales', 'סולמות'),
   S('arpeggios', 'technique', 0, 'key', 'Arpeggios', 'ארפג׳יו'),
   S('fingers', 'technique', 0, 'key', 'Fingers', 'אצבעות'),
-  S('hands', 'technique', 1, 'key', 'Hands apart', 'עצמאות ידיים'),
+  S('hands', 'technique', 1, 'key', 'Hands apart', 'עצמאות ידיים', { testNeeds: { hands: 2 } }),
   // SPEC-LEVEL-TEST-ADAPTIVE §3.6 (owner 2026-12-18): Touch and Time read from every other take of the level test
   S('dynamics', 'touch', 0, 'free', 'Dynamics', 'דינמיקה', { micBlind: true, passiveFrom: { measure: 'velocity', gate: 'notes-min', dedicated: ['dyn-contrast'] } }),
   S('balance', 'touch', 1, 'free', 'Balance', 'איזון', { micBlind: true, passiveFrom: { baseline: 'area', dedicated: ['balance'] } }),
@@ -136,21 +140,21 @@ export const SUB_AREAS: readonly SubAreaDef[] = [
   // CALIBRATION-PIANO-GRADES §8.5: 5/4, 5/8, 9/8 at L6, 7/8 at L7 (was L4)
   S('oddmeter', 'time', 6, 'free', 'Odd meters', 'משקלים אי־זוגיים', { passiveFrom: { baseline: 'area', dedicated: ['oddmeter'] } }),
   // from L1 since 2026-12-23 (owner: the arpeggiated triads, its only Level 0 steps, are Technique): Level 0 holds no step of it
-  S('build', 'harmony', 1, 'key', 'Building chords', 'בניית אקורדים'),
-  S('connect', 'harmony', 0, 'key', 'Connecting chords', 'חיבור אקורדים'),
+  S('build', 'harmony', 1, 'key', 'Building chords', 'בניית אקורדים', { testNeeds: { voices: 2 } }),
+  S('connect', 'harmony', 0, 'key', 'Connecting chords', 'חיבור אקורדים', { testNeeds: { voices: 2 } }),
   // SPEC Q5: from L2. SPEC-TRACKS §2: Comping is O-jazz, so a classical-only learner never needs it (the old classical
   // first level, L5, is gone with the style focus)
-  S('comping', 'comping', 2, 'key', 'Comping', 'ליווי'),
+  S('comping', 'comping', 2, 'key', 'Comping', 'ליווי', { testNeeds: { hands: 2, voices: 3 } }),
   // SPEC-SOLO-PIANO v0.6 §10.1 (owner 2026-12-16): Solo piano = four sub-areas by the left hand's role; the RH (a melody or
   // an improvisation) is the variable inside each. LH alone is each LH role's first stage (§10.2 item 1). The retired
   // `lefthand` / `melodychords` have no second layer anywhere.
   S('bass', 'solo', 0, 'key', 'Bass', 'בס', { rhFrom: 2 }),
-  S('lhharmony', 'solo', 1, 'key', 'Left-hand harmony', 'הרמוניה ביד שמאל', { rhFrom: 2 }),
+  S('lhharmony', 'solo', 1, 'key', 'Left-hand harmony', 'הרמוניה ביד שמאל', { rhFrom: 2, testNeeds: { voices: 2 } }),
   // SPEC-REHARM v2 (owner 2026-12-15, D1 / Q1): required from L1; L0 holds one practice rule (rb-root) that counts but never
   // blocks. No `fresh` flag (red team #1): the item is rule × key, the fresh tune per take is the generator's business.
   // SOLO v0.6 §10.1: moved whole from Harmony to Solo piano; the id stays so no stored record changes.
-  S('reharm', 'solo', 1, 'key', 'Harmonize a melody', 'הרמוניזציה של מנגינה', { roundFree: true }),
-  S('chordmelody', 'solo', 5, 'key', 'Chord melody', 'מנגינה באקורדים'),
+  S('reharm', 'solo', 1, 'key', 'Harmonize a melody', 'הרמוניזציה של מנגינה', { roundFree: true, testNeeds: { hands: 2 } }),
+  S('chordmelody', 'solo', 5, 'key', 'Chord melody', 'מנגינה באקורדים', { testNeeds: { hands: 2, voices: 3 } }),
   // SPEC-CONTENT-PREREQ B.2 (owner 2026-12-21): an improvisation probe is the plain stage at its level (the one stage anchor)
   // plus one rule card of that level; its borderline confirmation is the same stage and rule one tempo step up (rising tempo
   // only there), not another anchor

@@ -28,6 +28,9 @@ export interface UnitStep {
   load: number;
   /** The dimensions the step exercises (a dedicated passive take needs its dimension here). */
   dims?: readonly string[];
+  /** false: a take of it says something, but may not set the unit's level (owner 2026-12-24): a side style of the learner's track,
+   *  or one hand or a melody alone where the skill is of two hands or of chords. Never chosen as a probe. Absent: it may. */
+  sets?: false;
 }
 
 /** A unit = (sub-area, track) (§2.1), as the registry gives it. */

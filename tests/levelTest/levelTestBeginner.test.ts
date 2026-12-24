@@ -8,7 +8,7 @@ import '../../src/engine/topics';
 import { stepKeys, stepKeysAt, testEdges, testUnits } from '../../src/engine/testUnits';
 import { isTested, nextProbe, openLevelTest, recordTake, type TestCtx, type TestState } from '../../src/engine/levelTest/run';
 import { chooseProbe, pickAnchor } from '../../src/engine/levelTest/probe';
-import { fittingSteps, harderThan, levelProbeBpm, plainStep, probeSize, PROBE_MAX_SEC } from '../../src/engine/levelTest/fit';
+import { fittingSteps, harderThan, levelProbeBpm, plainStep, probeSize, PROBE_MAX_SEC, settingSteps } from '../../src/engine/levelTest/fit';
 import type { ProbeSize, TestUnit } from '../../src/engine/levelTest/types';
 import { levelsById, stepDrillOf } from '../../src/ui/levelTestUnits';
 import { rungBpm } from '../../src/engine/techniqueAreas';
@@ -37,8 +37,9 @@ const walk = (ctx: TestCtx, seed: string, out: 'clean' | 'miss', n: number): { u
   return got;
 };
 const TRACKS = [['jazz'], ['classical'], ['classical', 'jazz']] as const;
-/** A probe the catalogue has no easier step for at its level (a gap of the content, not of the pick): listed, never silent. */
-const GAPS: ReadonlySet<string> = new Set(['build|5', 'build@classical|5', 'reharm|6', 'reharm@classical|6']);
+/** A probe the catalogue has no easier step for at its level (a gap of the content, not of the pick): listed, never silent. (The
+ *  classical Building chords lost its only Level 5 step, a broken chord, 2026-12-24: the step above Level 4 is now a short cadence.) */
+const GAPS: ReadonlySet<string> = new Set(['build|4', 'build@classical|4', 'reharm|6', 'reharm@classical|6']);
 
 describe('"New to this" starts at the bottom', () => {
   it('the first check of every unit is its lowest level; a player who says nothing starts a level up as before', () => {
@@ -69,7 +70,7 @@ describe('no probe is harder than the one above it', () => {
         const use = { takes: {}, sizeOf };
         const view = { ...u, steps: [...fittingSteps(u, use)] };
         for (const [i, L] of u.levels.entries()) {
-          const up = u.levels[i + 1] === undefined ? null : plainStep(u.steps, u.levels[i + 1]);
+          const up = u.levels[i + 1] === undefined ? null : plainStep(settingSteps(u.steps), u.levels[i + 1]);
           const picks = new Set<string>();
           for (const seed of ['a', 'b', 'c', 'd', 'e'])
             for (const confirm of [false, true]) {
@@ -81,7 +82,7 @@ describe('no probe is harder than the one above it', () => {
           for (const id of picks) {
             const z = sizeOf(id, L);
             if (up && harderThan(z, sizeOf(up.id, up.level)) && !GAPS.has(`${u.key}|${L}`)) bad.push(`${u.key} L${L} ${id} ${z.notes} notes ${z.nps.toFixed(1)}/s over ${up.id}`);
-            if (z.sec > PROBE_MAX_SEC && u.steps.some((s) => s.level === L && sizeOf(s.id, L).sec <= PROBE_MAX_SEC && !(up && harderThan(sizeOf(s.id, L), sizeOf(up.id, up.level))))) bad.push(`${u.key} L${L} ${id} takes ${Math.round(z.sec)} s`);
+            if (z.sec > PROBE_MAX_SEC && settingSteps(u.steps).some((s) => s.level === L && sizeOf(s.id, L).sec <= PROBE_MAX_SEC && !(up && harderThan(sizeOf(s.id, L), sizeOf(up.id, up.level))))) bad.push(`${u.key} L${L} ${id} takes ${Math.round(z.sec)} s`);
           }
         }
       }

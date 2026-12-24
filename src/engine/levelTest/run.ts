@@ -218,7 +218,7 @@ const unitMap = (ctx: TestCtx): Map<string, TestUnit> => new Map(ctx.units.map((
  *  of its anchors' (a probe is always an anchor's step, probe.ts pickAnchor / chooseProbe). */
 function probeEdges(u: TestUnit, edges: readonly StepEdge[]): readonly StepEdge[] {
   const fams = new Set(u.anchors.flatMap((a) => a.families));
-  const off = new Set(u.steps.filter((x) => !fams.has(x.family)).map((x) => x.id));
+  const off = new Set(u.steps.filter((x) => x.sets === false || !fams.has(x.family)).map((x) => x.id));
   return off.size ? edges.filter((e) => !off.has(e.to)) : edges;
 }
 export function openLevelTest(scope: Scope, ctx: TestCtx, o: { seed: string; catalogue: string }): TestState {

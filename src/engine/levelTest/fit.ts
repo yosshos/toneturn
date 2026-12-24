@@ -53,9 +53,13 @@ export const plainStep = (steps: readonly UnitStep[], level: number): UnitStep |
 
 export const harderThan = (a: ProbeSize, b: ProbeSize): boolean => a.notes > b.notes * HARDER_NOTES && a.nps > b.nps * HARDER_SPEED;
 
+/** The steps that may set the unit's level (UnitStep.sets). */
+export const settingSteps = (steps: readonly UnitStep[]): readonly UnitStep[] => (steps.some((s) => s.sets === false) ? steps.filter((s) => s.sets !== false) : steps);
+
 /** The steps that may probe a level of the unit; a level with none that fits keeps its lightest one. */
-export function fittingSteps(u: Pick<TestUnit, 'steps' | 'levels'>, use: UseData): readonly UnitStep[] {
+export function fittingSteps(u0: Pick<TestUnit, 'steps' | 'levels'>, use: UseData): readonly UnitStep[] {
   const sizeOf = use.sizeOf;
+  const u = { steps: settingSteps(u0.steps), levels: u0.levels };
   if (!sizeOf) return u.steps;
   const out: UnitStep[] = [];
   for (const [i, L] of u.levels.entries()) {
