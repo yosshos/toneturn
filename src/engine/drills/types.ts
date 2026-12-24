@@ -1533,7 +1533,7 @@ export interface ItemState {
   /** The times of the rubato stage takes (free time, quarters: rubato.ts withStageTake), newest last, capped. They stay out
    *  of `takeLog` (its sessions drive the cold rule); the key round counts them as takes of a visit (practice/keyRound.ts),
    *  as the coach's visit does. */
-  stageLog?: { at: string }[];
+  stageLog?: { at: string; /** The take was clean (kept since 2026-12-24). */ c?: true }[];
   /** Owner rule 2026-12-18 (notesShown.ts): takes of a step played from chord symbols with Show notes on — practice only, kept here (when, verdict, tempo) and read by nothing that credits. */
   notesLog?: { at: string; v: string; bpm?: number }[];
   // ---- Owner Q42/Q44/Q46 (2026-12-06) the measuring take (warmUp.ts; absent on items not played since 0.192) ----

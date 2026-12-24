@@ -3,6 +3,7 @@
 
 import { handsServed, lineOnly } from '../engine/drills/handsServed';
 import { subGapShares } from '../engine/practice/subGate';
+import { activeSteps } from '../engine/practice/planStep';
 import { takeComponents, type TakeComponents } from '../engine/tunes/components';
 import { SessionOffNote } from './CrossCredit';
 import { endSitting, lastSoundingOf, noteAudience } from './dayCreditStore';
@@ -360,7 +361,7 @@ import { type HeardNote, TakeTranscript, encoreSender, txSourceOf, usePhraseBook
 import { lhTakeResult, type LhTakeResult } from '../engine/alsoEvidence';
 import { encoreSrcOf } from '../engine/improv/sendToEncore';
 import type { CapturedNote } from '../engine/improv/stageMeasure';
-import { aboveClosedTempo, channelOfMode, courseOfInstrument, fadeable, memoryOpenOf, READING_FAMILY, rhythmDrill, sightForToday, staffFade, type GateInput } from '../engine/channelPlan';
+import { aboveClosedTempo, channelOfMode, courseOfInstrument, fadeable, memoryOpenOf, readingStep, READING_FAMILY, rhythmDrill, sightForToday, staffFade, type GateInput } from '../engine/channelPlan';
 import type { Fade } from '../engine/presentation'; // phase 6: channels, visible
 import { FadedScore, ShowNotesButton } from './FadedScore';
 import { TakeStaff } from './TakeStaff';
@@ -1086,7 +1087,7 @@ function DrillsScreen({ starts, testClean, tested = false, lang, settings, onSet
   }, [rate]); // eslint-disable-line react-hooks/exhaustive-deps
   const sight = useMemo(() => {
     const inst = ds.instrument ?? 'piano';
-    return sightForToday(settings.sightDose, { instrument: inst, items, order: ds.keyOrder, start: starts[READING_FAMILY[inst]], tier: readingTierOf(courseOfInstrument(inst), items), key: inst === 'drums' ? null : ((k) => (k ? improvRootOf(k) : null))(dayKeyIfKept(inst)), day: chDay });
+    return sightForToday(settings.sightDose, { instrument: inst, items, order: ds.keyOrder, start: starts[READING_FAMILY[inst]], tier: readingTierOf(courseOfInstrument(inst), items), key: inst === 'drums' ? null : ((k) => (k ? improvRootOf(k) : null))(dayKeyIfKept(inst)), day: chDay, ...readingStep(activeSteps(settings.planStep, courseOfInstrument(inst), items, Date.now())) });
   }, [settings.sightDose, items, ds.instrument, ds.keyOrder, chDay, starts]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (sight?.keep) onSettings({ sightDose: sight.keep });

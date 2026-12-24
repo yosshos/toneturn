@@ -304,10 +304,16 @@ export interface SightOpts {
   tier?: number | null;
   /** The reading level whose key set the excerpt's key comes from (tieredSight: the wanted tier); absent = the step's own. */
   at?: number;
+  /** "Too hard" (−1) / "Too easy" (1) on Sight-reading (practice/planStep.ts): one level below with the shortest excerpt of the
+   *  day and no step up, or the level above every day. */
+  step?: -1 | 1;
   /** The key of the day (null = the level's key of the day). */
   key?: number | null;
   day?: string;
 }
+
+/** The reading dose's step from the plan's steps (practice/planStep.ts activeSteps). */
+export const readingStep = (steps: Readonly<Record<string, -1 | 1>>): { step?: -1 | 1 } => (steps.reading ? { step: steps.reading } : {});
 
 /** How many fresh excerpts of one level the tiered pick looks at in a day (salt 0 = the day's legacy excerpt). */
 const SIGHT_SALTS = 5;
@@ -373,7 +379,7 @@ function tieredSight(fam: FamilyDef, o: SightOpts & { tier: number | null }, di:
   // not measured yet: a tier below the drill ladder's level (the placed / drilled start; sight-reading is set below
   // the level placed into)
   const base = o.tier ?? Math.max(0, (ct[fam.levels.indexOf(currentLevel(fam, o.items, o.order, o.start))] ?? 1) - 1);
-  const want = Math.min(8, base + (di % 3 === 2 ? 1 : 0));
+  const want = o.step ? Math.max(0, Math.min(8, base + o.step)) : Math.min(8, base + (di % 3 === 2 ? 1 : 0));
   const dist = (i: number) => (ct[i] === null ? 99 : Math.abs(ct[i]! - want));
   const turn = (i: number) => (((i - di) % n) + n) % n;
   // never a step more than one level above the learner's (it served a Level 3 step to Level 0: the excerpt's own tier alone was read)
@@ -387,7 +393,8 @@ function tieredSight(fam: FamilyDef, o: SightOpts & { tier: number | null }, di:
     for (let j = 0; j < SIGHT_SALTS; j++) {
       const d = freshOfLevel(fam.levels[li], { ...o, at: want }, di, j);
       if (!d) continue;
-      const m = miss(excerptTier(d, o.instrument));
+      // (an easier step: the shortest excerpt of those at the level, so all of them are looked at)
+      const m = miss(excerptTier(d, o.instrument)) + (o.step === -1 ? d.notes.length / 1000 : 0);
       if (m === 0) return { d, li };
       if (!best || m < best.m) best = { d, li, m };
     }

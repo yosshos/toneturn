@@ -399,7 +399,7 @@ export function familyExercises(family: string): ExerciseInfo[] {
 /** A played item's level and drill: the family's levels generated in the item's key only (memoised per family and key). */
 const ITEM_HOME = new Map<string, { levelId: string; drill: Drill }>();
 const SCANNED = new Set<string>();
-function itemHome(st: ItemState): { levelId: string; drill: Drill } | null {
+export function itemHome(st: ItemState): { levelId: string; drill: Drill } | null {
   const hit = ITEM_HOME.get(st.itemId);
   if (hit) return hit;
   const key = (((st.key ?? 0) % 12) + 12) % 12;

@@ -219,5 +219,12 @@ export function subGapShares(gates: SubGates | undefined): Partial<Record<PianoS
   return out;
 }
 
+/** The gates with these sub-areas one level up ("Too easy", practice/planStep.ts): in every track's row too. */
+export function raisedGates(gates: SubGates, subs: readonly PianoSubId[], tier: number): SubGates {
+  if (!subs.length) return gates;
+  const up = <R extends Partial<Record<PianoSubId, number>>>(row: R, from: (s: PianoSubId) => number | undefined): R => ({ ...row, ...Object.fromEntries(subs.flatMap((s) => { const v = from(s); return v === undefined ? [] : [[s, v + 1]]; })) });
+  return { ...up(gates, (s) => gateOf(gates, s, tier)), ...(gates.byTrack ? { byTrack: Object.fromEntries(Object.entries(gates.byTrack).map(([t, row]) => [t, row ? up(row, (s) => row[s]) : row])) } : {}) };
+}
+
 /** A short signature of the gates (cache keys). */
 export const gatesSig = (g: SubGates | undefined): string => (g ? SUB_AREAS.map((s) => g[s.id] ?? '-').join('') + Object.entries(g.byTrack ?? {}).map(([t, x]) => `|${t}:${SUB_AREAS.map((s) => x?.[s.id] ?? '-').join('')}`).join('') + (g.levels ? `|m:${SUB_AREAS.map((s) => g.levels?.[s.id] ?? '-').join('')}` : '') + (g.floors ? `|f:${SUB_AREAS.map((s) => g.floors?.[s.id] ?? '-').join('')}` : '') : '');

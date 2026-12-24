@@ -142,6 +142,7 @@ import { FreezeToast, StreakSheet } from './Streak';
 import { canBuy, canBuyCosmetic, metRestDays, streakState, weekStartOf } from '../engine/streak';
 import { appearanceOf, resolvedTheme } from './themes';
 import { modesLevelFor, recommendFor, workoutSkill } from '../engine/recommend';
+import { activeSteps, stepLine, stepsOf, withSteps } from '../engine/practice/planStep';
 import { Fragment, useCallback, useEffect, useRef, useState, useMemo, type ReactNode } from 'react';
 import { LESSON_ORDER, runLevelFor, runsWorkshop, type LessonDef, type LessonId, type Question, type SkillId } from '../engine/lesson';
 import type { SessionState } from '../engine/session';
@@ -277,10 +278,10 @@ import { lickPool } from '../engine/vocab';
 import { keysInOrder } from '../engine/drills/generate';
 import { itemStatus, type ItemStatus } from '../engine/drills/itemStatus';
 import type { SheetData, SheetWhich } from './Workout';
-import { dayKeyIfKept, ensureDayKey, improvRootOf, keptPlan, matrixInst, matrixTierOf, pianoGatesOf, projectionInput, techBlockRuns, todayTech } from './todayTech';
+import { dayKeyIfKept, ensureDayKey, formCell, improvRootOf, keptPlan, matrixInst, matrixTierOf, pianoGatesOf, projectionInput, techBlockRuns, todayTech } from './todayTech';
 import { drillXp } from '../engine/drills/events';
-import { axisName, blockAxis, daOn, daPlan, loadCover, saveCover, sessionStamp, practisedAxes, vocalBlockRef, type DaPlan } from './dailyPlan';
-import { READING_FAMILY, sightForToday } from '../engine/channelPlan';
+import { axisName, blockAxis, blockUnits, daOn, daPlan, loadCover, saveCover, sessionStamp, practisedAxes, vocalBlockRef, type DaPlan } from './dailyPlan';
+import { readingStep, READING_FAMILY, sightForToday } from '../engine/channelPlan';
 import { axesOf, daTiltLine, noteCover, paceOf, presetPace, streakTargetOf, weeklyCountOf } from '../engine/dailyAllocation';
 import { weekStripOf } from '../engine/weekStrip';
 import { WeekStrip } from './WeekStrip';
@@ -5663,7 +5664,7 @@ export function App() {
     let fam: FamilyDef | null = null;
     let walk = false;
     let queue: Drill[] | null = null;
-    const cellsNow = () => (inst && techBlockRuns(s.activeCourse, ds.instrument) === 'matrix' ? projectionInput(s, ds, items, startsNow())?.cells ?? [] : []);
+    const cellsNow = () => (inst && techBlockRuns(s.activeCourse, ds.instrument) === 'matrix' ? projectionInput(s, ds, items, startsNow(), activeSteps(s.planStep, courseOfInstrument(inst), items, Date.now()))?.cells ?? [] : []);
     if (tg.kind === 'rubato' && tg.cells?.length && inst) {
       // the new daily workout's warm-up: its picked cell, slowly, in free time (the coach starts a new item untimed)
       const byKey = new Map(cellsNow().map((c) => [cellKey(c), c]));
@@ -5687,7 +5688,7 @@ export function App() {
       if (inst) fam = keySessionLadder(families(inst), tg.root, tg.group, matrixTierOf(s, ds, items, startsNow()), items, { jazz: inJazz(s, courseOfInstrument(inst)), instrument: inst, ...(inst === 'piano' ? { licks: lickPool(items, s.lickBook), gates: pianoGatesOf(s, ds, items, startsNow()) } : {}), tracks: planRecordOf(s, courseOfInstrument(inst)), keyRound: ds.keyRound, keyLead: ds.keyLead, closerN: ds.keyCloser?.n ?? 0, unconfirmed: unconfirmedOf({ inst, starts: startsNow(), items, order: ds.keyOrder, testClean: testCleanNow, mic: !midiInUse }).covers });
     } else if (tg.kind === 'rung' && tg.cells?.length) {
       // the new daily workout's segment: the cells the offer gate allowed, in the picked order, walked as long as the block
-      const byKey = new Map(cellsNow().map((c) => [cellKey(c), c]));
+      const byKey = new Map(cellsNow().map((c) => [cellKey(c), formCell(c, tg.form?.[cellKey(c)])]));
       const cs = tg.cells.map((k) => byKey.get(k)).filter((c): c is MatrixCell => !!c);
       if (cs.length) {
         // SPEC-LEVEL-TEST-ADAPTIVE §6.6: the block's "Not yet checked" steps are quick confirmation takes (once, at the target)
@@ -5718,7 +5719,7 @@ export function App() {
     } else if (tg.kind === 'family' && tg.sight && inst) {
       // the new daily workout's Sight-reading: today's one fresh reading item (channelPlan sightForToday)
       const wk = dayKeyIfKept(inst, `${today}T12:00:00`);
-      const sd = sightForToday(s.sightDose, { instrument: inst, items, order: ds.keyOrder, start: startsNow()[READING_FAMILY[inst]], tier: readingTierOf(courseOfInstrument(inst), items), key: wk ? improvRootOf(wk) : null, day: today });
+      const sd = sightForToday(s.sightDose, { instrument: inst, items, order: ds.keyOrder, start: startsNow()[READING_FAMILY[inst]], tier: readingTierOf(courseOfInstrument(inst), items), key: wk ? improvRootOf(wk) : null, day: today, ...readingStep(activeSteps(s.planStep, courseOfInstrument(inst), items, Date.now())) });
       if (sd?.keep) updateSettings({ sightDose: sd.keep });
       if (sd) queue = [sd.drill];
     } else if (tg.kind === 'family' && tg.levels) {
@@ -7178,7 +7179,12 @@ export function App() {
           onFeedback={(f) => {
             // W11: tomorrow's total ±5 and the step window ±50 rating, for 3 days (the end screen stays open)
             const until = localDay(new Date(Date.now() + 3 * 86400000));
-            updateSettings({ workoutNudge: { until, ...feedbackNudge(f) } });
+            const crs = courseOf(s.activeCourse).id;
+            const items = progress.drillItems ?? {};
+            // the units the answer is about go one step easier or harder in the next plan, until two clean takes (planStep.ts)
+            const moved = f === 'hard' || f === 'easy' ? stepsOf(f, { course: crs, items, day: wrun.day, planned: wrun.blocks.flatMap(blockUnits), at: new Date().toISOString() }) : null;
+            updateSettings((cur) => ({ workoutNudge: { until, ...feedbackNudge(f) }, planStep: withSteps(cur.planStep, crs, moved, wrun.day) }));
+            return stepLine(crs, f, Object.keys(moved?.steps ?? {}));
           }}
         />
       )}

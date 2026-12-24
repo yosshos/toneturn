@@ -324,6 +324,10 @@ export interface CandCell {
   /** SPEC-LEVEL-TEST-ADAPTIVE §6.6: an unconfirmed ("Not yet checked") step — how many unconfirmed steps its clean take
    *  confirms (select.ts SelectCand.confirm). It stays a candidate below the placed start: a quick confirmation take. */
   confirm?: number;
+  /** The cell's content level (practice/planStep.ts: "Too hard" / "Too easy" compare the levels a unit is planned at). */
+  tier?: number;
+  /** On a "Too hard" / "Too easy" step with no other level: the cell is played in its basic / full form (ui/todayTech.ts formCell). */
+  form?: 'basic' | 'full';
   /** The cell's content level against its sub-area's gate (tier − gate; src/ui/dailyPlan.ts): 1 = the frontier (the
    *  sub-area's level + 1), 0 = at the level, < 0 below it. Absent: a course or cell with no sub-area gate. */
   lvl?: number;
