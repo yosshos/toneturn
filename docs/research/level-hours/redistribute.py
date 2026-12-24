@@ -237,6 +237,16 @@ O('k-read-10', 'split (not moved)', T('k-read-10'), T('k-read-10'), 'red team: 6
 for i in ('k-sharm-45', 'k-sharm-46'): V.setdefault(i, dict(verdict='accept (target lowered)', lj=T(i), lc=T(i), why='red team: 4.0 notes a second at L3 against the L3 speed 2.7: the level stays (cells on one hand), the target is lowered to 80 (2.67 a second), as k-sharm-3 and -4 were'))
 O('k-gospel-12', 'accept (jazz only, target lowered)', 2, 6, 'jazz L2 (ABRSM early jazz grades, class A); the target was 3.33 a second against the L2 speed 2.2: lowered to 66')
 
+# ---- v0.4 (owner model 2026-12-24 night): the melodic Harris exercises are general figures, FIGURE x ORNAMENT x SCALE; the Harris scale
+# is met first as a plain scale (one new thing at a time) and then comes under figures already passed. Moves from the matrix:
+for _i, _l, _w in (('harris-1', 3, 'the major 6th-diminished scale as a plain scale: 2.5 notes a second is inside the L3 cap (2.7); the major scale itself opens at L2'),
+                   ('harris-25', 4, 'the minor 6th-diminished scale: one level after the major one'),
+                   ('harris-26', 5, 'the dominant 7th- and 7b5-diminished scales: one level after the minor one'),
+                   ('harris-19', 5, 'the pivot = a 7th chord arpeggiated in an inversion up the scale (owner); the 7th arpeggio opens at L4 and the inversion leap adds one level'),
+                   ('harris-20', 6, 'the pivot on the Harris scales (6 and diminished 7th): after the plain pivot (L5) and the Harris scale as a plain scale'),
+                   ('harris-21', 7, 'the pivot from every chord tone and its mirror: after the pivot on the Harris scale')):
+    O(_i, 'move (owner model v0.4)', _l, T0 if False else _l, _w)
+
 # ---------------------------------------------------------------- final levels and hours
 def level_of(r, track, after):
     i = r['id']
@@ -646,8 +656,32 @@ checks['keyfix'] = _keyfix
 _kb = (K.get('bass@8') or {}).get('requiredJazz') or 12
 _sp = dict(meter=4, beats=32, npb=1, startBpm=120, targetBpm=200)
 checks['bass8'] = dict(keys=_kb, hours=round(keyed(_sp, _kb)[0] / 3600, 2), note='walking quarter notes, 8 bars, 120 to 200 beats a minute (3.3 notes a second), keys of Bass at L8; Utah placement quotes 120 for shells and walking; the 200 target is a proposal (no source), an estimate')
+# ---- v0.4 melodic matrix: what is missing and has to be generated (estimates, same costing as the other new exercises)
+def addm(code, title, lv, a, b, bars, sub='lines', text=''):
+    addnew(code, title, 'MEL-NEW', True, lv, a, b, bars, sub, 'Technique', text or 'owner model 2026-12-24: figure x ornament x scale; a missing cell of the matrix', 'D')
+for _code, _fig, _lv in (('M-O1a', 'triad on every degree', 4), ('M-O1b', '3rds broken', 4), ('M-O2a', '7th chord on every degree', 5), ('M-O3a', 'pivot', 6)):
+    addm(_code, 'A half step below the first note: ' + _fig + ' (a wrap of the first note)', _lv, 60, 96, 4)
+for _code, _fig, _lv in (('M-O4a', 'triad on every degree', 5), ('M-O4b', '7th chord on every degree', 6), ('M-O4c', 'pivot', 7)):
+    addm(_code, 'A half step below each note: ' + _fig, _lv, 56, 88, 4)
+for _code, _fig, _lv in (('M-L1', 'scale', 5), ('M-L2', '3rds broken', 6), ('M-L3', 'triad on every degree', 6), ('M-L4', '7th chord on every degree', 6), ('M-L5', 'pivot', 7), ('M-L6', 'chromatic scale on the beats', 7)):
+    addm(_code, 'Lydian dominant: ' + _fig + ' (one option in the scale list)', _lv, 60, 96, 4, 'scales' if _fig == 'scale' else 'lines')
+addm('M-H1', '1-2-3-5 cells on the four Harris scales', 4, 60, 100, 4, 'scales')
+addm('M-H2', '9th chords on every degree arpeggiated: the Harris scales', 6, 60, 92, 4, 'build')
+# the nine steps that mix ideas: each idea alone, one level before the mix (parts are named from the step title; the mix stays where it is)
+for _code, _id, _lv, _parts in (('M-S1', 'k-dimcol-4', 6, ['the note a tritone away moves up (7#5)', 'the note a tritone away moves down (7b5)']),
+                                ('M-S2', 'k-dimcol-5', 7, ['two neighbouring notes move: 13b9', 'the suspended 4th', '7#9']),
+                                ('M-S3', 'k-sharm-22', 6, ['borrowing from the chord above', 'borrowing from another diminished', 'passing through the scale']),
+                                ('M-S4', 'k-sharm-23', 6, ['borrowing while walking the scale', 'over ii-V-I and a turnaround']),
+                                ('M-S5', 'k-sixdim-6', 7, ['minor 6th-diminished inversions', 'minor 6th-diminished borrowing']),
+                                ('M-S6', 'k-sharm-31', 7, ['borrowing: the minor 6th', 'borrowing: the tritone brother']),
+                                ('M-S7', 'k-sharm-29', 7, ['mixing the expressions per bar', 'the important minor as one sound over ii-V']),
+                                ('M-S8', 'k-sharm-42', 7, ['a substitute on each V: itself and the family', 'the important minor', "the tritone's minor"]),
+                                ('M-S9', 'k-sharm-26', 7, ['the four brothers', 'the four minor 6ths', 'all eight in drop 2'])):
+    for _n, _p in enumerate(_parts, 1):
+        addnew(_code + chr(96 + _n), 'Split of ' + _id + ' (idea alone): ' + _p, 'MEL-NEW', True, _lv, 60, 80, 4, 'connect' if _id.startswith(('k-sharm-2', 'k-sixdim', 'k-sharm-3', 'k-sharm-4')) and _id not in ('k-sharm-26',) else 'build', 'Harmony', 'owner model 2026-12-24: each idea alone, the mix last (the mix stays at its level)', 'D')
 json.dump(dict(rows=rows, V=V, TGT=TGT, univ=univ, path=path, disp=disp, newx=newx, checks=checks, imp_today={k: v for k, v in imp_today.items()}), open(OUT + '/model.json', 'w', encoding='utf-8'), ensure_ascii=False, default=str)
 H = lambda x: round(x / 3600, 1)
 print('path hours', H(sum(p['t'] for p in path if not p['excluded'])), 'steps', len(path), 'excluded', [p['code'] for p in path if p['excluded']])
 print('today improv jazz hours by disposition', {k: (v[0], H(v[1])) for k, v in imp_today.items()})
+
 print('new', collections.Counter((x['pkg'], x['must']) for x in newx), 'hours must', H(sum(x['t'] for x in newx if x['must'])), 'nice', H(sum(x['t'] for x in newx if not x['must'])))
