@@ -10,7 +10,7 @@ import type { Drill, NoteResult, PlayedNote, TakeMetrics, Verdict } from './type
 import { expTimeMs, npsOf, tempoBand, thresholds, barWhere, noteName } from './analyze';
 import { notesClean, verdictOf } from '../verdict/bar';
 import { errorNotes, FAR_SDS, lateNotes, onsetSpread, takeErrors, withErr } from '../verdict/take';
-import { errorsSay } from '../verdict/say';
+import { errorsSay, spreadSay } from '../verdict/say';
 import { keyFault } from '../verdict/keyNotes';
 import { gradeVoicings, stepLine, type VLGoal, type VLStep } from './voiceLead';
 
@@ -202,7 +202,7 @@ export function analyzeVoiceLeadTake(drill: Drill, bpm: number, played: PlayedNo
     if (line) F.push({ sev: lead.verdict === 'not' ? 2.2 : 1.3, ...line, aim: { en: 'the nearest voicing', he: 'הקול הקרוב' } });
   }
   if (timingSD !== null)
-    F.push({ sev: timingSD / th.sd, en: `Timing unsteady (SD ${Math.round(timingSD)} ms)`, he: `תזמון לא יציב (סטיית תקן ${Math.round(timingSD)} ms)`, aim: { en: `under ${Math.round(th.sd)} ms`, he: `מתחת ל־${Math.round(th.sd)} ms` } });
+    F.push({ sev: timingSD / th.sd, ...spreadSay(timingSD), aim: { en: `under ${Math.round(th.sd)} ms`, he: `מתחת ל־${Math.round(th.sd)} ms` } });
   // Two hands and held tones: a chord's struck notes together within 40 ms.
   // Shared-hands voicings (Siskind): two hands, five to seven notes, the bass may come first ("not simultaneous" [PSJP-B]).
   const spreadLim = g.type === 'shared' ? 60 : 40;

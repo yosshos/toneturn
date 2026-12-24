@@ -19,13 +19,21 @@ export const VERDICT_WORDS: Record<Exclude<ResultVerdict, 'void'>, T2> = {
 
 const s1 = (n: number, one: string, many: string) => (n === 1 ? one : many);
 
+const wrongN = (n: number): T2 => ({ en: `${n} wrong`, he: `${n} ${s1(n, 'שגוי', 'שגויים')}` });
+const missingN = (n: number): T2 => ({ en: `${n} missing`, he: `${n} ${s1(n, 'חסר', 'חסרים')}` });
+const extraN = (n: number): T2 => ({ en: `${n} extra`, he: `${n} ${s1(n, 'מיותר', 'מיותרים')}` });
+/** "2 wrong, 1 missing in 29 notes". */
+const ofNotes = (xs: T2[], total: number): T2 => ({ en: `${xs.map((x) => x.en).join(', ')} in ${total} ${s1(total, 'note', 'notes')}`, he: `${xs.map((x) => x.he).join(', ')}, מתוך ${total} צלילים` });
+
 /** "9 of 29 notes wrong. One is allowed": the count that is not zero, in the words of what happened; null when no note was wrong. */
 export function errorsLine(c: { wrong: number; missing?: number; extra?: number; total: number }, allowed = errorsAllowed(c.total)): T2 | null {
   const missing = c.missing ?? 0;
   const bad = Math.min(c.total, c.wrong + missing);
   const parts: T2[] = [];
   if (bad > 0 && c.total > 0) {
-    const kind: T2 = !missing ? { en: 'wrong', he: s1(bad, 'שגוי', 'שגויים') } : !c.wrong ? { en: 'missing', he: s1(bad, 'חסר', 'חסרים') } : { en: 'wrong or missing', he: 'שגויים או חסרים' };
+    // (a wrong note and a missing one are two things: each with its own number)
+    if (missing && c.wrong) return withAllowed(ofNotes([wrongN(c.wrong), missingN(missing), ...(c.extra ? [extraN(c.extra)] : [])], c.total), allowed);
+    const kind: T2 = !missing ? { en: 'wrong', he: s1(bad, 'שגוי', 'שגויים') } : { en: 'missing', he: s1(bad, 'חסר', 'חסרים') };
     parts.push({ en: `${bad} of ${c.total} ${s1(c.total, 'note', 'notes')} ${kind.en}`, he: `${bad} מתוך ${c.total} צלילים ${kind.he}` });
   }
   if (c.extra) parts.push(c.extra === 1 ? { en: 'one extra note', he: 'צליל מיותר אחד' } : { en: `${c.extra} extra notes`, he: `${c.extra} צלילים מיותרים` });
@@ -47,7 +55,10 @@ export function countedLine(e: Pick<TakeErrors, 'n' | 'of' | 'list'>, allowed = 
   if (wrong + missing === e.n) return errorsLine({ wrong, missing, total: e.of }, allowed);
   if (extra === e.n) return errorsLine({ wrong: 0, extra, total: e.of }, allowed);
   if (time === e.n) return withAllowed({ en: `${time} of ${e.of} notes off the beat`, he: `${time} מתוך ${e.of} צלילים לא בזמן` }, allowed);
-  return withAllowed({ en: `${e.n} errors in ${e.of} notes`, he: `${e.n} טעויות ב־${e.of} צלילים` }, allowed);
+  // (several kinds: each with its own number; more than three would not be read)
+  const kinds = [wrong && wrongN(wrong), missing && missingN(missing), extra && extraN(extra), time && { en: `${time} off the beat`, he: `${time} לא בזמן` }].filter((x): x is T2 => !!x);
+  if (kinds.length > 3 || wrong + missing + extra + time !== e.n) return withAllowed({ en: `${e.n} errors in ${e.of} notes`, he: `${e.n} טעויות ב־${e.of} צלילים` }, allowed);
+  return withAllowed(ofNotes(kinds, e.of), allowed);
 }
 
 /** What was good in a clean take: every note, and the time where it was judged ("All 7 notes, steady in time"). */

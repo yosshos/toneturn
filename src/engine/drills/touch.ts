@@ -1325,7 +1325,7 @@ export function analyzeTouch(drill: Drill, bpm: number, per: NoteResult[], cal: 
     report.swing = { ratio, target: band.target, lo: band.lo, hi: band.hi };
     const out = ratio < band.lo ? band.lo - ratio : ratio > band.hi ? ratio - band.hi : 0;
     if (out > 0) add({ id: 'swing', ok: false, text: ratio < band.lo ? MT.swingStraight(ratioText(ratio)) : MT.swingHeavy(ratioText(ratio)), why: MT.whySwing(ratioText(band.target)), aim: { en: `${ratioText(band.lo)}–${ratioText(band.hi)}`, he: `${ratioText(band.lo)}–${ratioText(band.hi)}` } }, 1 + out / 0.05, ratio < band.lo ? 'swing-straight' : 'swing-heavy', []);
-    else if (sd > 0.06) add({ id: 'swing', ok: false, text: { en: `${MT.swingUneven.en} (SD ${sd.toFixed(2)})`, he: `${MT.swingUneven.he} (סטיית תקן ${sd.toFixed(2)})` }, why: MT.whySwingUneven, aim: { en: 'SD under 0.06', he: 'סטיית תקן מתחת ל־0.06' } }, sd / 0.06, 'swing-uneven', []);
+    else if (sd > 0.06) add({ id: 'swing', ok: false, text: MT.swingUneven, why: MT.whySwingUneven, aim: { en: 'the same long and short in every pair', he: 'אותו ארוך וקצר בכל זוג' } }, sd / 0.06, 'swing-uneven', []);
     else add({ id: 'swing', ok: true, text: MT.swingOk(ratioText(ratio)) }, 0, null, []);
   }
   if (control.length) report.control = mean(control);

@@ -1246,6 +1246,8 @@ export interface TakeMetrics {
   free?: true;
   timingMean: number | null;
   timingSD: number | null;
+  /** The spread of all the notes, where the take ran loose as a whole (verdict/say.ts spreadOf: the one number said and shown). */
+  spread?: number;
   /** ZOOMOUT-B: graded on a route whose timing calibration was skipped ("timing may be off"): early / late not judged. */
   latUncal?: boolean;
   /** On such a route: every note right and only its time wavered. It counts by its notes: no tempo penalty (tempo/step.ts). */

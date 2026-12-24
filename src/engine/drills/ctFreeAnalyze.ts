@@ -6,6 +6,7 @@
 // should move smoothly: on average at most `tol` semitones a voice from the chord before (voiceLead.ts tolerance idea);
 // a jumpier change makes the take "almost". Timed takes: one chord a bar on the click; rubato: each chord when ready.
 
+import { spreadSay } from '../verdict/say';
 import { holds, vchord, readChord } from '../voicing';
 import type { Drill, NoteResult, PlayedNote, TakeMetrics, Verdict } from './types';
 import { expTimeMs, npsOf, tempoBand, thresholds } from './analyze';
@@ -141,7 +142,7 @@ export function analyzeHeldChoiceTake(drill: Drill, bpm: number, played: PlayedN
           ? { en: `Eight chords, ${heldName} on top`, he: `שמונה אקורדים, ${heldName} למעלה` }
           : extra > 0
             ? { en: `${extra} extra note${extra === 1 ? '' : 's'}`, he: `${extra} צלילים מיותרים` }
-            : { en: `Timing spread ${Math.round(timingSD ?? 0)} ms`, he: `פיזור תזמון ${Math.round(timingSD ?? 0)} ms` };
+            : spreadSay(timingSD ?? 0);
   // owner rule 2026-12-11: what it should have been (engine/diagnose/missWhy.ts)
   const whyAim =
     verdict === 'clean'

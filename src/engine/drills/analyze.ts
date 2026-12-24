@@ -24,7 +24,7 @@ import { ownOffset, steadyOffset } from '../latency';
 import { MT, longShort } from '../../i18n/measureText';
 import { ALMOST_SEV, errorsAllowed, notesClean, verdictOf } from '../verdict/bar';
 import { driftOf, errorNotes, FAR_SDS, onsetSpread, takeErrors } from '../verdict/take';
-import { errorsSay } from '../verdict/say';
+import { errorsSay, spreadSay } from '../verdict/say';
 import type { TakeErrors } from '../verdict/count';
 import { measureSwitches, switchWait, switchWhy, WAIT_LINE } from './switchMeasure';
 import { keyFault, modeFault, modesNamed } from '../verdict/keyNotes';
@@ -1292,7 +1292,7 @@ function analyzeTakeCore(drill: Drill, bpm: number, played0: PlayedNote[], cal: 
   const loose = looseSev > 1 && lateN * 2 > errors.n ? rawSD : null;
   const said = loose !== null ? null : errorsSay(errors, { name: (p) => noteName(drill, p), where: (b) => barWhere(drill, b) });
   if (said) errors.say = said;
-  const noteF: Factor | null = loose !== null ? { notes: true, sev: 1 + (errors.n / Math.max(1, nExp)) * 20, en: `Timing unsteady (SD ${Math.round(loose)} ms)`, he: `תזמון לא יציב (סטיית תקן ${Math.round(loose)} ms)`, aim: { en: `under ${Math.round(th.sd)} ms`, he: `מתחת ל־${Math.round(th.sd)} ms` } } : said ? { notes: true, sev: 1 + (errors.n / Math.max(1, nExp)) * 20, ...said.line, aim: said.aim } : null;
+  const noteF: Factor | null = loose !== null ? { notes: true, sev: 1 + (errors.n / Math.max(1, nExp)) * 20, ...spreadSay(loose), aim: { en: `under ${Math.round(th.sd)} ms`, he: `מתחת ל־${Math.round(th.sd)} ms` } } : said ? { notes: true, sev: 1 + (errors.n / Math.max(1, nExp)) * 20, ...said.line, aim: said.aim } : null;
   // Where the errors gather (a section of the tune, another register): the line of a take whose notes are not clean, no measure.
   const gathered: Factor[] = [];
   // the timing factors (IOI evenness, onset SD, hands together): F[timing0, timing1)
@@ -1324,8 +1324,7 @@ function analyzeTakeCore(drill: Drill, bpm: number, played0: PlayedNote[], cal: 
   if (timingSD !== null)
     F.push({
       sev: timingSD / th.sd,
-      en: `Timing unsteady (SD ${Math.round(timingSD)} ms)`,
-      he: `תזמון לא יציב (סטיית תקן ${Math.round(timingSD)} ms)`,
+      ...spreadSay(timingSD),
       aim: { en: `under ${Math.round(th.sd)} ms`, he: `מתחת ל־${Math.round(th.sd)} ms` },
     });
   if (goal.hands && handsAbs !== null) {
@@ -1352,9 +1351,9 @@ function analyzeTakeCore(drill: Drill, bpm: number, played0: PlayedNote[], cal: 
     if (velSD !== null)
       F.push({
         sev: velSD / th.vsd,
-        en: `Uneven dynamics (velocity SD ${r1(velSD)})`,
-        he: `עוצמה לא אחידה (סטיית תקן ${r1(velSD)})`,
-        aim: { en: `SD under ${r1(th.vsd)}`, he: `סטיית תקן מתחת ל־${r1(th.vsd)}` },
+        en: `Loudness uneven, by about ${r1(velSD)}`,
+        he: `עוצמה לא אחידה, בערך ${r1(velSD)}`,
+        aim: { en: `under ${r1(th.vsd)}`, he: `מתחת ל־${r1(th.vsd)}` },
       });
     if (bandHit !== null) {
       // E4: which way it missed (getting faster by getting louder reads "too loud for p").
@@ -1794,6 +1793,7 @@ function analyzeTakeCore(drill: Drill, bpm: number, played0: PlayedNote[], cal: 
     timingSD,
     cvR: cv.R,
     cvL: cv.L,
+    ...(loose !== null ? { spread: loose } : {}),
     ...(ioiCv !== null ? { ioiCv } : {}),
     ...(tl ? { touchLine: { n: tl.n, dev: Math.round(tl.dev * 10) / 10, out: tl.out.length } } : {}),
     handsMean,

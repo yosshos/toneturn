@@ -4,6 +4,7 @@
 // `why` and its target in `whyAim`; the staff's first-fault line (takeSpots `mistake`) and the octave line carry both in
 // their own words ("Bar 3: G♭ instead of G"). Pure.
 
+import { spreadOf, spreadSay } from '../verdict/say';
 import type { TakeMetrics } from '../drills/types';
 import { notesClean } from '../verdict/bar';
 import { isoRanges } from '../drills/isoLatin';
@@ -132,8 +133,9 @@ export function missWhy(m: TakeMetrics): MissWhy {
   }
   const f = factor();
   if (f) return f;
-  if (m.timingSD !== null && m.timingSD !== undefined && m.sdLim) {
-    const got: T2 = { en: `Timing spread ${Math.round(m.timingSD)} ms`, he: `פיזור תזמון ${Math.round(m.timingSD)} ms` };
+  const spread = spreadOf(m);
+  if (spread !== null && m.sdLim) {
+    const got: T2 = spreadSay(spread);
     const aim: T2 = { en: `under ${Math.round(m.sdLim)} ms`, he: `מתחת ל־${Math.round(m.sdLim)} ms` };
     return { ...withAim(got, aim), got, aim, src: 'timing' };
   }

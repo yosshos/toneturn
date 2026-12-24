@@ -18,6 +18,13 @@ export interface SayOpts {
 
 const iso = (s: string): string => `${FSI}${s}${PDI}`;
 
+/** How far the notes stray from the take's own time (ms), in plain words: the one line for it, with the number the sheet shows (TakeMetrics
+ *  `spread`). */
+export const spreadSay = (ms: number): T2 => ({ en: `Timing unsteady, by about ${Math.round(ms)} ms`, he: `התזמון לא יציב, בערך ${Math.round(ms)} ms` });
+/** The spread a take is told by: of all its notes when it ran loose as a whole (its notes at the wrong moment are what is said), else of
+ *  the notes without an error. The headline and the sheet read this, never two numbers. */
+export const spreadOf = (m: { spread?: number; timingSD?: number | null }): number | null => m.spread ?? m.timingSD ?? null;
+
 /** One error: what was played against what was written, and where. */
 export function errorSay(e: TakeError, o: SayOpts): T2 {
   const at = o.where(e.beat);

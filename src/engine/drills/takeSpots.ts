@@ -570,7 +570,7 @@ export function spotLine(drill: Drill, spots: readonly Spot[], bpm: number): { e
   const drift: 'late' | 'early' | null = timing.length >= Math.max(3, Math.ceil(cols * 0.5)) && timing.every((x) => x.kind === timing[0].kind) ? (timing[0].kind as 'late' | 'early') : null;
   // one fault named (L-127/Q47); a take off the click all through is that one fault, said once
   const tail = { en: '', he: '' };
-  if (drift && s.kind !== 'hand') return timingLine(drift, timing, bpm, meter, tail);
+  if (drift && s.kind !== 'hand') return timingLine(drift, timing, bpm, meter, tail, timing.length >= cols);
   if (s.kind === 'hand') return s.hand === 'L' ? { en: `Left hand missing${tail.en}`, he: `יד שמאל חסרה${tail.he}` } : { en: `Right hand missing${tail.en}`, he: `יד ימין חסרה${tail.he}` };
   // a voicing goal (SPEC-VOICING-ENGINE §8.1): the extra hit of a written rhythm; an extra note by its class
   const vl = s.kind === 'wrong' ? null : vxSpotLine(drill, s, bar, meter);
@@ -665,7 +665,7 @@ export function spotWhy(drill: Drill, spots: readonly Spot[]): WhyLine[] {
  * beat: "You started a beat late"), or drifting — falling behind ("You fell behind the click by bar 4") or
  * running ahead of it.
  */
-function timingLine(kind: 'late' | 'early', timing: readonly Spot[], bpm: number, meter: number, tail: { en: string; he: string }): { en: string; he: string } {
+function timingLine(kind: 'late' | 'early', timing: readonly Spot[], bpm: number, meter: number, tail: { en: string; he: string }, every: boolean): { en: string; he: string } {
   const ord = [...timing].sort((a, b) => a.beat - b.beat);
   const abs = (xs: readonly Spot[]) => xs.map((x) => Math.abs(x.dev ?? 0)).sort((a, b) => a - b);
   const med = (xs: readonly Spot[]) => {
@@ -687,7 +687,9 @@ function timingLine(kind: 'late' | 'early', timing: readonly Spot[], bpm: number
   const beatMs = 60000 / Math.max(1, bpm);
   if (ms >= beatMs * 0.75 && ms <= beatMs * 1.25)
     return kind === 'late' ? { en: `You started a beat late, then kept the tempo${tail.en}`, he: `התחלתם פעמה מאוחר, ואז שמרתם על הקצב${tail.he}` } : { en: `You started a beat early, then kept the tempo${tail.en}`, he: `התחלתם פעמה מוקדם, ואז שמרתם על הקצב${tail.he}` };
-  return kind === 'late' ? { en: `Every note came late (about ${ms} ms)${tail.en}`, he: `כל התווים באו מאוחר (בערך ${ms} מ״ש)${tail.he}` } : { en: `Every note came early (about ${ms} ms)${tail.en}`, he: `כל התווים באו מוקדם (בערך ${ms} מ״ש)${tail.he}` };
+  // ("every note" only when it is so)
+  const [en, he] = every ? ['Every note', 'כל התווים'] : ['Most notes', 'רוב התווים'];
+  return kind === 'late' ? { en: `${en} came late (about ${ms} ms)${tail.en}`, he: `${he} באו מאוחר (בערך ${ms} מ״ש)${tail.he}` } : { en: `${en} came early (about ${ms} ms)${tail.en}`, he: `${he} באו מוקדם (בערך ${ms} מ״ש)${tail.he}` };
 }
 
 /** A spot's bar and whole beat (1-based) in plain words: the beat a note falls in, a note a hair (≤ a fifth of a beat)

@@ -3,6 +3,7 @@
 // different bar rhythms or more, no three identical bars in a row, anticipations that sound the next chord, and hits
 // that are voicings of the chord. The written notes are only a model shown on the staff. Pure.
 
+import { spreadSay } from '../verdict/say';
 import type { Drill, PlayedNote, TakeMetrics } from './types';
 import { freeCompCheck } from '../soloPiano';
 import { type TChord } from '../voicing/build';
@@ -38,7 +39,7 @@ export function analyzeFreeCompTake(drill: Drill, bpm: number, played: PlayedNot
   const accuracy = okN / checks.length;
   const verdict: TakeMetrics['verdict'] = r.ok && steady ? 'clean' : okN >= checks.length - 1 ? 'almost' : 'not';
   const why = r.ok && !steady
-    ? { en: `Timing unsteady (SD ${Math.round(timingSD!)} ms) — lock the hits to the click.`, he: `תזמון לא יציב (סטיית תקן ${Math.round(timingSD!)} ms) — לנעול את המכות על הקליק.` }
+    ? { en: `${spreadSay(timingSD!).en} — lock the hits to the click.`, he: `${spreadSay(timingSD!).he} — לנעול את המכות על הקליק.` }
     : r.ok
     ? { en: `Free comping: ${r.variety} rhythms, every rule kept.`, he: `ליווי חופשי: ${r.variety} מקצבים, כל הכללים נשמרו.` }
     : !r.density
