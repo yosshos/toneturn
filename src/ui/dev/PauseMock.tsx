@@ -11,6 +11,7 @@ import type { DrillSpec } from '../../engine/drills/types';
 import type { NoteMark } from '../../engine/noteMarks';
 import type { Piece } from '../../engine/piece/score';
 import { Icon } from '../icons';
+import { Button, Tap } from '../kit';
 import { ResultStrip } from '../kit/result';
 import { TakeButton, TakeLine, TakeToggle, TF, TF_KEEP } from '../kit/exercise';
 import { ScoreView } from '../ScoreView';
@@ -87,9 +88,9 @@ function Strip() {
         paused ? (
           <>
             <span>{tx('Paused', 'בהשהיה')}</span>
-            <button type="button" className="pm-end">
+            <Tap className="pm-end">
               {wk ? tx('Stop here', 'לעצור כאן') : tx('End session', 'לסיים את התרגול')}
-            </button>
+            </Tap>
           </>
         ) : s === 'back' ? (
           tx('Bar 17 and the way into it', 'תיבה 17 והמעבר אליה')
@@ -102,15 +103,15 @@ function Strip() {
       count={paused ? counter : s === 'back' ? null : drillMode ? tx('2 of 32 notes wrong. One is allowed', '2 מתוך 32 צלילים לא נכונים. מותר אחד') : tx('7 of 212 notes wrong. Five are allowed', '7 מתוך 212 צלילים לא נכונים. מותר עד 5')}
     >
       {rec && (
-        <button type="button" className="pm-b pm-main pm-rec" data-pm="rec">
+        <Tap className="pm-b pm-main pm-rec" data-pm="rec">
           <span>{rec}</span>
           {hints && <small>{tx('The lowest key', 'הקליד הנמוך ביותר')}</small>}
-        </button>
+        </Tap>
       )}
-      <button type="button" className={`pm-b pm-run${rec ? '' : ' pm-main'}`} data-pm="run">
+      <Tap className={`pm-b pm-run${rec ? '' : ' pm-main'}`} data-pm="run">
         <span>{s === 'back' ? tx('My run again', 'חזרה לריצה שלי') : tx('Again, my run', 'שוב, הריצה שלי')}</span>
         {s === 'back' ? <small>{tx('Bars 1–32, ♩84', 'תיבות 1–32, ♩84')}</small> : hints && <small>{rec ? tx('Any other key', 'כל קליד אחר') : tx('Any key', 'כל קליד')}</small>}
-      </button>
+      </Tap>
     </ResultStrip>
   );
 }
@@ -152,10 +153,9 @@ export function PauseMock() {
   const toggle = <TakeToggle paused={false} lang={lang} onToggle={() => {}} className="pc-toggle" />;
   // paused, the one toggle stays where it is and says the strip's word: the same action, quiet (the filled button is the coach's)
   const again = (
-    <button type="button" className="k-btn k-sm k-tonal k-tl-toggle">
-      <Icon k="play" size={16} />
-      <span className="k-btn-l">{tx('Again', 'שוב')}</span>
-    </button>
+    <Button size="sm" variant="tonal" className="k-tl-toggle" icon={<Icon k="play" size={16} />}>
+      {tx('Again', 'שוב')}
+    </Button>
   );
   const slot = (
     <div className={`pm-slot ${TF_KEEP}`} data-pm="slot">

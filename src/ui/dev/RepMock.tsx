@@ -28,7 +28,8 @@ import { ComposerPortrait } from '../ComposerPortrait';
 import { CourseContext, type CourseCtx } from '../courseContext';
 import { registerProgressStores } from '../courseProgress';
 import { Icon } from '../icons';
-import { Bar, Button, Chip, IconButton, Pill, Row, Rows, Segmented, Sheet } from '../kit';
+import { Bar, Button, Chip, IconButton, Pill, Row, Rows, Segmented, Sheet, Tap } from '../kit';
+import { Input } from '../kit/exercise';
 import { LevelMark } from '../LevelMark';
 import { LineIcon } from '../LineIcon';
 import { MarksLegend, PieceMark } from '../PieceMarks';
@@ -61,8 +62,7 @@ const CSS = `
 :root:root .rm-head .k-seg { margin: 0; flex: none; inline-size: 14rem; }
 .rm-head .lb-search { flex: 1; margin: 0; }
 :root:root .rm-panel { box-sizing: border-box; width: 100%; min-width: 0; margin: 0; padding: var(--space-6) var(--space-7); border: 1px solid var(--line); border-radius: var(--radius-2xl); background: var(--card); color: var(--ink); font: inherit; text-align: start; }
-:root:root button.rm-panel, :root:root .rm-c, :root:root .rm-nav button { cursor: pointer; }
-.rm-top { display: grid; grid-template-columns: minmax(0, 20rem) minmax(0, 1fr); grid-auto-rows: 7rem; gap: var(--space-6); align-items: stretch; }
+.rm-top { display: grid; grid-template-columns: minmax(0, 20rem) minmax(0, 1fr); grid-auto-rows: 6.25rem; gap: var(--space-6); align-items: stretch; }
 :root:root button.rm-lv { display: flex; align-items: center; gap: var(--space-7); }
 .rm-ring { position: relative; flex: none; display: grid; place-items: center; }
 .rm-ring > svg:first-child { display: block; }
@@ -75,7 +75,12 @@ const CSS = `
 .rm-go { flex: none; color: var(--ink-dim); transform: rotate(180deg); }
 [dir='rtl'] .rm-go { transform: none; }
 :root:root .rm-cont.rm-panel { display: grid; grid-template-rows: auto minmax(0, 1fr); padding: var(--space-4) 0 0; overflow: hidden; }
-.rm-h { margin: 0 var(--space-7); font-size: var(--fs-sm); font-weight: var(--fw-medium); color: var(--ink-dim); line-height: var(--lh-tight); }
+.rm-h { display: flex; align-items: baseline; gap: var(--space-3); margin: 0 var(--space-7); font-size: var(--fs-sm); font-weight: var(--fw-medium); color: var(--ink-dim); line-height: var(--lh-tight); }
+.rm-h .k-num { font-weight: var(--fw-regular); }
+:root:root .rm-h .k-btn { margin-inline-start: auto; min-height: 0; height: auto; padding: 0; }
+.rm-ring.toward .level-mark { opacity: 0.38; }
+.k-sheet .lb-cgrid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+:root:root .k-sheet .k-legend { justify-content: flex-start; }
 .rm-cs { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); min-width: 0; }
 :root:root .rm-c { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: var(--space-2) var(--space-5); min-width: 0; margin: 0; padding: var(--space-2) var(--space-7) var(--space-4); border: 0; border-radius: 0; background: none; color: inherit; font: inherit; text-align: start; }
 .rm-c-tx { display: grid; gap: var(--space-2); min-width: 0; }
@@ -92,8 +97,7 @@ const CSS = `
 .rm-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-6); align-items: start; }
 .rm-col { min-width: 0; }
 .rm-col > h3 { display: flex; align-items: baseline; gap: var(--space-4); margin: 0 var(--space-1) var(--space-3); font-size: var(--fs-base); font-weight: var(--fw-semibold); }
-.rm-col > h3 .k-btn, .rm-col > h3 > bdi { margin-inline-start: auto; }
-.rm-col > h3 > bdi { font-size: var(--fs-sm); font-weight: var(--fw-regular); color: var(--ink-dim); }
+.rm-col > h3 .k-btn { margin-inline-start: auto; }
 :root:root .rm-col > h3 .k-btn { min-height: 0; height: auto; padding: 0 var(--space-1); }
 .rm-col > h3 small { font-size: var(--fs-sm); font-weight: var(--fw-regular); color: var(--ink-dim); }
 .rm-col .k-rows { margin: 0; }
@@ -103,6 +107,10 @@ const CSS = `
 .rm-ok { color: var(--ok); }
 .rm-key { flex: none; display: grid; place-items: center; inline-size: 2.25rem; block-size: 2.25rem; border-radius: var(--radius-md); background: var(--c2-soft); color: var(--tonal-ink); font-size: var(--fs-md); font-weight: var(--fw-semibold); }
 .rm-b { display: grid; grid-template-columns: 16rem minmax(0, 1fr); gap: var(--space-10); align-items: start; }
+.rm-b .rm-lv { block-size: 8.25rem; }
+:root:root .rm-b .rm-lv-tx > b { font-size: var(--fs-lg); }
+.rm-b .rm-need { font-size: var(--fs-sm); }
+.rm-b .rm-cont { block-size: 6.25rem; }
 .rm-b > div, .rm-side { display: grid; gap: var(--space-6); align-content: start; min-width: 0; }
 .rm-side { position: sticky; top: var(--space-6); }
 .rm-nav { display: grid; gap: var(--space-1); }
@@ -127,6 +135,8 @@ const CSS = `
   :root:root .rm > .k-seg { margin: 0; }
   :root:root button.rm-lv { padding-block: var(--space-4); }
   .rm-top { grid-auto-rows: auto; }
+  .rm-lv { block-size: 5.25rem; }
+  .rm-cont { block-size: 6.25rem; }
   :root:root .rm-cont.rm-panel { padding-block-start: var(--space-3); }
   .rm-cs { display: flex; overflow-x: auto; scrollbar-width: none; }
   :root:root .rm-c { flex: 0 0 76%; }
@@ -151,17 +161,17 @@ const useNarrow = () => {
 };
 
 /** The numeral disc inside a ring: the share of what the next level takes that already counts. */
-function LevelRing({ level, done, of, size = 72 }: { level: number | null; done: number; of: number; size?: number }) {
+function LevelRing({ level, toward, done, of, size = 72 }: { level: number | null; /** No level yet: the one worked toward, pale. */ toward: number; done: number; of: number; size?: number }) {
   const r = size / 2 - 4;
   const C = 2 * Math.PI * r;
   const v = of ? Math.min(1, done / of) : 0;
   return (
-    <span className="rm-ring" aria-hidden="true">
+    <span className={`rm-ring${level === null ? ' toward' : ''}`} aria-hidden="true">
       <svg width={size} height={size}>
         <circle className="t" cx={size / 2} cy={size / 2} r={r} strokeWidth={6} />
         {v > 0 && <circle className="f" cx={size / 2} cy={size / 2} r={r} strokeWidth={6} strokeDasharray={`${v * C} ${C}`} transform={`rotate(-90 ${size / 2} ${size / 2})`} />}
       </svg>
-      <LevelMark n={level} size={size - 24} />
+      <LevelMark n={level ?? toward} size={size - 24} />
     </span>
   );
 }
@@ -180,7 +190,7 @@ function leftWords(s: RepSubRow): string {
   return `${more ? 'עוד ' : ''}${left === 1 ? one : `${left} ${many}`}`;
 }
 /** "For Level 2: 2 more pieces, 1 étude" — the one line of what is left (a line per level when the two work toward different ones). */
-function Left({ subs }: { subs: readonly RepSubRow[] }) {
+function Left({ subs, bare }: { subs: readonly RepSubRow[]; /** The heading already names the level. */ bare: boolean }) {
   const by = new Map<number, string[]>();
   for (const s of subs) {
     const n = pieceNeedOf(s.shelf);
@@ -190,9 +200,15 @@ function Left({ subs }: { subs: readonly RepSubRow[] }) {
     <span className="rm-need">
       {[...by].map(([t, xs]) => (
         <span key={t}>
-          {tx('For ', 'ל')}
-          <InlineLevel n={t} lang={LANG} />
-          {': '}
+          {bare && by.size === 1 ? (
+            tx('Left: ', 'נשאר: ')
+          ) : (
+            <>
+              {tx('For ', 'ל')}
+              <InlineLevel n={t} lang={LANG} />
+              {': '}
+            </>
+          )}
           {xs.join(', ')}
         </span>
       ))}
@@ -203,16 +219,17 @@ function Left({ subs }: { subs: readonly RepSubRow[] }) {
 const short = (t: string) => t.replace(/\s*\([^)]*\)\s*$/, '') || t;
 
 // ───────── the jazz side: a tune's own facts (content/standards), in place of the composer and the catalogue number
-type Tune = { kind?: string; level?: number; style?: string; form?: { name: string; bars: number; blues?: string }; home?: { key: number; minor?: boolean } };
-const tuneOf = (e: LibEntry): Tune | undefined => standardById(e.std) as Tune | undefined;
+type Tune = { kind?: string; level?: number; style?: string; form?: { name: string; bars: number; blues?: string; note?: string }; home?: { key: number; minor?: boolean } };
+type TuneX = Tune & { group?: string };
+const tuneOf = (e: LibEntry): TuneX | undefined => standardById(e.std) as TuneX | undefined;
 /** A tune's level is its record's; the nine short road tunes have no record (their tier stands for it); songs with chords have none. */
 const levelOf = (e: LibEntry): number | 'songs' => tuneOf(e)?.level ?? (e.ref.kind === 'rep' ? (e.tab === 1 ? 0 : 1) : 'songs');
 type FormId = 'blues' | 'AABA' | 'ABAC' | 'rhythm' | 'modal' | 'other' | 'study';
-const FORMS: { id: FormId; sign: string; name: [string, string] }[] = [
+const FORMS: { id: FormId; sign: string; name: [string, string]; /** Its word under the sign (layout B). */ row?: [string, string] }[] = [
   { id: 'blues', sign: '12', name: ['Blues', 'בלוז'] },
-  { id: 'AABA', sign: 'AABA', name: ['AABA', 'AABA'] },
-  { id: 'ABAC', sign: 'ABAC', name: ['ABAC', 'ABAC'] },
-  { id: 'rhythm', sign: 'I–VI', name: ['Rhythm changes', 'ריתם צ׳יינג׳ס'] },
+  { id: 'AABA', sign: 'AABA', name: ['AABA', 'AABA'], row: ['Song form', 'צורת שיר'] },
+  { id: 'ABAC', sign: 'ABAC', name: ['ABAC', 'ABAC'], row: ['Two halves', 'שני חצאים'] },
+  { id: 'rhythm', sign: 'I–VI', name: ['Rhythm changes', 'ריתם צ׳יינג׳ס'], row: ['Rhythm', 'ריתם'] },
   { id: 'modal', sign: 'Dm7', name: ['Modal', 'מודאלי'] },
   { id: 'other', sign: 'AB', name: ['Other forms', 'צורות אחרות'] },
   { id: 'study', sign: 'ii–V', name: ['Progressions', 'מהלכים'] },
@@ -221,7 +238,7 @@ const formOf = (e: LibEntry): FormId | null => {
   const t = tuneOf(e);
   if (!t?.form) return null;
   if (t.kind === 'study-form') return 'study';
-  if (t.style === 'modal') return 'modal';
+  if (t.group === 'modal') return 'modal';
   const n = t.form.name;
   return n === 'blues' || n === 'rhythm' ? n : n.startsWith('AABA') ? 'AABA' : n === 'ABAC' || n.startsWith('ABAB') ? 'ABAC' : 'other';
 };
@@ -230,8 +247,11 @@ const STYLE: Record<string, [string, string]> = { swing: ['swing', 'סווינג
 const formWords = (e: LibEntry): string[] => {
   const t = tuneOf(e);
   if (!t?.form) return [];
-  const { name, bars } = t.form;
-  const f = name === 'blues' ? tx(`${bars}-bar blues`, `בלוז, ${bars} תיבות`) : name === 'rhythm' ? tx(`rhythm changes, ${bars} bars`, `ריתם צ׳יינג׳ס, ${bars} תיבות`) : /^A/.test(name) ? tx(`${bars}-bar ${name}`, `${name}, ${bars} תיבות`) : tx(`${bars} bars`, `${bars} תיבות`);
+  const { name, bars, note } = t.form;
+  // (some charts hold one part of the form only: the bars are the part's, the form is the tune's)
+  const part = !!note && /part of the form only/.test(note);
+  const n = `${bars} תיבות`;
+  const f = part && /^A/.test(name) ? tx(`${bars} bars of the ${name}`, `${n} מתוך ${name}`) : name === 'blues' ? tx(`${bars}-bar blues`, `בלוז, ${n}`) : name === 'rhythm' ? tx(`rhythm changes, ${bars} bars`, `ריתם צ׳יינג׳ס, ${n}`) : /^A/.test(name) ? tx(`${bars}-bar ${name}`, `${n}, ${name}`) : tx(`${bars} bars`, n);
   const st = t.style && STYLE[t.style]?.[he ? 1 : 0];
   return st ? [f, st] : [f];
 };
@@ -326,8 +346,8 @@ function Screen({ d, tab, setTab, at0, setAt, sheet, setSheet, narrow }: ScreenP
   // ───────── the level part: ring, level, what is left; a tap opens today's card
   const slots = (lv?.subs ?? []).flatMap((s) => s.slots);
   const levelPart = lv && (
-    <button type="button" className="rm-panel rm-lv" onClick={() => setSheet('level')} data-mock="level">
-      <LevelRing level={lv.level} done={slots.filter((x) => x === 'done').length} of={slots.length} size={narrow ? 60 : 72} />
+    <Tap className="rm-panel rm-lv" onClick={() => setSheet('level')} data-mock="level">
+      <LevelRing level={lv.level} toward={lv.subs[0]?.shelf?.target ?? 1} done={slots.filter((x) => x === 'done').length} of={slots.length} size={narrow ? 60 : V === 'B' ? 64 : 72} />
       <span className="rm-lv-tx">
         <b>
           {lv.level === null ? (
@@ -339,10 +359,10 @@ function Screen({ d, tab, setTab, at0, setAt, sheet, setSheet, narrow }: ScreenP
             levelLabel(lv.level, LANG)
           )}
         </b>
-        <Left subs={lv.subs} />
+        <Left subs={lv.subs} bare={lv.level === null} />
       </span>
       <LineIcon k="chev" size={16} className="rm-go" />
-    </button>
+    </Tap>
   );
   // ───────── In progress: the three practised last; an empty place takes the next goal
   const cont = (n: number) => {
@@ -351,10 +371,15 @@ function Screen({ d, tab, setTab, at0, setAt, sheet, setSheet, narrow }: ScreenP
       <div className="rm-panel rm-cont" data-mock="continue">
         <h2 className="rm-h">
           {tx('In progress', 'בעבודה')} <span className="k-num">{going.length}</span>
+          {narrow && (
+            <Button size="sm" variant="ghost" onClick={() => setAt('mine')}>
+              {tx('My pieces', 'היצירות שלי')} {mine.length}
+            </Button>
+          )}
         </h2>
         <div className="rm-cs">
           {xs.map((r) => (
-            <button key={r.id} type="button" className="rm-c" aria-label={tx(`Continue ${r.title}`, `להמשיך את ${r.title}`)} data-mock-continue={r.id}>
+            <Tap key={r.id} className="rm-c" aria-label={tx(`Continue ${r.title}`, `להמשיך את ${r.title}`)} data-mock-continue={r.id}>
               {jazz ? <KeyTile std={r.id.slice(4)} /> : <ComposerPortrait k={r.ck ?? ''} size={40} />}
               <span className="rm-c-tx">
                 <b>
@@ -366,10 +391,10 @@ function Screen({ d, tab, setTab, at0, setAt, sheet, setSheet, narrow }: ScreenP
                   {ago(r)}
                 </small>
               </span>
-            </button>
+            </Tap>
           ))}
           {jazz && xs.length < n && (
-            <button type="button" className="rm-c" data-mock-goal={goal.id}>
+            <Tap className="rm-c" data-mock-goal={goal.id}>
               <span className="rm-key" aria-hidden="true">
                 <LineIcon k="next" size={20} />
               </span>
@@ -381,7 +406,7 @@ function Screen({ d, tab, setTab, at0, setAt, sheet, setSheet, narrow }: ScreenP
                   {goal.now > 0 && tx(` · ${goal.now} of ${goal.target}`, ` · ${goal.now} מתוך ${goal.target}`)}
                 </small>
               </span>
-            </button>
+            </Tap>
           )}
         </div>
       </div>
@@ -506,14 +531,15 @@ function Screen({ d, tab, setTab, at0, setAt, sheet, setSheet, narrow }: ScreenP
   };
 
   // ───────── the list of what is chosen: always the same two columns side by side (on a phone: one, switched)
-  type Half = { key: string; name: string; note?: string; end?: ReactNode; rows: ReactNode[] };
+  type Half = { key: string; name: string; note?: ReactNode; end?: ReactNode; rows: ReactNode[] };
   const col = (h: Half) => {
     const open = all.includes(h.key) || h.rows.length <= FIRST + 1;
     return (
       <div className="rm-col" key={h.key} data-mock-col={h.key}>
         {!narrow && (
           <h3>
-            {h.name} <small>{[String(h.rows.length), h.note].filter(Boolean).join(' · ')}</small>
+            {h.name} <small>{h.rows.length}
+              {h.note && <> · {h.note}</>}</small>
             {h.end}
           </h3>
         )}
@@ -549,7 +575,7 @@ function Screen({ d, tab, setTab, at0, setAt, sheet, setSheet, narrow }: ScreenP
     );
   const marksLink = (
     <Button size="sm" variant="ghost" onClick={() => setSheet('marks')}>
-      {tx('What the marks mean', 'מה הסימנים אומרים')}
+      {V === 'B' && !narrow ? tx('Marks', 'סימנים') : tx('What the marks mean', 'מה הסימנים אומרים')}
     </Button>
   );
   const jazzStanding = (e: LibEntry) => {
@@ -572,7 +598,7 @@ function Screen({ d, tab, setTab, at0, setAt, sheet, setSheet, narrow }: ScreenP
     );
     const h = n > 0 ? gradeHint('keys', n) : null;
     return [
-      { key: `${n}a`, name: tx('Pieces', 'יצירות'), end: h ? <bdi dir="ltr">{`≈ ${h.board} ${h.grade}`}</bdi> : null, rows: xs.filter((x) => !etudePartOf(x)).map(libRow) },
+      { key: `${n}a`, name: tx('Pieces', 'יצירות'), note: h ? <bdi dir="ltr">{`≈ ${h.board} ${h.grade}`}</bdi> : null, rows: xs.filter((x) => !etudePartOf(x)).map(libRow) },
       { key: `${n}b`, name: tx('Études', 'אטיודים'), end: marksLink, rows: xs.filter((x) => etudePartOf(x)).map(libRow) },
     ];
   };
@@ -618,10 +644,14 @@ function Screen({ d, tab, setTab, at0, setAt, sheet, setSheet, narrow }: ScreenP
   );
   const tabRow = (
     <div className="rm-tabs" data-mock="tabs" role="tablist" aria-label={tx('What the list shows', 'מה מוצג ברשימה')}>
+      {!narrow && (
+        <>
       <Chip role="tab" on={at === 'mine'} onClick={() => setAt('mine')}>
         {tx('My pieces', 'היצירות שלי')} <span className="k-num">{mine.length}</span>
       </Chip>
       <i className="rm-sep" aria-hidden="true" />
+        </>
+      )}
       {levels.map((n) => (
         <Chip key={n} role="tab" on={at === n} onClick={() => setAt(n)} label={levelLabel(n, LANG)}>
           {n === 0 || at === n ? levelLabel(n, LANG) : n}
@@ -648,9 +678,9 @@ function Screen({ d, tab, setTab, at0, setAt, sheet, setSheet, narrow }: ScreenP
     tabRow
   );
   const seg = ONE ? (
-    <button type="button" className="link rm-one">
+    <Tap className="link rm-one">
       {tx('Add the other track', 'להוסיף את המסלול השני')}
-    </button>
+    </Tap>
   ) : (
     <Segmented
       role="tablist"
@@ -665,15 +695,13 @@ function Screen({ d, tab, setTab, at0, setAt, sheet, setSheet, narrow }: ScreenP
   );
   const head = (
     <header className="rm-head" data-mock="head">
-      <button className="icon-btn" aria-label={tx('Back', 'חזרה')}>
-        <Icon k="back" />
-      </button>
+      <IconButton icon={<Icon k="back" />} label={tx('Back', 'חזרה')} />
       <h1>{tx('Repertoire', 'רפרטואר')}</h1>
       {!narrow && seg}
       {!narrow && (
         <label className="lb-search">
           <LineIcon k="search" size={18} />
-          <input type="search" placeholder={jazz ? tx('Search a tune', 'חיפוש שיר') : tx('Search a piece or composer', 'חיפוש יצירה או מלחין')} aria-label={tx('Search', 'חיפוש')} />
+          <Input type="search" placeholder={jazz ? tx('Search a tune', 'חיפוש שיר') : tx('Search a piece or composer', 'חיפוש יצירה או מלחין')} aria-label={tx('Search', 'חיפוש')} />
         </label>
       )}
       {narrow && <IconButton icon={<LineIcon k="search" size={20} />} label={tx('Search', 'חיפוש')} />}
@@ -724,11 +752,11 @@ function Screen({ d, tab, setTab, at0, setAt, sheet, setSheet, narrow }: ScreenP
         <Sheet title={tx('Composer', 'מלחין')} onClose={() => setSheet(null)} lang={LANG}>
           <div className="lb-cgrid">
             {composers.map(({ c, n }) => (
-              <button key={c.key} type="button" className="lb-cpick">
+              <Tap key={c.key} className="lb-cpick">
                 <ComposerPortrait k={c.key} size={52} />
                 <bdi className="lb-cname">{surname(c.name[LANG])}</bdi>
                 <small className="k-num">{n}</small>
-              </button>
+              </Tap>
             ))}
           </div>
         </Sheet>
@@ -746,12 +774,22 @@ function Screen({ d, tab, setTab, at0, setAt, sheet, setSheet, narrow }: ScreenP
       )}
       {sheet === 'marks' && (
         <Sheet title={tx('What the marks mean', 'מה הסימנים אומרים')} onClose={() => setSheet(null)} lang={LANG}>
-          <StepLegend lang={LANG} />
-          <SyllabusLegend lang={LANG} />
+          {jazz && (
+            <p className="k-note lb-legend">
+              <span className="rm-key">
+                <bdi dir="ltr">Gm</bdi>
+              </span>
+              <span>&nbsp; {tx('The home key of the tune.', 'הסולם שהשיר כתוב בו.')}</span>
+            </p>
+          )}
+          {!jazz && <StepLegend lang={LANG} />}
+          {!jazz && <SyllabusLegend lang={LANG} />}
+          {!jazz && (
           <p className="k-note lb-legend">
             <i className="lb-ess" aria-hidden="true" />
             {tx('Essential: the pieces each level builds on.', 'חיונית: היצירות שכל רמה נשענת עליהן.')}
           </p>
+          )}
           <MarksLegend lang={LANG} />
         </Sheet>
       )}
@@ -760,17 +798,17 @@ function Screen({ d, tab, setTab, at0, setAt, sheet, setSheet, narrow }: ScreenP
   const foot = (narrow || jazz) && (
     <div className="rm-foot">
       {narrow && marksLink}
-      {jazz && <button className="link">{tx('Three lists: know · learning · next', 'שלוש הרשימות: יודעים · לומדים · הבא')}</button>}
-      {jazz && <button className="link">{tx('All public-domain songs', 'כל שירי נחלת הכלל')}</button>}
+      {jazz && <Tap className="link">{tx('Three lists: know · learning · next', 'שלוש הרשימות: יודעים · לומדים · הבא')}</Tap>}
+      {jazz && <Tap className="link">{tx('All public-domain songs', 'כל שירי נחלת הכלל')}</Tap>}
     </div>
   );
 
   if (V === 'B' && !narrow) {
     const nav = (a: At, label: ReactNode, n: number) => (
-      <button key={String(a)} type="button" className={at === a ? 'on' : ''} aria-pressed={at === a} onClick={() => setAt(a)}>
+      <Tap key={String(a)} className={at === a ? 'on' : ''} aria-pressed={at === a} onClick={() => setAt(a)}>
         {label}
         <span className="k-num">{n}</span>
-      </button>
+      </Tap>
     );
     return (
       <main className="panel-screen rm lb" data-rep-mock="B">
@@ -799,25 +837,25 @@ function Screen({ d, tab, setTab, at0, setAt, sheet, setSheet, narrow }: ScreenP
             <div className="rm-comp" role="list" aria-label={jazz ? tx('Forms', 'צורות') : tx('Composers', 'מלחינים')} data-mock="composers">
               {jazz
                 ? FORMS.map((f) => (
-                    <button key={f.id} type="button" role="listitem">
+                    <Tap key={f.id} role="listitem">
                       <span className="rm-key" aria-hidden="true">
                         <bdi dir="ltr">{f.sign}</bdi>
                       </span>
-                      <bdi>{f.name[he ? 1 : 0]}</bdi>
-                    </button>
+                      <bdi>{(f.row ?? f.name)[he ? 1 : 0]}</bdi>
+                    </Tap>
                   ))
                 : composers.slice(0, 8).map(({ c }) => (
-                    <button key={c.key} type="button" role="listitem">
+                    <Tap key={c.key} role="listitem">
                       <ComposerPortrait k={c.key} size={36} />
                       <bdi>{surname(c.name[LANG])}</bdi>
-                    </button>
+                    </Tap>
                   ))}
-              <button type="button" role="listitem" onClick={() => setSheet(jazz ? 'filters' : 'composers')}>
+              <Tap role="listitem" onClick={() => setSheet(jazz ? 'filters' : 'composers')}>
                 <span className="cpt" style={{ width: 36, height: 36 }}>
                   <LineIcon k={jazz ? 'mixer' : 'next'} size={18} />
                 </span>
                 <bdi>{jazz ? tx('Filters', 'מסננים') : tx(`All ${composers.length}`, `כל ה־${composers.length}`)}</bdi>
-              </button>
+              </Tap>
             </div>
             {list}
             {foot}
