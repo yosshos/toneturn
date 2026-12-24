@@ -15,6 +15,8 @@
 //     listening → perform → the three lists (know / learning / next). The order of the steps is C6's (verify against
 //     the video's own order of tips).
 
+import { lw } from './levelLabel';
+
 type T2 = { en: string; he: string };
 const t = (en: string, he: string): T2 => ({ en, he });
 
@@ -275,6 +277,8 @@ export function memoProgress(s: MemoState, id: string): { done: number; next: Me
   const cur = s.steps[id] ?? {};
   return { done: MEMO_STEPS.filter((x) => cur[x.id]).length, next: MEMO_STEPS.find((x) => !cur[x.id])?.id ?? null };
 }
+/** A tune page's words after "Memorize": the steps done, or that it was not started (never "0/6", owner 2026-11-29). */
+export const memoWords = (done: number, lang: 'en' | 'he'): string => (done > 0 ? `${done}/${MEMO_STEPS.length}` : lw('notStarted', lang));
 
 const MEMO_KEY = 'tt.tuneMemo.v1';
 export const loadMemo = (kv?: KV | null): MemoState => load<MemoState>(MEMO_KEY, newMemo(), kv === undefined ? ls() : kv);

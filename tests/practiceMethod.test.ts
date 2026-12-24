@@ -1,6 +1,7 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
-  canComplete, completeStep, CONCEPT_TUNE_LEVELS, conceptOf, DEFAULT_TUNE_LEVELS, listenCard, loadLickFlows, loadMemo, memoProgress, MEMO_STEPS, moveTune, newLickFlow, newMemo, saveLickFlows, saveMemo, slotLabelOf, stepCards, toggleMemoStep, tuneSlotLevels, tunesIn, withKeyStars, type KV, type SlotItem,
+  canComplete, completeStep, CONCEPT_TUNE_LEVELS, conceptOf, DEFAULT_TUNE_LEVELS, listenCard, loadLickFlows, loadMemo, memoProgress, MEMO_STEPS, memoWords, moveTune, newLickFlow, newMemo, saveLickFlows, saveMemo, slotLabelOf, stepCards, toggleMemoStep, tuneSlotLevels, tunesIn, withKeyStars, type KV, type SlotItem,
 } from '../src/engine/practiceMethod';
 import { RULE_CARDS } from '../src/engine/ruleCards';
 
@@ -79,6 +80,15 @@ describe('7-step lick flow', () => {
 });
 
 describe('memorising a tune', () => {
+  it('the tune’s page never says "0/6": before the first step it is not started, in the words the app has for that', () => {
+    expect(memoWords(0, 'en')).toBe('Not started yet');
+    expect(memoWords(0, 'he')).toBe('עוד לא התחלתם');
+    expect(memoWords(2, 'he')).toBe(`2/${MEMO_STEPS.length}`);
+    // the page writes the count through it, never by itself
+    const page = readFileSync('src/ui/Repertoire.tsx', 'utf8');
+    expect(page).toContain('{memoWords(props.memoDone, lang)}');
+    expect(page).not.toMatch(/\{props\.memoDone\}\s*\//);
+  });
   it('ticks steps, moves lists, persists', () => {
     let s = moveTune(newMemo(), 'autumn', 'next');
     expect(tunesIn(s, 'next')).toEqual(['autumn']);
