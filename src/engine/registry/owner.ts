@@ -41,6 +41,13 @@ export function courseProfile(c: string | null | undefined): InstrumentProfile |
   const i = c ? mainInstrument(c as CourseId) : null;
   return i ? INSTRUMENT_DEFS[i].profile : null;
 }
+/** The kind of instrument a course's main mode plays, or null (ear). */
+export function courseKind(c: string | null | undefined): InstrumentDef['kind'] | null {
+  const i = c ? mainInstrument(c as CourseId) : null;
+  return i ? INSTRUMENT_DEFS[i].kind : null;
+}
+/** A course's top level (voice 7, every other 8); an id with no row: 8. */
+export const courseTop = (c: string): number => (COURSE_DEFS as Partial<Record<string, CourseEntry>>)[c]?.topTier ?? 8;
 /** A course whose takes are sung. */
 export const singsIn = (c: string | null | undefined): boolean => courseProfile(c)?.counts.skill === 'singing';
 /** The strings of an instrument on a neck (guitar, bass), or null. */

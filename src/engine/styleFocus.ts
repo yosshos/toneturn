@@ -5,7 +5,7 @@
 // guarantee, the 6-month look, the >20 % trigger).
 
 import type { CourseId } from './courses';
-import { GUITAR_ADDON_STYLES, MAIN_STYLES, STYLE_COURSES, isStyleId, stylesFor, type StyleId } from './styles';
+import { MAIN_STYLES, STYLE_COURSES, isStyleId, stylesFor, type StyleId } from './styles';
 import { courseIdAlternation } from './registry/owner';
 /** focus:<course>:<styles>: every course (§2.2.2). */
 const FOCUS_REF_RE = new RegExp(`^focus:(${courseIdAlternation()}):([a-z+]+)$`);
@@ -65,26 +65,33 @@ export function togglePick(course: CourseId, f: StyleFocus, s: StyleId): StyleFo
 
 // ---------------------------------------------------------------- the migration (§6)
 
+/** What each course's old settings said (read-only: the settings went with 0.125). `jazz`: did they choose jazz? */
+type OldDrills = NonNullable<FocusSettings['drills']>;
+const ADD_ON_STYLE: Record<string, StyleId> = { flamenco: 'flamenco', fingerstyle: 'fingerstyle', prog: 'prog' };
+const OLD_STYLE: readonly { course: CourseId; focus: (d: OldDrills) => StyleFocus | null; jazz: (d: OldDrills) => boolean }[] = [
+  {
+    course: 'keys',
+    focus: (d) => (d.emphasis === 'classical' ? { main: 'classical', also: ['jazz'] } : d.emphasis === 'both' ? { main: 'jazz', also: ['classical'] } : d.emphasis === 'jazz' ? { main: 'jazz', also: [] } : null),
+    jazz: (d) => d.emphasis === 'jazz',
+  },
+  { course: 'bass', focus: (d) => (d.bassTrack === 'prog' ? { main: 'prog', also: ['jazz'] } : null), jazz: (d) => d.bassTrack === 'jazz' },
+  {
+    course: 'guitar',
+    focus: (d) => (d.guitarAddOns?.length ? { main: 'jazz', also: d.guitarAddOns.map((a) => ADD_ON_STYLE[a]).filter((x): x is StyleId => !!x) } : null),
+    jazz: (d) => !!d.guitarAddOns?.includes('jazz'),
+  },
+];
 /** The focus the six old settings imply for a course, or null when they say nothing. */
 export function legacyFocus(s: FocusSettings, course: CourseId): StyleFocus | null {
-  const d = s.drills ?? {};
-  if (course === 'keys' && d.emphasis === 'classical') return normFocus(course, { main: 'classical', also: ['jazz'] });
-  if (course === 'keys' && d.emphasis === 'both') return normFocus(course, { main: 'jazz', also: ['classical'] });
-  if (course === 'bass' && d.bassTrack === 'prog') return normFocus(course, { main: 'prog', also: ['jazz'] });
-  if (course === 'guitar' && d.guitarAddOns?.length) {
-    const map: Record<string, StyleId> = { flamenco: 'flamenco', fingerstyle: 'fingerstyle', prog: 'prog' };
-    const also = d.guitarAddOns.map((a) => map[a]).filter((x): x is StyleId => !!x);
-    return normFocus(course, { main: 'jazz', also });
-  }
-  if (course === 'keys' && d.emphasis === 'jazz') return { main: 'jazz', also: [] };
-  return null;
+  const f = OLD_STYLE.find((x) => x.course === course)?.focus(s.drills ?? {});
+  // (a plain jazz choice is kept as it is: nothing beside the main style)
+  return f ? (f.also.length ? normFocus(course, f) : f) : null;
 }
 
 /** §6 migration (read-only): did the old settings choose jazz on the instrument — the piano emphasis, the guitar's jazz
  *  add-on, the bass's jazz track? (jazzFold.jazzStartWhy's 'instrument': where a player starts in jazz harmony.) */
 export function legacyJazzInstrument(s: FocusSettings, course: CourseId): boolean {
-  const d = s.drills ?? {};
-  return (course === 'keys' && d.emphasis === 'jazz') || (course === 'guitar' && !!d.guitarAddOns?.includes('jazz')) || (course === 'bass' && d.bassTrack === 'jazz');
+  return !!OLD_STYLE.find((x) => x.course === course)?.jazz(s.drills ?? {});
 }
 
 /** The focus of a course: the stored one, else what the old settings imply, else jazz. */
@@ -295,11 +302,10 @@ export function tasterSentence(main: StyleId, style: StyleId): { en: string; he:
   return GAIN[main]?.[style] ?? GAIN.jazz?.[style] ?? { en: 'A new groove and new language, close to what you already play.', he: 'גרוב חדש ושפה חדשה, קרובים למה שאתם כבר מנגנים.' };
 }
 
-/** Styles a player didn't choose in a course (main styles the course offers; the guitar add-ons too on the guitar). */
+/** Styles a player didn't choose in a course (every style the course offers, its add-ons too). */
 export function unchosen(s: FocusSettings, course: CourseId): StyleId[] {
   const f = focusOf(s, course);
-  const pool = course === 'guitar' ? [...stylesFor(course, { main: true }), ...GUITAR_ADDON_STYLES] : stylesFor(course, { main: true });
-  return pool.filter((x) => !picksOf(f).includes(x));
+  return stylesFor(course).filter((x) => !picksOf(f).includes(x));
 }
 
 /** Days since a style was last tasted (never: since the service started). */

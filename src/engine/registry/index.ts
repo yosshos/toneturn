@@ -90,9 +90,28 @@ export interface CourseEntry {
    *  entered on the screen (owner 2026-12-22, piano: identification by buttons is the Ear course's own test); 'any' = as the
    *  content gives them. */
   readonly entry: { readonly verb: 'play' | 'sing' | 'know'; readonly selfRatings: boolean; readonly levelTest: 'drills' | 'vocal' | 'ear'; readonly levelTestEar: 'instrument' | 'any' };
+  /** DA §5.1, §3.1: how long its practice day is. */
+  readonly day: CourseDay;
+  /** The exam board its levels read as (a hint, SM §2.3). */
+  readonly syllabus: 'ABRSM' | 'ABRSM aural' | 'RSL' | 'RSL Vocals';
   /** SPEC-STANDARDS-LIBRARY v1.6 §14.2: the course's tunes repertoires, one `TunesTrack` each (data only; the rank, the Role
    *  cards and the chip are one engine, engine/tunes/); [] = none. */
   readonly tunes: readonly TunesTrackDef[];
+}
+
+export interface DayPresets {
+  /** Minutes of the daily preset; the 3x and 1x a week presets as [sessions, minutes]. */
+  readonly daily: number;
+  readonly x3: readonly [number, number];
+  readonly x1: readonly [number, number];
+}
+export interface CourseDay extends DayPresets {
+  /** A track whose presets differ (SPEC-WORKOUT-SUBAREA §9.2: the learner's chosen row). */
+  readonly byTrack?: { readonly [track: string]: DayPresets };
+  /** The weekly doses it has beside its areas (Time and Touch are areas of their own elsewhere). */
+  readonly doses: readonly ('time' | 'touch')[];
+  /** Minutes of a mixed segment kept before a game block; null = its plans never have one (every instrument). */
+  readonly beforeGame: number | null;
 }
 
 /** §13.1 one Role of a tune on an instrument: the area whose level caps its card and opens it, and what a take credits
@@ -227,6 +246,8 @@ export interface RangeProfile {
   readonly vocab: Span | null;
   /** A tune's melody. */
   readonly head: Span | null;
+  /** The roots of an odd-meter riff: twelve of them. */
+  readonly riff: Span | null;
 }
 export interface SpeedProfile {
   /** A strong player's running line, notes a second (challenge.ts, difficulty.ts), and the rate no phrase goes over. */
@@ -284,8 +305,8 @@ const BASS_SPEED = {
     octaves: 1,
   },
 } as const;
-const BASS_RANGE = { lick: [28, 60], line: [36, 55], phrase: [28, 60], solo: [36, 60], vocab: [28, 60], head: null } as const;
-const KEYBOARD_RANGE = { lick: [55, 86], line: [60, 79], phrase: [55, 88], solo: [60, 84], vocab: [53, 86], head: [62, 86] } as const;
+const BASS_RANGE = { lick: [28, 60], line: [36, 55], phrase: [28, 60], solo: [36, 60], vocab: [28, 60], head: null, riff: [40, 51] } as const;
+const KEYBOARD_RANGE = { lick: [55, 86], line: [60, 79], phrase: [55, 88], solo: [60, 84], vocab: [53, 86], head: [62, 86], riff: [55, 66] } as const;
 /** BASS_AUDIT A7: a 25 ms frame clock can't do better at fast 16ths; MIDI never stricter than this. */
 const BASS_STEADINESS = { mic: { cv: 0.06, sd: 28 }, midiFloor: { cv: 0.06, sd: 20 } } as const;
 const BASS_MODES = { aeolian: 1, melodic: 6, dorian: 5, mixolydian: 5, lydian: 6, phrygian: 6, locrian: 7 } as const;
@@ -317,7 +338,7 @@ export const INSTRUMENT_DEFS = {
     profile: {
       hands: 1, voices: 'many', bassLine: false, touch: false, clef: { sign: 'G', octave: -1 },
       // a drop-2 voicing fits under a head up to G5 on the top four strings
-      range: { lick: [43, 79], line: [52, 72], phrase: [47, 80], solo: [52, 79], vocab: [45, 79], head: [62, 79] },
+      range: { lick: [43, 79], line: [52, 72], phrase: [47, 80], solo: [52, 79], vocab: [45, 79], head: [62, 79], riff: [50, 61] },
       neck: { tuning: 'standard', phraseFret: 19, scaleFret: 15, threeNotes: true, cost: { shifts: 70, shiftSize: 30, skips: 55, stretch: 45, high: 25, low: 0 }, lowFret: 0 },
       // RESEARCH-TOP-TIERS §2.2: the ABRSM Guitar 2019 speed table in quavers; T0 and T2 blends, T8 = Grade 8 x 1.2 [E]
       speed: { line: 5.5, ceiling: 14, ladder: { bench: [1.3, 1.6, 2.0, 2.67, 3.2, 3.73, 4.2, 4.8, 5.8], faster: [1.6, 2.0, 2.67, 3.2, 3.73, 4.2, 4.8, 5.8, 6.4], below: [[1.45, 0], [1.8, 1], [2.35, 2], [2.93, 3], [3.47, 4], [3.97, 5], [4.5, 6], [5.3, 7]], arpeggio: 0.8, octaves: 1 } },
@@ -363,7 +384,7 @@ export const INSTRUMENT_DEFS = {
     setup: { title: { en: 'Sing any note', he: 'שירו צליל כלשהו' }, hint: { en: 'Hold it for a moment. Toni echoes it back.', he: 'החזיקו אותו רגע. טוני יחזיר לכם אותו.' }, heard: { en: '{n}. That is your note.', he: '{n}. זה הצליל שלכם.' }, sim: 57, cal: { go: { en: 'Tap Start, then clap on every click.', he: 'לחצו על ״להתחיל״, ואז מחאו כף בכל קליק.' }, how: { en: 'Clap on every click.', he: 'מחאו כף בכל קליק.' } } }, inTuneInst: false, inNeckInstrument: false, inHeadInstrument: false, inDrillCreatorInst: false, inPartnerInstrument: true, kind: 'voice', storedAs: null, variantOf: null, inLadderInst: false, inKeyInstrument: true, inLickInstrument: true, piece: null, itemInput: 'sung',
     name: { en: 'Voice', he: 'קול' }, wire: 'v',
     profile: {
-      hands: 1, voices: 'one', bassLine: false, touch: false, clef: null, neck: null, range: { lick: [55, 72], line: [55, 72], phrase: null, solo: null, vocab: null, head: null }, speed: { line: 3, ceiling: 8, ladder: null }, steadiness: null, mic: MIC_SHARED, keySession: null,
+      hands: 1, voices: 'one', bassLine: false, touch: false, clef: null, neck: null, range: { lick: [55, 72], line: [55, 72], phrase: null, solo: null, vocab: null, head: null, riff: null }, speed: { line: 3, ceiling: 8, ladder: null }, steadiness: null, mic: MIC_SHARED, keySession: null,
       families: { reading: null, tunes: null, first: [] },
       counts: { skill: 'singing', line: 'singing/line', tech: null },
     },
@@ -372,15 +393,15 @@ export const INSTRUMENT_DEFS = {
 
 const T = (en: string, he: string): T2 => ({ en, he });
 export const COURSE_DEFS = {
-  ear: { beta: true, modes: [{ id: 'ear', instrument: null, name: T('Ear', 'שמיעה'), fromSetting: null }], familyPrefixes: [], familyIds: [], testCourse: false, topTier: 8, areas: ['pitch', 'time', 'memory', 'reading'],
+  ear: { day: { daily: 25, x3: [5, 15], x1: [3, 15], doses: [], beforeGame: 2 }, syllabus: 'ABRSM aural', beta: true, modes: [{ id: 'ear', instrument: null, name: T('Ear', 'שמיעה'), fromSetting: null }], familyPrefixes: [], familyIds: [], testCourse: false, topTier: 8, areas: ['pitch', 'time', 'memory', 'reading'],
     placementSkills: ['degrees', 'intervals', 'pitch', 'absolute', 'chords', 'cadences', 'modes', 'rhythm-dictation', 'rhythm-reading', 'tempo', 'meter', 'sequences', 'rhythm', 'form', 'notes', 'theory', 'sight', 'dictation', 'transpose', 'expression'],
     playbackGames: false, channel: false, drills: false, tracks: [], tunes: [],
     pick: 'one', extras: ['jazz', 'maqam', 'absolute', 'production', 'post-tonal'], defaultTracks: [], settings: ['examPrep', 'pathMode', 'answers'], answers: ['sing', 'mic'],
     entry: { verb: 'know', selfRatings: false, levelTest: 'ear', levelTestEar: 'any' },
   },
-  voice: { beta: true, modes: [{ id: 'voice', instrument: 'voice', name: T('Voice', 'קול'), fromSetting: null }], familyPrefixes: ['v-'], familyIds: [], testCourse: true, topTier: 7, areas: ['voice'], placementSkills: null, playbackGames: false, channel: false, drills: false, tracks: ['classical', 'jazz', 'pop'], pick: 'one', extras: [], defaultTracks: ['jazz'], settings: ['pathMode'], answers: [], entry: { verb: 'sing', selfRatings: false, levelTest: 'vocal', levelTestEar: 'any' }, tunes: [] },
+  voice: { day: { /* owner 2026-12-06: lengthened (5 min or less) so all 7 voice areas hold their weekly count (tests/voice2Da.test.ts DA-COV-1…3); on the 5-minute grid paceOf stores (a 12 would read back as 10, below the 1x count) */ daily: 25, x3: [5, 20], x1: [3, 15], byTrack: { classical: { daily: 30, x3: [5, 20], x1: [3, 15] } }, doses: [], beforeGame: 3 }, syllabus: 'RSL Vocals', beta: true, modes: [{ id: 'voice', instrument: 'voice', name: T('Voice', 'קול'), fromSetting: null }], familyPrefixes: ['v-'], familyIds: [], testCourse: true, topTier: 7, areas: ['voice'], placementSkills: null, playbackGames: false, channel: false, drills: false, tracks: ['classical', 'jazz', 'pop'], pick: 'one', extras: [], defaultTracks: ['jazz'], settings: ['pathMode'], answers: [], entry: { verb: 'sing', selfRatings: false, levelTest: 'vocal', levelTestEar: 'any' }, tunes: [] },
   keys: {
-    beta: false,
+    day: { daily: 30, x3: [5, 20], x1: [3, 15], doses: ['time', 'touch'], beforeGame: null }, syllabus: 'ABRSM', beta: false,
     modes: [
       { id: 'piano', instrument: 'piano', name: T('Piano', 'פסנתר'), fromSetting: null },
       { id: 'organ', instrument: 'organ', name: T('Organ', 'עוגב'), fromSetting: null },
@@ -420,9 +441,9 @@ export const COURSE_DEFS = {
       },
     ],
   },
-  guitar: { beta: true, modes: [{ id: 'guitar', instrument: 'guitar', name: T('Guitar', 'גיטרה'), fromSetting: null }], familyPrefixes: ['g-'], familyIds: [], testCourse: true, topTier: 8, areas: ['instrument'], placementSkills: null, playbackGames: true, channel: true, drills: true, tracks: ['classical', 'jazz', 'pop'], pick: 'one', extras: [], defaultTracks: ['jazz'], settings: ['pathMode', 'channelSelf'], answers: [], entry: { verb: 'play', selfRatings: true, levelTest: 'drills', levelTestEar: 'any' }, tunes: [] },
+  guitar: { day: { daily: 30, x3: [5, 20], x1: [3, 15], byTrack: { pop: { daily: 25, x3: [5, 20], x1: [3, 12] } }, doses: ['time'], beforeGame: null }, syllabus: 'ABRSM', beta: true, modes: [{ id: 'guitar', instrument: 'guitar', name: T('Guitar', 'גיטרה'), fromSetting: null }], familyPrefixes: ['g-'], familyIds: [], testCourse: true, topTier: 8, areas: ['instrument'], placementSkills: null, playbackGames: true, channel: true, drills: true, tracks: ['classical', 'jazz', 'pop'], pick: 'one', extras: [], defaultTracks: ['jazz'], settings: ['pathMode', 'channelSelf'], answers: [], entry: { verb: 'play', selfRatings: true, levelTest: 'drills', levelTestEar: 'any' }, tunes: [] },
   bass: {
-    beta: true,
+    day: { daily: 25, x3: [5, 15], x1: [3, 10], doses: [], beforeGame: null }, syllabus: 'RSL', beta: true,
     modes: [
       { id: 'electric', instrument: 'bass', name: T('Electric bass', 'בס חשמלי'), fromSetting: null },
       { id: 'upright', instrument: 'upright', name: T('Double bass', 'קונטרבס'), fromSetting: { key: 'bassTuning', values: ['upright'] } },
@@ -445,7 +466,7 @@ export const COURSE_DEFS = {
     entry: { verb: 'play', selfRatings: true, levelTest: 'drills', levelTestEar: 'any' },
     tunes: [],
   },
-  drums: { beta: true, modes: [{ id: 'kit', instrument: 'drums', name: T('Drum kit', 'מערכת תופים'), fromSetting: null }], familyPrefixes: ['d-'], familyIds: [], testCourse: true, topTier: 8, areas: ['instrument', 'time'], placementSkills: null, playbackGames: false, channel: true, drills: true, tracks: [], pick: 'one', extras: [], defaultTracks: [], settings: ['pathMode', 'answers', 'channelSelf', 'fingerCoach'], answers: ['mic'], entry: { verb: 'play', selfRatings: true, levelTest: 'drills', levelTestEar: 'any' }, tunes: [] },
+  drums: { day: { daily: 25, x3: [5, 15], x1: [3, 10], doses: [], beforeGame: null }, syllabus: 'RSL', beta: true, modes: [{ id: 'kit', instrument: 'drums', name: T('Drum kit', 'מערכת תופים'), fromSetting: null }], familyPrefixes: ['d-'], familyIds: [], testCourse: true, topTier: 8, areas: ['instrument', 'time'], placementSkills: null, playbackGames: false, channel: true, drills: true, tracks: [], pick: 'one', extras: [], defaultTracks: [], settings: ['pathMode', 'answers', 'channelSelf', 'fingerCoach'], answers: ['mic'], entry: { verb: 'play', selfRatings: true, levelTest: 'drills', levelTestEar: 'any' }, tunes: [] },
 } as const satisfies { readonly [C in CourseId]: CourseEntry };
 
 /** Families with no owner course or instrument (D4): the player's own drills, transcriptions and the lick book. */

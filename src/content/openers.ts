@@ -14,6 +14,7 @@ import { pdNotes, pdPiece } from './classicalPD';
 import type { GlyphKind } from '../ui/Glyph';
 import { TOPIC_GROUPS } from '../engine/topicGroups';
 import { countNoun } from '../engine/plural';
+import { COURSE_DEFS } from '../engine/registry';
 
 export type T2 = { he: string; en: string };
 
@@ -556,9 +557,10 @@ export const DAY = {
 /** What the player answered on the course-start screen ("Where are you?"). */
 export function reportLabel(c: CourseId, r: SelfReport): T2 {
   if (r === 'new') return { he: 'חדשים בזה', en: 'New to this' };
-  const listening = c === 'ear';
-  const he = listening ? ['יודעים קצת', 'יודעים טוב'] : c === 'voice' ? ['שרים קצת', 'שרים טוב'] : ['מנגנים קצת', 'מנגנים טוב'];
-  const en = listening ? ['I know a bit', 'I know it well'] : c === 'voice' ? ['I sing a bit', 'I sing well'] : ['I play a bit', 'I play well'];
+  const { verb } = COURSE_DEFS[c].entry;
+  const listening = verb === 'know';
+  const he = listening ? ['יודעים קצת', 'יודעים טוב'] : verb === 'sing' ? ['שרים קצת', 'שרים טוב'] : ['מנגנים קצת', 'מנגנים טוב'];
+  const en = listening ? ['I know a bit', 'I know it well'] : verb === 'sing' ? ['I sing a bit', 'I sing well'] : ['I play a bit', 'I play well'];
   const i = r === 'bit' ? 0 : 1;
   return { he: he[i], en: en[i] };
 }

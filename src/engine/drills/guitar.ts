@@ -2608,7 +2608,8 @@ export function buildGuitarCatalog(): GuitarFamilyDef[] {
   const GE = sp('g-ear');
   const H = sp('g-harris');
   const TG = sp('g-theory');
-  const list: GuitarFamilyDef[] = [
+  // the guitar's own families, each graded by its table (guitarMeta.ts)
+  const graded: GuitarFamilyDef[] = [
     // AUDIT-6 Stage B (guitarFirst.ts): the first steps (grade 0) and one original riff per grade (1–5).
     guitarFirstFamily(),
     guitarRiffFamily(),
@@ -2837,6 +2838,9 @@ export function buildGuitarCatalog(): GuitarFamilyDef[] {
     guitarSoulFamily(LT, fam),
     // STAGE C (AUDIT-6 GA-4): speed, fusion and outside, chord-melody arranging, solo jazz guitar, Harris lines at tempo.
     ...guitarTopFamilies(LT, fam),
+  ];
+  // the other instruments' families, graded where they are written
+  const others: GuitarFamilyDef[] = [
     // The 0.4x starter bass family: superseded by the b-* course families below (BASS_CURRICULUM §10.1). Kept, retired,
     // so old item ids, badges and frozen path units (tech:g-bass-*) stay valid.
     {
@@ -2872,7 +2876,7 @@ export function buildGuitarCatalog(): GuitarFamilyDef[] {
   ];
   // The owner's rule: jazz / theory families (guitar and bass) in all 12 keys (keys12.ts), the listed keys first.
   // Hidden until verified (verifiedContent.ts): unconfirmed items / levels left out.
-  return gateFamilies(widenFamilies(list.map((f) => (f.instruments.includes('guitar') && !f.retired ? applyGuitarMeta(f) : f))));
+  return gateFamilies(widenFamilies([...graded.map(applyGuitarMeta), ...others]));
 }
 
 /** Distinct onsets per beat of a drill (notes per beat, chords counted once). */

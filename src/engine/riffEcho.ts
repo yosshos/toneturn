@@ -7,7 +7,7 @@ import type { DynName } from './courseSocial';
 import type { NoteEvent } from './lesson';
 import { defaultGroups, parseMeter } from './drills/timeline';
 import { rng } from './topicKit';
-import { BOUNDARY_DEFAULTS, courseStored, neckCourse, soundOf } from './registry/owner';
+import { BOUNDARY_DEFAULTS, courseStored, neckCourse, profileOf, soundOf } from './registry/owner';
 import type { CourseWith } from './registry';
 import { countInBarsFor } from './drills/timeline';
 
@@ -61,10 +61,11 @@ export function barGroups(meter: string, rnd?: () => number): number[] {
 }
 export const barEighths = (b: RiffBar) => b.groups.reduce((a, x) => a + x, 0);
 
-/** Root of each instrument's register, all 12 roots (AUDIT-GAMES §8; it had 3–4): bass E2–D♯3, guitar D3–C♯4, keys G3–F♯4. */
-const span12 = (from: number) => Array.from({ length: 12 }, (_, i) => from + i);
-export const RIFF_ROOTS: Record<RiffInstrument, number[]> = { bass: span12(40), guitar: span12(50), keys: span12(55) };
-const REGISTER = RIFF_ROOTS;
+/** The riff's roots, all 12 (AUDIT-GAMES §8; it had 3–4), from the instrument's riff register (registry `range.riff`). */
+export const riffRoots = (inst: RiffInstrument): number[] => {
+  const from = profileOf(courseStored(inst)).range!.riff![0];
+  return Array.from({ length: 12 }, (_, i) => from + i);
+};
 const SCALES = [
   [0, 3, 5, 7, 10, 12], // minor pentatonic
   [0, 2, 3, 5, 7, 9, 10, 12], // dorian
@@ -82,7 +83,8 @@ export function makeRiff(seed: number, level: number, inst: RiffInstrument): Rif
   if (bars.length === 1 && barEighths(bars[0]) <= 8) bars = [bars[0], bars[0]];
   const displaced = lv === 4 && choice === '7/8';
   const scale = SCALES[Math.floor(rnd() * SCALES.length)];
-  const root = REGISTER[inst][Math.floor(rnd() * REGISTER[inst].length)];
+  const roots = riffRoots(inst);
+  const root = roots[Math.floor(rnd() * roots.length)];
   const notes: RiffNote[] = [];
   let at = 0;
   let deg = 0;

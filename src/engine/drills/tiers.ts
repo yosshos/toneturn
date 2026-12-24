@@ -7,6 +7,7 @@ import type { Drill, ItemState } from './types';
 import { itemTargetBpm } from './plan';
 import { notesPerBeat } from './analyze';
 import { drillInst, materialFactor, tierOfNps } from './tierBounds';
+import { courseTop } from '../registry/owner';
 
 export { tierOfNps };
 
@@ -33,7 +34,7 @@ export const T_TIER_NAME: { en: string; he: string }[] = [
  * A course's top tier (RESEARCH-TOP-TIERS Q11/Q12, §1.10): T8 (Diploma), voice T7 while Q11 stands. The rank bar is
  * never full below it; at the top tier the bar may show full.
  */
-export const courseTopTier = (course: string): number => (course === 'voice' ? 7 : 8);
+export const courseTopTier = (course: string): number => courseTop(course);
 /** The bar to next may show full only at the course's top tier. */
 export const barMayBeFull = (course: string, rank: number): boolean => rank >= courseTopTier(course);
 

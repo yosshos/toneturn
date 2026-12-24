@@ -6,6 +6,9 @@ import type { KeyInstrument } from './analysis/keyMastery';
 import type { CourseId } from './courses';
 import { RANGES } from './instrumentRanges';
 import { activityClick, type ActivityClick } from './drills/timeline';
+import { type HubInst, type IdsIn } from './registry';
+import { BOUNDARY_DEFAULTS, courseStored, idsIn } from './registry/owner';
+import { playsKeys } from './courses';
 
 /** The jazz click of the take games (ui/NewGameBits clickTimeline): 2 and 4 only after the count-in — not full, so it
  *  carries the one time engine's notice, and clean takes through it credit the inner clock. */
@@ -42,14 +45,14 @@ export const itemSeed = (seed: number, i: number): number => (seed + Math.imul(i
  */
 export const cycleKey = (seed: number, i: number): number => pc(Math.floor(rng(seed ^ 0x5bd1e995)() * 12) + 5 * i);
 
+/** A stored instrument with a key ladder, or null (drums, a course without one). */
+const ownKeyCells = (v: HubInst | null): IdsIn<'inLadderInst'> | null => idsIn('inLadderInst').find((i) => i === v) ?? null;
 /** The instrument whose key cells a measured take feeds (keys → piano, guitar, bass; jazz / ear → the player's own). */
 export function keyInstOf(course: CourseId | undefined, plays: string[] = []): KeyInstrument {
-  if (course === 'guitar') return 'guitar';
-  if (course === 'bass') return 'bass';
-  if (course === 'keys') return 'piano';
-  if (plays.includes('guitar') && !plays.includes('keys') && !plays.includes('piano')) return 'guitar';
-  if (plays.includes('bass') && !plays.includes('keys') && !plays.includes('piano')) return 'bass';
-  return 'piano';
+  const own = ownKeyCells(courseStored(course));
+  if (own) return own;
+  // the player's own: a keyboard first, else the first neck they play
+  return (playsKeys(plays) ? null : idsIn('inLadderInst').find((i) => plays.includes(i))) ?? BOUNDARY_DEFAULTS.instrumentDefault;
 }
 
 /** The register a line is played in per instrument (MIDI): the mic hears any octave, MIDI too (pitch classes are graded). */

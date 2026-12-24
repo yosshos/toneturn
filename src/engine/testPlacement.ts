@@ -18,13 +18,13 @@ import { isPlacedHow, type UnitsRun } from './levelTest/write';
 import { VOICE_FAMILIES, voiceStartNow } from './voiceFamilies';
 import { VOICE_COVERAGE_ONLY, voiceAxisOf, voiceTierOf } from './voiceTier';
 import { isMeasured, isPrior, placedT, type PlacedRec } from './placedRec';
-import { HUB_INSTRUMENTS } from './registry/owner';
+import { courseStored, HUB_INSTRUMENTS, singsIn } from './registry/owner';
 import type { CourseWith } from './registry';
 import type { HubInst } from './registry';
 
 type Instrument = HubInst;
 export type TestCourse = CourseWith<'testCourse'>;
-export const instrumentOfCourse = (c: CourseId): Instrument | null => (c === 'keys' ? 'piano' : c === 'guitar' || c === 'bass' || c === 'drums' ? c : null);
+export const instrumentOfCourse = (c: CourseId): Instrument | null => courseStored(c);
 
 // ------------------------------------------------------------------------------------------------ levels and tiers
 
@@ -70,7 +70,7 @@ function courseTiers(course: CourseId): Map<string, Set<number>> {
     m!.get(a)!.add(t);
     if (sub && a === 'technique') subs.set(sub, Math.min(subs.get(sub) ?? Infinity, t));
   };
-  if (course === 'voice') {
+  if (singsIn(course)) {
     for (const f of VOICE_FAMILIES) for (const ref of f.refs) if (!VOICE_COVERAGE_ONLY.has(f.id)) add(voiceAxisOf(ref), vocalTierOf(ref));
   } else {
     const inst = instrumentOfCourse(course);
@@ -128,7 +128,7 @@ export const SELF_REPORT_WELL_TIER = 2;
 
 /** The hardest tier a saved start proves in one area (the levels it marks done, each at its lowest spec index). */
 export function startTierOf(course: CourseId, family: string, start: number | undefined, area: string, voicePlaced?: readonly number[]): number | null {
-  if (course === 'voice') {
+  if (singsIn(course)) {
     const f = VOICE_FAMILIES.find((x) => x.id === family);
     if (!f) return null;
     // SPEC-VOICE-2 §6.2: the family's placed refs (voicePlaced) when known, else the shown levels before the start;
@@ -180,7 +180,7 @@ export function areaResult(_course: CourseId, area: string, runs: readonly Run[]
 
 /** §4.4 `into`: Technique sub-areas (families) proved now, kept from before unless ≥ 2 measured steps proved none. */
 function intoAfter(course: CourseId, area: string, prev: PlacedRec | undefined, runs: readonly Run[], setup: Setup): string[] | undefined {
-  if (area !== 'technique' || course === 'voice') return undefined;
+  if (area !== 'technique' || singsIn(course)) return undefined;
   const proved = new Set<string>();
   const tried = new Map<string, number>();
   void setup;
@@ -340,10 +340,10 @@ export function migratePlacedTier(course: CourseId, starts: Partial<Record<strin
   const into = new Set<string>();
   // SPEC-VOICE-2 §6.2 (review fix): a voice family counts when it has placed levels (`voicePlaced`), not by its start: a
   // translated v1 start can be 1 while v1 placed levels after it (v-time 3 → 2411, with 1101 and 1102 placed)
-  const fams = course === 'voice' && voicePlaced ? [...new Set([...Object.keys(starts), ...Object.keys(voicePlaced)])] : Object.keys(starts);
+  const fams = singsIn(course) && voicePlaced ? [...new Set([...Object.keys(starts), ...Object.keys(voicePlaced)])] : Object.keys(starts);
   for (const f of fams) {
     const start = starts[f];
-    const has = course === 'voice' && voicePlaced ? (voicePlaced[f]?.length ?? 0) > 0 : typeof start === 'number' && start > 1;
+    const has = singsIn(course) && voicePlaced ? (voicePlaced[f]?.length ?? 0) > 0 : typeof start === 'number' && start > 1;
     if (!has || !own.has(f) || micBlindFamily(f)) continue;
     for (const ax of areasOf(course)) {
       if (ax.repertoire || MIDI_ONLY_AXES.includes(ax.id)) continue;

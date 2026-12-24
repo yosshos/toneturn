@@ -24,7 +24,7 @@ import { VOICE_FAMILIES } from './voiceFamilies';
 import { TX_LEVELS } from './transcribe';
 import { COURSE_GAMES } from '../ui/courseRows';
 import { GAME_STAGE_TIERS, gameTierKey } from './badgeFacts';
-import { idsIn, prefixProfile, singsIn } from './registry/owner';
+import { courseTop, idsIn, prefixProfile, singsIn } from './registry/owner';
 import { localDayOf } from './localDay';
 import { AXIS_INFO, EXPRESSION_AXES, isExprId, parseExpr, type ExprAxis } from './drills/expr';
 import { comboCeil, masteredAtOf, MASTERED_SHARE } from './drills/load';
@@ -627,10 +627,10 @@ const SPECS: Spec[] = [
       return single({ at: dates.sort().pop()!, fact: { course } });
     } }),
   S({ id: 'L05', slug: 'area-peak', family: 'L', courses: ALL, hidden: false, tiers: null, feed: 'never', source: 'area', name: { en: 'Area Peak', he: 'פסגת תחום' }, fact: { en: '{area} · {date}', he: '{area} · {date}' },
-    instances: (c) => [...new Set(c.levelUps.filter((u) => u.area !== '*' && u.to >= (u.course === 'voice' ? 7 : 8)).map((u) => `${u.course}:${u.area}${trackSeg(u)}`))],
+    instances: (c) => [...new Set(c.levelUps.filter((u) => u.area !== '*' && u.to >= courseTop(u.course)).map((u) => `${u.course}:${u.area}${trackSeg(u)}`))],
     measure: (c, inst) => {
       const [course, area, track] = (inst ?? '').split(':');
-      const top = course === 'voice' ? 7 : 8;
+      const top = courseTop(course);
       return single(minDated(c.levelUps.filter((u) => u.course === course && u.area === area && sameTrack(u, track) && u.to >= top).map((u) => ({ at: u.at, fact: { area } }))));
     } }),
   S({ id: 'L06', slug: 'two-courses', family: 'L', courses: ALL, hidden: false, tiers: [2, 3], type: 'count', feed: 'never', source: 'area', unit: 'courses', name: { en: 'Two Courses', he: 'שני קורסים' }, fact: { en: '{n} courses · {date}', he: '{n} קורסים · {date}' },
@@ -919,7 +919,7 @@ const SPECS: Spec[] = [
     } }),
   S({ id: 'E02', slug: 'read-at-sight', family: 'E', courses: INSTRUMENT_COURSES, hidden: false, tiers: { keys: [25, 100, 250], guitar: [3, 6, 10], bass: [5, 12, 25], drums: [5, 12, 25] }, type: 'count', feed: 'never', source: 'channels', unit: 'sight', name: { en: 'Read at Sight', he: 'קוראים ממבט ראשון' }, fact: { en: '{n} at sight · {date}', he: '{n} ממבט ראשון · {date}' },
     instances: perCourse(INSTRUMENT_COURSES),
-    supply: (_c, co) => (co === 'keys' ? 'unbounded' : (({ ear: null, voice: null, keys: null, guitar: 17, bass: 42, drums: 42 } satisfies Record<CourseId, number | null>)[co] ?? NaN)),
+    supply: (_c, co) => ({ ear: NaN, voice: NaN, keys: 'unbounded', guitar: 17, bass: 42, drums: 42 } as const satisfies Record<CourseId, number | 'unbounded'>)[co],
     measure: (c, inst) => units(itemsOf(c, inst).filter((i) => (i.st.channels?.['page-sight']?.clean ?? 0) >= 1).map((i) => dateUnit(i, i.st.channels?.['page-sight']?.at))) }),
   S({ id: 'E03', slug: 'transcription', family: 'E', courses: ['keys', 'guitar', 'bass', 'ear'], global: true, hidden: false, tiers: [2, 4, 6, 8], type: 'ordinal', feed: 'never', source: 'transcribe', name: { en: 'Transcription', he: 'תמלול' }, fact: { en: 'L{n} · {date}', he: 'L{n} · {date}' },
     supply: () => TX_LEVELS.length,

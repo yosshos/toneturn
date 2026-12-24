@@ -50,6 +50,28 @@ import { customFromDrill, customIncluded, customProblems, handsModeOf, PRESETS, 
 import { improvCaptureOpts } from '../src/engine/drills/bassNiche';
 import { sightDrill } from '../src/engine/channelPlan';
 import { COURSE_IDS } from '../src/engine/courses';
+import { DYN_NAMES } from '../src/engine/courseSocial';
+import { GAME_TIERS } from '../src/engine/gameTiers';
+import { measurePlan } from '../src/engine/mySong';
+import { doseKinds, gameBlockMinutes, presetsOf } from '../src/engine/dailyAllocation';
+import { gradeHint, topOf } from '../src/engine/progressModel';
+import { dailyQuests } from '../src/engine/quests';
+import { legacyFocus, legacyJazzInstrument, unchosen } from '../src/engine/styleFocus';
+import { setupNeeded } from '../src/engine/courseStart';
+import { coursesFromProfile, playsKeys } from '../src/engine/courses';
+import { keyInstOf } from '../src/engine/newGamesKit';
+import { wayLabel } from '../src/engine/repertoire';
+import { libraryFor, pieceActions, pieceDrillCourse } from '../src/engine/repLibrary';
+import { sungRule } from '../src/engine/sungRule';
+import { proposeTilt } from '../src/engine/aiTilt';
+import { improvMode } from '../src/engine/workout2';
+import { intakeSettings } from '../src/engine/intake';
+import { lookSeconds } from '../src/engine/reading/preview';
+import { ownerEdges } from '../src/engine/offer/ownerEdges';
+import { itemInputOf } from '../src/speech/inputSource';
+import { reportLabel } from '../src/content/openers';
+import { depthCounts } from '../src/partner/counts';
+import { bassTuningOf, courseInstrumentOf, migrateBassTuning, neckTuningOf } from '../src/storage/progress';
 import { ladderFamiliesFor, ladderHiddenFor, techDifficulty } from '../src/engine/ladderFacts';
 
 const OUT = process.env.INST_SWEEP_OUT;
@@ -226,6 +248,34 @@ describe.skipIf(!run)('instrument sweep: the same drills, verdicts, tempo steps 
     }
     for (const inst of INST) put(`techDiff|${inst}`, families(inst).flatMap((f) => f.levels.map((l) => [l.id, techDifficulty(l.id)])));
   }, 1_200_000);
+
+  it('course by course', () => {
+    const PLAYS = [[], ['keys'], ['piano'], ['guitar'], ['bass'], ['guitar', 'bass'], ['bass', 'keys'], ['voice'], ['drums'], ['voice', 'guitar', 'drums']];
+    const sec = { start: 0, end: 30 };
+    const beats = { bpm: 100, times: Array.from({ length: 60 }, (_, i) => i * 0.6), conf: 0.9, confidence: 0.9, offset: 0 };
+    const line = { notes: Array.from({ length: 40 }, (_, i) => ({ midi: 40 + (i % 5), start: i * 0.6, dur: 0.5, end: i * 0.6 + 0.5 })), confidence: 0.9 };
+    const chords = { segs: Array.from({ length: 12 }, (_, i) => ({ start: i * 3, end: i * 3 + 3, sym: 'C', conf: 0.9 })), coverage: 0.9 };
+    const songs = [[beats, line, 0.9, line, chords], [beats, null, 0, null, chords], [beats, null, 0, line, null], [beats, line, 0.9, null, null], [null, line, 0.9, line, chords], [null, null, 0, null, null], [beats, null, 0, null, null]].map(([b, m, mc, bs, ch]) => ({ v: 3, duration: 36, analysedSec: 36, beats: b, melody: m, melodyConf: mc, bass: bs, sections: [sec], chords: ch, key: null }));
+    for (const c of COURSE_IDS) {
+      put(`course|games|${c}`, Object.values(GAME_TIERS).map((g) => [g.game, g.source(c), DYN_NAMES.length]));
+      put(`course|song|${c}`, songs.map((a) => safe(() => measurePlan(a as never, c))));
+      put(`course|day|${c}`, [undefined, 'jazz', 'pop', 'classical'].map((r) => presetsOf(c, r)).concat([doseKinds(c), [20, 30, 45].flatMap((T) => [4, 5, 6, 9].map((s) => gameBlockMinutes(c, T, s)))] as never[]));
+      put(`course|top|${c}`, [topOf(c), ...[null, 0, 1, 4, 7, 7.5, 8, 9].flatMap((l) => [gradeHint(c, l), gradeHint(c, l, { syllabus: true, reliable: true })])]);
+      put(`course|quests|${c}`, ['2026-12-20', '2026-12-21', '2026-12-22', '2026-12-23', '2026-12-24', '2026-12-25', '2026-12-26'].map((day) => safe(() => dailyQuests({ course: c, day, events: [{ id: 'g:1', at: `${day}T10:00:00.000Z`, skill: 'instrument', score: 1, correct: true, difficulty: 700, tags: [{ skill: 'timing', w: 1 }] }], sessions: ['tech1'], minutesToday: 12, stepsToday: 1, tierRuns: [] } as never))));
+      const olds = [{}, { emphasis: 'classical' }, { emphasis: 'both' }, { emphasis: 'jazz' }, { bassTrack: 'prog' }, { bassTrack: 'jazz' }, { guitarAddOns: ['jazz'] }, { guitarAddOns: ['flamenco', 'prog', 'x'] }, { guitarAddOns: [] }];
+      put(`course|styles|${c}`, olds.map((drills) => [legacyFocus({ drills } as never, c), legacyJazzInstrument({ drills } as never, c), unchosen({ drills } as never, c)]));
+      put(`course|setup|${c}`, [{}, { midiInput: true }, { drumKit: { done: true } }, { voiceRange: {} }, { headphones: false }, { courseStart: { [c]: { setupAt: 'x' } } }].map((s) => setupNeeded(c, s as never)));
+      put(`course|misc|${c}`, [PLAYS.map((p) => keyInstOf(c, p)), sungRule(c, 900), improvMode(c), improvMode(c, false), (['bit', 'well', 'new'] as const).map((r) => reportLabel(c, r)), pieceDrillCourse(c, 'guitar'), pieceDrillCourse('x', c), courseInstrumentOf({ activeCourse: c, instrument: 'voice' } as never), neckTuningOf({ activeCourse: c, tuning: 'drop-d' } as never), neckTuningOf({ activeCourse: c, tuning: 'bass6' } as never), safe(() => proposeTilt({ course: c, today: '2026-12-24', snaps: {} } as never))]);
+      put(`course|ways|${c}`, safe(() => libraryFor(c).slice(0, 400).map((e) => [(e.item?.ways ?? []).map((w) => wayLabel(w, c)), pieceActions(e, c, true, { melody: true }), pieceActions(e, c, false)])));
+    }
+    put('course|profile', ['sing', 'guitar', 'jazz', 'exam', 'all', undefined].flatMap((g) => PLAYS.map((p) => [coursesFromProfile(g, p), playsKeys(p)])));
+    put('course|intake', PLAYS.map((plays) => safe(() => intakeSettings({ plays } as never))));
+    put('course|tunings', ['bass', 'bass5', 'bass-dropd', 'upright', 'standard', 'open-g', undefined, 'violin'].map((tuning) => [bassTuningOf({ tuning } as never), migrateBassTuning({ tuning } as never)]));
+    put('course|look', ['piano', 'guitar', 'bass', 'drums', 'voice', undefined, null].map((instrument) => ([0, 4, 8] as const).map((level) => lookSeconds({ bars: 8, together: true, maxChord: 3, onsetsPerBar: 7, figures: true, keyAcc: 4, accPerBar: 1, clefOr8va: true } as never, { level, stage: 'c', instrument }))));
+    put('course|edges', ownerEdges());
+    put('course|inputs', INST.map((i) => families(i).map((f) => itemInputOf(levelDrills(f.levels[0], 'fifths-up')[0]))).concat([[itemInputOf({ sung: true, spec: { family: 'licks' } } as never)]]));
+    put('course|depth', depthCounts());
+  }, 600_000);
 
   it('writes / compares', () => {
     if (OUT) writeFileSync(OUT, JSON.stringify(rows, null, 1));

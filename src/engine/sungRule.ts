@@ -14,6 +14,7 @@
 
 import type { CourseId } from './courses';
 import { passCents } from './vocal';
+import { singsIn } from './registry/owner';
 
 export interface SungRule {
   course: 'ear' | 'voice';
@@ -37,7 +38,7 @@ export const EAR_INFO_CENTS = 25;
 
 /** The rule for a sung note in a lesson of this course (no course = Ear: the lesson engine's home). */
 export function sungRule(course: CourseId | null | undefined, difficulty?: number): SungRule {
-  if (course === 'voice') return { course: 'voice', passCents: passCents(difficulty), ownTuning: false, octaveFree: false };
+  if (singsIn(course)) return { course: 'voice', passCents: passCents(difficulty), ownTuning: false, octaveFree: false };
   return { course: 'ear', passCents: EAR_PASS_CENTS, ownTuning: true, octaveFree: true };
 }
 
