@@ -237,8 +237,9 @@ describe('a learner with no placement gets exactly what they got before', () => 
   const HW = (n: number) => storeRows(Object.fromEntries(['technique', 'touch', 'time', 'harmony', 'comping', 'solo', 'improv'].map((a) => [a, n])));
   const well = { ...S, courseStart: { keys: { report: 'well' } } } as never;
   // without the drill's glyphs (Drill.sig, 2026-12-22): they are how it is drawn, not what is offered
+  // without the mark of a key note (Note.keyNote, SPEC-FOCUS-NOTES): how a take is judged; the eight dumps differ in nothing else
   // (owner 2026-12-23: a block's `reserve`, what it goes on to when the plan is played, is read apart: the plan itself did not move)
-  const sha = (x: string) => createHash('sha1').update(x.replace(/,"sig":\{[^{}]*\}/g, '').replace(/,"reserve":\[[^\[\]]*\]/g, '')).digest('hex');
+  const sha = (x: string) => createHash('sha1').update(x.replace(/,"sig":\{[^{}]*\}/g, '').replace(/,"keyNote":\{(?:[^{}]|\{[^{}]*\})*\}/g, '').replace(/,"reserve":\[[^\[\]]*\]/g, '')).digest('hex');
   // the same dump: tests/placedLib.ts dumpOf. Taken at 861eb5c69 (before the placement change); re-taken 2026-12-22 for the
   // track rule: this learner is jazz only, and the one difference is that the classical cells (cadences-1 …) left the matrix
   // and the plan, and a gap opens a step of the learner's own track
