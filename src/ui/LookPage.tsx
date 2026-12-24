@@ -44,6 +44,8 @@ export interface LookCtx {
   onBurn?: (burns: number, same: boolean) => void;
   /** "Too hard, next" (owner 2026-12-22): leaves this passage for the host's next item, so nobody waits out the time. */
   onSkip?: () => void;
+  /** No clock: the player looks as long as he likes and starts it himself (the first check of someone new). */
+  open?: boolean;
   /** The learner's finger numbers are on (the look shows what the take will: fingersShown). */
   fingers?: boolean;
 }
@@ -96,7 +98,7 @@ export function useLook(drill: Drill, o: { ready: boolean; ctx?: LookCtx; onEnd:
     const met = passageMet(passage);
     const reading = freshReadingTake(drill);
     const stage: LookStage = o.ctx?.stage ?? (isStagedReading(drill.spec) ? stageOfItemId(drill.itemId) : 'c');
-    const want = lookOf(drill, { reading, met, level: o.ctx?.level ?? null, stage, level0: levelOf(drill) });
+    const want = o.ctx?.open ? null : lookOf(drill, { reading, met, level: o.ctx?.level ?? null, stage, level0: levelOf(drill) });
     // a look of this item left open (Back, a reload): burned — this passage gets no more time; the scope counts it
     const burn = want !== null ? takeBurn(passage, drill.itemId, o.ctx?.scope) : { burned: false, same: false, burns: 0 };
     return { met, seconds: burn.same ? null : want, burn };

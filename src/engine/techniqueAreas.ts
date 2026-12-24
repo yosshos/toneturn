@@ -58,6 +58,9 @@ export function rungTiersOf(course: CourseId, levelId: string, home: number): nu
   return [...ts].sort((a, b) => a - b);
 }
 
+/** The area whose levels are speeds too (the nps ladder of the rungs). */
+export const levelSpeedArea = (area: string): boolean => area === 'technique';
+
 /** SM §4.3 the rung's pass tempo (♩) on a drill of its level. */
 export function rungBpm(d: Drill, t: number): number {
   const inst = drillInst(d);
