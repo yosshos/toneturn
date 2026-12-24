@@ -15,7 +15,7 @@ import { NOTE_NAMES } from '../keyNames';
 import { isoLatin, LRI, PDI } from '../drills/isoLatin';
 import { TODAY_CARD } from './namedLick';
 import { scaleName } from './stageGen';
-import { fifthsOfSig } from './transcript';
+import { fifthsOfSig, noteOver, takeKeyOf } from './spelling';
 import { landPcs } from '../landing';
 
 type T2 = { en: string; he: string };
@@ -255,6 +255,8 @@ export interface TakeKeys {
   left: number[];
   /** The right hand's keys, one octave from the split. */
   right: number[];
+  /** A key's name over this chord, as the staff writes it. */
+  name: (midi: number) => string;
 }
 export function takeKeys(d: Drill, beat: number): TakeKeys | null {
   const g = d.goal.stage;
@@ -270,7 +272,7 @@ export function takeKeys(d: Drill, beat: number): TakeKeys | null {
   const left = [...new Set(d.notes.filter((n) => n.hand === 'L' && n.beat >= sc.at - EPS && n.beat < sc.at + sc.beats - EPS).map((n) => n.pitch))].sort((a, b) => a - b);
   const what = land || poolKindOf(g) !== 'scale' ? 'notes' : 'scale';
   const scale = g.level >= MODES_NAMED_FROM && sc.mode && what === 'scale' ? T(scaleName(sc.mode, 'en'), scaleName(sc.mode, 'he')) : null;
-  return { sym: sc.sym, what, scale: scale?.en ? scale : null, split: g.split ?? null, left, right };
+  return { sym: sc.sym, what, scale: scale?.en ? scale : null, split: g.split ?? null, left, right, name: (m) => noteOver(m, sc, takeKeyOf(d)) };
 }
 
 /** The left hand's job in a few words; null: no left hand in this take. */

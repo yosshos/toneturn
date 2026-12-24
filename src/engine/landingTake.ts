@@ -1,12 +1,11 @@
 // What became of a take's landing marks (landing.ts), from the take itself: the same line, read by the same rule cards, that graded it.
 import type { Drill, PlayedNote, TakeMetrics } from './drills/types';
 import { improvNotes } from './drills/analyze';
-import { fifthsOfSig } from './improv/transcript';
 import { landMarks, landResults, type LandResult } from './landing';
 
 /** An improvisation take's landings; null where it asked for none. */
 export function takeLandings(d: Drill, m: Pick<TakeMetrics, 'captured' | 'compOut' | 'bpm'>): LandResult[] | null {
-  const marks = landMarks(d, fifthsOfSig(d.keySig));
+  const marks = landMarks(d);
   if (!marks.length || !m.captured) return null;
   const bpm = m.bpm || d.startBpm;
   const beatMs = 60000 / bpm;

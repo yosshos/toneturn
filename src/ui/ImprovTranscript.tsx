@@ -12,6 +12,7 @@ import { VERDICT_PROFILES } from '../engine/verdict/bar';
 import { useEffect, useMemo, useRef, useState, type MutableRefObject, type ReactNode } from 'react';
 import { ScoreView, cursorPos, type ScoreOverlayCtx } from './ScoreView';
 import { landLegend, type LandLayer } from './LandingPatches';
+import { noteOver, takeKeyOf, type TakeKey } from '../engine/improv/spelling';
 import { landMarks, type LandMark, type LandResult } from '../engine/landing';
 import { LAND_WINDOW } from '../engine/ruleCards';
 import { useWide as useFills } from './pageRoom';
@@ -23,8 +24,6 @@ import { ROLE_WORD, type BarRole } from '../engine/improv/stageTask';
 import type { Drill } from '../engine/drills/types';
 import { classifyNotes, type CapturedNote, type StageGoal } from '../engine/improv/stageMeasure';
 import {
-  fifthsOfSig,
-  noteName,
   scaleLabel,
   transcriptOf,
   selectionBeats,
@@ -705,9 +704,9 @@ export function TxCounts({ t, mode, lang }: { t: Transcript; mode: TranscriptMod
 }
 
 /** One "Why?" line of a red note: the bar, the note and chord, what the rules wanted; fine jazz in general behind "Why?". */
-export function whyText(w: WhyLine, fifths: number, lang: Lang): { line: ReactNode; why?: ReactNode } {
+export function whyText(w: WhyLine, lang: Lang): { line: ReactNode; why?: ReactNode } {
   const he = lang === 'he';
-  const n = bd(noteName(w.midi, fifths));
+  const n = bd(w.names.note);
   const ch = bd(w.sym);
   const bar = he ? <>תיבה {bd(w.bar)}: </> : <>Bar {bd(w.bar)}: </>;
   let line: ReactNode;
@@ -739,17 +738,17 @@ export function whyText(w: WhyLine, fifths: number, lang: Lang): { line: ReactNo
     line = he ? (
       <>
         {bar}
-        {n} על {ch}; באקורד יש {bd(noteName(60 + w.want.pc, fifths))}.
+        {n} על {ch}; באקורד יש {bd(w.names.want ?? '')}.
       </>
     ) : (
       <>
         {bar}
-        {n} over {ch}; the chord has {bd(noteName(60 + w.want.pc, fifths))}.
+        {n} over {ch}; the chord has {bd(w.names.want ?? '')}.
       </>
     );
   else {
-    const sc = scaleLabel(w.want.mode, w.want.root, fifths, lang);
-    const near = bd(noteName(60 + w.want.near, fifths));
+    const sc = scaleLabel(w.want.mode, w.names.root, lang);
+    const near = bd(w.names.want ?? '');
     line = sc ? (
       he ? (
         <>
@@ -778,9 +777,9 @@ export function whyText(w: WhyLine, fifths: number, lang: Lang): { line: ReactNo
   const e = w.elsewhere;
   const why = !e || (w.want.kind !== 'ct' && w.want.kind !== '37') ? undefined : e.kind === 'approach' ? (
       he ? (
-        <>בג׳אז באופן כללי: צליל גישה טוב ל־{bd(noteName(e.to, fifths))}.</>
+        <>בג׳אז באופן כללי: צליל גישה טוב ל־{bd(w.names.to ?? '')}.</>
       ) : (
-        <>In jazz in general: a good approach to {bd(noteName(e.to, fifths))}.</>
+        <>In jazz in general: a good approach to {bd(w.names.to ?? '')}.</>
       )
     ) : he ? (
       <>בג׳אז באופן כללי: צליל של הסולם.</>
@@ -789,9 +788,9 @@ export function whyText(w: WhyLine, fifths: number, lang: Lang): { line: ReactNo
     );
   return { line, why };
 }
-function WhyRow({ w, fifths, lang }: { w: WhyLine; fifths: number; lang: Lang }) {
+function WhyRow({ w, lang }: { w: WhyLine; lang: Lang }) {
   const [open, setOpen] = useState(false);
-  const { line, why } = whyText(w, fifths, lang);
+  const { line, why } = whyText(w, lang);
   return (
     <div className="tx-why" data-tx-why={w.bar}>
       {w.hand === 'L' && w.want.kind === 'has' ? <TxFit ok={false} /> : <TxHead c="out" />}
@@ -819,7 +818,8 @@ type PlayMode = 'band' | 'line' | 'loop';
 export interface TxSource {
   g: StageGoal;
   meter: number;
-  fifths: number;
+  /** The take's key, for its names (engine/improv/spelling.ts). */
+  key: TakeKey;
   band: (beatS: number, b0: number) => NoteEvent[];
   /** The notes the take writes out (Drill.notes): played as written, by the rules. */
   written?: Drill['notes'];
@@ -833,7 +833,7 @@ export interface HeardNote {
   dur?: number;
 }
 /** A Drills / Repertoire improvisation take's source: its stage goal, its key, its own band. */
-export const txSourceOf = (d: Drill): TxSource => ({ g: d.goal.stage!, written: d.notes, land: landMarks(d, fifthsOfSig(d.keySig)), meter: d.meter || 4, fifths: fifthsOfSig(d.keySig), band: (beatS, b0) => backingEvents(d, beatS, true, (b) => (b - b0) * beatS) });
+export const txSourceOf = (d: Drill): TxSource => ({ g: d.goal.stage!, written: d.notes, land: landMarks(d), meter: d.meter || 4, key: takeKeyOf(d), band: (beatS, b0) => backingEvents(d, beatS, true, (b) => (b - b0) * beatS) });
 /** The take played back: the notes as recorded (MIDI on the app's piano) and, by choice, the band — the playing bar reported. */
 function usePlayback(src: TxSource, notes: readonly CapturedNote[], bpm: number, meter: number) {
   const [on, setOn] = useState(false);
@@ -992,8 +992,8 @@ export function TakeTranscript({
   /** The learner comped under the line (TakeMetrics.compOut): one neutral message, nothing marked. */
   compOut?: boolean;
 }) {
-  const { g, meter, fifths } = src;
-  const t = useMemo(() => transcriptOf(g, notes, { meter, fifths, mode, bpm, comp: compOut }), [g, notes, meter, fifths, mode, bpm, compOut]);
+  const { g, meter, key } = src;
+  const t = useMemo(() => transcriptOf(g, notes, { meter, key, mode, bpm, comp: compOut }), [g, notes, meter, key, mode, bpm, compOut]);
   const land = useMemo<LandLayer | null>(() => (src.land?.length && landed ? { marks: src.land, results: landed } : null), [src.land, landed]);
   const wide = useWide();
   const grand = t.lh !== 'none';
@@ -1058,6 +1058,7 @@ export function TakeTranscript({
     },
     { mark: <Icon k="swap" size={14} />, label: tx('swipe', lang), id: 'map-swipe' },
   ];
+  const keptName = (k: { bar: number; midi: number }) => t.piece.notes.find((n) => n.bar + 1 === k.bar && n.midi === k.midi)?.spell ?? noteOver(k.midi, null, key);
   const landMarksWords = land ? landLegend(land, lang) : [];
   const sheet = (
     <div
@@ -1239,7 +1240,7 @@ export function TakeTranscript({
       {!listen &&
         !selecting &&
         mode === 'graded' &&
-        (t.lh === 'voicings' ? lhWhy.slice(0, 2) : why).slice(0, wide ? 2 : 1).map((w) => <WhyRow key={`${w.bar}:${w.ni}`} w={w} fifths={fifths} lang={lang} />)}
+        (t.lh === 'voicings' ? lhWhy.slice(0, 2) : why).slice(0, wide ? 2 : 1).map((w) => <WhyRow key={`${w.bar}:${w.ni}`} w={w} lang={lang} />)}
       {!listen && !selecting && mode === 'graded' && lhRes?.credit && <CreditRow c={lhRes.credit} lang={lang} every={g.lhFree === 'line4'} />}
       {wide && (
         <section className="tx-card k-card" data-tx-legend-card="1">
@@ -1337,11 +1338,11 @@ export function TakeTranscript({
               {sent.keepsOut[0] ? (
                 he ? (
                   <>
-                    ; ה־{bd(noteName(sent.keepsOut[0].midi, fifths))} בתיבה {bd(sent.keepsOut[0].bar)} נשאר
+                    ; ה־{bd(keptName(sent.keepsOut[0]))} בתיבה {bd(sent.keepsOut[0].bar)} נשאר
                   </>
                 ) : (
                   <>
-                    ; the {bd(noteName(sent.keepsOut[0].midi, fifths))} in bar {sent.keepsOut[0].bar} is kept
+                    ; the {bd(keptName(sent.keepsOut[0]))} in bar {sent.keepsOut[0].bar} is kept
                   </>
                 )
               ) : (
@@ -1413,19 +1414,19 @@ export function LiveLeadSheet({
    *  phone, which has no room for a second staff before it is played: as the notes come). */
   bass?: boolean;
 }) {
-  const { g, meter, fifths, written } = src;
+  const { g, meter, key, written } = src;
   const notes = useMemo(() => liveNotes({ g, meter, written }, given ?? [], heard ?? [], roles), [g, heard, given, roles, meter, written]);
   const t = useMemo(
     () =>
       transcriptOf({ ...g, feel: 'straight' }, notes, {
         meter,
-        fifths,
+        key,
         mode: open && colours ? 'open' : 'live',
         live: true,
         colours,
         ...(bpm ? { bpm } : {}),
       }),
-    [g, notes, meter, fifths, colours, open, bpm],
+    [g, notes, meter, key, colours, open, bpm],
   );
   const land = useMemo<LandLayer | null>(() => (src.land?.length ? { marks: src.land, results: landed ?? null, now: beat >= 0 ? beat : null } : null), [src.land, landed, beat]);
   const wide = useWide();
@@ -1470,7 +1471,7 @@ export function LiveLegend({ src, heard, landed, colours, lang }: { src: TxSourc
     const missed = landed?.some((x) => x.state === 'missed');
     return new Set([...(ns.some((n) => n.rule === 'in') ? ['in'] : []), ...(missed || ns.some((n) => n.rule === 'out') ? ['out'] : []), ...(ns.some((n) => n.appr) ? ['appr'] : []), 'fit', 'nofit']);
   }, [src, heard, landed, colours]);
-  const t = useMemo(() => transcriptOf(src.g, [], { meter: src.meter, fifths: src.fifths, mode: 'live' }), [src]);
+  const t = useMemo(() => transcriptOf(src.g, [], { meter: src.meter, key: src.key, mode: 'live' }), [src]);
   const items = src.land?.length ? landLegend({ marks: src.land, results: landed ?? null }, lang) : [];
   if (colours) return <TxLegend t={t} mode="live" lang={lang} inline before={items} only={shown} />;
   return items.length ? <Legend inline lang={lang} items={items} data-tx-legend="land" /> : null;

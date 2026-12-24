@@ -5,7 +5,8 @@
 // the legend's marks are here too, so they are the drawing's own.
 import type { ReactNode } from 'react';
 import { cursorPos, type ScoreGeometry } from '../engine/piece/scoreCursor';
-import { TOP_LINE, stepOf, type LandMark, type LandResult } from '../engine/landing';
+import { TOP_LINE, type LandMark, type LandResult } from '../engine/landing';
+import { staffStep } from '../engine/improv/spelling';
 import type { LegendItem } from './kit';
 
 type Lang = 'en' | 'he';
@@ -47,24 +48,24 @@ const Cross = ({ x, y }: { x: number; y: number }) => (
 );
 
 /** What each mark shows now. */
-export function landStates(l: LandLayer): { m: LandMark; state: LandState; played?: number }[] {
+export function landStates(l: LandLayer): { m: LandMark; state: LandState; played?: number; name?: string }[] {
   const running = !l.results && l.now !== null && l.now !== undefined && l.now >= 0;
   const next = running ? l.marks.find((m) => m.beat > l.now! + 0.05) : undefined;
   return l.marks.map((m) => {
     const r = l.results?.find((x) => Math.abs(x.beat - m.beat) < 1e-6);
-    if (r?.state === 'hit' || r?.state === 'missed') return { m, state: r.state, ...(r.played !== undefined ? { played: r.played } : {}) };
+    if (r?.state === 'hit' || r?.state === 'missed') return { m, state: r.state, ...(r.played !== undefined ? { played: r.played, name: r.name } : {}) };
     return { m, state: m === next ? 'next' : 'open' };
   });
 }
 
 /** The layer over the drawing (SVG in its own units). `start`: the quarter beat of the first bar drawn; `head`: a written note's
  *  centre by its pitch and quarter beat. */
-export function LandingPatches({ land, geo, bars, start, fifths, head }: { land: LandLayer; geo: ScoreGeometry; bars: readonly { beats: number }[]; start: number; fifths: number; head: (midi: number, q: number) => { x: number; y: number; sp: number; top: number; bass?: boolean; acc?: boolean } | null }) {
+export function LandingPatches({ land, geo, bars, start, head }: { land: LandLayer; geo: ScoreGeometry; bars: readonly { beats: number }[]; start: number; head: (midi: number, q: number) => { x: number; y: number; sp: number; top: number; bass?: boolean; acc?: boolean } | null }) {
   const q = land.q ?? 1;
   const total = bars.reduce((a, b) => a + b.beats, 0);
   const patches: ReactNode[] = [];
   const marks: ReactNode[] = [];
-  for (const { m, state, played } of landStates(land)) {
+  for (const { m, state, played, name } of landStates(land)) {
     const at = m.beat * q - start;
     if (at < -1e-6 || at >= total - 1e-6) continue;
     const key = `${m.beat}:${m.midis[0]}`;
@@ -91,11 +92,11 @@ export function LandingPatches({ land, geo, bars, start, fifths, head }: { land:
     const half = side && side.sys === bar.sys ? Math.abs((side.left / 100) * geo.width - x) : 0;
     const w = Math.max(MIN_W, half * 2);
     const top = g.y0 + (geo.topLine ?? 40);
-    const places = state === 'hit' && played !== undefined ? [played] : m.midis;
+    const places: [number, string][] = state === 'hit' && played !== undefined && name ? [[played, name]] : m.midis.map((p, i) => [p, m.names[i]]);
     patches.push(
-      <g key={key} data-land={m.beat} data-land-state={state} data-land-notes={places.join(' ')}>
-        {places.map((p) => (
-          <Patch key={p} state={state} x={x} y={top + (TOP_LINE - stepOf(p, fifths)) * 5} w={w} sp={10} />
+      <g key={key} data-land={m.beat} data-land-state={state} data-land-notes={places.map(([, n]) => n).join(' ')}>
+        {places.map(([p, n]) => (
+          <Patch key={p} state={state} x={x} y={top + (TOP_LINE - staffStep(p, n)) * 5} w={w} sp={10} />
         ))}
       </g>,
     );

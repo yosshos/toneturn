@@ -6,12 +6,12 @@ import '../src/engine/topics';
 import { generate } from '../src/engine/drills/generate';
 import { analyzeTake } from '../src/engine/drills/analyze';
 import type { Drill, DrillSpec, PlayedNote } from '../src/engine/drills/types';
-import { headResults, landMarks, landResults, stepOf } from '../src/engine/landing';
+import { headResults, landMarks, landResults } from '../src/engine/landing';
 import { takeLandings } from '../src/engine/landingTake';
 import { LAND_CARDS, LAND_WINDOW, checkCard } from '../src/engine/ruleCards';
 import { STAGES } from '../src/engine/improv/stageLadder';
 import { keysNeeded, passLines, scaleHidden, takeKeys, taskSentence } from '../src/engine/improv/stageTask';
-import { fifthsOfSig } from '../src/engine/improv/transcript';
+import { staffStep } from '../src/engine/improv/spelling';
 import { DEVICE_SETTINGS } from '../src/storage/progress';
 import { landLegend, landStates } from '../src/ui/LandingPatches';
 import { ImproTake } from '../src/ui/ImproTake';
@@ -25,7 +25,7 @@ const stage = (code: string, key = 0, o: Partial<DrillSpec> = {}): Drill => {
   const i = STAGES.findIndex((s) => s.code === code);
   return generate({ family: 'k-istage', kind: 'is-stage', hands: 'R', option: i, key, tempo: STAGES[i].tempo[0], ...o } as DrillSpec);
 };
-const marksOf = (d: Drill) => landMarks(d, fifthsOfSig(d.keySig));
+const marksOf = (d: Drill) => landMarks(d);
 const switches = (key = 0) => generate({ family: 'k-switch', kind: 'sw-pair', hands: 'R', option: 0, key, tempo: 72 } as DrillSpec);
 /** One quarter note at each landing (`pick` its pitch), nothing else. */
 const play = (d: Drill, pick: (m: ReturnType<typeof marksOf>[number], k: number) => number | null, late = 0): PlayedNote[] => {
@@ -39,7 +39,6 @@ const play = (d: Drill, pick: (m: ReturnType<typeof marksOf>[number], k: number)
 describe('the marks: the accepted notes, each once, at each new chord', () => {
   it.each(KEYS)('I–IV–V in key %i: seven groups of the chord’s own notes on the staff; none where the same chord goes on', (key) => {
     const d = stage('2b', key);
-    const f = fifthsOfSig(d.keySig);
     const ms = marksOf(d);
     // C F G C | C F G C: the second chorus starts on the chord the first ended on
     expect(ms.map((m) => m.beat)).toEqual([0, 4, 8, 12, 20, 24, 28]);
@@ -48,7 +47,7 @@ describe('the marks: the accepted notes, each once, at each new chord', () => {
       expect(new Set(m.midis.map(mod12))).toEqual(new Set([0, 4, 7].map((x) => mod12(key + degs[k] + x))));
       expect(m.midis).toHaveLength(3);
       expect(m.win).toBe(0.25);
-      const st = m.midis.map((x) => stepOf(x, f)).sort((a, b) => a - b);
+      const st = m.midis.map((x, i) => staffStep(x, m.names[i])).sort((a, b) => a - b);
       // on the staff or a step off it, a third apart or more, no ladder of octaves
       expect(st[0]).toBeGreaterThanOrEqual(29);
       expect(st[2]).toBeLessThanOrEqual(39);
@@ -56,7 +55,7 @@ describe('the marks: the accepted notes, each once, at each new chord', () => {
       expect(st[2] - st[0]).toBeLessThan(7);
     });
     // the group moves as little as it can: no place more than a 4th from the nearest one before it
-    ms.slice(1).forEach((m, k) => m.midis.forEach((x) => expect(Math.min(...ms[k].midis.map((y) => Math.abs(stepOf(x, f) - stepOf(y, f))))).toBeLessThanOrEqual(3)));
+    ms.slice(1).forEach((m, k) => m.midis.forEach((x, i) => expect(Math.min(...ms[k].midis.map((y, j) => Math.abs(staffStep(x, m.names[i]) - staffStep(y, ms[k].names[j]))))).toBeLessThanOrEqual(3)));
   });
   it('every stage in every key: a pitch class is marked exactly when the grader’s own card takes it, inside its own window', () => {
     let n = 0;

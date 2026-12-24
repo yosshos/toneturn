@@ -36,6 +36,7 @@ import { chartDrillData, COMP_HITS } from '../drills/chartDrills';
 import { refHome } from '../stdKey';
 import type { StageGoal } from './stageMeasure';
 import { modeSpans } from '../verdict/keyNotes';
+import { noteOver, takeKeyOf } from './spelling';
 import { isModalTask, namesMode } from '../verdict/keyTable';
 import { FSI, isoLatin, isoLatinRest, PDI } from '../drills/isoLatin';
 import type { BandStyle } from '../band';
@@ -722,6 +723,16 @@ export function genImprovStage(s: DrillSpec): Drill {
     ? { en: `${tuneRec.title.en} · ${KEY_NAME(key, minor)}`, he: isoLatinRest(`${FSI}${tuneRec.title.en}${PDI} · ${KEY_NAME(key, minor)}`) }
     : { en: `${nb(st.name.en)} · ${KEY_NAME(key, minor)}`, he: `${nb(st.name.he)} · ${KEY_NAME(key, minor)}` };
   notes.sort((a, b) => a.beat - b.beat || a.pitch - b.pitch);
+  // (each written note by the chord it sounds over, a pushed one by the chord it comes early for: spelling.ts, a name only where the key
+  // signature would write another)
+  const takeKey = takeKeyOf({ keySig: SIG[mod12(home)], spec: { key } });
+  for (const n of notes) {
+    const over = (b: number) => scales.find((x) => b >= x.at - 1e-6 && b < x.at + x.beats - 1e-6);
+    const here = over(n.beat);
+    const next = over(n.beat + 0.5);
+    const name = noteOver(n.pitch, next && !here?.cts.includes(mod12(n.pitch)) && next.cts.includes(mod12(n.pitch)) ? next : here, takeKey);
+    if (name !== noteOver(n.pitch, null, { ...takeKey, minor: false })) n.spell = name;
+  }
   return {
     spec: { ...s, key, ...(minor && st.mode !== 'major' ? { minor: true } : {}) },
     itemId: itemIdOf({ ...s, key }),

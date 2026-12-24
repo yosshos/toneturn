@@ -1173,7 +1173,6 @@ function StaffScore({
             geo={geo}
             bars={bars}
             start={piece.bars[from]?.start ?? 0}
-            fifths={piece.fifths}
             head={(midi, q) => {
               const i = piece.notes.findIndex((n) => n.midi === midi && n.hand !== greyHand && Math.abs(n.start - q) < 0.01);
               const h = headCentre(geo, piece, i);

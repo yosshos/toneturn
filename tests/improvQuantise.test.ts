@@ -84,7 +84,7 @@ describe('ten crafted takes are written plainly', () => {
   it('6. a single grace a half step below: drawn small on its main note (slashed), never a cluster or a note of its own', () => {
     const line = [R(0, 62), R(0.5, 65), R(1 - ms(45), 68, ms(35)), R(1, 69), R(1.5, 72), R(2, 74, 1.4)];
     expect(graceTargets(line, BPM)).toEqual([-1, -1, 3, -1, -1, -1]);
-    const t = transcriptOf(g0, classifyNotes(g0, line), { meter: 4, fifths: 0, mode: 'graded', bpm: BPM });
+    const t = transcriptOf(g0, classifyNotes(g0, line), { meter: 4, key: { fifths: 0, minor: false }, mode: 'graded', bpm: BPM });
     expect(t.piece.notes.map((n) => n.midi)).toEqual([62, 65, 69, 72, 74]);
     expect(t.piece.notes[2].graces).toEqual([{ pitch: 68, slash: true }]);
     expect(t.piece.notes[2].start).toBe(1);
@@ -93,7 +93,7 @@ describe('ten crafted takes are written plainly', () => {
   });
   it('7. a double grace: two short notes before the main note, both on it, unslashed', () => {
     const line = [R(0, 60), R(1 - ms(90), 62, ms(35)), R(1 - ms(45), 63, ms(35)), R(1, 64, 0.9), R(2, 67)];
-    const t = transcriptOf(g0, classifyNotes(g0, line), { meter: 4, fifths: 0, mode: 'graded', bpm: BPM });
+    const t = transcriptOf(g0, classifyNotes(g0, line), { meter: 4, key: { fifths: 0, minor: false }, mode: 'graded', bpm: BPM });
     expect(t.piece.notes.map((n) => n.midi)).toEqual([60, 64, 67]);
     expect(t.piece.notes[1].graces).toEqual([{ pitch: 62 }, { pitch: 63 }]);
     expect(t.piece.notes[1].start).toBe(1);
@@ -103,7 +103,7 @@ describe('ten crafted takes are written plainly', () => {
     const line = [R(0, 65), R(1, 69), R(2 - ms(40), 61, ms(30)), R(2, 62, 0.9), R(3, 65)];
     const cap = classifyNotes(strict, line);
     expect(cap[2].rule).toBe('out'); // the grade itself is unchanged (raw notes)
-    const t = transcriptOf(strict, cap, { meter: 4, fifths: 0, mode: 'graded', bpm: BPM });
+    const t = transcriptOf(strict, cap, { meter: 4, key: { fifths: 0, minor: false }, mode: 'graded', bpm: BPM });
     expect(t.piece.notes.map((n) => [n.midi, n.start])).toEqual([
       [65, 0],
       [69, 1],
@@ -137,7 +137,7 @@ describe('every gallery take', () => {
   it('is written on a plain grid, with no cluster of a 2nd and no red note', () => {
     for (const tk of TX_TAKES) {
       const g = tk.strict ? strict : { ...g0, feel: tk.swing ? ('swing' as const) : ('straight' as const) };
-      const t = transcriptOf(g, classifyNotes(g, tk.notes), { meter: 4, fifths: 0, mode: tk.strict ? 'graded' : 'open', bpm: BPM });
+      const t = transcriptOf(g, classifyNotes(g, tk.notes), { meter: 4, key: { fifths: 0, minor: false }, mode: tk.strict ? 'graded' : 'open', bpm: BPM });
       for (const n of t.piece.notes) expect(onGrid([n.start], 0.25) || Math.abs(n.start * 3 - Math.round(n.start * 3)) < 1e-4, `${tk.id} ${n.start}`).toBe(true);
       const at = new Map<number, number[]>();
       for (const n of t.piece.notes) at.set(n.start, [...(at.get(n.start) ?? []), n.midi]);
