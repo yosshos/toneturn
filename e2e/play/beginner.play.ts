@@ -27,7 +27,7 @@ test('a new beginner enters the piano course', async ({ page }) => {
   // the opener, the keyboard check: on to the first lesson
   for (let i = 0; i < 14 && !(await page.locator('[data-named-keys]').count()); i++) {
     await page.waitForTimeout(1200);
-    const next = page.locator('[data-opener-start], [data-cs-setup-skip], [data-setup-next], .opener .btn.primary, main.onboarding .btn.primary, [data-course-hero] .btn.primary, [data-brief-play]').first();
+    const next = page.locator('[data-opener-start], [data-opener-skip], [data-setup-skip], [data-course-hero] .btn.primary, [data-brief-play]').first();
     if (await next.isVisible().catch(() => false)) await next.click({ timeout: 3000 }).catch(() => {});
     await run.shot(`on-the-way-${i}`);
   }

@@ -11,6 +11,9 @@ import { SUB_AREA, STEP_SUB, type PianoSubId } from '../subAreas';
 import { contentTier } from '../contentTier';
 import { FORM_NEW_AT, keySet, keyTableOf } from './keySets';
 
+/** The matrix asks for every cell of a step: its answer is kept per step, form and gate (the catalogue does not change). */
+const KEPT = new Map<string, readonly number[] | null>();
+
 /** The level whose key set a step is planned in, for a learner at `gate` in its sub-area. */
 export function plannedKeyLevel(levelId: string, tier: number, gate: number): number {
   const counts = [tier, ...rungTiersOf('keys', levelId, tier)].filter((t) => t <= gate + 1);
@@ -22,7 +25,13 @@ export function plannedKeyLevel(levelId: string, tier: number, gate: number): nu
  * instrument's; a piece, a sung item). Touch and Time have no key set of their own (no key is required there): what the plan
  * picks for them reads the technique keys of the level, so a beginner's balance exercise is not in D♭ either. `at`: a step named by its sub-area and level (a lick of the library).
  */
-export function plannedKeys(levelId: string, minor: boolean, gate: number, at?: { sub: PianoSubId; tier: number }): number[] | null {
+export function plannedKeys(levelId: string, minor: boolean, gate: number, at?: { sub: PianoSubId; tier: number }): readonly number[] | null {
+  const tag = at ? `${at.sub}@${at.tier}|${minor}|${gate}` : `${levelId}|${minor}|${gate}`;
+  let v = KEPT.get(tag);
+  if (v === undefined) KEPT.set(tag, (v = keysFor(levelId, minor, gate, at)));
+  return v;
+}
+function keysFor(levelId: string, minor: boolean, gate: number, at?: { sub: PianoSubId; tier: number }): number[] | null {
   const sub = at?.sub ?? (STEP_SUB[levelId] as PianoSubId | undefined);
   const tier = at?.tier ?? contentTier(levelId);
   if (!sub || tier === null || tier === undefined) return null;
