@@ -4,6 +4,7 @@
 import { describe, expect, it } from 'vitest';
 import '../src/engine/topics';
 import { catalog, generate } from '../src/engine/drills/generate';
+import { guitarCatalog } from '../src/engine/drills/guitar';
 import { analyzeTake, expTimeMs, setGradeTier } from '../src/engine/drills/analyze';
 import { leadMarks, topDirection } from '../src/engine/drills/leadMarks';
 import { gradedLevelOf } from '../src/engine/drills/takeMode';
@@ -63,6 +64,28 @@ describe('what the flag on every chord\'s top note says', () => {
     for (const f of ['k-rhythm', 'k-brazil', 'k-montuno', 'd-funk', 'd-diddles', 'b-slap', 'g-riff']) for (const { d: x } of ALL.filter((k) => k.d.spec.family === f)) expect([x.title.en, topLeads(x), leadMarks(x)]).toEqual([x.title.en, false, null]);
     for (const { d: x } of KEYS.filter((k) => k.d.goal.dynamics === 'voicing')) expect(topLeads(x)).toBe(false);
   });
+  it('every generator that flags the top of a chord, piano and guitar: the direction is on the page, no demand is silent', () => {
+    const silent: string[] = [];
+    const fams = new Set<string>();
+    for (const f of [...catalog(), ...guitarCatalog()])
+      for (const l of f.levels)
+        for (const x of l.specs) {
+          let d: Drill;
+          try {
+            d = generate({ ...x, key: Array.isArray(l.keys) ? l.keys[0] : 0 } as DrillSpec);
+          } catch {
+            continue;
+          }
+          if (String(f.id).startsWith('d-')) continue;
+          const by = new Map<string, boolean[]>();
+          for (const n of d.notes) by.set(`${n.hand}${n.beat}`, [...(by.get(`${n.hand}${n.beat}`) ?? []), !!n.accent]);
+          if (![...by.values()].some((g) => g.includes(true) && g.includes(false))) continue;
+          fams.add(f.id);
+          if (!topDirection(d)) silent.push(`${d.itemId}`);
+        }
+    expect(silent).toEqual([]);
+    for (const f of ['k-dimcol', 'k-cadlib', 'voicings', 'k-harm', 'g-cmel']) expect(fams.has(f), f).toBe(true);
+  }, 120_000);
   it('a sign on any note of a chord is the chord\'s: the staff no longer reads the first note alone', () => {
     const n = (midi: number, more: object = {}) => ({ midi, start: 4, dur: 1, bar: 1, hand: 'R', ...more }) as never;
     expect(onsetPerfOf([n(60), n(64), n(67, { accent: true, slur: 3 })])).toMatchObject({ accent: true, slur: 3 });
