@@ -44,7 +44,7 @@ import { gateFamilies } from '../verifiedContent';
 import { genLatinGuitar, guitarBrazilFamily, guitarGuajeoFamily } from './latinStyles'; // SPEC-JAZZ-NEIGHBOURS §2, §3
 import { genSoulGuitarDrill, guitarSoulFamily } from './soulStyles'; // SPEC-JAZZ-NEIGHBOURS §4
 import { realStrum } from './realChartDrills';
-import { familyStored, neckStored, prefixProfile, specProfile } from '../registry/owner';
+import { BOUNDARY_DEFAULTS, familyStored, neckStored, prefixProfile, specProfile } from '../registry/owner';
 import { MAJOR_KEY_NAMES } from '../keyNames';
 import { isStraightStd } from '../standardsLib';
 
@@ -470,7 +470,7 @@ export function finish(spec: DrillSpec, tu: Tuning, evs: Ev[], o: Fin): Drill {
   }
   notes.sort((a, b) => a.beat - b.beat || a.pitch - b.pitch);
   const beats = r6(Math.max(...notes.map((n) => n.beat + n.dur)));
-  const spec2: DrillSpec = { ...spec, instrument: spec.instrument ?? neckStored(familyStored(spec.family)) ?? 'guitar' };
+  const spec2: DrillSpec = { ...spec, instrument: spec.instrument ?? neckStored(familyStored(spec.family)) ?? BOUNDARY_DEFAULTS.neckDefault };
   return {
     spec: spec2,
     itemId: guitarItemId(spec),

@@ -919,7 +919,7 @@ const SPECS: Spec[] = [
     } }),
   S({ id: 'E02', slug: 'read-at-sight', family: 'E', courses: INSTRUMENT_COURSES, hidden: false, tiers: { keys: [25, 100, 250], guitar: [3, 6, 10], bass: [5, 12, 25], drums: [5, 12, 25] }, type: 'count', feed: 'never', source: 'channels', unit: 'sight', name: { en: 'Read at Sight', he: 'קוראים ממבט ראשון' }, fact: { en: '{n} at sight · {date}', he: '{n} ממבט ראשון · {date}' },
     instances: perCourse(INSTRUMENT_COURSES),
-    supply: (_c, co) => ({ ear: NaN, voice: NaN, keys: 'unbounded', guitar: 17, bass: 42, drums: 42 } as const satisfies Record<CourseId, number | 'unbounded'>)[co],
+    supply: (_c, co) => (({ ear: null, voice: null, keys: 'unbounded', guitar: 17, bass: 42, drums: 42 } as const satisfies Record<CourseId, number | 'unbounded' | null>)[co] ?? NaN),
     measure: (c, inst) => units(itemsOf(c, inst).filter((i) => (i.st.channels?.['page-sight']?.clean ?? 0) >= 1).map((i) => dateUnit(i, i.st.channels?.['page-sight']?.at))) }),
   S({ id: 'E03', slug: 'transcription', family: 'E', courses: ['keys', 'guitar', 'bass', 'ear'], global: true, hidden: false, tiers: [2, 4, 6, 8], type: 'ordinal', feed: 'never', source: 'transcribe', name: { en: 'Transcription', he: 'תמלול' }, fact: { en: 'L{n} · {date}', he: 'L{n} · {date}' },
     supply: () => TX_LEVELS.length,

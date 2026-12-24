@@ -6,7 +6,7 @@ import { COURSE_IDS, courseOfPlayed, type CourseId } from './courses';
 import type { RatingEvent } from './rating';
 import { parseRepLesson, repItem } from './repertoire';
 import { compOf, improvOf, techOf, testOf } from './sessionIds';
-import { courseKind, neckCourse } from './registry/owner';
+import { BOUNDARY_DEFAULTS, courseKind, neckCourse } from './registry/owner';
 
 export interface Quest {
   id: string;
@@ -59,7 +59,7 @@ export const DRUM_QUEST_GAMES = ['time-lock', 'ghost-control', 'rudiment-rush', 
 /** The 8 advanced games (0.70). */
 export const ADV_QUEST_GAMES = ['rush-voicing', 'rush-scale', 'rush-standard', 'reharm', 'transcribe', 'bhtime', 'riffecho', 'polylock'];
 /** The drill quest's picture: the course's instrument (keys for a course without one of its own). */
-const techGlyph = (c: CourseId): Quest['glyph'] => (courseKind(c) === 'kit' ? 'sticks' : (neckCourse(c) ?? 'keys'));
+const techGlyph = (c: CourseId): Quest['glyph'] => (courseKind(c) === 'kit' ? 'sticks' : (neckCourse(c) ?? BOUNDARY_DEFAULTS.soundCourseDefault));
 
 const POOL: Record<string, Make> = {
   run10: (d) => ({ id: 'run10', title: { en: '10 right answers in a row', he: '10 תשובות נכונות ברצף' }, now: bestRun(d.events, d.day), target: 10, color: '#3AB8FF', glyph: 'intervals' }),

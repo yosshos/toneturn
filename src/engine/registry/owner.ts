@@ -54,8 +54,7 @@ export const singsIn = (c: string | null | undefined): boolean => courseProfile(
 export const neckOf = (v: string | null | undefined): NeckProfile | null => profileOf(v).neck;
 /** The neck a tuning belongs to; a bowed string's tuning (violin, viola, cello: no row yet) reads as the shared play-back
  *  neck's, as before W6. */
-export const neckOfTuning = (tuningInstrument: string): NeckProfile => (Object.prototype.hasOwnProperty.call(INSTRUMENT_DEFS, tuningInstrument) ? neckOf(tuningInstrument) : null) ?? NECK_FALLBACK;
-const NECK_FALLBACK: NeckProfile = INSTRUMENT_DEFS.guitar.profile.neck;
+export const neckOfTuning = (tuningInstrument: string): NeckProfile => (Object.prototype.hasOwnProperty.call(INSTRUMENT_DEFS, tuningInstrument) ? neckOf(tuningInstrument) : null) ?? INSTRUMENT_DEFS[BOUNDARY_DEFAULTS.neckDefault].profile.neck;
 /** The voice an instrument's notes sound on in the app: `{ inst: 'bass' }` on the bass voice, nothing on the course's own. */
 export const soundOf = (v: string | null | undefined): { inst?: 'bass' } => (v && profileOf(v).bassLine ? { inst: 'bass' } : {});
 /** The `instrument` field of a stored spec: absent for the default instrument (every stored piano item), else named. */
@@ -278,6 +277,8 @@ export const BOUNDARY_DEFAULTS = {
   /** An instrument nobody gave (step 4, §2.3): the piano-first parameter defaults (`inst = …` of the Encore, ladder, tier and
    *  lick functions) and a stored settings.instrument that is no lick / neck instrument. Today's value, named. */
   instrumentDefault: 'piano',
+  /** A neck nobody named: a guitar family with no owner (a library piece), a tuning with no row (violin, viola, cello). */
+  neckDefault: 'guitar',
   /** A course with no sound of its own in the play-back and riff games (ear, voice, drums): the keys sound. */
   soundCourseDefault: 'keys',
 } as const;

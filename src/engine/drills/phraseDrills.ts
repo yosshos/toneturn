@@ -20,7 +20,7 @@ import { drillOf, alt, type BN } from './bass';
 import { PHRASE_KINDS, PHRASE_LEVEL_NAME, PHRASE_OPTIONS, PHRASE_SWING, callBars, earPhrase, levelOfKind, phraseChart, compUnder, phraseKeyLabel, swingBeat, type EarPhrase } from '../phraseEar';
 import { mod12 } from '../bebopVocab';
 import { RANGES } from '../instrumentRanges';
-import { soundOf } from '../registry/owner';
+import { BOUNDARY_DEFAULTS, soundOf } from '../registry/owner';
 
 type T2 = { en: string; he: string };
 type Listen = NonNullable<Drill['listen']>;
@@ -70,7 +70,7 @@ function callOf(p: EarPhrase, inst: Inst, swing: boolean): { notes: Listen['note
   }
   for (const n of p.notes) {
     const b = swingBeat(n.beat, swing);
-    notes.push({ beat: r6(b), dur: r6(Math.max(0.2, Math.min(n.dur * 0.92, at - 0.5 - b))), midi: [n.p], inst: soundOf(inst).inst ?? 'piano', vel: 0.8 });
+    notes.push({ beat: r6(b), dur: r6(Math.max(0.2, Math.min(n.dur * 0.92, at - 0.5 - b))), midi: [n.p], inst: soundOf(inst).inst ?? BOUNDARY_DEFAULTS.instrumentDefault, vel: 0.8 });
   }
   notes.sort((a, b) => a.beat - b.beat);
   return { notes, windows: [[0, until]], at, bars };
