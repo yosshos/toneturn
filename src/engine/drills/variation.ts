@@ -16,7 +16,7 @@ import { generate } from './generate';
 import { weakestAxis, type AxisVerdict } from './axisGrade';
 import { keyFacet } from './keyFacet';
 import { keyLickFamily, type Lick, type Shape } from './keyLicks';
-import { AXIS_INFO, exprLabel, exprMark, fits, gradientsOk, materialOf, withExpr, type ExprCombo, type ExprMaterial, type ExprValue } from './expr';
+import { AXIS_INFO, exprLabel, exprMark, fits, gradientsOk, materialOf, parseExpr, withExpr, type ExprCombo, type ExprMaterial, type ExprValue } from './expr';
 import { GAMMA_PRIOR, kCap, RHO_FLOOR, RHO_PRIOR } from './load';
 import type { PianoSubId } from '../subAreas';
 import { achieved, reachedBpm, touched } from './achievement';
@@ -329,6 +329,18 @@ function stack(ctx: VaryCtx, pick: Extract<Variation, { kind: 'expr' }>, xs: Exp
     c.push(v);
   }
   return { kind: 'expr', c };
+}
+
+/**
+ * Owner 2026-12-24: the first swing a player meets is the triplet's, as the band and the app's own licks swing. The values open together
+ * and one was drawn by chance, so a light swing (aim 55-65 %) could come first and call exact triplets too heavy. The other swings wait
+ * until a triplet one was played, on any item; where the triplet is not offered (above its fastest tempo, SWING_BPM) they come as before.
+ */
+export function swingFirst(xs: ExprValue[], items: Readonly<Record<string, ItemState>>): ExprValue[] {
+  const first = (v: ExprValue) => v.axis === 'swing' && v.value === 'triplet';
+  if (!xs.some(first) || !xs.some((v) => v.axis === 'swing' && !first(v))) return xs;
+  if (Object.entries(items).some(([id, st]) => id.includes(':x-swing-') && touched(st) && parseExpr(id).some(first))) return xs;
+  return xs.filter((v) => v.axis !== 'swing' || first(v));
 }
 
 const roleOf = (d: Drill): string | undefined => keyFacet(d)?.role;
