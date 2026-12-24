@@ -5,6 +5,7 @@
 
 import type { PitchClass } from '../pitch';
 import { spellIn } from '../aids';
+import { pcsAbove } from '../chordPcs';
 import { MODE_STEPS, type ModeId } from '../modes';
 import { modeDeg, spellDegree } from '../verdict/keyNotes';
 import type { StageGoal } from './stageMeasure';
@@ -43,7 +44,7 @@ const tonicOf = (k: TakeKey): { pc: number; name: string } => {
 export const minorSharps = (k: TakeKey): number[] => {
   if (!k.minor) return [];
   const t = tonicOf(k);
-  return [9, 11].filter((x) => spellDegree(t.name, x, x === 9 ? '6' : '7').endsWith('♯')).map((x) => mod12(t.pc + x));
+  return pcsAbove(t.pc, [9, 11].filter((x) => spellDegree(t.name, x, x === 9 ? '6' : '7').endsWith('♯')));
 };
 
 type Over = Pick<StageGoal['scales'][number], 'root' | 'cts' | 'sym' | 'mode'> & { pcs?: readonly number[] };
