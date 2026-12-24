@@ -165,8 +165,9 @@ function overlayOf(
         out.push(
           <g key={`role${bi}`} className={`tx-role ${role}`} data-tx-role={role} data-tx-role-bar={bi + 1}>
             <rect x={x0 + 1} y={g.y0 - 1} width={Math.max(0, x1 - x0 - 3)} height={staff - g.y0 + 48} rx={6} />
+            {/* (clear of the bar number before it, one digit or two) */}
             {first && (
-              <text x={x0 + 7} y={g.y0 + (o.stand ? 15 : 9)} fontSize={o.stand ? 16 : o.big ? 12 : 10}>
+              <text x={x0 + 7 + 6 * (String(bi + 1).length - 1)} y={g.y0 + (o.stand ? 15 : 9)} fontSize={o.stand ? 16 : o.big ? 12 : 10}>
                 {ROLE_WORD[role][o.lang]}
               </text>
             )}

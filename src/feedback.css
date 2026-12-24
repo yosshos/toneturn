@@ -964,6 +964,10 @@ html[data-motion='reduced'] .hw-wrong { animation: none; opacity: 0.9; }
   :root:root .impro-pass-foot .k-toggle, :root:root .impro-pass-foot label { font-size: var(--fs-sm); }
   :root:root .drill-run:has(.impro-lick) .lt2-inote { display: none; }
   :root .impro-hands .bk .kd-dot { font-size: 0; }
+  /* between two takes the marks' legend stands where the two hands' words stood (the result strip covers the foot of the screen):
+     the words keep their room, so the sheet and the keyboard do not move */
+  :root:root .impro-foot:has(> [data-tx-legend]) .impro-legend:has([data-impro-left]) { visibility: hidden; }
+  :root:root .impro-foot:has([data-impro-left]) > :is(.impro-hands, [data-tx-legend]) { grid-area: 1 / 1; }
 }
 /* a wide screen: the lick beside the task */
 @media (min-width: 900px) {
