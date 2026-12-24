@@ -1242,10 +1242,18 @@ export interface TakeMetrics {
    *  both and is one error (`errors.n` is the count). */
   wrong: number;
   missing: number;
+  /** Played in free time: no moment was asked, so no note is early or late, whatever tempo the take is handed on with. */
+  free?: true;
   timingMean: number | null;
   timingSD: number | null;
+  /** The spread of all the notes, where the take ran loose as a whole (verdict/say.ts spreadOf: the one number said and shown). */
+  spread?: number;
   /** ZOOMOUT-B: graded on a route whose timing calibration was skipped ("timing may be off"): early / late not judged. */
   latUncal?: boolean;
+  /** On such a route: every note right and only its time wavered. It counts by its notes: no tempo penalty (tempo/step.ts). */
+  timeAlone?: true;
+  /** An improvisation with rest bars: it played in them, or left its own bars empty (goal.playRest), so the tempo is not the matter. */
+  playRestMiss?: true;
   /** Owner 2026-12-13 (latency.ts steadyOffset): the take sat at a steady offset from the click (a sound delay, not
    *  rushing) and was judged with it removed: `timingMean`, `perNote[].dev` and the marks are the corrected ones; the raw
    *  mean is timingMean + ms. */
@@ -1370,6 +1378,8 @@ export interface TakeMetrics {
   /** The onset SD limit (ms) this take was graded against (tier / band / slow-tempo rules): the marks' window reads it
    *  (noteMarks markWin), so the staff and the verdict judge the time by the same number. */
   sdLim?: number;
+  /** Levels 0-3: the wider limit the take was graded on instead (verdict/levelLimits.ts; read through sdLimOf). */
+  sdRoom?: number;
   /** A timing factor (onset SD, one onset far off, IOI evenness, hands together) missed its limit (severity > 1). */
   timingFail?: true;
   /** Owner 2026-12-06 (L-143): the take ran steadily ahead of the click (− ms over the take) or fell behind it (+ ms);

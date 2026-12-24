@@ -25,7 +25,7 @@ import { useClockBeat, useTakeClock } from './useTakeClock';
 import { LatencyGateCard } from './LatencyCalibrate';
 import { liveRouteMs, reopenRouteCalibration, saveRouteCalibration, skipRouteCalibration, useRouteStatus } from './latencyGate';
 import { inputSource } from '../speech/inputSource';
-import { UNCAL_LINE } from '../engine/drills/notMeasured';
+import { UNCAL_PLAY_LINE } from '../engine/drills/notMeasured';
 import { lickInstrumentOf } from './lickInstrument';
 
 type Lang = 'he' | 'en';
@@ -168,7 +168,7 @@ export function UseIt({ lang, settings, lick, inst, onResult, vocab }: { lang: L
       </ol>
       {uncal && !running && (
         <p className="field-hint lat-uncal" data-lat-uncal="1">
-          {UNCAL_LINE[lang === 'he' ? 'he' : 'en']}{' '}
+          {UNCAL_PLAY_LINE[lang === 'he' ? 'he' : 'en']}{' '}
           <button type="button" className="link" onClick={() => gateSrc && reopenRouteCalibration(gateSrc, gateDev)} data-lat-recal="1">
             {lang === 'he' ? 'לכייל' : 'Calibrate'}
           </button>

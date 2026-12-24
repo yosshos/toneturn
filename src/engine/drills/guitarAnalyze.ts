@@ -780,7 +780,7 @@ export function chordCompleteness(drill: Drill, bpm: number, strums: Normalized[
  * only pitch + timing are judged; bends / vibrato / legato / mute / gaps stay null). Frames present = a microphone
  * take (bass: mic thresholds, A7); none = MIDI (note-offs used for the note-length rules, A9).
  */
-export function analyzeGuitarTake(drill: Drill, bpm: number, played: PlayedNote[], cal?: DrillCalibration, frames: GFrame[] = [], o: { /** B7: a MIDI guitar's pitch bend as a pitch trace (midiGuitar.ts bendTrace) — bends and vibrato are graded on it. */ pitchTrace?: GFrame[] } = {}): GuitarTakeMetrics {
+export function analyzeGuitarTake(drill: Drill, bpm: number, played: PlayedNote[], cal?: DrillCalibration, frames: GFrame[] = [], o: { /** B7: a MIDI guitar's pitch bend as a pitch trace (midiGuitar.ts bendTrace) — bends and vibrato are graded on it. */ pitchTrace?: GFrame[]; /** The exercise's level (AnalyzeOpts.level). */ level?: number | null } = {}): GuitarTakeMetrics {
   const beatMs = 60000 / bpm;
   const bassDrill = playsBassLine(drill);
   const steady = specProfile(drill.spec).steadiness;
@@ -797,7 +797,7 @@ export function analyzeGuitarTake(drill: Drill, bpm: number, played: PlayedNote[
   // The same holds for a dynamics shape (bass 16ths with a crescendo): pitch and timing are still judged.
   const judged: Drill = hasLoudness ? base : { ...base, goal: base.goal.dynamics ? { ...base.goal, dynamics: undefined } : base.goal, notes: base.notes.map((n) => (n.accent ? { ...n, accent: undefined } : n)) };
   // Bass timing limits (A7): mic SD ≤ 28 / CV ≤ .06 at every tempo; MIDI never stricter than SD 20 / CV .06.
-  const m = analyzeTake(judged, bpm, norm.played, cal, steady ? { thresholds: steadinessLimits(steady, tempoBand(npsOf(drill, bpm)), mic), mic } : { mic });
+  const m = analyzeTake(judged, bpm, norm.played, cal, steady ? { thresholds: steadinessLimits(steady, tempoBand(npsOf(drill, bpm)), mic), mic } : { mic, ...(o.level !== undefined ? { level: o.level } : {}) });
   // The shared analysis saw the substituted pitches; give the model line back to the per-note results.
   if (ruled) m.perNote.forEach((r, i) => (r.exp = drill.notes[i]));
   const gs = groupsOf(drill, bpm);

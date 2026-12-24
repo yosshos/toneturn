@@ -34,6 +34,17 @@ Every take with written notes, in every module:
 - No other lock: nothing else in the grader may fail a take because of a note error the 95 % allows.
 - The line names each error by its kind and place ("C instead of D, bar 3"), and how many are allowed.
 
+### 2.1 Room in time at Levels 0 to 3 (owner 2026-12-24)
+
+By the exercise's level, never the player's, and only where it loosens. A take is graded on the limits of every level first; only when it is not clean there is it graded with the room, and the better verdict stands. From Level 4 nothing changes. Wrong and missing notes get no room.
+
+| Level | Spread of the notes | Evenness | Hands together | Notes of one chord |
+|---|---|---|---|---|
+| 0-1 | 12 % of the gap | 15 % | 60 ms | 60 ms |
+| 2-3 | 9 % of the gap | 11 % | 45 ms | 45 ms |
+
+The gap is the one between two notes, or between two beats where the notes are further apart than the clicks. The table is `verdict/levelLimits.ts`. Pieces, the voice, drums and a bass line keep their own limits.
+
 ## 3. How clean: the size of the next step
 Passing is yes or no; the step up follows the quality q, 0.15 to 1, from one function (step.ts takeQuality), in every module that climbs a tempo, pieces included.
 

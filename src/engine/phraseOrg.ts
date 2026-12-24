@@ -57,22 +57,23 @@ const pc = (n: number): number => ((n % 12) + 12) % 12;
 const PHRASE_GAP = 1;
 
 export const PHRASE_BAND_NAME: Record<PhraseBand, T2> = {
-  monotonous: { en: 'monotonous', he: 'מונוטוני' },
-  organized: { en: 'organized', he: 'מאורגן' },
-  varied: { en: 'varied', he: 'מגוון' },
-  random: { en: 'random', he: 'אקראי' },
+  // (plain words on every level: the rubric's own, monotonous / organized / random, told a beginner nothing. Coordinator 2026-12-24)
+  monotonous: { en: 'one long line', he: 'קו אחד ארוך' },
+  organized: { en: 'clear phrases', he: 'משפטים ברורים' },
+  varied: { en: 'clear and varied phrases', he: 'משפטים ברורים ומגוונים' },
+  random: { en: 'scattered notes', he: 'צלילים מפוזרים' },
 };
 export const NOTE_BAND_NAME: Record<NoteBand, T2> = {
-  bland: { en: 'bland', he: 'תפל' },
-  colourful: { en: 'colorful', he: 'צבעוני' },
-  arbitrary: { en: 'arbitrary', he: 'שרירותי' },
+  bland: { en: 'mostly plain', he: 'רובם פשוטים' },
+  colourful: { en: 'colorful', he: 'צבעוניים' },
+  arbitrary: { en: 'often off the chord', he: 'הרבה מחוץ לאקורד' },
 };
 
 const TIPS: Record<string, T2> = {
   monotonous: { en: 'Leave space: play one bar, rest one, and sing the next idea first.', he: 'להשאיר מקום: תיבה מנגנים, תיבה נחים, ולשיר את הרעיון הבא קודם.' },
   random: { en: 'Fewer, longer phrases: hear the idea first, start it with a pickup, land it on the form.', he: 'פחות משפטים וארוכים יותר: לשמוע את הרעיון קודם, להתחיל באנקרוזה, לנחות על הצורה.' },
   organized: { en: 'Good phrases. Vary where they start and how long they run.', he: 'משפטים טובים. לגוון איפה הם מתחילים וכמה הם נמשכים.' },
-  varied: { en: 'Organized and varied phrasing.', he: 'משפטים מאורגנים ומגוונים.' },
+  varied: { en: 'Clear and varied phrases.', he: 'משפטים ברורים ומגוונים.' },
   bland: { en: 'Add color: chromatic neighbors around the arpeggio.', he: 'להוסיף צבע: שכנים כרומטיים סביב הארפג׳.' },
   arbitrary: { en: 'Aim at chord tones: arpeggios first, then fill them in with the scale.', he: 'לכוון לצלילי אקורד: קודם ארפג׳ים, ואז למלא אותם בסולם.' },
 };
@@ -188,5 +189,5 @@ export function phrasingSummary(bands: PhraseBand[]): T2 | null {
   const order: PhraseBand[] = ['varied', 'organized', 'monotonous', 'random'];
   const top = order.reduce((a, b) => (bands.filter((x) => x === b).length > bands.filter((x) => x === a).length ? b : a));
   const n = bands.length;
-  return { en: `Improvised phrasing: mostly ${PHRASE_BAND_NAME[top].en} (${n} takes)`, he: `משפטים באלתור: בעיקר ${PHRASE_BAND_NAME[top].he} (${n} ניסיונות)` };
+  return { en: `Improvised lines: mostly ${PHRASE_BAND_NAME[top].en} (${n} takes)`, he: `קווים באלתור: בעיקר ${PHRASE_BAND_NAME[top].he} (${n} ניסיונות)` };
 }

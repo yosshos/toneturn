@@ -112,7 +112,7 @@ import { namedOnce } from './coachBar';
 import { RESULT_READ_MIN_MS } from '../speech/talk';
 import { piano, store, tts } from './services';
 import { spokenMs, toniSays, useToniReady } from './takeVoice';
-import type { TakeVerdict } from '../speech/spokenTake';
+import { verdictSaid, type TakeVerdict } from '../speech/spokenTake';
 import { HF_OFF, HF_REVIEW_MS, listTail, useHandsFree } from './handsFree';
 import { pauseActivity, resumeActivity } from './activity';
 import { afterLineGapMs, untilRead, type LineOnScreen } from '../engine/piece/between';
@@ -376,7 +376,7 @@ import { coolingDown, heatLevel, itemStatus, withCeiling, type ItemStatus } from
 import { askedBpm, keySessionLadder, subDrill, takePlay } from '../engine/drills/stages';
 import { withKeyLead, withKeyRound } from '../engine/practice/keyRound';
 import { hearingAllowance, overHearings } from '../engine/practice/hearings';
-import { chunkedFor, isChunkTake } from '../engine/drills/earChunks';
+import { callSize, chunkedFor, isChunkTake } from '../engine/drills/earChunks';
 import { keyPreferOf } from './courseProgress';
 import { linkOpenSides } from '../engine/drills/switchFamily';
 import { KS_MINUTES, ksPlan, stageView, startLine } from '../engine/drills/keyCoach';
@@ -3143,7 +3143,9 @@ function DrillRun({ onMode, subW, lang, ds, cal, queue, start, items, onTake, on
   const stayOf = (b: number) =>
     !drill || coach || round || atTarget
       ? null
-      : stayAfterClean({ itemId: drill.itemId, bpm: b, target: itemTargetBpm(drill), takes: count.current.takes, last: i >= queue.length - 1, single: solo, fresh: isFreshCall(drill.spec), reading: isReadingCall(drill.spec), timed: !drill.untimed });
+      : stayAfterClean({ itemId: drill.itemId, bpm: b, target: itemTargetBpm(drill), takes: count.current.takes, last: i >= queue.length - 1, single: solo, fresh: isFreshCall(drill.spec), reading: isReadingCall(drill.spec), timed: !drill.untimed, ...(drill.listen ? { earCleans: earRun.current.id === drill.itemId ? earRun.current.n : 0 } : {}) });
+  /** By ear: whole calls clean at the target, in a row (stepSession.ts EAR_CLEANS). */
+  const earRun = useRef<{ id: string; n: number }>({ id: '', n: 0 });
   const hfMiss = useRef(0);
   // SPEC-CLIMB-SYNC §9.2a: a list run's miss memory (misses in a row, the bars) and today's last clean speed per item
   const runMiss = useRef<MissRun | null>(null);
@@ -3795,7 +3797,9 @@ function DrillRun({ onMode, subW, lang, ds, cal, queue, start, items, onTake, on
   const done = (m00: TakeMetrics, _played: PlayedNote[], frames?: TakeFrames, diagPlayed?: PlayedNote[]) => {
     // AUDIT-BY-EAR G1 / G3: the take used up its fresh call (the next take draws a new one) and keeps its hearings and salt
     const fc = drill.spec.salt ? consumeFreshCall(drill.itemId) : null;
-    const m0: TakeMetrics = drill.spec.salt ? { ...m00, salt: drill.spec.salt, hearings: fc && fc.salt === drill.spec.salt ? fc.hearings : 1, ...(drill.chunk ? { ck: drill.chunk.len } : {}) } : m00;
+    // (the notes of the call it played: a whole short call too, so its misses are counted, earChunks.ts)
+    const earLen = drill.chunk?.len ?? callSize(drill);
+    const m0: TakeMetrics = drill.spec.salt ? { ...m00, salt: drill.spec.salt, hearings: fc && fc.salt === drill.spec.salt ? fc.hearings : 1, ...(earLen !== null ? { ck: earLen } : {}) } : m00;
     // SPEC-AREA-MEASURE §3.11: a take read at sight (its item's first contact) is judged by the sight profile, so the
     // fresh attempt the Sight-reading rank reads (ladder.ts c0) is REP §3.4's clean, not a drill's 100 %
     const sightTake = channelOf(drill, stateOf(drill)) === 'page-sight';
@@ -4071,10 +4075,12 @@ function DrillRun({ onMode, subW, lang, ds, cal, queue, start, items, onTake, on
     const rHold = m.verdict === 'almost' || (m.verdict === 'not' && (!rg || rg.grade === 'hold'));
     const rNext = (b: number) => (rHold || !rg ? b : Math.max(floorBpm(b, drill.startBpm), missBpm(b, rNpb, rg)));
     if (fgStop && !hfOn) setFgOfferStop(fgTd ? fgStop : null);
+    if (drill.listen) earRun.current = m.verdict === 'clean' && !isChunkTake(drill) && bpm >= itemTargetBpm(drill) - 0.5 ? { id: drill.itemId, n: (earRun.current.id === drill.itemId ? earRun.current.n : 0) + 1 } : { id: '', n: 0 };
     if (hfOn) {
       const nextD = queue[i + 1];
+      const earOver = m.verdict === 'clean' && !!drill.listen && stayOf(bpm) === 'done';
       // owner 2026-12-20: a fresh item at the end of its list goes on with a new passage by itself (listTail), no end-of-list line
-      const { tail: nextTx, passage, same } = listTail(nextD?.title, isFreshCall(drill.spec), !!nextD || drawsAnew(drill, generate));
+      const { tail: nextTx, passage, same } = listTail(nextD?.title, isFreshCall(drill.spec), !!nextD || (!earOver && drawsAnew(drill, generate)));
       const goNext = () => {
         if (!passage) return go(i + 1, true);
         hfMiss.current = 0;
@@ -4125,9 +4131,9 @@ function DrillRun({ onMode, subW, lang, ds, cal, queue, start, items, onTake, on
       const almost = m.verdict === 'almost';
       const gl = rg ? missGradeLine(rg, rr ? askedBpm(drill, rr.bpm) : undefined) : null;
       // a break suggested: the run pauses before the next count-in (Resume continues)
-      if (!rr || rr.step !== 'next') return hfSchedule(retryLine(ml, { from: bpm, to: rr ? rr.bpm : bpm, grade: rg?.grade, almost, gl }), false, () => (setRes(null), setAgain(true), setBpm(rr ? rr.bpm : bpm), setTake((t) => t + 1)), { rest: !!rg?.rest, bpm: rr ? rr.bpm : bpm, ...(rg?.rest || rg?.spot !== undefined ? {} : { next: { again: true, ...(rr && rr.bpm !== bpm ? { bpm: askedBpm(drill, rr.bpm), from: askedBpm(drill, bpm) } : {}) } }) });
+      if (!rr || rr.step !== 'next') return hfSchedule(retryLine(ml, { from: bpm, to: rr ? rr.bpm : bpm, grade: rg?.grade, almost, gl }), false, () => (setRes(null), setAgain(true), setBpm(rr ? rr.bpm : bpm), setTake((t) => t + 1)), { almost, rest: !!rg?.rest, bpm: rr ? rr.bpm : bpm, ...(rg?.rest || rg?.spot !== undefined ? {} : { next: { again: true, ...(rr && rr.bpm !== bpm ? { bpm: askedBpm(drill, rr.bpm), from: askedBpm(drill, bpm) } : {}) } }) });
       // (the same chart comes again: nothing to come back to)
-      return hfSchedule(same ? retryLine(ml, { from: bpm, to: bpm, grade: rg?.grade, almost, gl }) : RUN_LINES.comeBack(nextTx), false, goNext, { ...(passage ? { bpm } : {}), ...saidGoOn(nextD, passage, same) });
+      return hfSchedule(same ? retryLine(ml, { from: bpm, to: bpm, grade: rg?.grade, almost, gl }) : RUN_LINES.comeBack(nextTx), false, goNext, { almost, ...(passage ? { bpm } : {}), ...saidGoOn(nextD, passage, same) });
     }
     // (the same rule by hand: a clean take never lowers the tempo, a miss drops by the measured amount, "almost" holds)
     setBpm((b) => (m.verdict === 'clean' ? clampToStop(drill.itemId, Math.max(b, lad.next.bpm), fgStops.current) : rNext(b)));
@@ -4285,7 +4291,8 @@ function DrillRun({ onMode, subW, lang, ds, cal, queue, start, items, onTake, on
     const says = nx.end
       ? [...(dl?.voidLine ? (dl.voidLine.say ?? [dl.voidLine.en]) : [clean ? PHRASES.clean.en : `${missLine(mk).en.replace(/[.]$/, '')}.`]), ...(autoEnd ? [] : [PHRASES.done.en])]
       : nx.line.say?.length ? nx.line.say : nx.line.en.split(/(?<=[.!?])\s+/).filter((x) => x.trim());
-    const said: TakeVerdict = nx.end ? { clean, ...(autoEnd ? { last: true } : {}) } : { clean, ...(nx.rest || nx.spot !== undefined ? {} : saidNextOf(cTake, coachTake(coach, nx.state, { ...items, ...local.current }, ds.keyOrder, freeOk))) };
+    const v = verdictSaid(dl?.voidLine ? null : m.verdict);
+    const said: TakeVerdict = nx.end ? { ...v, ...(autoEnd ? { last: true } : {}) } : { ...v, ...(nx.rest || nx.spot !== undefined ? {} : saidNextOf(cTake, coachTake(coach, nx.state, { ...items, ...local.current }, ds.keyOrder, freeOk))) };
     const clock = new StartClock({ takeEndedAt: t0, gapMs: nx.spot !== undefined ? HF_REVIEW_MS : HF_REVIEW_MS + 300, read, lineMs: spokenMs('en', says, said), chained: true });
     cClock.current = nx.rest && !nx.end ? null : clock;
     // (ONE-ENGINE item 2: capped, as the shared hands-free loop — a speech that never settles cannot hold the count-in)
@@ -4325,7 +4332,9 @@ function DrillRun({ onMode, subW, lang, ds, cal, queue, start, items, onTake, on
   const saidNextOf = (now: CoachTake, raw: CoachTake): Pick<TakeVerdict, 'next'> => {
     const [a, b] = [askOfTake({ ...now, stage }), askOfTake(withOwn(raw))];
     const again = a.id === b.id;
-    return { next: { again, ...(again && a.bpm === b.bpm && a.pace === b.pace ? {} : { bpm: b.bpm, ...(again && a.unit === b.unit ? { from: a.bpm } : {}) }) } };
+    // (the same exercise in another note value, ♩60 after ♩60: "Shorter notes" on the screen, never "Faster")
+    const value = again && !!a.pace && !!b.pace && a.pace !== b.pace && (b.pace - a.pace) * ((b.bpm ?? 0) - (a.bpm ?? 0)) <= 0;
+    return { next: { again, ...(value ? { value: true as const } : {}), ...(!again && now.level.id === raw.level.id ? { more: true as const } : {}), ...(again && a.bpm === b.bpm && a.pace === b.pace ? {} : { bpm: b.bpm, ...(again && a.unit === b.unit ? { from: a.bpm } : {}) }) } };
   };
   /** S-100 / S-129: the coach steps aside into the loop (bars `from`…`to` of the take, about −10 %); its timer and voice
    *  stop until the loop ends (exitLoop resumes the session). */
@@ -4499,11 +4508,12 @@ function DrillRun({ onMode, subW, lang, ds, cal, queue, start, items, onTake, on
       }
       const n = ++hfMiss.current;
       const ml = missLine(smLine);
-      if (n < 3) return hfSchedule(RUN_LINES.noRush(ml), false, redo, { next: { again: true } });
+      const almost = m.verdict === 'almost';
+      if (n < 3) return hfSchedule(RUN_LINES.noRush(ml), false, redo, { almost, next: { again: true } });
       // the move-on of a free stage too (staff part 3: sight-reading hands-free): a fresh item at the end of its list goes
       // on with another passage by itself (listTail), never "that is the list" and a Play click
       const { tail: stageTail, passage: stagePassage, same } = listTail(queue[i + 1]?.title, isFreshCall(drill.spec), !!queue[i + 1] || drawsAnew(drill, generate));
-      return hfSchedule(same ? RUN_LINES.noRush(ml) : RUN_LINES.comeBack(stageTail), false, stagePassage ? () => ((hfMiss.current = 0), redo()) : () => go(i + 1, true), saidGoOn(queue[i + 1], stagePassage, same));
+      return hfSchedule(same ? RUN_LINES.noRush(ml) : RUN_LINES.comeBack(stageTail), false, stagePassage ? () => ((hfMiss.current = 0), redo()) : () => go(i + 1, true), { almost, ...saidGoOn(queue[i + 1], stagePassage, same) });
     }
   };
   // Piano fingering on the score: the review's "Other fingering?" and (the switch on) the next-key finger.

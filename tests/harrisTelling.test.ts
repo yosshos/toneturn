@@ -5,7 +5,8 @@ import { describe, expect, it } from 'vitest';
 import { catalog, generate } from '../src/engine/drills/generate';
 import { guitarCatalog } from '../src/engine/drills/guitar';
 import { analyzeTake } from '../src/engine/drills/analyze';
-import { modeHeard, scaleNamed, tellingInts, type AskedScale } from '../src/engine/verdict/keyNotes';
+import { keyFault, modeHeard, scaleNamed, tellingInts, type AskedScale } from '../src/engine/verdict/keyNotes';
+import { errorsAllowed } from '../src/engine/verdict/bar';
 import { HARRIS_SCALES } from '../src/engine/harrisEngine';
 import type { Drill, DrillSpec, PlayedNote } from '../src/engine/drills/types';
 
@@ -49,7 +50,7 @@ describe('the telling notes of the four Harris scales', () => {
           // the scale is the right one: its stretch holds no other note (a voice borrowed from outside, and what only leads on, apart)
           if (a && !INTS[a.mode].includes(x) && !a.beats && !/^bw-out/.test(d.spec.kind)) wrong.add(`${d.title.en}: ${n.pitch} at ${n.beat} is not on the scale asked`);
           if (tells && n.keyNote) told++;
-          if (tells && !n.keyNote) wrong.add(`${d.title.en}: ${n.pitch} at ${n.beat} (${n.hand}) is not marked`);
+          if (tells && ![n.keyNote, ...(n.keyNote?.also ?? [])].some((t) => t?.k === 'scale')) wrong.add(`${d.title.en}: ${n.pitch} at ${n.beat} (${n.hand}) is not marked`);
           if (!tells && n.keyNote?.k === 'scale') wrong.add(`${d.title.en}: ${n.pitch} at ${n.beat} is marked`);
         }
         if (!told) none.add(`${s.id} ${d.spec.family}:${d.spec.kind} ${d.title.en}`);
@@ -82,6 +83,33 @@ describe('the telling notes of the four Harris scales', () => {
       const m = analyzeTake(d, 70, play(d, 70, (n) => (mod12(n.pitch) !== pc ? n.pitch : by === null ? null : n.pitch - Math.sign(by) * Math.abs(by))));
       expect([d.title.en, m.key?.faults, m.verdict === 'clean']).toEqual([d.title.en, 1, false]);
     }
+  });
+  // Owner 2026-12-24: each kind of key note is judged by itself, with the same 95 %
+  it('a missed borrowed voice never uses the allowance of the scale\'s own notes: each kind has its own count, and the line names it', () => {
+    const d = generate({ family: 'k-sharm', kind: 'bw-walk', key: 0, hands: 'R', option: 0 } as DrillSpec);
+    const of = (k: string) => d.notes.flatMap((n, i) => ([n.keyNote, ...(n.keyNote?.also ?? [])].some((t) => t?.k === k) ? [i] : []));
+    const [voice, scale] = [of('borrowed'), of('scale')];
+    expect([voice.length > 0, scale.length > 0]).toEqual([true, true]);
+    const say = { name: (p: number) => String(p), where: () => ({ en: 'bar 1', he: 'תיבה 1' }) };
+    const lose = (ix: number[]) => keyFault(d.notes.map((n, i) => ({ exp: n, ok: !ix.includes(i), played: ix.includes(i) ? null : { pitch: n.pitch, on: 0, off: 1, vel: 70 } })), say);
+    const only = (xs: number[], ys: number[]) => xs.filter((i) => !ys.includes(i));
+    // one more than its own kind allows: a fault, whatever the other kind holds; as many as it allows: none
+    for (const [k, mine, rest, words] of [['borrowed', voice, scale, /borrowed note|return/], ['scale', scale, voice, /6th-diminished missed/]] as const) {
+      const n = errorsAllowed(mine.length);
+      const own = only(mine, rest);
+      expect([k, lose(own.slice(0, n)).faults, lose(own.slice(0, n + 1)).faults]).toEqual([k, 0, 1]);
+      expect(lose(own.slice(0, n + 1)).line!.en).toMatch(words);
+      expect(n + 1 > 1 ? lose(own.slice(0, n + 1)).line!.en : `(${1} of ${mine.length})`).toContain(`of ${mine.length})`);
+    }
+  });
+  it('a note of two kinds counts in both', () => {
+    const note = (pitch: number, k: 'scale' | 'borrowed', also?: 'borrowed') => ({ exp: { pitch, beat: 0, dur: 1, hand: 'R', keyNote: { k, of: { en: k, he: k }, ...(also ? { also: [{ k: also, of: { en: also, he: also } }] } : {}) } }, ok: false, played: null }) as unknown as Parameters<typeof keyFault>[0][number];
+    const good = (k: 'scale' | 'borrowed') => { const n = note(60, k); return { ...n, ok: true, played: { pitch: 60, on: 0, off: 1, vel: 70 } }; };
+    const say = { name: (p: number) => String(p), where: () => ({ en: 'bar 1', he: 'תיבה 1' }) };
+    // twenty of the scale allow one; the same note is one of three borrowed ones, which allow none
+    const f = keyFault([note(68, 'scale', 'borrowed'), ...Array.from({ length: 19 }, () => good('scale')), good('borrowed'), good('borrowed')], say);
+    expect([f.of, f.missed, f.faults]).toEqual([22, 1, 1]);
+    expect(f.line!.en).toMatch(/^Borrowed/);
   });
   it('improvising on C minor 6th-diminished: the A is Cm6’s own note and does not tell the scale, the A♭ does (as before both sixths were marked)', () => {
     const span = { at: 0, beats: 4, root: 0, mode: 'minor-sixth-dim', cts: [0, 3, 7, 9], modal: true } as unknown as Parameters<typeof modeHeard>[1];

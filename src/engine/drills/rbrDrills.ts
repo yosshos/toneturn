@@ -14,6 +14,8 @@
 //   • The take: clusters of onsets within RB_CLUSTER_MS (a guess, §9) fill the slots in order when untimed, else each
 //     cluster goes to the slot whose start it is nearest to within one beat; graded by gradeRule.
 
+import { spreadRoom, type LevelLimits } from '../verdict/levelLimits';
+import { spreadSay } from '../verdict/say';
 import type { Drill, DrillSpec, ExpNote, NoteResult, PlayedNote, TakeMetrics, Verdict } from './types';
 import type { FamilyDef, LevelDef } from './generate';
 import { itemIdOf } from './generate';
@@ -360,7 +362,7 @@ const sd = (xs: number[]): number => {
 };
 
 /** One take of a k-rbr item: the rule per slot (reharmRules.gradeRule) + the frozen timing window on chord onsets (S4). */
-export function analyzeRbrTake(drill: Drill, bpm: number, played: PlayedNote[], opts: { rubato?: boolean } = {}): TakeMetrics {
+export function analyzeRbrTake(drill: Drill, bpm: number, played: PlayedNote[], opts: { rubato?: boolean; room?: LevelLimits } = {}): TakeMetrics {
   const g = drill.goal.rbr!;
   const rule = RBR_BY_ID.get(g.rule)!;
   const rubato = !!opts.rubato;
@@ -373,11 +375,12 @@ export function analyzeRbrTake(drill: Drill, bpm: number, played: PlayedNote[], 
   const devs = onsets.map((o, k) => (o !== null && !rubato ? o - T[k] : null));
   const dv = devs.filter((d): d is number => d !== null);
   const nps = npsOf(drill, bpm);
-  const th = thresholds(tempoBand(nps));
+  const every = thresholds(tempoBand(nps));
+  const th = opts.room ? { ...every, sd: Math.max(every.sd, spreadRoom(opts.room, 1000 / Math.max(0.1, nps), 60000 / bpm)), hands: Math.max(every.hands, opts.room.hands) } : every;
   const timingSD = !rubato && dv.length >= 3 ? sd(dv) : null;
   // (a rule about the whole row, a sequence that broke, is the exercise's own ask beside its slots)
   const verdict: Verdict = verdictOf({ right: accuracy, worst: timingSD === null ? 0 : timingSD / th.sd, faults: gr.seq ? 1 : 0 });
-  const why = !gr.clean || verdict === 'clean' ? gr.line : { en: `Timing spread ${Math.round(timingSD ?? 0)} ms`, he: `פיזור תזמון ${Math.round(timingSD ?? 0)} ms` };
+  const why = !gr.clean || verdict === 'clean' ? gr.line : spreadSay(timingSD ?? 0);
   const whyAim = verdict === 'clean' ? undefined : !gr.clean ? rule.card(g.param) : { en: `under ${Math.round(th.sd)} ms`, he: `מתחת ל־${Math.round(th.sd)} ms` };
   // per-bar marks: each slot's strong melody note carries its slot's verdict (the legend: kept / broke the rule)
   // (a melody note between slots: the played note of that pitch, when there is one)

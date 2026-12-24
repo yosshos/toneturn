@@ -7,7 +7,8 @@
 //     allowance) — only the whole call is a measuring take.
 //   • The chunk length is read from the item's own take log (`ck` the notes a take played, `ko` clean 1 / miss 0), so it
 //     follows the item to every device and a reload keeps it. A clean chunk grows it by `chunkStep`; a miss shrinks it by one
-//     (never below the first chunk). A new practice session (≥ 2 h later) starts one step back.
+//     (never below the first chunk, until three misses in a row: then the call gets shorter still, down to one note, and a
+//     call too short for chunks is shortened too). A new practice session (≥ 2 h later) starts one step back.
 //   • The call is regenerated every take (freshCall), so the chunk length is in notes, not tied to one call.
 import type { Drill, ExpNote, ItemState } from './types';
 
@@ -20,6 +21,9 @@ const SESSION_MS = 2 * 60 * 60 * 1000;
 export const chunkStart = (n: number): number => (n <= WHOLE_FROM ? n : n >= 6 ? 3 : 2);
 /** What a clean chunk adds: one note, two on a call of eight or more. */
 export const chunkStep = (n: number): number => (n >= 8 ? 2 : 1);
+
+/** Misses in a row (whole calls and chunks) after which the call goes under its first chunk: something easier, not the same again. */
+export const EASIER_AFTER = 3;
 
 /** The by-ear kinds that are one call and one answer of a line (a melody echo or a phrase); the rest stay whole. */
 const CHUNK_KINDS = new Set(['echo-melody', 'echo-tones']);
@@ -66,12 +70,18 @@ export function callSize(d: Drill): number | null {
  */
 export function nextChunkLen(st: ItemState | undefined, n: number, now: number = Date.now()): number {
   const start = chunkStart(n);
-  const last = [...(st?.takeLog ?? [])].reverse().find((x) => typeof x.ck === 'number');
+  const heard = [...(st?.takeLog ?? [])].reverse().filter((x) => typeof x.ck === 'number');
+  const last = heard[0];
   if (!last || typeof last.ck !== 'number') return start;
-  let len = last.ko === 1 ? last.ck + chunkStep(n) : Math.max(start, last.ck - 1);
+  const clean = heard.findIndex((x) => x.ko === 1);
+  const misses = clean < 0 ? heard.length : clean;
   const at = Date.parse(last.at);
-  if (Number.isFinite(at) && now - at >= SESSION_MS) len -= chunkStep(n);
-  return Math.max(start, Math.min(n, len));
+  const later = Number.isFinite(at) && now - at >= SESSION_MS;
+  // (shorter than the first chunk already: it goes on from there; a new session begins at the first chunk again)
+  const least = !later && (last.ck < start || misses >= EASIER_AFTER) ? 1 : start;
+  let len = last.ko === 1 ? last.ck + chunkStep(n) : last.ck - 1;
+  if (later) len -= chunkStep(n);
+  return Math.max(least, Math.min(n, len));
 }
 
 /** The drill with its call and answer cut to the first `len` notes of every round (a chunk), marked `chunk`. */
@@ -79,8 +89,9 @@ export function withChunk(d: Drill, len: number): Drill {
   const g = rounds(d);
   if (!g) return d;
   const n = Math.max(...g.call.map((x) => x.length));
-  if (n <= WHOLE_FROM) return d;
   const keep = Math.max(1, Math.min(n, Math.round(len)));
+  // (a short call is whole, unless it was made easier)
+  if (n <= WHOLE_FROM && keep >= n) return d;
   if (keep >= n) return { ...d, chunk: { len: n, of: n } };
   const dropCall = new Set(g.call.flatMap((x) => x.slice(keep)));
   const dropAns = new Set(g.ans.flatMap((x) => x.slice(keep)));
@@ -96,7 +107,7 @@ export function withChunk(d: Drill, len: number): Drill {
 /** The drill at the chunk the item is due (a long call: its first chunks; a short one or a whole call: as it is). */
 export function chunkedFor(d: Drill, st: ItemState | undefined, now?: number): Drill {
   const n = callSize(d);
-  if (n === null || n <= WHOLE_FROM) return d;
+  if (n === null) return d;
   return withChunk(d, nextChunkLen(st, n, now));
 }
 

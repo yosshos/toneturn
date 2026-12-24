@@ -35,6 +35,8 @@ export interface TouchFactor {
 }
 export interface TouchOpts {
   mic?: boolean;
+  /** Levels 0-3: a chord's notes may be this far apart (verdict/levelLimits.ts). */
+  chordMs?: number;
   /** The take's CC64 events (any MIDI take). */
   pedal?: PedalEvent[];
   /** An untimed / free-time take: no tempo or swing measures. */
@@ -814,7 +816,7 @@ function pedalOf(drill: Drill, bpm: number, events: PedalEvent[], add: Adder, ex
 
 /** ms a chord's notes may spread before it counts as rolled. */
 export const ROLL_MS = 30;
-function chordsOf(drill: Drill, per: NoteResult[], span: number, add: Adder, velOk: boolean): { report: TouchReport['chords']; median: number | null; sevRoll: number | null } {
+function chordsOf(drill: Drill, per: NoteResult[], span: number, add: Adder, velOk: boolean, chordMs = 0): { report: TouchReport['chords']; median: number | null; sevRoll: number | null } {
   const groups = new Map<string, number[]>();
   drill.notes.forEach((n, i) => {
     if (n.chordId === undefined || !per[i]?.played) return;
@@ -827,10 +829,10 @@ function chordsOf(drill: Drill, per: NoteResult[], span: number, add: Adder, vel
     const ons = g.map((i) => per[i].played!.on);
     return Math.max(...ons) - Math.min(...ons);
   });
-  const rolledIdx = gs.filter((_, k) => spreads[k] > ROLL_MS);
+  const rolledIdx = gs.filter((_, k) => spreads[k] > Math.max(ROLL_MS, chordMs));
   const md = med(spreads);
   const share = rolledIdx.length / gs.length;
-  const sevRoll = Math.max(md / 25, share / 0.2);
+  const sevRoll = Math.max(md / Math.max(25, chordMs), share / 0.2);
   const marks = rolledIdx.map((g) => ({ i: Math.min(...g), mark: 'roll' as TouchMark }));
   // G11: octaves (two notes an octave apart in one hand) are named as octaves — the outer fingers down as one
   const octave = (g: number[]) => g.length === 2 && Math.abs(drill.notes[g[0]].pitch - drill.notes[g[1]].pitch) === 12;
@@ -1285,7 +1287,7 @@ export function analyzeTouch(drill: Drill, bpm: number, per: NoteResult[], cal: 
       report.mic = mt.report;
     }
   }
-  const ch = pianoTouch(drill, opts.mic) ? chordsOf(drill, per, span, add, velOk) : { report: undefined, median: null, sevRoll: null };
+  const ch = pianoTouch(drill, opts.mic) ? chordsOf(drill, per, span, add, velOk, opts.chordMs) : { report: undefined, median: null, sevRoll: null };
   if (ch.report) report.chords = ch.report;
   if (ch.sevRoll !== null) factors.push({ sev: ch.sevRoll, en: lines.find((l) => l.id === 'roll')!.text.en, he: lines.find((l) => l.id === 'roll')!.text.he });
   if (releaseOk) {
@@ -1325,7 +1327,7 @@ export function analyzeTouch(drill: Drill, bpm: number, per: NoteResult[], cal: 
     report.swing = { ratio, target: band.target, lo: band.lo, hi: band.hi };
     const out = ratio < band.lo ? band.lo - ratio : ratio > band.hi ? ratio - band.hi : 0;
     if (out > 0) add({ id: 'swing', ok: false, text: ratio < band.lo ? MT.swingStraight(ratioText(ratio)) : MT.swingHeavy(ratioText(ratio)), why: MT.whySwing(ratioText(band.target)), aim: { en: `${ratioText(band.lo)}–${ratioText(band.hi)}`, he: `${ratioText(band.lo)}–${ratioText(band.hi)}` } }, 1 + out / 0.05, ratio < band.lo ? 'swing-straight' : 'swing-heavy', []);
-    else if (sd > 0.06) add({ id: 'swing', ok: false, text: { en: `${MT.swingUneven.en} (SD ${sd.toFixed(2)})`, he: `${MT.swingUneven.he} (סטיית תקן ${sd.toFixed(2)})` }, why: MT.whySwingUneven, aim: { en: 'SD under 0.06', he: 'סטיית תקן מתחת ל־0.06' } }, sd / 0.06, 'swing-uneven', []);
+    else if (sd > 0.06) add({ id: 'swing', ok: false, text: MT.swingUneven, why: MT.whySwingUneven, aim: { en: 'the same long and short in every pair', he: 'אותו ארוך וקצר בכל זוג' } }, sd / 0.06, 'swing-uneven', []);
     else add({ id: 'swing', ok: true, text: MT.swingOk(ratioText(ratio)) }, 0, null, []);
   }
   if (control.length) report.control = mean(control);

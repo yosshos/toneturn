@@ -11,11 +11,11 @@ import type { Piece } from './score';
 /**
  * One written note's mark: right = ok; the right pitch off the beat = early / late; nothing of it played (silence, or
  * another pitch in its place) = missed — drawn hollow; 'wrong' (filled red) is kept for a written note that was played
- * together with a wrong one (see scoreTake).
+ * together with a wrong one (see scoreTake). `free`: an untimed pass (on the microphone, a slow click to follow): the right pitch is right.
  */
-export function markOf(nr: NoteResult): NoteMark {
+export function markOf(nr: NoteResult, free = false): NoteMark {
   if (nr.ok) return 'ok';
-  if (nr.played && nr.played.pitch === nr.exp.pitch && nr.dev !== null) return nr.dev < 0 ? 'early' : 'late';
+  if (nr.played && nr.played.pitch === nr.exp.pitch && nr.dev !== null) return free ? 'ok' : nr.dev < 0 ? 'early' : 'late';
   return 'missed';
 }
 
@@ -38,7 +38,7 @@ export function takeSig(t: { marks: ReadonlyMap<number, NoteMark>; played: Reado
  * `from` is the take's first bar (its beats count from there). An extra goes to the written note sounding nearest to it
  * (within a quarter beat); a written note that was itself played then turns red too (both were played).
  */
-export function scoreTake(p: Piece, from: number, perNote: readonly NoteResult[], extras: readonly Extra[] = []): { marks: Map<number, NoteMark>; played: Map<number, number[]> } {
+export function scoreTake(p: Piece, from: number, perNote: readonly NoteResult[], extras: readonly Extra[] = [], free = false): { marks: Map<number, NoteMark>; played: Map<number, number[]> } {
   const marks = new Map<number, NoteMark>();
   const played = new Map<number, number[]>();
   const s0 = p.bars[from]?.start ?? 0;
@@ -46,7 +46,7 @@ export function scoreTake(p: Piece, from: number, perNote: readonly NoteResult[]
   for (const nr of perNote) {
     const idx = indexOf(p, s0, nr.exp.pitch, nr.exp.beat);
     if (idx < 0) continue;
-    marks.set(idx, markOf(nr));
+    marks.set(idx, markOf(nr, free));
     if (!nr.ok && nr.played && nr.played.pitch !== nr.exp.pitch) add(idx, nr.played.pitch);
   }
   for (const x of extras) {

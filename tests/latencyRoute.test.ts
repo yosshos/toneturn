@@ -123,6 +123,8 @@ describe('honest "not measured" lines', () => {
   });
   it('a skipped calibration adds its line', () => {
     expect(honestLines(d({}), { src: 'mic', latUncal: true })[0]).toBe(UNCAL_LINE);
+    // (a piece is judged by its notes alone there, piece/judge.ts, and says so)
+    expect(honestLines(d({}, { itemId: 'piece:x:0-3' }), { src: 'midi', latUncal: true })[0].en).toMatch(/only the notes are judged/);
     expect(honestLines(d({}), { src: 'midi' })).toHaveLength(1);
   });
 });

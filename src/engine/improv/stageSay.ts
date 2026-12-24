@@ -146,8 +146,9 @@ export function stageSay(d: Drill, x: SayInput): StageSay | null {
     const he: string[] = [];
     if (r.filled.length) {
       const list = r.filled;
-      en.push(`You also played in the rest ${list.length === 1 ? 'bar' : 'bars'}: ${list.join(', ')}`);
-      he.push(list.length === 1 ? `ניגנתם גם בתיבת המנוחה ${ltr(list[0])}` : `ניגנתם גם בתיבות המנוחה: ${list.map(ltr).join(', ')}`);
+      const many = barRuns(list).length > 4;
+      en.push(many ? 'You also played in the rest bars' : `You also played in the rest ${list.length === 1 ? 'bar' : 'bars'}: ${runs(list).join(', ')}`);
+      he.push(many ? 'ניגנתם גם בתיבות המנוחה' : list.length === 1 ? `ניגנתם גם בתיבת המנוחה ${ltr(list[0])}` : `ניגנתם גם בתיבות המנוחה: ${runs(list).map(ltr).join(', ')}`);
     }
     if (r.empty.length) {
       const t = barsText(r.empty);
@@ -157,7 +158,7 @@ export function stageSay(d: Drill, x: SayInput): StageSay | null {
     }
     en.push(`Improvise ${r.filled.length ? 'only ' : ''}${where.en}`);
     he.push(`אלתרו ${r.filled.length ? 'רק ' : ''}${where.he}`);
-    return { line: { en: en.join('. '), he: he.join('. ') }, aim: { en: `improvise ${where.en}, rest in the others`, he: `לאלתר ${where.he}, לנוח בשאר` }, bars: [...r.filled, ...r.empty].sort((a, b) => a - b) };
+    return { line: { en: en.join('. '), he: he.join('. ') }, aim: r.filled.length ? { en: 'silence in the rest bars', he: 'שקט בתיבות המנוחה' } : { en: `a line ${where.en}`, he: `קו ${where.he}` }, bars: [...r.filled, ...r.empty].sort((a, b) => a - b) };
   }
   const w = x.worst;
   const thin = x.stage.thinAt ?? [];

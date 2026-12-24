@@ -319,7 +319,7 @@ Then the other hand's form of the same exercise goes on where that hand left it,
 | `HAND_TURN_MS` | 2 min of practice time | **guess**; the time the key session gives a short visit (`SHORT_VISIT_MS`) and this spec's `REST_MIN_S` |
 | `WEAK_HAND_SHARE` | 2 : 1 | owner 2026-12-21 (Chang §II.20) |
 | `HAND_GAP_ON` / `HAND_GAP_FULL` | 0.10 / 0.30 | **guess** (SPEC-HAND-BALANCE §3.4), read on this exercise's two items only |
-| `TURN_ON_MISS` | 1.5 | **guess**: a turn does not end on a miss, the hand plays it again first, up to this much of its turn (the rotation's visits end on a clean take too) |
+| one retry | 1 take | coordinator 2026-12-24: a turn does not end on a first miss, the hand plays it again once; then it ends whatever that take was (a hand never clean kept a 3-minute block to itself) |
 | `LIMIT_BACK` | 1 | **guess**: a hand at its limit is tried once more after the other hand's turn |
 | `TAKE_IDLE_MS` / `EVEN_MS` | 15 s / 10 s | **guess**: what a take may count past its music; two times that are even |
 

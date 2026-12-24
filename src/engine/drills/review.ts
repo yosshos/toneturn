@@ -2,6 +2,7 @@
 // numbers — one verdict, three chips (Notes, Time, Even), one suggestion. A weak take shows only the total and the
 // suggestion (Fender's soft failure). Pure: the marks on the score and these counts come from the same perNote.
 
+import { spreadOf } from '../verdict/say';
 import type { TakeMetrics } from './types';
 
 export type Tendency = 'early' | 'late' | 'even';
@@ -91,7 +92,7 @@ export function reviewOf(m: TakeMetrics, opts: { free?: boolean; canFree?: boole
   return {
     verdict: m.verdict,
     notes: { ok: total ? ok : Math.round(m.accuracy * 100), total: total || 100, share },
-    time: timed ? { mean, sd: m.timingSD, tendency } : null,
+    time: timed ? { mean, sd: spreadOf(m), tendency } : null,
     even,
     soft: !clean && share < SOFT_BELOW,
     suggestion,
