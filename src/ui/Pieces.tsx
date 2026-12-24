@@ -2173,7 +2173,7 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
   };
   // owner 2026-12-03 ("check the wrong-note marks again"): the right note off the beat is early / late, not wrong
   const colour = (m: TakeMetrics, from: number): { wrong: number; wrongBars: Record<number, number> } => {
-    const t = scoreTake(p, from, m.perNote, m.extras);
+    const t = scoreTake(p, from, m.perNote, m.extras, untimed);
     setMarks(t.marks);
     setPlayed(t.played);
     // the pink notes on the staff: the count said after the take, and their bars for the session's summary

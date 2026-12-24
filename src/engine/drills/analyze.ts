@@ -807,6 +807,10 @@ export function analyzeTake(drill: Drill, bpm: number, played0: PlayedNote[], ca
   return { ...m2, steadyOffset: so, ...(cal?.uncal && m.beatPlace ? { beatPlace: m.beatPlace } : {}) };
 }
 
+/** Held notes let go early: how much it weighs, and its line (in time and in free time, rubato.ts). */
+export const holdSev = (h: { short: number; n: number }): number => 1 + (h.short / Math.max(1, h.n)) * 4;
+export const holdLine = (h: { short: number; n: number }): { en: string; he: string } => ({ en: `Held notes let go early (${h.short} of ${h.n})`, he: `צלילים מוחזקים שוחררו מוקדם (${h.short} מתוך ${h.n})` });
+
 /** The right notes' onsets (a chord once, at its mean offset) in written order, for steadyOffset. */
 function onsetPts(per: readonly NoteResult[]): { t: number; d: number }[] {
   const by = new Map<number, { t: number; d: number[] }>();
@@ -1443,9 +1447,9 @@ function analyzeTakeCore(drill: Drill, bpm: number, played0: PlayedNote[], cal: 
     // Borrowing: name the voice that let go (oblique motion — the other voices hold).
     const v = exp.find((n, i) => n.hold && n.vox !== undefined && match[i] !== null && played[match[i]!].off !== null && played[match[i]!].off! - played[match[i]!].on < goal.holds! * n.dur * beatMs)?.vox;
     F.push({
-      sev: 1 + (holdShort / holdN) * 4,
-      en: v !== undefined ? `${VOICE_EN[v]} didn't hold (${holdShort} of ${holdN} held notes let go early)` : `Held notes let go early (${holdShort} of ${holdN})`,
-      he: v !== undefined ? `${VOICE_HE[v]} לא החזיק (${holdShort} מתוך ${holdN} צלילים מוחזקים שוחררו מוקדם)` : `צלילים מוחזקים שוחררו מוקדם (${holdShort} מתוך ${holdN})`,
+      sev: holdSev({ short: holdShort, n: holdN }),
+      en: v !== undefined ? `${VOICE_EN[v]} didn't hold (${holdShort} of ${holdN} held notes let go early)` : holdLine({ short: holdShort, n: holdN }).en,
+      he: v !== undefined ? `${VOICE_HE[v]} לא החזיק (${holdShort} מתוך ${holdN} צלילים מוחזקים שוחררו מוקדם)` : holdLine({ short: holdShort, n: holdN }).he,
       aim: { en: `all ${holdN} held`, he: `כל ה־${holdN} מוחזקים` },
     });
   }

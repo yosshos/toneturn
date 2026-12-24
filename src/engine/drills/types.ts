@@ -1242,6 +1242,8 @@ export interface TakeMetrics {
    *  both and is one error (`errors.n` is the count). */
   wrong: number;
   missing: number;
+  /** Played in free time: no moment was asked, so no note is early or late, whatever tempo the take is handed on with. */
+  free?: true;
   timingMean: number | null;
   timingSD: number | null;
   /** ZOOMOUT-B: graded on a route whose timing calibration was skipped ("timing may be off"): early / late not judged. */
