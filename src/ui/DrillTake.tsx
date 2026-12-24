@@ -70,7 +70,7 @@ import { ornamentLegend, type OrnKind } from '../engine/ornaments';
 import { spellIn } from '../engine/aids';
 import { markTakeZero, recKindNow, useKeptTakes } from './recKeep';
 import { useStops, type StopHost } from './useStops';
-import type { StopWhy } from '../engine/stoppedTake';
+import { playerStopped, type StopWhy } from '../engine/stoppedTake';
 import { armCapture, beginCaptureTake, type CaptureHandle } from '../speech/practiceCapture';
 import { Icon } from './icons';
 import { HearButton } from './HearDrill';
@@ -758,6 +758,8 @@ export function DrillTake({ stops, line, drill: drillIn, bpm, lang, onDone, onBe
   // Pause inside the take frame (design harvest 2026-12-21): the take stops (what it counts as: SPEC-STOPPED-TAKES, useStops), the
   // frame stays (nothing moves), the line's Pause turns into Resume in its place; nothing starts by itself
   const [paused, setPaused] = useState(false);
+  /** Paused by the take itself: nothing was played for two bars. */
+  const [quiet, setQuiet] = useState(false);
   useEffect(() => (phase !== 'ready' ? holdPlayed() : undefined), [phase]);
   useEffect(() => (paused ? holdTaking() : undefined), [paused]);
   const autoGo = autoStart && !paused && !briefOpen && !drill.untimed && !askDrums && !drumBlocked && !pianoBlocked && !midiMissing && !calNeeded;
@@ -1170,6 +1172,16 @@ export function DrillTake({ stops, line, drill: drillIn, bpm, lang, onDone, onBe
         )
       : 0;
     // Note roles (§4.7): the improvised notes heard so far (MIDI / piano microphone notes; guitar and bass by onsets).
+    // a player who simply stops: the take ends as his own Pause does (engine/stoppedTake.ts playerStopped). On a keyboard, in practice,
+    // where the frame has its Resume
+    const quietTimer = useMidi && !drum && line && stops.kind === 'practice'
+      ? window.setInterval(() => {
+          if (!zero || !notes.length || !playerStopped(drill, bpm, Math.max(...notes.slice(-8).map((n) => n.on)), performance.now() - zero - cal.latencyMs)) return;
+          window.clearInterval(quietTimer);
+          setQuiet(true);
+          pauseTake();
+        }, 250)
+      : undefined;
     const heardTimer = hearRoles
       ? window.setInterval(() => {
           if (!zero) return;
@@ -1338,6 +1350,7 @@ export function DrillTake({ stops, line, drill: drillIn, bpm, lang, onDone, onBe
       cancelAnimationFrame(raf);
       window.clearInterval(liveTimer);
       window.clearInterval(heardTimer);
+      window.clearInterval(quietTimer);
       if (hearRoles) onHeard!(null);
       setPocket(null);
       onLive?.(null);
@@ -1398,6 +1411,7 @@ export function DrillTake({ stops, line, drill: drillIn, bpm, lang, onDone, onBe
   };
   const resumeTake = () => {
     setPaused(false);
+    setQuiet(false);
     // (the stops made a take: the screen has its result, its next take is its own)
     if (!stop.resume()) void start();
   };
@@ -1608,7 +1622,12 @@ export function DrillTake({ stops, line, drill: drillIn, bpm, lang, onDone, onBe
             if (paused)
               return (
                 <div className={`take-start ${TF_KEEP}`}>
-                  <Button size="md" variant="ghost" onClick={() => (setPaused(false), stop.resume())} data-drill-pause-end="1">
+                  {quiet && (
+                    <p className="field-hint" data-take-quiet="1">
+                      {he ? 'שתי תיבות בלי צלילים, אז התרגיל נעצר כאן.' : 'Two bars without a note, so the take stopped here.'}
+                    </p>
+                  )}
+                  <Button size="md" variant="ghost" onClick={() => (setPaused(false), setQuiet(false), stop.resume())} data-drill-pause-end="1">
                     {he ? 'לעצור כאן' : 'Stop here'}
                   </Button>
                 </div>

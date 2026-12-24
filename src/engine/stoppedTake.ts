@@ -181,6 +181,25 @@ export function stopOutcome(x: { kind: StopKind; why: StopWhy; part: StoppedPart
   return { effect: 'take', tally: null, m: asTake(part, t) };
 }
 
+/** A player who simply stops: this many bars in a row with written notes due and no key played, and no less than this long. GUESS
+ *  (coordinator 2026-12-24), to calibrate on the stops kept. */
+export const QUIET_BARS = 2;
+export const QUIET_MIN_MS = 4000;
+/**
+ * Has the player stopped by himself (no Pause pressed)? `lastOn`: the last key's onset, `now`: both ms from beat 0; null: nothing played yet
+ * (a take with no input at all is another matter: silentTake). Only the time from the first note he let pass counts, and only bars that
+ * have notes due: a written rest, and the bars of a call he listens to, are no silence of his. The take then ends as his own stop does.
+ */
+export function playerStopped(d: Drill, bpm: number, lastOn: number | null, now: number): boolean {
+  if (lastOn === null || !(bpm > 0) || d.untimed || !judgedByNotes(d)) return false;
+  const half = 30000 / bpm;
+  const due = d.notes.map((n) => ({ beat: n.beat, t: expTimeMs(d, n.beat, bpm) })).filter((x) => x.t > lastOn + half / 2 && x.t <= now - half);
+  if (!due.length) return false;
+  const meter = d.meter || 4;
+  const from = Math.min(...due.map((x) => x.t));
+  return new Set(due.map((x) => Math.floor(x.beat / meter + EPS))).size >= QUIET_BARS && now - from >= Math.max(QUIET_MIN_MS, QUIET_BARS * meter * 2 * half);
+}
+
 /** What a tally belongs to: the item, the passage shown under it (a fresh one is another passage) and its length (a loop on a few
  *  bars is not the whole item); its tempo is no part of it. `step` (♩): an exercise that never shows a passage twice, reading at
  *  sight: its stops are counted on the exercise at that tempo, or they would never be three in a row. */
