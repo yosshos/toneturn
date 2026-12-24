@@ -239,7 +239,9 @@ describe('a learner with no placement gets exactly what they got before', () => 
   // without the drill's glyphs (Drill.sig, 2026-12-22): they are how it is drawn, not what is offered
   // without the mark of a key note (Note.keyNote, SPEC-FOCUS-NOTES): how a take is judged; the eight dumps differ in nothing else
   // (owner 2026-12-23: a block's `reserve`, what it goes on to when the plan is played, is read apart: the plan itself did not move)
-  const sha = (x: string) => createHash('sha1').update(x.replace(/,"sig":\{[^{}]*\}/g, '').replace(/,"keyNote":\{(?:[^{}]|\{[^{}]*\})*\}/g, '').replace(/,"reserve":\[[^\[\]]*\]/g, '')).digest('hex');
+  // (2026-12-24: without the names of the notes, `sharps` and `spell`: the raised 7th of a minor key is written raised.
+  // The two dumps with Barry Harris's scales re-taken for the same naming: three titles, G6 + F♯°7 for G♭°7, and nothing else)
+  const sha = (x: string) => createHash('sha1').update(x.replace(/,"sharps":\[[^\[\]]*\]/g, '').replace(/,"spell":"[^"]*"/g, '').replace(/,"sig":\{[^{}]*\}/g, '').replace(/,"keyNote":\{(?:[^{}]|\{[^{}]*\})*\}/g, '').replace(/,"reserve":\[[^\[\]]*\]/g, '')).digest('hex');
   // the same dump: tests/placedLib.ts dumpOf. Taken at 861eb5c69 (before the placement change); re-taken 2026-12-22 for the
   // track rule: this learner is jazz only, and the one difference is that the classical cells (cadences-1 …) left the matrix
   // and the plan, and a gap opens a step of the learner's own track
@@ -252,14 +254,14 @@ describe('a learner with no placement gets exactly what they got before', () => 
     ['the self-report "well"', () => dumpOf({ rows: {} }, well), '23681dbbbeaf5f83027813673b4ed1da89b756a0'],
     ['an earned Level 2', () => dumpOf({ rows: HW(2), items: earnedAll(2) }), '11db185fd2534bd43e2014877724af19f0c72f78'],
     ['scales earned to 3, nothing else', () => dumpOf({ rows: {}, items: earnedItems('scales', 3) }), 'f5b188a2ca9e2b79f117653fed34c26ca62c3b30'],
-    ['scales to 4, comping to 2, Level 1', () => dumpOf({ rows: HW(1), items: { ...earnedItems('scales', 4), ...earnedItems('comping', 2) } }), 'e83c8f0aac11239fb80bdfba06d2af99f0213865'],
+    ['scales to 4, comping to 2, Level 1', () => dumpOf({ rows: HW(1), items: { ...earnedItems('scales', 4), ...earnedItems('comping', 2) } }), '8ed2f8832c3100c2469c6eaffc58fd7adca3f1a9'],
   ])('%s', (_n, dump, hash) => expect(sha(dump())).toBe(hash));
   // Owner 2026-12-22 (piano audit #6, #17): a one-track learner's matrix and plan lost the other track's drills (the five above
   // are jazz only); with both tracks nothing changed (taken at 4970bf660, before it)
   it.each([
     ['jazz + classical, nothing played', () => dumpOf({ rows: {}, tracks: ['jazz', 'classical'] }), 'e26cf6a309afa9a60d46a2e15f850ca6855d2ec3'],
     ['classical + jazz, an earned Level 2', () => dumpOf({ rows: HW(2), items: earnedAll(2), tracks: ['classical', 'jazz'] }), '1901d16f14f746eebb050f7ef4d49c7f4c2abc6f'],
-    ['classical + jazz, scales to 4, comping to 2', () => dumpOf({ rows: HW(1), items: { ...earnedItems('scales', 4), ...earnedItems('comping', 2) }, tracks: ['classical', 'jazz'] }), '9599c4b35acc4dce8a40caa53ae798528342fb3e'],
+    ['classical + jazz, scales to 4, comping to 2', () => dumpOf({ rows: HW(1), items: { ...earnedItems('scales', 4), ...earnedItems('comping', 2) }, tracks: ['classical', 'jazz'] }), '2a35dab8183ddc74df3b7901b50df962354e7d8d'],
   ])('%s', (_n, dump, hash) => expect(sha(dump())).toBe(hash));
   it('no gate, floor or mark appears without a placement', () => {
     register({ rows: HW(3) });
