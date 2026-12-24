@@ -20,7 +20,7 @@ test('daily workout to its closing screen', async ({ page }) => {
   const area = (b: (typeof plan)[number]) => String(b.target.axis ?? b.target.mode ?? b.target.kind);
   if (!plan.some((b) => area(b) === 'byear')) {
     const spare = [...plan].filter((b) => !MUST.includes(area(b))).sort((a, b) => a.minutes - b.minutes)[0];
-    const ear = { id: 'da-byear', target: { kind: 'topic', topic: 'intervals-all', level: 1, axis: 'byear' }, minutes: 2 };
+    const ear = { id: 'da-byear', target: { kind: 'topic', topic: 'k-ear', level: 1, axis: 'byear' }, minutes: 2 };
     const blocks = spare ? plan.map((b) => (b === spare ? ear : b)) : [...plan, ear];
     await replan(page, blocks);
     run.log(`played with a by-ear block${spare ? ` in the place of ${spare.id}` : ''}: ${blocks.map((b) => `${b.id} ${b.minutes}`).join(', ')}`);
