@@ -126,7 +126,7 @@ describe('the other hand\'s form (eachHand.ts): served for the balance, never as
         });
       }
     expect(twins).toBeGreaterThan(5);
-  }, 60_000);
+  }, 180_000); // (every level's drills are built: about 60 s alone on the laptop)
 });
 
 // ───────────────────────────────────────────── every module, with the real coach ─────────────────────────────────────────────
