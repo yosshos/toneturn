@@ -22,10 +22,10 @@ type LandState = 'open' | 'next' | 'hit' | 'missed';
 
 /** Deep enough to stand without an edge, light enough for the staff's lines and the heads on it (tokens only). */
 const FILL: Record<LandState, string> = {
-  open: 'color-mix(in srgb, var(--lilac) 88%, #fff)',
+  open: 'color-mix(in srgb, var(--lilac) 88%, var(--score-paper))',
   next: 'color-mix(in srgb, var(--kd-violet) 24%, var(--lilac))',
-  hit: 'color-mix(in srgb, var(--fb-right) 34%, #fff)',
-  missed: 'color-mix(in srgb, var(--fb-wrong) 34%, #fff)',
+  hit: 'color-mix(in srgb, var(--fb-right) 34%, var(--score-paper))',
+  missed: 'color-mix(in srgb, var(--fb-wrong) 34%, var(--score-paper))',
 };
 /** The narrowest patch: a head and a half (a phone's narrow bars). */
 const MIN_W = 17;
@@ -36,7 +36,7 @@ const Patch = ({ state, x, y, w, sp }: { state: LandState; x: number; y: number;
 const Tick = ({ x, y }: { x: number; y: number }) => (
   <g data-land-mark="hit">
     <circle cx={x} cy={y} r={7.5} fill="var(--fb-right)" />
-    <path d={`M${x - 3.6} ${y + 0.2} l2.6 2.7 l4.8 -5.4`} fill="none" stroke="#fff" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" />
+    <path d={`M${x - 3.6} ${y + 0.2} l2.6 2.7 l4.8 -5.4`} fill="none" stroke="var(--fb-right-on)" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" />
   </g>
 );
 const Cross = ({ x, y }: { x: number; y: number }) => (
