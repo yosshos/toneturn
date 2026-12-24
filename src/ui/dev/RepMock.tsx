@@ -82,6 +82,7 @@ const CSS = `
 .rm-c-tx > small { font-size: var(--fs-xs); color: var(--ink-dim); white-space: nowrap; }
 .rm-c-tx > b { font-size: var(--fs-base); font-weight: var(--fw-medium); line-height: var(--lh-tight); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 .rm-tabs { display: flex; align-items: center; gap: var(--space-3); min-width: 0; }
+.rm-tabline { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--space-4); }
 .rm-tabs .sp { flex: 1; }
 .rm-tabs .rm-sep { flex: none; inline-size: 1px; block-size: var(--space-9); background: var(--line-strong); margin-inline: var(--space-3); }
 .rm-tabs .k-chip { flex: none; }
@@ -97,6 +98,7 @@ const CSS = `
 .rm-col > h3 small { font-size: var(--fs-sm); font-weight: var(--fw-regular); color: var(--ink-dim); }
 .rm-col .k-rows { margin: 0; }
 :root:root .rm .lb-row { min-height: 0; padding-block: var(--space-4); }
+.rm-nw { white-space: nowrap; }
 .rm-end { font-size: var(--fs-sm); color: var(--ink-dim); white-space: nowrap; }
 .rm-ok { color: var(--ok); }
 .rm-key { flex: none; display: grid; place-items: center; inline-size: 2.25rem; block-size: 2.25rem; border-radius: var(--radius-md); background: var(--c2-soft); color: var(--tonal-ink); font-size: var(--fs-md); font-weight: var(--fw-semibold); }
@@ -412,7 +414,7 @@ function Screen({ d, tab, setTab, at0, setAt, sheet, setSheet, narrow }: ScreenP
             )}
             <bdi>{surname(it.composer[LANG])}</bdi>
             {' · '}
-            <bdi dir="ltr">{catalogueText(it, LANG)}</bdi>
+            <bdi dir="ltr" className="rm-nw">{catalogueText(it, LANG)}</bdi>
             {' · '}
             <span>{etudePartOf(it) ? ETUDE_PART_NAME[etudePartOf(it)!][LANG] : clsName(charClassOf(it), LANG, it.period)}</span>
           </>
@@ -614,7 +616,7 @@ function Screen({ d, tab, setTab, at0, setAt, sheet, setSheet, narrow }: ScreenP
       {dd}
     </Chip>
   );
-  const chips = (
+  const tabRow = (
     <div className="rm-tabs" data-mock="tabs" role="tablist" aria-label={tx('What the list shows', 'מה מוצג ברשימה')}>
       <Chip role="tab" on={at === 'mine'} onClick={() => setAt('mine')}>
         {tx('My pieces', 'היצירות שלי')} <span className="k-num">{mine.length}</span>
@@ -632,9 +634,18 @@ function Screen({ d, tab, setTab, at0, setAt, sheet, setSheet, narrow }: ScreenP
         </Chip>
       )}
       <span className="sp" />
-      {composerChip}
-      {filterChip}
+      {!narrow && composerChip}
+      {!narrow && filterChip}
     </div>
+  );
+  // (a phone: the levels scroll sideways, the filters stay at the row's end)
+  const chips = narrow ? (
+    <div className="rm-tabline">
+      {tabRow}
+      <IconButton boxed icon={<LineIcon k="mixer" size={20} />} label={tx('Filters: composer, style, more', 'מסננים: מלחין, סגנון ועוד')} onClick={() => setSheet('filters')} />
+    </div>
+  ) : (
+    tabRow
   );
   const seg = ONE ? (
     <button type="button" className="link rm-one">
