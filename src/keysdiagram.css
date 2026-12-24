@@ -39,6 +39,12 @@
 }
 /* the first lesson's keyboard: the note's name at the foot of its white key, on one line ("סול" on a phone's key too), and the
    mark of the note to play above the name, never over it */
+/* (no octave names under it, and low on a short wide screen: the Ready button stays in view) */
+:root .kd-named .keys-pad.kd { margin-bottom: 0; }
+@media (max-height: 800px) {
+  :root .kd-named .keys-pad.kd { height: 88px; }
+  :root .kd-named .kd-card { padding: 8px 12px; }
+}
 :root .kd-named .keys-pad.kd .key-label { position: absolute; inset-inline: -4px; bottom: 3px; text-align: center; white-space: nowrap; line-height: 1; font-size: clamp(9.5px, 2.7vw, 12.8px); font-weight: 700; color: #1d2433; }
 :root .kd-named .keys-pad.kd .kd-dot { bottom: 19px; width: min(16px, 84%); }
 :root .kd-named .keys-pad.kd .kd-dot.next { bottom: 17px; width: min(20px, 98%); }
