@@ -11,6 +11,8 @@ const localDay = (iso: string): string => {
 const pct = (v: number) => `${Math.round(v * 100)}%`;
 
 /** The width of a box, kept current (the chart draws in real pixels: the mockup's sizes, never a scaled picture). */
+/** The words in the middle of an empty chart. */
+const MID_TICK = { fontSize: 11.5 };
 export function useWidth(ref: RefObject<HTMLElement | null>, fallback = 340): number {
   const [w, setW] = useState(fallback);
   useLayoutEffect(() => {
@@ -64,7 +66,7 @@ export function ProgressChart({ frame, lang, stale }: { frame: Frame; lang: Lang
           <text className="tick" x={x} y={h - PB + 25} textAnchor="middle">
             {todayW}
           </text>
-          <text className="tick" x={x} y={ys(0.5) + 4} textAnchor="middle" style={{ fontSize: 11.5 }}>
+          <text className="tick" x={x} y={ys(0.5) + 4} textAnchor="middle" style={MID_TICK}>
             {he ? 'הקו שלך מתחיל היום' : 'Your line starts today'}
           </text>
         </svg>
@@ -115,7 +117,7 @@ export function ProgressChart({ frame, lang, stale }: { frame: Frame; lang: Lang
           {axis}
         </text>
         {none && (
-          <text className="tick" x={PL + (w - PL - PR) / 2} y={ys(0.5) - 8} textAnchor="middle" style={{ fontSize: 11.5 }} data-sf-chart-wait="1">
+          <text className="tick" x={PL + (w - PL - PR) / 2} y={ys(0.5) - 8} textAnchor="middle" style={MID_TICK} data-sf-chart-wait="1">
             {riseLine}
           </text>
         )}

@@ -4,6 +4,7 @@
 :root {
   --kd-violet: #6d28d9;
   --kd-teal: #0f766e;
+  --kd-name: #1d2433;
   --kd-lh: var(--kd-violet);
   --kd-rh: var(--kd-teal);
   --kd-acc: var(--c2-acc, #6d28d9);
@@ -43,9 +44,9 @@
 :root .kd-named .keys-pad.kd { margin-bottom: 0; }
 @media (max-height: 800px) {
   :root .kd-named .keys-pad.kd { height: 88px; }
-  :root .kd-named .kd-card { padding: 8px 12px; }
+  :root .kd-named .kd-card { padding: var(--space-4) var(--space-6); }
 }
-:root .kd-named .keys-pad.kd .key-label { position: absolute; inset-inline: -4px; bottom: 3px; text-align: center; white-space: nowrap; line-height: 1; font-size: clamp(9.5px, 2.7vw, 12.8px); font-weight: 700; color: #1d2433; }
+:root .kd-named .keys-pad.kd .key-label { position: absolute; inset-inline: -4px; bottom: 3px; text-align: center; white-space: nowrap; line-height: 1; font-size: clamp(0.6rem, 2.7vw, 0.8rem); font-weight: 700; color: var(--kd-name); }
 :root .kd-named .keys-pad.kd .kd-dot { bottom: 19px; width: min(16px, 84%); }
 :root .kd-named .keys-pad.kd .kd-dot.next { bottom: 17px; width: min(20px, 98%); }
 :root .keys-pad.kd {
