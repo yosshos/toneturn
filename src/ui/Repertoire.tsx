@@ -396,10 +396,12 @@ export function RepertoireScreen(p: RepertoireProps) {
   // ── the filters: form first; style, home key and progress in the one sheet
   const under = (e: LibEntry) => ['learning', 'almost'].includes(statusOf(e));
   const fits = (e: LibEntry) => (!pick.form || formOf(e) === pick.form) && (!pick.style || styleOf(e) === pick.style) && (pick.key === undefined || homeKeyOf(e) === pick.key) && (!pick.status || (pick.status === 'learned' ? statusOf(e) === 'closed' : under(e)));
-  /** A filter looks over every level; with the last one off the list is back at its level. */
+  /** A filter looks over every level (a level chosen with it on narrows it); with the last one off the list is back at its level. */
   const filterBy = (x: Partial<RepPick>) => {
     const n = { ...pick, ...x };
-    setPick({ ...x, at: n.form || n.style || n.key !== undefined || n.status ? { at: 'all', base: opens } : null });
+    const on = (v: RepPick) => !!(v.form || v.style || v.key !== undefined || v.status);
+    const narrowed = on(pick) && !!pick.at && /^\d$/.test(pick.at.at);
+    setPick({ ...x, at: on(n) ? (narrowed ? pick.at : { at: 'all', base: opens }) : pick.at?.at === 'all' ? null : pick.at });
     if (view.tab) setView({});
   };
   const atLevel = (n: number) => byStanding(lib.filter((e) => levelOfTune(e) === n && fits(e)));
@@ -472,8 +474,10 @@ export function RepertoireScreen(p: RepertoireProps) {
     const n = Number(at);
     // a level with few tunes is followed by the next one: the screen is never half empty
     const next = levelsHere.find((x) => x > n);
-    const more = !narrow && next !== undefined && Math.max(...halves(n).map((h) => h.rows.length)) < FEW ? next : null;
-    body = (
+    const more = !narrow && !active.length && next !== undefined && Math.max(...halves(n).map((h) => h.rows.length)) < FEW ? next : null;
+    body = !atLevel(n).length ? (
+      noTune
+    ) : (
       <>
         <section key={n} className="rf-level" data-rep-section={n}>
           {cols(halves(n))}
@@ -691,7 +695,7 @@ export function RepertoireScreen(p: RepertoireProps) {
             : []
       }
     >
-      {active.length > 0 && at === 'all' && (
+      {active.length > 0 && at !== null && (at === 'all' || /^\d$/.test(at)) && !q.trim() && (
         <div className="lb-active" data-library-active={active.length}>
           {active.map((a) => (
             <Chip key={a.id} on onRemove={a.off} lang={lang} data-library-active-chip={a.id}>

@@ -130,6 +130,21 @@ describe('the two hosts', () => {
     expect(rep).toMatch(/if \(!wide \|\| !piecePage\) return list;/);
     expect(rep).not.toContain('rep-pane-empty');
   });
+  it('a level chosen with a filter on still names the filter (never a hidden one), and holds only what fits; nothing there says so', () => {
+    const at = (pick: unknown) => {
+      vi.stubGlobal('sessionStorage', { getItem: (k: string) => (k === 'toneturn.repertoire.view.keys' ? JSON.stringify(pick) : null), setItem: () => {} });
+      const html = renderToStaticMarkup(h(RepertoireScreen, { lang: 'en', course: 'keys', jazz: 'on', lessons: {}, history: [], tabs: h('i'), onBack: () => {}, onShelfPiece: () => {} } as never));
+      vi.stubGlobal('sessionStorage', undefined);
+      return html;
+    };
+    const blues = at({ at: { at: '2', base: 0 }, form: 'blues' });
+    expect(blues).toContain('data-library-active-chip="form"');
+    expect(blues).toContain('Jazz blues in F');
+    expect(blues).not.toContain('Maiden Voyage');
+    const none = at({ at: { at: '1', base: 0 }, form: 'blues' });
+    expect(none).toContain('data-library-active-chip="form"');
+    expect(none).toContain('No piece found');
+  });
   it('Back finds the same list: both keep their choice for the browser session', () => {
     for (const f of ['src/ui/Repertoire.tsx', 'src/ui/ClassicalLibrary.tsx']) expect(readFileSync(f, 'utf8'), f).toMatch(/sessionStorage\.setItem\(/);
   });

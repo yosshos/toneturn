@@ -84,6 +84,7 @@ test.describe('phone', () => {
       await (await repSearch(page, 'rep')).fill('blues');
       await expect(page.locator('[data-rep-key]').first()).toBeVisible();
       await (await repSearch(page, 'rep')).fill('');
+      await page.locator('[data-library-level="0"] button').click();
       // a piece page: status word, main button "Practise", only its own actions; Back returns to the list
       // a road item opens in the pane (a verified tune opens its own page, alone)
       await page.locator('[data-rep-item]').first().click();

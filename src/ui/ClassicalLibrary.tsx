@@ -185,12 +185,13 @@ export function ClassicalLibraryScreen({ lang, onBack, onOpen, onAdd, instrument
   const filterCount = (f.type ? 1 : 0) + (f.essential ? 1 : 0) + (f.period ? 1 : 0) + (f.technique ? 1 : 0) + (status ? 1 : 0);
   const activeCount = filterCount + (composer ? 1 : 0);
   const clearAll = () => patch({ f: { q: f.q }, status: null, composer: null, at: null });
-  /** A filter looks over every level; with the last one off the list is back at its level. */
+  /** A filter looks over every level (a level chosen with it on narrows it); with the last one off the list is back at its level. */
   const filter = (p: Partial<View>) =>
     setView((v) => {
       const n = { ...v, ...p };
-      const any = !!(n.f.type || n.f.essential || n.f.period || n.f.technique || n.status);
-      return { ...n, at: any ? (v.at && v.at.at !== 'mine' && /^\d$/.test(v.at.at) ? v.at : { at: 'all', base: opens }) : v.at?.at === 'all' ? null : v.at };
+      const on = (x: View) => !!(x.f.type || x.f.essential || x.f.period || x.f.technique || x.status);
+      const narrowed = on(v) && !!v.at && /^\d$/.test(v.at.at);
+      return { ...n, at: on(n) ? (narrowed ? v.at : { at: 'all', base: opens }) : v.at?.at === 'all' ? null : v.at };
     });
   const setF = (p: Partial<LibFilter>) => filter({ f: { ...f, ...p } });
 

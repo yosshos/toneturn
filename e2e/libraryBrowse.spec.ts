@@ -60,7 +60,7 @@ for (const lang of ['en', 'he'] as const)
     await page.locator('[data-library-essential] button').click();
     await page.locator('[data-library-filters-done]').click();
     await expect(page.locator('[data-library-active-chip="type"]')).toBeVisible();
-    expect(await list.count()).toBeGreaterThan(3); // a filter looks over every level
+    await expect.poll(() => list.count()).toBeGreaterThan(3); // a filter looks over every level, wherever the list stood
     await page.locator('[data-library-clear-all]').click();
     await expect(page.locator('[data-library-active]')).toHaveCount(0);
 
