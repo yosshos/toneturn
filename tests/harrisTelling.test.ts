@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { catalog, generate } from '../src/engine/drills/generate';
 import { guitarCatalog } from '../src/engine/drills/guitar';
 import { analyzeTake } from '../src/engine/drills/analyze';
-import { scaleNamed, tellingInts, type AskedScale } from '../src/engine/verdict/keyNotes';
+import { modeHeard, scaleNamed, tellingInts, type AskedScale } from '../src/engine/verdict/keyNotes';
 import { HARRIS_SCALES } from '../src/engine/harrisEngine';
 import type { Drill, DrillSpec, PlayedNote } from '../src/engine/drills/types';
 
@@ -82,6 +82,12 @@ describe('the telling notes of the four Harris scales', () => {
       const m = analyzeTake(d, 70, play(d, 70, (n) => (mod12(n.pitch) !== pc ? n.pitch : by === null ? null : n.pitch - Math.sign(by) * Math.abs(by))));
       expect([d.title.en, m.key?.faults, m.verdict === 'clean']).toEqual([d.title.en, 1, false]);
     }
+  });
+  it('improvising on C minor 6th-diminished: the A is Cm6’s own note and does not tell the scale, the A♭ does (as before both sixths were marked)', () => {
+    const span = { at: 0, beats: 4, root: 0, mode: 'minor-sixth-dim', cts: [0, 3, 7, 9], modal: true } as unknown as Parameters<typeof modeHeard>[1];
+    const line = (...ps: number[]) => ps.map((midi, i) => ({ midi, beat: i, dur: 1 })) as unknown as Parameters<typeof modeHeard>[0];
+    expect(modeHeard(line(60, 63, 67, 69), span)?.ok).toBe(false);
+    expect(modeHeard(line(60, 63, 67, 68), span)?.ok).toBe(true);
   });
   it('Barry’s chromatic scale: the A♭ that leads into A is not a telling note, the one on the beat is', () => {
     const d = generate({ family: 'k-harrisline', kind: 'hl-chrom', key: 0, hands: 'R', option: 2 } as DrillSpec);

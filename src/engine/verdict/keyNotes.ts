@@ -420,8 +420,14 @@ export function modesNamed(d: Drill): ModeSpan[] {
   const cts = d.goal.improv.spans[0] ? pcsAbove(d.goal.improv.spans[0].root, d.goal.improv.spans[0].iv) : [];
   return modeSpans([{ at: 0, beats: d.beats, root: m.root, mode: m.mode as ModeId, cts }], { meter: d.meter || 4, modal: isModalTask(d.spec.kind) });
 }
-/** The telling pitch classes of a mode on a root. */
-export const tellingPcs = (mode: ModeId, root: number): number[] => pcsAbove(root, tellingInts(mode));
+/** What tells a mode in an improvisation, where one of its telling notes is enough: only against the first plain scale beside it. The A of
+ *  C minor 6th-diminished is told in a written exercise, but it is Cm6's own note: here the A♭ is what must sound. */
+const heardInts = (m: ModeId): number[] => {
+  const plain = new Set(STEPS[plainsOf(m)[0]].map(mod12));
+  return tellingInts(m).filter((x) => !plain.has(x));
+};
+/** The telling pitch classes of a mode on a root, in an improvisation. */
+export const tellingPcs = (mode: ModeId, root: number): number[] => pcsAbove(root, heardInts(mode));
 
 /** Owner 2026-12-23: over one long chord the telling note is asked once in every 8 bars; what is left over is asked for on its own
  *  from 4 bars, and joins the 8 before it under that. */
@@ -530,7 +536,7 @@ export function modeFault(notes: readonly LineNote[], spans: readonly ModeSpan[]
   // the telling note never sounded: the bars it was asked in
   const mine = same.filter((x) => !x.h.plain.length).map((x) => x.s);
   const at = sorted(mine.flatMap((x) => Array.from({ length: Math.max(1, barOf(x.at + x.beats - 1e-3) - barOf(x.at) + 1) }, (_, k) => barOf(x.at) + k)));
-  const t = tellingInts(f.mode).slice(0, 2).map((x) => said(x, modeDeg(f.mode, x)));
+  const t = heardInts(f.mode).slice(0, 2).map((x) => said(x, modeDeg(f.mode, x)));
   const [m, b] = [scaleNameOf(f.mode), barList(at)];
   const long = f.beats > REST_BARS * meter + EPS;
   return {
