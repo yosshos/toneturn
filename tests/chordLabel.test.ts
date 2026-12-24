@@ -1,6 +1,8 @@
 // SPEC-PRESENTATION-MODES §6 / PM8: one chord-label function. These pins were taken from the private `chordName`
 // functions BEFORE they were folded into chartCells.ts `chordLabel`; the folded paths must give the same text
 // (spelling ♭/♯ by key, ASCII where the module wrote ASCII, the quality suffix).
+// Re-recorded 2026-12-24, the "lick key" lines alone: a phrase's chord is named in its key (E♭7 in C and D, never D#7; G♭7 in G♭), as its
+// notes are (tests/encoreSpelling.test.ts). The same chords.
 import { describe, expect, it } from 'vitest';
 import { songChordParts, type SongChord } from '../src/content/songbook';
 import { bassChordParts, type Q } from '../src/engine/drills/bass';

@@ -81,7 +81,11 @@ export function noteOver(midi: number, s: Over | null | undefined, key: TakeKey)
       if (own) return (own === '♭♭7' || (own === '♭5' && s.cts.some((p) => mod12(p - s.root) === 9)) ? single(spellDegree(root, x, own)) : spellDegree(root, x, own)) ?? plain;
       const steps: readonly number[] | undefined = MODE_STEPS[s.mode as ModeId];
       // (a take that names no mode, a Harris stage: the notes between the chord's, by their plain degrees)
-      if (steps ? steps.some((y) => mod12(y) === x) : s.pcs?.includes(pc)) return single(spellDegree(root, x, x === 3 ? '♯2' : modeDeg(s.mode as ModeId, x))) ?? plain;
+      if (steps ? steps.some((y) => mod12(y) === x) : s.pcs?.includes(pc)) {
+        const n = single(spellDegree(root, x, x === 3 ? '♯2' : modeDeg(s.mode as ModeId, x)));
+        // (one that would need a double sign goes on to the key: G♯ minor's raised 7th is F𝄪 over its tonic as over V7)
+        if (n) return n;
+      }
     }
     // (a blues: the key's ♭3, ♭5 and ♭7, over any of its chords)
     const blue = ({ 3: '♭3', 6: '♭5', 10: '♭7' } as Record<number, string>)[inKey];
@@ -90,6 +94,16 @@ export function noteOver(midi: number, s: Over | null | undefined, key: TakeKey)
   // the raised 6th and 7th of a minor key keep their letter (F𝄪 in G♯ minor too)
   if (key.minor && (inKey === 9 || inKey === 11)) return spellDegree(t.name, inKey, inKey === 9 ? '6' : '7');
   return plain;
+}
+/** A chord's root by name: the key's own letter; a diminished chord on a raised degree by that degree (F♯° in C, G♯° in A minor); any
+ *  other borrowed one flat (E♭7 in D, A♭7 in C). Never with a double sign,
+ *  nor a borrowed F♭ or C♭ (E7, B7, as the sheets write them; the C♭ of G♭ is the key's own). */
+export function chordRootOver(root: number, dim: boolean, key: TakeKey): string {
+  const major = keyPcOf(key.fifths);
+  const x = mod12(root - sigPc(key.fifths));
+  const deg = (dim ? { 1: '1', 3: key.minor ? '2' : '♭3', 6: '4', 8: '5', 10: '♭7' } : { 1: '♭2', 3: '♭3', 6: '♭5', 8: '♭6', 10: '♭7' })[x as 1 | 3 | 6 | 8 | 10];
+  const n = deg ? spellDegree(text(major), x, deg) : '';
+  return n && !/[𝄪𝄫]|^[FC]♭/u.test(n) ? n : text(spellIn(60 + mod12(root), major));
 }
 /** A written note's place on the staff, counted in steps (C♭5 stands on the C line, not on B's; B♯ on the B's). */
 export function staffStep(midi: number, name: string): number {

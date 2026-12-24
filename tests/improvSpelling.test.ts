@@ -54,6 +54,8 @@ describe('the minor keys, all 12', () => {
   it('by name: Am G♯ F♯, Cm B♮ A♮, F♯m E♯ D♯, G♯m F𝄪 E♯; over the V7 the ♭9 and ♭13 stay flat', () => {
     const at = (k: number, x: number) => nameIn(stage('2c', k, true), k + x);
     expect([at(9, 11), at(9, 9), at(0, 11), at(0, 9), at(6, 11), at(6, 9), at(8, 11), at(8, 9)]).toEqual(['G♯', 'F♯', 'B', 'A', 'E♯', 'D♯', 'F𝄪', 'E♯']);
+    // (over a tonic in melodic minor too, where the scale itself holds it)
+    expect(noteOver(67, { root: 8, cts: [8, 11, 3, 5], sym: 'G♯m6', mode: 'melodic-minor' }, { fifths: 5, minor: true })).toBe('F𝄪');
     const am = stage('2c', 9, true);
     const cm = stage('2c', 0, true);
     expect([5, 0].map((pc) => nameIn(am, pc, over(am, /^E7/)))).toEqual(['F', 'C']);
