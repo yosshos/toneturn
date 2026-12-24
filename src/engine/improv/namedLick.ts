@@ -44,7 +44,7 @@ export function lickPlaces(l: Lick, d: Pick<Drill, 'goal' | 'meter' | 'beats' | 
     const last = l.notes[l.notes.length - 1];
     const whole = [...restOfLine(g, d.beats, at, at + last[1] + Math.min(1, last[2])), ...notes].sort((a, b) => a.beat - b.beat);
     const rest = g.cards.filter((c) => c !== TODAY_CARD);
-    if (rest.every((c) => cardKept(c, checkCard(c, { notes: whole, spans: g.spans, meter, bpm: d.startBpm }), g.pass))) out.push({ bar, key });
+    if (rest.every((c) => cardKept(c, checkCard(c, { notes: whole, spans: g.spans, meter, bpm: d.startBpm, ...(d.goal.stage ? { opt: { scales: d.goal.stage.scales } } : {}) }), g.pass))) out.push({ bar, key });
   }
   return out;
 }

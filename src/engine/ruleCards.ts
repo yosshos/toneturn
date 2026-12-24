@@ -73,7 +73,7 @@ export interface CardOpt {
   /** Each of `notes`' beats as played, before a swing item's off-beats were straightened (double-bar: straight 16ths). */
   played?: number[];
   /** SPEC-IMPROV-FOLD §14 (owner 2026-12-20): the scale shown over each chord (the lead sheet's rotating scale, pitch
-   *  classes) — the both-hands cards count a sixth or a tenth inside it. Absent: the chord's default scale. */
+   *  classes) — the both-hands cards count a sixth or a tenth inside it, "Inside the changes" reads it. Absent: the chord's default scale. */
   scales?: { at: number; beats: number; pcs: number[] }[];
   /** The studio's rules (STUDIO_CARDS): the chart's own chorus (its chords in beats from 0, its length), repeated through the
    *  take as the studio read it (checkRules sets it). Absent: the spans are one long chart. */
@@ -793,13 +793,15 @@ const CARDS: CardDef[] = [
     level: 1,
     diff: 1000,
     pass: 0.85,
+    // (the scale the take shows over the chord, opt.scales, where it shows one: shown and graded read one source, owner 2026-12-24)
     check: (ctx) => {
       const ns = line(ctx);
+      const inScale = (n: CNote, s: CSpan) => (ctx.opt?.scales ? !!scalePcsAt(ctx, n.beat)?.includes(mod12(n.midi)) : scaleOf(s.iv).includes(relOf(n, s)));
       return tally(
         ns.map((n, i) => {
           const s = spanOfNote(ctx, n);
           const nx = ns[i + 1];
-          const ok = (!!s && (scaleOf(s.iv).includes(relOf(n, s)) || basicOf(s.iv).includes(relOf(n, s)))) || (!!nx && linked(n, nx) && Math.abs(Math.round(nx.midi) - Math.round(n.midi)) === 1);
+          const ok = (!!s && (inScale(n, s) || basicOf(s.iv).includes(relOf(n, s)))) || (!!nx && linked(n, nx) && Math.abs(Math.round(nx.midi) - Math.round(n.midi)) === 1);
           return { ok, beat: n.beat };
         }),
       );

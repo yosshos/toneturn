@@ -2,7 +2,8 @@
 // exactly what rotation.ts insertSubs(spans, t, …) gave before the ladder existed, on every stage form (every stage ×
 // key × mode × salt), every standard, improvisation level and template in 12 keys, t = 0…5. The reference is a digest
 // fixture written from insertSubs before the wrap (tests/fixtures/insertSubsDigest.json); it stays after the shim is
-// deleted.
+// deleted. Written again 2026-12-24 for the functions alone (a V triad is a V, a vi triad a vi: tests/keyScales.test.ts): every
+// substitution, its chord and its place were compared with the old fixture's spans and are the same.
 import { describe, expect, it } from 'vitest';
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { CHART_TEMPLATES, IMPROV_LEVELS, parseChart, transposeChart } from '../src/engine/charts';
