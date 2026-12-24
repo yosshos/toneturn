@@ -19,6 +19,9 @@
 // And the written names of the quick studies' notes (2q 3q 4q 5q: G♯ in A minor, tests/improvSpelling.test.ts): with `spell` taken off the
 // notes the digest is the one pinned before; 43 notes of 18 of the 352 drills got a name, nothing else moved.
 // And G♯ minor's raised 7th over its own tonic (F𝄪, as over V7; it fell back to G): the names of 5 notes in two quick studies.
+// Re-recorded 2026-12-24, `voicings`, `g-jazz` and `b-std` alone: the tune is called "So What" (it was "So What / Impressions"). Compared drill
+// by drill with 0.267.0 (all 1,740 drills of the three): 36 changed, 12 in each, in that name inside the English and Hebrew titles alone; no
+// note, id, key, signature or tempo.
 //
 // The second half checks the small replaced pieces against the straightforward versions they replaced (kept here as the
 // oracle, not in src): pcOptimum's numeric memo key, the guitar placement and drop-2 searches with early pruning.
