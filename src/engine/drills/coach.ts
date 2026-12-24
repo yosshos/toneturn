@@ -49,6 +49,9 @@ import { barOfBeat } from './slice';
 import { pickSet, sessionSlots, type SelectCand } from './select';
 import { ACQUIRE_CLEAN, VISIT_EXTRA, VISIT_TAKES, distinctKeys, slotReturnBpm, spiralChallenge, spiralDone, spiralItem, spiralLeave, spiralMissed, spiralNote, spiralStart, spiralTake, spiralUnder, type Spiral, type SpiralMove } from './spiral';
 import { localDayOf } from '../localDay';
+import { exerciseOver, handServed, LIMIT_BACK, handShares, noteHandTake, openingHand, turnOver, type HandPlace, type HandState, type Hands, type OneHand } from '../practice/handTurn';
+import { baseLevel, eachHand, handOf, inEachHand, isTwin, otherHand, practisedMs, twinOf } from './eachHand';
+import { handsServed } from './handsServed';
 import { drillKnobs } from '../mastery/learnerRate';
 import { countNoun } from '../plural';
 type T2 = { en: string; he: string };
@@ -265,6 +268,9 @@ export interface CoachState {
   missLow?: Record<string, number>;
   /** Owner 2026-12-06 (variation.ts): the variation layer's memory — visits per item, variations had, the pending take. */
   vary?: VaryMemory;
+  /** Owner 2026-12-24 (practice/handTurn.ts, the one rule of both coaches): the practice time of each hand per exercise this
+   *  session, the hand working now, the items done for today and where each hand's form was left. */
+  hand?: HandState;
 }
 
 /** How a coach take is saved (review B2): a warm-up (the side warm-up or the session's warm take) or a lead-in is no
@@ -378,7 +384,8 @@ export interface CoachTake {
   variation?: { kind: 'expr' | 'lick' | 'axis'; name: T2; mark: string; item: string; /** a step-down's easier take (never a pass) */ step?: true; /** the axis taken off (the chip's legend) */ off?: T2 };
 }
 
-const levelOf = (fam: FamilyDef, id: string): LevelDef => fam.levels.find((l) => l.id === id) ?? fam.levels[0];
+/** The step as it is played: its own items and the other hand's twins (eachHand.ts); pass, order and need read `baseLevel`. */
+const levelOf = (fam: FamilyDef, id: string): LevelDef => eachHand(fam.levels.find((l) => l.id === id) ?? fam.levels[0]);
 const drillOf = (level: LevelDef, spec: number, key: number, order: Order): Drill => {
   const ds = specDrills(level, spec, order);
   return ds.find((d) => d.spec.key === key) ?? ds[0];
@@ -410,7 +417,7 @@ export function patternBest(d: Drill, items: Record<string, ItemState>): number 
 
 /** Every item of the level clean at tempo in this key. */
 function keyClean(level: LevelDef, key: number, items: Record<string, ItemState>, order: Order): boolean {
-  return level.specs.every((_, k) => {
+  return baseLevel(level).specs.every((_, k) => {
     const d = drillOf(level, k, key, order);
     return cleanAtTempo(items[d.itemId], d);
   });
@@ -430,7 +437,7 @@ function solid(level: LevelDef, items: Record<string, ItemState>, order: Order):
 function keysOf(level: LevelDef, items: Record<string, ItemState>, order: Order, exact = false): { keys: number[]; passed: number[] } {
   const all = levelKeys(level, order);
   const passed = all.filter((k) => keyClean(level, k, items, order));
-  return { keys: exact ? all : keysInProgress(level, items, order), passed };
+  return { keys: exact ? all : keysInProgress(baseLevel(level), items, order), passed };
 }
 
 /** Where the player stands before the session: the course self-report and the level test (SPEC-COACH-2 §3). */
@@ -595,6 +602,8 @@ function coachStartCore(fam0: FamilyDef, items: Record<string, ItemState>, order
     armLead(fam0, c, items, order);
     if (!c.lead) c.side = probe ? null : side;
   }
+  // the hand with less practice so far opens (practice/handTurn.ts); a form asked for by name stays
+  if (!c.probe && !c.side && !c.lead && !c.exact && (named < 0 || bg.startSpec === undefined)) openOnHand(levelOf(fam, c.steps[c.step]), c, items, order, now);
   return c;
 }
 
@@ -616,7 +625,7 @@ function armSpiral(fam: FamilyDef, c: CoachState, items: Record<string, ItemStat
   // session's minutes set how many rotate; the set plays in the caller's order (the key in progress first: a run starts
   // where it left off), at most one key never played, the rest join by need
   const now = sessionStartOf(c);
-  const cands: SelectCand[] = keys.map((k, i) => slotCand(String(k), i, level.specs.map((_, sp) => drillOf(level, sp, k, order)), items, now));
+  const cands: SelectCand[] = keys.map((k, i) => slotCand(String(k), i, baseLevel(level).specs.map((_, sp) => drillOf(level, sp, k, order)), items, now));
   const sel = pickSet(cands, sessionSlots(c.minutes ?? SESSION_MIN, !c.skilled), localDayOf(now), drillKnobs(c.pace).newMax, true);
   // a key in the set due for its measuring take is not passed yet (clean at its tempo is not the pass rule): the rotation
   // must visit it, never skip it as done (it was left unmeasured for days)
@@ -678,7 +687,7 @@ function armKeySpiral(fam: FamilyDef, c: CoachState, items: Record<string, ItemS
   const keyOf = (l: LevelDef) => levelKeys(l, order)[0];
   const cands = ids.map((i) => {
     const l = levelOf(fam, c.steps[i]);
-    const sc = slotCand(String(i), i, l.specs.map((_, sp) => drillOf(l, sp, keyOf(l), order)), items, now);
+    const sc = slotCand(String(i), i, baseLevel(l).specs.map((_, sp) => drillOf(l, sp, keyOf(l), order)), items, now);
     // the level-gap term (owner 2026-12-17 late): the step's sub-area share, capped by the set (select.ts)
     const sub = subOf(l.id);
     const lg = sub ? c.subGap?.[sub] : undefined;
@@ -772,7 +781,7 @@ function checkHeld(fam: FamilyDef, c0: CoachState, c: CoachState, take: CoachTak
   const key = c0.keys[c0.keyIdx];
   const now = sessionStartOf(c);
   const more = lv.specs.findIndex((_, k) => {
-    if (k === take.spec) return false;
+    if (k === take.spec || isTwin(lv, k)) return false;
     const d = drillOf(lv, k, key, order);
     return !c.coldDone?.includes(d.itemId) && checkBack(items, d.itemId, itemTargetBpm(d), now);
   });
@@ -1224,6 +1233,147 @@ function toStep(fam: FamilyDef, c: CoachState, step: number, items: Record<strin
   return nl;
 }
 
+// ───────────────────────── the balance between the hands (owner 2026-12-24, practice/handTurn.ts) ─────────────────────────
+// The rule itself (whose turn, for how long, who opens) is practice/handTurn.ts, for every module. Here only this coach's side of
+// it: which items of the step are still open, where each hand's form was left, and the move.
+
+const dotted = (d: T2): T2 => ({ en: /[.!?]$/.test(d.en) ? d.en : `${d.en}.`, he: /[.!?]$/.test(d.he) ? d.he : `${d.he}.` });
+/** The hands that work in a take. Only a piano exercise has a form for each hand: the others use both, whatever their spec says. */
+export const workHands = (d: Drill): Hands => ((d.spec.instrument ?? 'piano') === 'piano' && !d.sung ? handsServed(d) : 'RL');
+/** The exercise a take's time belongs to: the key session's rung, else the step (in any key). */
+const handExOf = (c: CoachState, take: Pick<CoachTake, 'level' | 'stageInfo' | 'kind' | 'variation'>): string =>
+  take.stageInfo?.rung ?? (take.kind === 'main' && !take.variation ? take.level.id : take.variation ? (c.steps[c.step] ?? take.level.id) : take.level.id);
+/** The length of what a take played (ms); free time by the beats at an easy pace, as the matrix estimates it. */
+const musicMs = (t: Pick<CoachTake, 'drill' | 'bpm' | 'stage'>): number => (t.stage === 'free' ? t.drill.beats * 1100 : (t.drill.beats * 60_000) / Math.max(1, t.bpm));
+
+const curKey = (c: CoachState): number => c.keys[c.keyIdx];
+const itemOf = (level: LevelDef, c: CoachState, k: number, order: Order): string => drillOf(level, k, curKey(c), order).itemId;
+/** The step's items not done yet in this key. */
+const openItems = (level: LevelDef, c: CoachState, order: Order): number[] => level.specs.map((_, k) => k).filter((k) => !c.hand?.fin.includes(itemOf(level, c, k, order)));
+/** The item is done for today: its target (and its stretch), or its limit (`back`: the ♩ it would come back at after a rest). */
+function finishItem(c: CoachState, id: string, back?: number): void {
+  if (!c.hand) return;
+  c.hand = { ...c.hand, fin: c.hand.fin.includes(id) ? c.hand.fin : [...c.hand.fin, id], open: c.hand.open.filter((x) => x !== id) };
+  if (back !== undefined) c.hand = { ...c.hand, lim: { ...c.hand.lim, [id]: (c.hand.lim[id] ?? 0) + 1 }, place: { ...c.hand.place, [id]: { at: back } } };
+}
+/** The other hand's items that met their limit and may be tried again now (`always`: there is no other exercise to go to). */
+const rested = (level: LevelDef, c: CoachState, order: Order, always: boolean): number[] =>
+  level.specs.map((_, k) => k).filter((k) => {
+    const id = itemOf(level, c, k, order);
+    const n = c.hand?.lim[id] ?? 0;
+    return !!c.hand?.fin.includes(id) && n > 0 && (always || n <= LIMIT_BACK);
+  });
+/** The step's items in this key are open again (it is done and may come round once more). */
+function freshLap(level: LevelDef, c: CoachState, order: Order): void {
+  if (!c.hand) return;
+  const ids = new Set(level.specs.map((_, k) => itemOf(level, c, k, order)));
+  c.hand = { ...c.hand, fin: c.hand.fin.filter((x) => !ids.has(x)), open: c.hand.open.filter((x) => !ids.has(x)) };
+}
+/** Go to item `k` of the step in this key: where it was left in this session, else its own start. */
+function toItem(c: CoachState, level: LevelDef, k: number, order: Order): void {
+  const p = c.hand?.place[itemOf(level, c, k, order)];
+  c.spec = k;
+  c.at = p?.at;
+  c.up = p?.up ?? 0;
+  c.peak = p?.peak ?? 0;
+  c.stall = p?.stall ?? 0;
+  c.run = 0;
+  c.slower = 0;
+  c.misses = 0;
+  c.almost = 0;
+  if (c.thin) c.thin = { ...c.thin, hold: false };
+}
+/**
+ * The step's next item once the one at `c.spec` is done: the other hand's form of it first; then the step's own order; then what a
+ * turn left before it was done. `harder`: the item was too easy, the first harder one goes before all that. Null: all done.
+ */
+function nextSpec(level: LevelDef, c: CoachState, order: Order, harder = false): number | null {
+  const open = openItems(level, c, order);
+  if (harder) {
+    const h = harderSpec(level, c.spec, curKey(c), order);
+    if (h !== null && open.includes(h)) return h;
+  }
+  const other = otherHand(level, c.spec, open);
+  if (other !== null) return other;
+  const n = baseLevel(level).specs.length;
+  const from = isTwin(level, c.spec) ? (twinOf(level, c.spec) ?? c.spec) : c.spec;
+  return open.find((k) => k > from && k < n) ?? open.find((k) => k < n && !!c.hand?.open.includes(itemOf(level, c, k, order))) ?? null;
+}
+/** The two hands' shares on the exercise's items `a` and its other-hand form `b` (their tempi compare only when they are twins). */
+function pairShares(level: LevelDef, c: CoachState, a: number, b: number | null, items: Record<string, ItemState>, order: Order, now: number): { R: number; L: number } {
+  if (b === null || twinOf(level, a) !== b) return { R: 1, L: 1 };
+  const reach = (k: number) => reachedOf(items[itemOf(level, c, k, order)], now);
+  return handOf(level, a) === 'R' ? handShares({ R: reach(a), L: reach(b) }) : handShares({ R: reach(b), L: reach(a) });
+}
+/** A twin served for the balance is over once the hand the step asks for is done and this one had its share. */
+function twinDone(level: LevelDef, c: CoachState, order: Order, items: Record<string, ItemState>, now: number): boolean {
+  const t = twinOf(level, c.spec);
+  if (t === null || !c.hand?.fin.includes(itemOf(level, c, t, order))) return false;
+  return handServed(c.hand, level.id, handOf(level, c.spec) as OneHand, pairShares(level, c, c.spec, t, items, order, now));
+}
+/** Where the item just played stands, kept for its hand's next turn (read before the rotation moves the run on). */
+function keepPlace(c0: CoachState, c: CoachState, take: CoachTake): void {
+  if (!c.hand || take.kind !== 'main' || take.warm || take.challenge || take.stage !== null || c.step !== c0.step || curKey(c) !== curKey(c0) || c.family !== c0.family || c.spec !== take.spec) return;
+  const p: HandPlace = { at: c.at ?? take.bpm, up: c.up, peak: c.peak, stall: c.stall };
+  c.hand = { ...c.hand, place: { ...c.hand.place, [take.drill.itemId]: p } };
+}
+/** The hand an exercise opens on (the run just came to it): practice/handTurn.ts openingHand over its open items. */
+function openOnHand(level: LevelDef, c: CoachState, items: Record<string, ItemState>, order: Order, now: number): boolean {
+  const mine = handOf(level, c.spec);
+  const o = otherHand(level, c.spec, openItems(level, c, order));
+  if (o === null || (mine !== 'R' && mine !== 'L') || workHands(drillOf(level, c.spec, curKey(c), order)) !== mine) return false;
+  const past = (k: number) => {
+    const d = drillOf(level, k, curKey(c), order);
+    return practisedMs(items[d.itemId], (d.beats * 60_000) / Math.max(1, d.startBpm));
+  };
+  const want = openingHand(c.hand, { ex: level.id, shares: pairShares(level, c, c.spec, o, items, order, now), past: mine === 'R' ? { R: past(c.spec), L: past(o) } : { R: past(o), L: past(c.spec) }, dflt: mine });
+  if (want === mine) return false;
+  toItem(c, level, o, order);
+  return true;
+}
+/**
+ * After a take, once the coach and the rotation have set what comes next: the other hand's turn ('hand'), another exercise in place
+ * of one that has no other form ('exercise'), or nothing to change (null). Never before the item's measuring or warm-up take, over a
+ * review, a lead-in, a challenge or the level check, nor in a teacher's "exactly this" (the teacher chose the order).
+ */
+function handTurn(fam0: FamilyDef, c0: CoachState, c: CoachState, take: CoachTake, items: Record<string, ItemState>, order: Order, now: number, freeOk: FreeOk): 'hand' | 'exercise' | null {
+  if (!c.hand || c.exact || c.side || c.lead || c.probe || c.chal?.pending || c0.side || c0.lead) return null;
+  const fam = coachFamOf(fam0, c);
+  const level = levelOf(fam, c.steps[c.step]);
+  if (level.confirm || !c.keys.length) return null;
+  if (c.step !== c0.step || curKey(c) !== curKey(c0) || c.family !== c0.family) {
+    openOnHand(level, c, items, order, now);
+    return null;
+  }
+  const h = workHands(take.drill);
+  if (c.spec !== take.spec || take.kind !== 'main' || h === 'RL' || c.thin?.hold) return null;
+  const nt = coachTakeCore(fam0, c, items, order, freeOk);
+  if (nt.coldCheck || nt.warm || nt.confirm) return null;
+  const others = c.spiral?.axis === 'key' ? c.spiral.set.filter((x) => x !== String(c.step) && !c.spiral!.slots.find((y) => y.id === x)?.done).length : 0;
+  const left = (c.minutes ?? SESSION_MIN) * 60_000 - (now - c.startedAt);
+  const mine = handOf(level, c.spec) as OneHand;
+  const only = others === 0 && (c.walk ? walkNext(c) === null : c.keys.length < 2 && c.step + 1 >= c.steps.length);
+  const o = otherHand(level, c.spec, openItems(level, c, order)) ?? otherHand(level, c.spec, rested(level, c, order, only));
+  if (o !== null && mine === h) {
+    if (!turnOver(c.hand, { ex: level.id, h: mine, shares: pairShares(level, c, c.spec, o, items, order, now), left: left / (others + 1) })) return null;
+    const oid = itemOf(level, c, o, order);
+    c.hand = { ...c.hand, fin: c.hand.fin.filter((x) => x !== oid), open: [...c.hand.open.filter((x) => x !== take.drill.itemId), take.drill.itemId] };
+    toItem(c, level, o, order);
+    return 'hand';
+  }
+  // one hand by nature, or its other hand is done: another exercise after the exercise's part of the block (a list run only: By topic
+  // stays with the exercise the learner chose, and its keys rotate; the rotation of a set already moves between exercises)
+  if (!c.walk || others > 0 || walkNext(c) === null) return null;
+  const t = twinOf(level, c.spec);
+  if (inEachHand(level) && !handServed(c.hand, level.id, h, pairShares(level, c, c.spec, t, items, order, now))) return null;
+  const seen = new Set(c.entered ?? []);
+  if (!exerciseOver(c.hand, { ex: level.id, left, waiting: c.steps.filter((_, i) => i !== c.step && !seen.has(i)).length })) return null;
+  const to = walkTo(fam, c, walkNext(c)!, items, order);
+  c.demo = true;
+  openOnHand(to, c, items, order, now);
+  return 'exercise';
+}
+
 /** The run goes to a step (a reserve step is outside the rotation: the run walks the rest in a line). */
 function walkTo(fam: FamilyDef, c: CoachState, to: number, items: Record<string, ItemState>, order: Order): LevelDef {
   if (c.spiral && c.plannedN !== undefined && to >= c.plannedN) c.spiral = undefined;
@@ -1402,11 +1552,11 @@ function coachTakeCore(fam0: FamilyDef, c: CoachState, items: Record<string, Ite
   }
   const warm = first;
   const bpm = warm ? (plan as WarmOn).bpm : work;
-  if (warm) return { drill, level, stage, bpm, demo: c.demo && c.spec === 0, kind: 'main', spec: c.spec, warm: true, declared: true };
+  if (warm) return { drill, level, stage, bpm, demo: c.demo, kind: 'main', spec: c.spec, warm: true, declared: true };
   const lv = stage === null && !c.probe ? thinLv(c, drill) : 0;
   const k = clickLadder(c.thin)[lv];
   if (lv > 0) return { drill: withClick(drill, k), level, stage, bpm, demo: false, kind: 'main', spec: c.spec, thin: k, ...(c.thin?.hold ? { held: true } : {}) };
-  return { drill, level, stage, bpm, demo: c.demo && c.spec === 0, kind: 'main', spec: c.spec };
+  return { drill, level, stage, bpm, demo: c.demo, kind: 'main', spec: c.spec };
 }
 
 /**
@@ -1549,6 +1699,8 @@ function coachAfterIn(fam0: FamilyDef, c0: CoachState, take: CoachTake, m: TakeM
     const { resumeWarm: _w, ...rest } = c0;
     c0 = rest as CoachState;
   }
+  // owner 2026-12-24 (practice/handTurn.ts): the take's practice time joins its hand's, whatever kind of take it was
+  c0 = { ...c0, hand: noteHandTake(c0.hand, { ex: handExOf(c0, take), hands: workHands(take.drill), elapsed: Math.max(0, now - c0.startedAt), musicMs: musicMs(take) }) };
   // SPEC-PRACTICE-LOOP §3.7: a take at the learner's own tempo (coachOwnTake), the same for both coaches
   if (take.own) return ownAfter(fam0, c0, take, m, items, order, now, freeOk);
   if (c0.ownSlow) {
@@ -1630,10 +1782,26 @@ function coachAfterCore(fam0: FamilyDef, c0: CoachState, take: CoachTake, m: Tak
   };
   // (quiet: the line already names what comes next — a new step's title — so no announcement is added: one short line)
   const next = (line0: T2, quiet = false): CoachNext => {
-    const line = thinBack ? { he: `${line0.he} ${thinBack.he}`, en: `${line0.en} ${thinBack.en}` } : line0;
+    if (thinBack) line0 = { he: `${line0.he} ${thinBack.he}`, en: `${line0.en} ${thinBack.en}` };
     // the topic axis of the spiral: every take is fed to it, passed keys leave the set, and a visit's end moves to the next
     // key a notch under where it left (owner 2026-12-05; review S3: before a weak-spot review can take the turn)
-    if (!timeUp) spiralNext(fam0, c0, c, take, m, items, order, mg, now);
+    if (!timeUp) {
+      keepPlace(c0, c, take);
+      spiralNext(fam0, c0, c, take, m, items, order, mg, now);
+      // the balance between the hands (practice/handTurn.ts): the other hand's form next, or another exercise
+      const turn = handTurn(fam0, c0, c, take, items, order, now, freeOk);
+      if (turn) {
+        const v = clean ? praise : dotted(missLine(m));
+        if (turn === 'hand') line0 = v;
+        else {
+          const to = levelOf(coachFamOf(fam0, c), c.steps[c.step]).title;
+          line0 = { he: `${v.he} שלב חדש: ${to.he}. קודם נקשיב.`, en: `${v.en} New step: ${to.en}. Listen first.` };
+          quiet = true;
+        }
+        if (thinBack) line0 = { he: `${line0.he} ${thinBack.he}`, en: `${line0.en} ${thinBack.en}` };
+      }
+    }
+    const line = line0;
     // A weak spot comes back every few takes (never over a new step's first take).
     if (!timeUp && !c.side && !c.lead && !c.demo && c.weak.length && c.sinceReview >= REVIEW_EVERY) {
       const w = c.weak[0];
@@ -1754,7 +1922,7 @@ function coachAfterCore(fam0: FamilyDef, c0: CoachState, take: CoachTake, m: Tak
         const x = c.spiral.slots.find((y) => y.id === id);
         if (x && !x.done && (x.spec === undefined || x.spec === spot.spec)) c.spiral = spiralNote(spiralChallenge(c.spiral, id, take.bpm, notesPerBeat(take.drill), spot.spec), id, slotNoteOf(level, take, m, Infinity, false));
       }
-      if (spot.spec + 1 < level.specs.length) {
+      if (spot.spec + 1 < baseLevel(level).specs.length) {
         c.side = { ...spot, spec: spot.spec + 1 };
         return next(praise);
       }
@@ -1914,8 +2082,13 @@ function coachAfterCore(fam0: FamilyDef, c0: CoachState, take: CoachTake, m: Tak
       // "a ceiling for now" on the item (BUILD-PLAN §0.2): the screen saves it, the matrix rests the cell for a few days
       const ceiling = { itemId: take.drill.itemId, bpm: best };
       const withCeil = (n: CoachNext): CoachNext => ({ ...n, ceiling });
+      // (its limit for today: the other hand's form next, then the step's next item)
+      finishItem(c, gid, clean ? waveBack(best, take.drill) : Math.min(take.bpm, waveBack(best, take.drill), mg ? missBpm(take.bpm, notesPerBeat(take.drill), mg) : take.bpm));
+      const nxt = nextSpec(level, c, order);
       // one item, one key, nothing after it (a teacher's timed key assignment): back a little and build up again
-      if (c.step + 1 >= c.steps.length && c.keys.length === 1 && c.spec + 1 >= level.specs.length) {
+      if (c.step + 1 >= c.steps.length && c.keys.length === 1 && nxt === null) {
+        // (every form had its limit: they go round again, each hand in its turn)
+        freshLap(level, c, order);
         // one tempo rule: never up after a miss or an "almost" (the wave's floor is never above the take just missed),
         // and a clean take already at or under the wave's floor climbs from there (never the same take twice)
         const back = waveBack(best, take.drill);
@@ -1928,8 +2101,8 @@ function coachAfterCore(fam0: FamilyDef, c0: CoachState, take: CoachTake, m: Tak
         return withCeil(next({ he: `השיא שלך עד עכשיו: ${tempoMark(best, 'he')}. יורדים קצת ל־${tempoMark(c.at, 'he')}, ובונים שוב למעלה, אל השיא ומעבר לו.`, en: `Your best so far: ♩${best}. A little lower, ♩${c.at}, then back up toward it and past it.` }));
       }
       c.at = undefined;
-      if (c.spec + 1 < level.specs.length) {
-        c.spec++;
+      if (nxt !== null) {
+        toItem(c, level, nxt, order);
         return withCeil(next(said));
       }
       // one-key ladders (the key session) go to the next step; a family goes to its next key
@@ -1938,6 +2111,7 @@ function coachAfterCore(fam0: FamilyDef, c0: CoachState, take: CoachTake, m: Tak
         c.demo = true;
         return withCeil(next(said));
       }
+      freshLap(level, c, order);
       c.spec = 0;
       c.keyIdx = nextKeyIdx(c);
       return withCeil(next(said));
@@ -2012,7 +2186,9 @@ function coachAfterCore(fam0: FamilyDef, c0: CoachState, take: CoachTake, m: Tak
     }
     // owner 2026-11-26/27: every clean take climbs (never the same tempo twice) — below the target, and past it when
     // there is nowhere else to go
-    if (c.over || c.slower > 0 || take.bpm < passAt - 0.5) {
+    // (the other hand's twin, served for the balance only: it had its share next to the hand the step asks for)
+    const served = isTwin(level, take.spec) && twinDone(level, c, order, items, now);
+    if (!served && (c.over || c.slower > 0 || take.bpm < passAt - 0.5)) {
       c.slower = 0;
       c.run = 0;
       const was = c.over;
@@ -2046,6 +2222,8 @@ function coachAfterCore(fam0: FamilyDef, c0: CoachState, take: CoachTake, m: Tak
     c.peak = 0;
     c.stall = 0;
     c.at = undefined;
+    finishItem(c, gid);
+    const nxt = nextSpec(level, c, order, tooEasy && c.step + 1 < c.steps.length);
     // the family's last step, done: a step of it left open below (the level check went past it, or it was handed on) is
     // something new, where the same item again and again is not
     if (enough && c.rotate && c.gate && !c.src && c.step + 1 >= c.steps.length) {
@@ -2059,13 +2237,14 @@ function coachAfterCore(fam0: FamilyDef, c0: CoachState, take: CoachTake, m: Tak
     }
     // one item, one key, nothing after it (owner 2026-11-27: it repeated ♩83 for minutes): past the target, on up
     // (a list run, owner 2026-12-23: the block has no other exercise left — it ends, never the same one again)
-    if ((c.walk ? walkNext(c) === null : c.step + 1 >= c.steps.length) && c.keys.length === 1 && c.spec + 1 >= level.specs.length && (c.passed.includes(c.keys[c.keyIdx]) || level.specs.length === 1)) {
+    if ((c.walk ? walkNext(c) === null : c.step + 1 >= c.steps.length) && c.keys.length === 1 && nxt === null && (c.passed.includes(c.keys[c.keyIdx]) || baseLevel(level).specs.length === 1)) {
       if (!c.passed.includes(c.keys[c.keyIdx])) c.passed = [...c.passed, c.keys[c.keyIdx]];
       c.passedNow++;
       if (c.walk) {
         c.promoted++;
         return walkOn()!;
       }
+      freshLap(level, c, order);
       c.over = true;
       c.peak = take.bpm;
       // (the roof as above the target: OVER_MAX × the target, or 10 % over the best reached when that is higher — a measuring
@@ -2089,9 +2268,9 @@ function coachAfterCore(fam0: FamilyDef, c0: CoachState, take: CoachTake, m: Tak
     if (c.thin) c.thin = { ...c.thin, hold: false };
     // The other hand / the next item of the step, same key.
     // (on the last step there is nothing harder to hurry to: every form of it is played)
-    const spec1 = tooEasy && c.step + 1 < c.steps.length ? harderSpec(level, c.spec, c.keys[c.keyIdx], order) : c.spec + 1 < level.specs.length ? c.spec + 1 : null;
+    const spec1 = nxt;
     if (spec1 !== null) {
-      c.spec = spec1;
+      toItem(c, level, spec1, order);
       // (too easy in one key is too easy in the others: they go on to the same harder item)
       if (tooEasy && c.spiral?.axis === 'topic') for (const x of c.spiral.slots) if (x.id !== String(c.keys[c.keyIdx]) && (x.spec ?? 0) < spec1) c.spiral = spiralItem(c.spiral, x.id, spec1);
       return next(praise);
@@ -2101,6 +2280,7 @@ function coachAfterCore(fam0: FamilyDef, c0: CoachState, take: CoachTake, m: Tak
     const key = c.keys[c.keyIdx];
     if (!c.passed.includes(key)) c.passed = [...c.passed, key];
     c.passedNow++;
+    freshLap(level, c, order);
     c.spec = 0;
     // owner 2026-12-05: a run on another family's scale (saved before the lead-ins) goes back as soon as that key is clean
     const back = backToOrigin(fam0, c, items, order);
@@ -2204,9 +2384,13 @@ function coachAfterCore(fam0: FamilyDef, c0: CoachState, take: CoachTake, m: Tak
   // fix list 2026-12-02 item 7: "we'll come back to this" moves on — a step with one key (today's cells: one key each)
   // goes to the next step; with nothing else to go to it stays, slower and from the start, without that promise
   // (it used to say "we'll come back" and serve the same exercise at once)
+  // (practice/handTurn.ts: this hand's limit in the visit is the other hand's turn, before the key is left)
+  finishItem(c, gid, take.stage !== null ? undefined : mg ? missBpm(take.bpm, notesPerBeat(take.drill), mg) : afterMiss(take.bpm, notesPerBeat(take.drill)));
+  const other = c.exact ? null : otherHand(level, take.spec, openItems(level, c, order));
   const nk = nextKeyIdx(c);
   const wn = c.walk ? walkNext(c) : c.step + 1 < c.steps.length ? c.step + 1 : null;
-  if (nk === c.keyIdx && wn === null) {
+  if (nk === c.keyIdx && wn === null && other === null) {
+    freshLap(level, c, order);
     c.misses = 0;
     c.almost = 0;
     c.slower = 0;
@@ -2225,8 +2409,12 @@ function coachAfterCore(fam0: FamilyDef, c0: CoachState, take: CoachTake, m: Tak
   c.slower = 0;
   c.up = 0;
   c.almost = 0;
-  c.spec = 0;
   c.at = undefined;
+  if (other !== null) {
+    toItem(c, level, other, order);
+    return next(RUN_LINES.comeBack());
+  }
+  c.spec = 0;
   if (nk === c.keyIdx) {
     const nl = walkTo(fam, c, wn!, items, order);
     c.demo = true;
@@ -2318,6 +2506,9 @@ function announceBase(t: CoachTake, lang: 'he' | 'en', prev?: CoachTake): string
   }
   // owner rule (WK-03, L-127: one short line after a take): the next exercise by the head of its title only — the brief
   // card and the line during the take carry the rest ("C major cadence · I–IV–V–I · root on top · HT" → "C major cadence")
+  // (the same exercise in the other hand: the hand is the news, not the title: practice/handTurn.ts)
+  const hw = t.drill.spec.hands;
+  if (prev && hw !== 'RL' && prev.drill.spec.hands !== hw && prev.drill.spec.hands !== 'RL' && titleHead(title) === titleHead(prev.drill.title[lang])) return `${PHRASES[hw === 'L' ? 'left' : 'right'][lang]} ${how}${clk}.`;
   if (prev) return lang === 'he' ? `הבא: ${titleHead(title)}, ${how}${clk}.` : `Next: ${titleHead(title)}, ${how}${clk}.`;
   return lang === 'he' ? `עכשיו: ${title}, ${how}${clk}.` : `Now: ${title}, ${how}${clk}.`;
 }
@@ -2409,7 +2600,8 @@ function varyArm(fam0: FamilyDef, c0: CoachState, take: CoachTake, m: TakeMetric
   // the visit goes on with this exercise (its item, or the next item of a rotating rung): a variation never takes the
   // place of a move to another exercise, a warm-up or a check
   const next = coachTake(fam0, done.state, items, order, freeOk);
-  if ((next.drill.itemId !== plainId && next.level.id !== take.level.id) || next.warm || next.coldCheck || next.challenge || next.probe || next.stage !== null || (nx.state.ks?.warmLeft ?? 0) > 0) return done;
+  // (nor of the other hand's turn: practice/handTurn.ts)
+  if ((next.drill.itemId !== plainId && (next.level.id !== take.level.id || (!ks && next.drill.spec.hands !== take.drill.spec.hands && next.drill.spec.hands !== 'RL' && take.drill.spec.hands !== 'RL'))) || next.warm || next.coldCheck || next.challenge || next.probe || next.stage !== null || (nx.state.ks?.warmLeft ?? 0) > 0) return done;
   e.dec = true;
   // the plain drill as written (a thinned click is the take's, not the item's)
   const pd: Drill = take.thin ? (({ click: _c, gap: _g, ...rest }) => rest as Drill)(take.drill) : take.drill;
@@ -2806,6 +2998,11 @@ function ownAfter(fam0: FamilyDef, c0: CoachState, take: CoachTake, m: TakeMetri
     const ln = n % OWN_SLOW_HINT === 0 ? { he: `${ln0.he} כדי להתקדם: קצב המאמן.`, en: `${ln0.en} To move on: Coach's tempo.` } : ln0;
     // (coordinator 2026-12-10, owner "a key session must develop"): never a loop on one item — after the coach's own
     // visit length the session's rotation moves on (the next item / key, as it would anyway), with no credit
+    // (the balance between the hands stands at the learner's own tempo too)
+    if (!c1.ks) {
+      const cc: CoachState = { ...c1 };
+      if (handTurn(fam0, c1, cc, take, items, order, now, freeOk)) return coachVoid(fam0, (({ ownSlow: _s, ...r }) => r as CoachState)(cc), ln0, now);
+    }
     if (n >= OWN_SLOW_VISIT) {
       const moved = ownSlowRotate(fam0, c1, items, order, now);
       if (moved) return coachVoid(fam0, { ...moved, ownSlow: { id, n } }, ln, now);
