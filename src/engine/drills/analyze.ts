@@ -20,7 +20,7 @@ import { analyzeTouch, dottedTarget, measureDotted, measureSwing, pianoTouch, RA
 import { gradeAxes, lineAim } from './axisGrade';
 import { micTouchGoal, type EnvFrame } from './micTouch';
 import type { PedalEvent } from './pedal';
-import { steadyOffset } from '../latency';
+import { ownOffset, steadyOffset } from '../latency';
 import { MT, longShort } from '../../i18n/measureText';
 import { ALMOST_SEV, errorsAllowed, notesClean, verdictOf } from '../verdict/bar';
 import { driftOf, errorNotes, FAR_SDS, onsetSpread, takeErrors } from '../verdict/take';
@@ -789,7 +789,9 @@ export function analyzeTake(drill: Drill, bpm: number, played0: PlayedNote[], ca
   }
   const m = analyzeTakeCore(drill, bpm, played0, cal, opts);
   if (opts.octaveRegrade || opts.offsetDone || opts.rubato || opts.voice || drill.untimed || !m.perNote?.length) return m;
-  const so = steadyOffset(onsetPts(m.perNote), 60000 / bpm);
+  // (a route whose timing was not calibrated: where the take sits against the click is the route's, not the player's, whatever its size
+  // and however loose the take. The take is read against its own middle; a placement axis keeps its own baseline, played on the same route)
+  const so = cal?.uncal ? (drill.goal.expr?.some((x) => x.axis === 'place') ? null : ownOffset(onsetPts(m.perNote), 60000 / bpm)) : steadyOffset(onsetPts(m.perNote), 60000 / bpm);
   if (!so) return m;
   const sh = so.ms;
   const shifted = played0.map((p) => ({ ...p, on: p.on - sh, off: p.off === null || p.off === undefined ? p.off : p.off - sh }));
@@ -800,7 +802,7 @@ export function analyzeTake(drill: Drill, bpm: number, played0: PlayedNote[], ca
     ...(opts.softPedal ? { softPedal: opts.softPedal.map((e) => ({ ...e, at: e.at - sh })) } : {}),
     ...(opts.frames ? { frames: opts.frames.map((f) => ({ ...f, t: f.t - sh })) } : {}),
   });
-  return { ...m2, steadyOffset: so };
+  return { ...m2, steadyOffset: so, ...(cal?.uncal && m.beatPlace ? { beatPlace: m.beatPlace } : {}) };
 }
 
 /** The right notes' onsets (a chord once, at its mean offset) in written order, for steadyOffset. */
@@ -1639,10 +1641,13 @@ function analyzeTakeCore(drill: Drill, bpm: number, played0: PlayedNote[], cal: 
   // hold the tempo (tempoRule noTempoPenalty): slowing down is not the cure for rushing.
   const drift = verdict !== 'clean' && timingFail && !opts.rubato && !opts.voice && !goal.improv ? onsetDrift(exp, T, vdev, th.sd, beatMs) : null;
   const driftOnly = !!drift && clean && hesitations === 0 && graceMiss === 0 && F.every((f) => timingF.includes(f) || f.sev <= 1 || /^(Rushed|Dragged|Speeding|Slowing)/.test(f.en));
+  // (not calibrated: right notes whose time alone wavered count by their notes: noTempoPenalty)
+  const timeAlone = !!cal?.uncal && verdict !== 'clean' && wrong === 0 && missing === 0 && hesitations === 0 && !key.faults && F.every((f) => f === noteF || timingF.includes(f) || f.sev <= 1 || /^(Rushed|Dragged|Speeding|Slowing)/.test(f.en));
   if (drift) {
     // owner 2026-12-11: how far, and the limit (the timing band's SD)
     const dms = Math.round(Math.abs(drift.ms));
-    why = drift.dir === 'rush' ? { en: `Ahead of the click ${dms} ms`, he: `לפני הקליק ב־${dms} ms` } : { en: `Behind the click ${dms} ms`, he: `אחרי הקליק ב־${dms} ms` };
+    if (cal?.uncal) why = drift.dir === 'rush' ? { en: `Sped up by ${dms} ms`, he: `האצתם ב־${dms} ms` } : { en: `Slowed down by ${dms} ms`, he: `האטתם ב־${dms} ms` };
+    else why = drift.dir === 'rush' ? { en: `Ahead of the click ${dms} ms`, he: `לפני הקליק ב־${dms} ms` } : { en: `Behind the click ${dms} ms`, he: `אחרי הקליק ב־${dms} ms` };
     whyAim = { en: `±${Math.round(th.sd)} ms`, he: `±${Math.round(th.sd)} ms` };
   }
   // Owner 2026-12-20 (dotted 3:1 played as 2:1, the tempo dropped 5 BPM a take): a dotted item whose pairs sit at another
@@ -1820,6 +1825,7 @@ function analyzeTakeCore(drill: Drill, bpm: number, played0: PlayedNote[], cal: 
     ...(timingFail || looseSev > 1 ? { timingFail: true as const } : {}),
     ...(drift ? { drift: { ms: Math.round(drift.ms), dir: drift.dir, only: driftOnly } } : {}),
     ...(ratioInfo ? { ratio: ratioInfo } : {}),
+    ...(cal?.uncal ? { latUncal: true, ...(timeAlone ? { timeAlone: true as const } : {}) } : {}),
     ...(octOnly ? { octave: octOnly } : octave ? { octave: { shift: octave.shift, scope: octave.scope, hand: octave.hand, bar: octave.bar, line: octave.line } } : octaveShift !== undefined && verdict !== 'clean' ? { octave: { shift: octaveShift, scope: 'all' as const, hand: null, bar: 1, line: why } } : {}),
     ...(unmeasured.length ? { unmeasured } : {}),
     ...(sections ? { sections } : {}),

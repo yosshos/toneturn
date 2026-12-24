@@ -26,16 +26,28 @@ export function notMeasuredLine(drill: Drill, src: 'midi' | 'mic' | undefined): 
     : { en: 'Not measured: tone color beyond loudness, time feel (laying back or pushing) and posture.', he: 'לא נמדדים: גוון הצליל מעבר לעוצמה, תחושת הזמן (מאחורי הפעמה או לפניה) ויציבה.' };
 }
 
-/** The line for a take graded with the route's timing calibration skipped. */
+/** The line for a take graded with the route's timing calibration skipped: what is judged there and what is not (analyze.ts, `uncal`). */
 export const UNCAL_LINE: Bi = {
+  en: 'Timing not calibrated on this device: a steady beat is judged, early or late is not.',
+  he: 'התזמון לא כויל במכשיר הזה: יציבות נשפטת, הקדמה או איחור לא.',
+};
+/** The same where only the notes are judged then: a piece (piece/judge.ts). */
+export const UNCAL_NOTES_LINE: Bi = {
+  en: 'Timing not calibrated on this device: only the notes are judged.',
+  he: 'התזמון לא כויל במכשיר הזה: רק הצלילים נשפטים.',
+};
+/** And where no take is judged (playing along with the band). */
+export const UNCAL_PLAY_LINE: Bi = {
   en: 'Timing not calibrated on this device: early or late is not judged.',
   he: 'התזמון לא כויל במכשיר הזה: הקדמה או איחור לא נשפטים.',
 };
+/** The line of a take: a piece's or a drill's. */
+export const uncalLine = (drill: Partial<Pick<Drill, 'itemId'>> | undefined): Bi => (drill?.itemId?.startsWith('piece:') ? UNCAL_NOTES_LINE : UNCAL_LINE);
 
 /** The take's lines for the "Why?" sheet. */
 export function honestLines(drill: Drill | undefined, m: Pick<TakeMetrics, 'src' | 'latUncal'>): Bi[] {
   const out: Bi[] = [];
-  if (m.latUncal) out.push(UNCAL_LINE);
+  if (m.latUncal) out.push(uncalLine(drill));
   if (drill) out.push(notMeasuredLine(drill, m.src));
   return out;
 }

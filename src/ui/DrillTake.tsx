@@ -58,7 +58,7 @@ import { fakeTake, fakeTakeOn, fakeLiveOn } from './fakeTake';
 import { LatencyGateCard } from './LatencyCalibrate';
 import { routeKey } from '../engine/latencyRoute';
 import { adaptRouteCalibration, liveRoute, liveRouteMs, reopenRouteCalibration, saveRouteCalibration, skipRouteCalibration, useRouteStatus } from './latencyGate';
-import { UNCAL_LINE } from '../engine/drills/notMeasured';
+import { uncalLine } from '../engine/drills/notMeasured';
 import { liveGrade, liveMarkable, pocketRowKeys, type LiveTake } from '../engine/drills/liveGrade';
 import { PocketMeter } from './PocketMeter';
 import { CountInToggle, useCountInPref } from './CountInTag';
@@ -1566,7 +1566,7 @@ export function DrillTake({ stops, line, drill: drillIn, bpm, lang, onDone, onBe
           <>
           {uncal && (
             <p className="field-hint lat-uncal" data-lat-uncal="1">
-              {UNCAL_LINE[lang === 'he' ? 'he' : 'en']}{' '}
+              {uncalLine(drill)[lang === 'he' ? 'he' : 'en']}{' '}
               <Button size="sm" variant="ghost" className="dt-inline" onClick={() => reopenRouteCalibration(input.src, input.device)} data-lat-recal="1">
                 {lang === 'he' ? 'לכייל' : 'Calibrate'}
               </Button>

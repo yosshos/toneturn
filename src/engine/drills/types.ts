@@ -1246,6 +1246,8 @@ export interface TakeMetrics {
   timingSD: number | null;
   /** ZOOMOUT-B: graded on a route whose timing calibration was skipped ("timing may be off"): early / late not judged. */
   latUncal?: boolean;
+  /** On such a route: every note right and only its time wavered. It counts by its notes: no tempo penalty (tempo/step.ts). */
+  timeAlone?: true;
   /** Owner 2026-12-13 (latency.ts steadyOffset): the take sat at a steady offset from the click (a sound delay, not
    *  rushing) and was judged with it removed: `timingMean`, `perNote[].dev` and the marks are the corrected ones; the raw
    *  mean is timingMean + ms. */
