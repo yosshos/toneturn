@@ -7,7 +7,7 @@
 
 /** What a type can ask:
  *  switch: the tell notes of a scale switch · scale: a named mode or non-plain scale · newKey: the new key's notes after a key
- *  change · borrowed: a borrowed voice and its return · colour: the colours the chord symbol names, inside chords ·
+ *  change · borrowed: a borrowed voice and its return · colour: the colors the chord symbol names, inside chords ·
  *  colourLine: the same in a line that spells the chord · pair: the named triad on top · grace: a grace note that is the
  *  subject · improv: the mode asked or shown over each chord of an improvisation: played in a modal task (MODAL_TASKS), not
  *  contradicted in a progression. */
@@ -32,14 +32,14 @@ const CHORD_TONES = 'plain chords and their inversions: ordinary chord notes sta
 const EVEN = 'technique: evenness, fingering and speed have their own measures';
 const TOUCH = 'touch and articulation: own measures';
 const SIGHT = 'reading at sight: its own bar (SPEC-TAKE-VERDICT §5)';
-const EAR = 'by ear, no mode or colour is named';
+const EAR = 'by ear, no mode or color is named';
 const DECIDE = 'the unit is a decision (SPEC-TAKE-VERDICT §5): the rule itself is what is graded';
 const FREE = 'improvised by rule cards; no mode is named or shown';
 const DRUM = 'drums: which voice and when, own measures per class (accent, ghost, flam, landing)';
 const TIME = 'time and rhythm: own measures';
 
 const SCALE = 'names a mode or a non-plain scale: the notes its plain version has not';
-const COLOUR = 'chords from symbols: the colours and extensions the symbol names';
+const COLOUR = 'chords from symbols: the colors and extensions the symbol names';
 const LINES_OUT = { asks: [] as readonly Ask[], why: LINE };
 
 export const KEY_TABLE: Readonly<Record<string, KeyRow>> = {
@@ -58,7 +58,7 @@ export const KEY_TABLE: Readonly<Record<string, KeyRow>> = {
   'k-sixdim': a('chords borrowed from the diminished, and the dominant 7♭9 it makes', ['borrowed', 'colour']),
   voicings: a(`${COLOUR}; a named mode`, ['colour', 'scale']),
   'k-reharm': a(`${COLOUR}; a named mode`, ['colour', 'scale']),
-  'k-theory': a('pentatonics and triad pairs that spell a named colour or mode', ['colourLine', 'scale']),
+  'k-theory': a('pentatonics and triad pairs that spell a named color or mode', ['colourLine', 'scale']),
   jazz: a('the jazz scales and the 6th-diminished block chords', [], [
     { of: /^(jscale|scale|locked)/, asks: ['scale'], why: SCALE },
     { of: /./, asks: ['grace'], why: 'a line; the one about grace notes asks for them' },
@@ -78,7 +78,7 @@ export const KEY_TABLE: Readonly<Record<string, KeyRow>> = {
     { of: /^(bw|sf)-/, asks: ['borrowed'], why: 'the borrowed voice and its return' },
   ]),
   'k-phrase': b(`${EAR}; under 20 notes`),
-  'k-harm': b('a melody and its voicings: they hold the chord tones, not the colours of the chart'),
+  'k-harm': b('a melody and its voicings: they hold the chord tones, not the colors of the chart'),
   'k-tune': a(COLOUR, ['colour']),
   'k-solo': c(FREE),
   'k-ctx': a(`${COLOUR}; the lines are out`, ['colour']),
@@ -88,8 +88,8 @@ export const KEY_TABLE: Readonly<Record<string, KeyRow>> = {
   'k-mediant': b(CHORD_TONES),
   'k-organ': a('organ comping: touch; the one about grace notes asks for them', ['colour', 'grace']),
   'k-rbr': c(DECIDE),
-  'k-tpair': a('triad pairs over a named mode or colour, the named triad on top', ['pair', 'colourLine', 'scale']),
-  'k-dimcol': a('the colours of the diminished: the note raised', ['colour']),
+  'k-tpair': a('triad pairs over a named mode or color, the named triad on top', ['pair', 'colourLine', 'scale']),
+  'k-dimcol': a('the colors of the diminished: the note raised', ['colour']),
   'k-keylick': a(SCALE, ['scale']),
   'k-keyx': a(SCALE, ['scale']),
   'k-lh': b(WHOLE),
@@ -119,7 +119,7 @@ export const KEY_TABLE: Readonly<Record<string, KeyRow>> = {
   'g-picking': a(`${EVEN}; ${SCALE}`, ['scale']),
   'g-legato': c(EVEN),
   'g-scales': a(SCALE, ['scale']),
-  'g-arps': a('arpeggios of a chord that names a colour; the plain ones have none', ['colourLine']),
+  'g-arps': a('arpeggios of a chord that names a color; the plain ones have none', ['colourLine']),
   'g-chords': b(CHORD_TONES),
   'g-rhythm': c(TIME),
   'g-lead': c(EVEN),
@@ -127,7 +127,7 @@ export const KEY_TABLE: Readonly<Record<string, KeyRow>> = {
   'g-flamenco': a(SCALE, ['scale']),
   'g-jazz': b(LINE),
   'g-jblues': b(LINE),
-  'g-theory': a('voicings, upper structures and triad pairs over a named mode or colour', ['colourLine', 'scale']),
+  'g-theory': a('voicings, upper structures and triad pairs over a named mode or color', ['colourLine', 'scale']),
   'g-harris': a('the 6th-diminished scale and its chords, the borrowed voices', [], [
     { of: /^(sixdim-|v7-d2)/, asks: ['scale'], why: 'the added note of the scale' },
     { of: /^bw-/, asks: ['borrowed'], why: 'the borrowed voice and its return' },
@@ -137,7 +137,7 @@ export const KEY_TABLE: Readonly<Record<string, KeyRow>> = {
   'g-harrisline': b(LINE),
   'g-ctone': a('the held note as a named extension', ['colour']),
   'g-color': a(`${COLOUR}; a named mode`, ['colour', 'scale']),
-  'g-tpair': a('triad pairs over a named mode or colour', ['colourLine', 'scale']),
+  'g-tpair': a('triad pairs over a named mode or color', ['colourLine', 'scale']),
   'g-reading': c(SIGHT),
   'g-ear': a('by ear; only the exercise that names altered dominants', [], [
     { of: /^prog-altered$/, asks: ['colour'], why: 'altered dominants are named' },
@@ -170,8 +170,8 @@ export const KEY_TABLE: Readonly<Record<string, KeyRow>> = {
   'b-pluck': b(WHOLE),
   'b-time': c(TIME),
   'b-fret': c(EVEN),
-  'b-chord': a('arpeggios of a chord that names a colour or runs through a named scale; the plain ones have none', ['colourLine', 'scale']),
-  'b-ear': b(`${EAR}; the colours by ear are under 20 notes`),
+  'b-chord': a('arpeggios of a chord that names a color or runs through a named scale; the plain ones have none', ['colourLine', 'scale']),
+  'b-ear': b(`${EAR}; the colors by ear are under 20 notes`),
   'b-scale': a(SCALE, ['scale']),
   'b-length': c('note lengths: own measure'),
   'b-pocket': c(TIME),
@@ -181,7 +181,7 @@ export const KEY_TABLE: Readonly<Record<string, KeyRow>> = {
   'b-ghost': c(TOUCH),
   'b-walk': b(LINE),
   'b-impro': a('solo lines over a named mode or altered dominant; the other lines are out', [], [
-    { of: /^(modal|fus-vamp|altered|alt16|constant|ust)$/, asks: ['colourLine', 'scale'], why: 'the mode or the colour is named' },
+    { of: /^(modal|fus-vamp|altered|alt16|constant|ust)$/, asks: ['colourLine', 'scale'], why: 'the mode or the color is named' },
     { of: /./, ...LINES_OUT },
   ]),
   'b-swing': b(LINE),
@@ -203,7 +203,7 @@ export const KEY_TABLE: Readonly<Record<string, KeyRow>> = {
   'b-harrisline': b(LINE),
   'b-hlfast': b(LINE),
   'b-counter': b(CHORD_TONES),
-  'b-tpair': a('triad pairs over a named mode or colour', ['colourLine', 'scale']),
+  'b-tpair': a('triad pairs over a named mode or color', ['colourLine', 'scale']),
   'b-soul': b(WHOLE),
   'b-nola': b(WHOLE),
   'b-legato': c(EVEN),
@@ -236,14 +236,14 @@ export const KEY_MODULES: Readonly<Record<string, KeyRow>> = {
   'chart-comping': a('comping from symbols, the voicing free: a named extension that never sounds', ['colour']),
   games: c('games: a score, points and lives, no verdict and no step (owner’s round for games)'),
   'my-song': c('the target is the learner’s own recording'),
-  transcription: b('by ear, note for note; the chords are shown, no mode or colour is asked'),
+  transcription: b('by ear, note for note; the chords are shown, no mode or color is asked'),
   licks: b('written licks (owner: out)'),
   pieces: b('pieces and their passages (owner: out)'),
 };
 
 /**
  * The modal improvisations (owner 2026-12-23): one mode over a held chord, a vamp or a modal tune, so its telling note is played.
- * Every other improvisation is functional: its modes colour the chords of a progression, and only the note that contradicts one
+ * Every other improvisation is functional: its modes color the chords of a progression, and only the note that contradicts one
  * is a miss. By stage code (stageLadder.ts; `c1`: ladder chart 1), exercise kind, or standard id; a tune's own class goes before
  * the stage's that plays it. `names`: the task itself names its mode, below the level the sheet does.
  */

@@ -115,9 +115,9 @@
 .lu-nw { white-space: nowrap; }
 .lu-line { text-wrap: balance; margin: 0; color: var(--ink-soft, var(--ink)); font-size: 0.88rem; }
 /* three sub-areas or more still open: how many, then each name in a quiet pill of its own */
-.lu-left.many { display: grid; justify-items: center; gap: 10px; }
-.lu-subs { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; padding-bottom: 6px; }
-.lu-open { white-space: nowrap; padding: 4px 12px; border-radius: 999px; background: var(--c2-acc-soft, rgba(109, 40, 217, 0.1)); color: var(--ink); font-weight: 600; }
+.lu-left.many { display: grid; justify-items: center; gap: var(--space-5); }
+.lu-subs { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-3); padding-bottom: var(--space-3); }
+.lu-open { white-space: nowrap; padding: var(--space-2) var(--space-6); border-radius: var(--radius-pill); background: color-mix(in srgb, var(--c2-acc) 10%, transparent); color: var(--ink); font-weight: var(--fw-semibold); }
 /* SPEC-XP §3.2: the bonus moment's XP chip (only with the XP switch on). */
 .lu-xp { margin: 0; justify-self: center; padding: 2px 10px; border-radius: 999px; background: var(--chip-bg, rgba(0, 0, 0, 0.06)); color: var(--ink); font-size: 0.85rem; font-weight: 700; }
 .lu-also { margin: 0; color: var(--ink-dim); font-size: 0.82rem; display: grid; gap: 2px; }

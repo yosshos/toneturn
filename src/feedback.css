@@ -927,7 +927,7 @@ html[data-motion='reduced'] .hw-wrong { animation: none; opacity: 0.9; }
 :root:root .impro-lick-h small { display: block; font-weight: 400; font-size: var(--fs-sm); color: var(--ink-soft); }
 :root:root .impro-lick-h { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); font-weight: 600; font-size: var(--fs-md); }
 :root:root .impro-pass-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 var(--space-4); margin-inline-start: calc(-1 * var(--space-4)); }
-:root:root :is(.impro-pass-all, .impro-n) { display: none; }
+:root:root .impro :is(.impro-pass-all, .impro-n) { display: none; }
 /* a phone: the lick small, a black key's dot without its name */
 @media (max-width: 599px) {
   /* the ready screen is one screen (owner rule: an exercise fits one screen; played run 2026-12-23: 178-287 px too long): the glyphs,

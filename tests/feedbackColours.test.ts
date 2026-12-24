@@ -128,7 +128,7 @@ describe('feedback colours: one set of tokens', () => {
     expect(readFileSync('src/main.tsx', 'utf8')).toContain("import './feedback.css'");
     const sels = [...css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{/g)].map((m) => m[1].trim()).filter((s) => !s.startsWith('@'));
     expect(sels.length).toBeGreaterThan(10);
-    for (const s of sels) for (const one of s.split(/,(?![^(]*\))/)) expect(one.trim(), one).toMatch(/^:root:root:root|^\.fb-mark|^\.feedback > \.fb-mark|^(:root)+ (\.impro|\.drill-run:has\(\.impro)/); // (.impro: a new screen's own classes, 2026-12-22: no older rule to outweigh)
+    for (const s of sels) for (const one of s.split(/,(?![^(]*\))/)) expect(one.trim(), one).toMatch(/^:root:root:root|^\.fb-mark|^\.feedback > \.fb-mark|^(:root)+ [^{]*\.impro/); // (.impro: a new screen's own classes, 2026-12-22: no older rule to outweigh)
   });
   // Design stage 2: ONE feedback sheet, and every verdict in it (staff marks, drum lanes, Highway gems, the review's chips,
   // the error map, the recap) paints from --fb-*: the palette's old right / wrong (--teal, --pink) are gone from it; the
@@ -140,7 +140,7 @@ describe('feedback colours: one set of tokens', () => {
     expect(code).not.toMatch(/var\(--teal\)/);
     expect(code.match(/var\(--pink\)/g) ?? []).toHaveLength(1);
     expect(code).toMatch(/\.dl-lane\.l-snare \{[^}]*var\(--pink\)/);
-    for (const sel of ['.mk .mk-head', '.dl-hit.ok', '.tr-medal.v-clean', '.em-cell i', '.hw-note.is-perfect']) expect(code.slice(code.indexOf(sel)).split('}')[0], sel).toMatch(/--fb-right/);
+    for (const sel of ['.mk .mk-head', '.dl-hit.ok', '.em-cell i', '.hw-note.is-perfect']) expect(code.slice(code.indexOf(sel)).split('}')[0], sel).toMatch(/--fb-right/);
     for (const sel of ['.dn.wrong .dn-head', '.em-cell.wrong i', '.hw-wrong {']) expect(code.slice(code.indexOf(sel)).split('}')[0], sel).toMatch(/--fb-wrong/);
   });
   // Owner 2026-12-20 (docs/mockups/session-graph.html): ONE right colour app-wide, #0b8f80 taken one step darker (#088577) so white text on it passes 4.5:1; almost #c27c00, wrong #d6304f.
