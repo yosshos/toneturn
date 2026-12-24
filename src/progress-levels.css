@@ -109,7 +109,11 @@
 @keyframes lu-ring { from { stroke-dashoffset: 100; } to { stroke-dashoffset: 0; } }
 .lu-kicker { color: var(--ink-dim); font-size: 0.8rem; font-weight: 600; }
 .lu-title { margin: 0; font-size: 1.35rem; line-height: 1.2; }
-.lu-line { margin: 0; color: var(--ink-soft, var(--ink)); font-size: 0.88rem; }
+/* a sub-area's title ("Repertoire › Études · Level 2"): one size down so it stands on one line; a level never parts from its word */
+.lu-title.lu-sub { font-size: 1.2rem; text-wrap: balance; }
+.lu-title .sub-path :is(bdi, .axis-name) { font-weight: inherit; }
+.lu-nw { white-space: nowrap; }
+.lu-line { text-wrap: balance; margin: 0; color: var(--ink-soft, var(--ink)); font-size: 0.88rem; }
 /* SPEC-XP §3.2: the bonus moment's XP chip (only with the XP switch on). */
 .lu-xp { margin: 0; justify-self: center; padding: 2px 10px; border-radius: 999px; background: var(--chip-bg, rgba(0, 0, 0, 0.06)); color: var(--ink); font-size: 0.85rem; font-weight: 700; }
 .lu-also { margin: 0; color: var(--ink-dim); font-size: 0.82rem; display: grid; gap: 2px; }

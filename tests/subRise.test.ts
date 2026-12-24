@@ -116,7 +116,7 @@ describe('the card', () => {
     registerProgressStores({ areaLeft: { 'keys:repertoire': left }, pieces: [] });
     return renderToStaticMarkup(h(LevelUpMoment, { records, lang, onContinue: () => {} }));
   };
-  const text = (html: string) => html.replace(/<[^>]+>/g, '').replace(/[‎⁦-⁩]/g, '');
+  const text = (html: string) => html.replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/[‎⁦-⁩]/g, '');
   it('"Repertoire › Études · Level 2" and what the area still waits for, from the engine’s need', () => {
     const en = card([up('repertoire', 2, { sub: 'etudes' })], 'en');
     expect(text(en)).toContain('Repertoire › Études · Level 2');
@@ -128,6 +128,19 @@ describe('the card', () => {
     // each English name in an isolate of its own, none over the pair
     expect(he).toMatch(/<bdi[^>]*data-axis="keys:repertoire"[^>]*>Repertoire<\/bdi> › <bdi[^>]*>Études<\/bdi>/);
   });
+  it('what earned it: the étude by name; only a run under the target tempo says more', () => {
+    const p = (u: number) => [{ ...learned(E2, TODAY), plan: { ...planOf([]), rep: { learned: { u, tier: 2, runs: [], at: TODAY, acc: 0.98 } } } } as unknown as StoredPiece];
+    const show = (u: number, lang: 'en' | 'he') => {
+      registerProgressStores({ areaLeft: {}, pieces: p(u) });
+      const t = text(renderToStaticMarkup(h(LevelUpMoment, { records: [up('repertoire', 2, { sub: 'etudes' })], lang, onContinue: () => {} })));
+      registerProgressStores({ pieces: [] });
+      return t;
+    };
+    expect(show(1, 'en')).toMatch(/Earned by [^.]*\.(?:Continue| ?$)/);
+    expect(show(1, 'en')).not.toMatch(/counts at|target tempo/);
+    expect(show(0.8, 'en')).toMatch(/counts at level 2/);
+    expect(show(0.8, 'he')).toMatch(/נספר ברמה 2/);
+  });
   it('one card: an area’s rise leads and names its sub-areas; the other sub-areas are lines', () => {
     const rs = [up('harmony', 3, { sub: 'connect' }), up('repertoire', 2, { sub: 'etudes' }), up('repertoire', 2)];
     expect(momentOrder(rs)[0]).toMatchObject({ area: 'repertoire' });
@@ -135,13 +148,13 @@ describe('the card', () => {
     const en = text(card(rs, 'en'));
     expect(en).toContain('You reached Level 2');
     expect(en).toContain('Also: Études · Level 2');
-    expect(en).toContain('Also: Harmony › Connecting chords · Level 3');
+    expect(en).toContain('Also: Harmony & voicings › Connecting chords · Level 3');
     expect(en).not.toContain('One more Level 2 piece');
   });
   it('a Level 0 rise stays a line', () => {
     const r = [up('harmony', 0, { sub: 'connect' })];
     expect(card(r, 'en')).toBe('');
-    expect(text(renderToStaticMarkup(h(LevelUpLines, { records: r, lang: 'en' })))).toBe('Harmony › Connecting chords · First steps');
+    expect(text(renderToStaticMarkup(h(LevelUpLines, { records: r, lang: 'en' })))).toBe('Harmony & voicings › Connecting chords · First steps');
   });
 });
 
@@ -158,6 +171,12 @@ describe('what the area still waits for', () => {
     expect(line(areaLeft(row({ round: { tier: 2 } })), 'en')).toBe('A 3-minute check, and Technique is Level 2.');
     expect(line(areaLeft(row({ levelBar: { next: 2, segs: [{ kind: 'check', why: 'more', cells: cells(1) }] } })), 'he')).toBe('עוד 2 תרגילים, ו־Technique ברמה 2.');
     expect(areaLeft(row({ level: 8 }))).toBeNull();
+  });
+  it('one piece left that must be of a kind: the level and the kind', () => {
+    const one = (kind: 'key' | 'period' | 'character') => ({ level: 2, parts: [{ kind: 'piece' as const, sub: 'pieces' as const, need: { target: 2, kind, parts: [], have: 2, need: 3, present: ['A' as const], picks: [] } }] });
+    expect(line(one('key'), 'en', 'repertoire')).toBe('One more Level 2 piece, in another key, and Repertoire is Level 2.');
+    expect(line(one('key'), 'he', 'repertoire')).toBe('עוד יצירה ברמה 2, בסולם אחר, ו־Repertoire ברמה 2.');
+    expect(line(one('character'), 'en', 'repertoire')).toBe('One more Level 2 piece, lyrical or in another style, and Repertoire is Level 2.');
   });
   it('it is the engine’s: his Repertoire with the étude learned waits for pieces, never for an étude', () => {
     const w = write(undefined, [...pieceAt(1).slice(0, 3).map((x) => learned(x, OLD)), learned(E2, TODAY)], TODAY);

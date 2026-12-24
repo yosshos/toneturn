@@ -264,7 +264,7 @@ import { hubTodayDrills, improvOffered, inKeyDrills, lickOffered, tasteBeyond } 
 import { blockLabel, blockSubName, FreshWorkoutContext, mapBlocksOf, nothingMeasured, setLabelCourse, WorkoutCard, WorkoutRunScreen, type DaCardInfo } from './Workout';
 import { WorkoutMap } from './WorkoutMap';
 import type { WorkoutDebriefProps } from './session/WorkoutDebrief';
-import { addSession, creditBlock, improvBlockTarget, isTodayTech, creditLive, markTried, noteRound, repeatsRound, roundSig, servedSteps, withConceptSkip, plusFive, areaMinutes, betweenNow, blockLeftMs, liveLeftMs, minutesOf, repertoireOpens, canRescale, clearBetween, contextSwap, extendLast, feedbackNudge, focusAreas, focusBlocks, focusIdOf, improvMode, markServed, parseFocus, reasonLine, rescale, sessionReason, targetFocusBlocks, total as blocksTotal, nextBlock, nextForBlock, nudgedRatings, runLeftMs, startRun, suggestWorkout, improvLevelToday, pieceWhyToday, teacherItems, teacherToday, openTeacherWork, teacherPick, workedToday, servedLesson, unitRemaining, unserved, waitingArea, withTeacher, type Block, type BlockTarget, type FocusMode, type FocusTarget, type RepPick, type SuggestInput, type WorkoutRun } from '../engine/workout2';
+import { addSession, fillBlock, improvBlockTarget, isTodayTech, creditLive, markTried, noteRound, repeatsRound, roundSig, servedSteps, withConceptSkip, plusFive, areaMinutes, betweenNow, blockLeftMs, liveLeftMs, minutesOf, repertoireOpens, canRescale, clearBetween, contextSwap, extendLast, feedbackNudge, focusAreas, focusBlocks, focusIdOf, improvMode, markServed, parseFocus, reasonLine, rescale, sessionReason, targetFocusBlocks, total as blocksTotal, nextBlock, nextForBlock, nudgedRatings, runLeftMs, startRun, suggestWorkout, improvLevelToday, pieceWhyToday, teacherItems, teacherToday, openTeacherWork, teacherPick, workedToday, servedLesson, unitRemaining, unserved, waitingArea, withTeacher, type Block, type BlockTarget, type FocusMode, type FocusTarget, type RepPick, type SuggestInput, type WorkoutRun } from '../engine/workout2';
 import { closeness, improvCloseOf, slippingItems, weekAreaMinutes } from '../engine/sessionNeed';
 import { focusSheet, itemCells, rungCells, type CellState } from '../engine/drills/focusSheet';
 import { cellDue, cellItemIds, cellKey, keyMatrix, type MatrixCell } from '../engine/drills/keyMatrix';
@@ -4840,8 +4840,8 @@ export function App() {
     // the block's last take ended a moment before its time (activity.ts BLOCK_LAST_MS): what is left of it is the result being read
     const lb = liveBlock.current;
     const r = wrunRef.current;
-    const at = lb && r ? r.blocks.findIndex((b) => b.id === lb.id) : -1;
-    if (lb && r && at >= 0 && blockLeftMs(r, at) > 0 && blockLeftMs(r, at) <= BLOCK_LAST_MS) saveRun(creditBlock(r, lb.id, blockLeftMs(r, at)));
+    const full = lb && r ? fillBlock(r, lb.id, BLOCK_LAST_MS) : r;
+    if (full && full !== r) saveRun(full);
     handOverLive();
   };
   const blockClockRef = useRef({ over: blockClockOver, expire: blockClockExpire });

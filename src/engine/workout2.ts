@@ -1129,6 +1129,12 @@ export function creditBlock(r: WorkoutRun, blockId: string, ms: number): Workout
   const next: WorkoutRun = { ...r, used: { ...r.used, [blockId]: (r.used[blockId] ?? 0) + ms } };
   return i === r.at && blockLeftMs(next) <= 0 ? { ...nextBlock(next), between: blockId } : next;
 }
+/** The block's clock ran out a moment before its time (`within`: activity.ts BLOCK_LAST_MS, its last result being read): the rest is booked on it. */
+export function fillBlock(r: WorkoutRun, blockId: string, within: number): WorkoutRun {
+  const i = r.blocks.findIndex((b) => b.id === blockId);
+  const left = i < 0 ? 0 : blockLeftMs(r, i);
+  return left > 0 && left <= within ? creditBlock(r, blockId, left) : r;
+}
 /**
  * W3 for a live block (a lesson, a game, Improvise …): the block's active total since it opened (activeSince), booked
  * as the part not credited yet. Every few seconds and on the way out; a lesson that runs past the block's minutes keeps

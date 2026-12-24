@@ -64,6 +64,6 @@ describe('the coach speaks the session’s brief on Start (source guard, item 9)
     expect(start).toContain('const startNow = () => {');
     // Q47 (owner 2026-12-06): one English utterance (takeVoice.ts), then the first take
     expect(start).toMatch(/toniSays\('en', \{ next: startBrief\(announce\(cTake, 'en'\)\) \}, sp\.signal\)[\s\S]*go1\(\)/);
-    expect(src).toMatch(/useToniReady\('en', bpm\)/);
+    expect(src).toMatch(/useToniReady\('en', bpm, true, nextInBpm\)/);
   });
 });

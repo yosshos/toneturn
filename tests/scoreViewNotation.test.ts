@@ -117,7 +117,7 @@ describe('the marks under the staff never sit on a label or a second voice', () 
   it('an item with a label (the fingering) puts the dynamics and hairpins below it; voice 2\'s notes under voice 1 too', () => {
     const s = sv();
     expect(s).toMatch(/vfItemGeo\(x\.sn, \{ rest: x\.rest, labelled: x\.labelled, staff: staffG \}\)/);
-    expect(s).toMatch(/labelled: !!lab, \.\.\.\(labelId \? \{ label: labelId \} : \{\}\), at: barStart \+ e\.at/);
+    expect(s).toMatch(/labelled: !!labelId, \.\.\.\(labelId \? \{ label: labelId \} : \{\}\), at: barStart \+ e\.at/);
     expect(s).toMatch(/g\.below = Math\.max\(g\.below \?\? -Infinity, bb\.y \+ bb\.height\)/);
     expect(s).toMatch(/v2At\.set\(onsetKey\(hand, barStart \+ e\.at\), sn\)/);
     expect(s).toMatch(/g\.bottom = Math\.max\(g\.bottom \?\? -Infinity, low\)/);

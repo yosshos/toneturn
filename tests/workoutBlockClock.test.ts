@@ -6,7 +6,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { InputLog, activeSpan } from '../src/engine/activeTime';
-import { creditLive, liveLeftMs, startRun, type Block } from '../src/engine/workout2';
+import { creditLive, fillBlock, liveLeftMs, startRun, type Block } from '../src/engine/workout2';
 import { HandsFreeLoop } from '../src/ui/handsFree';
 import { shiftedBy, sessionStartOf, type CoachState } from '../src/engine/drills/coach';
 
@@ -24,6 +24,15 @@ describe('finding 2: a block whose time is up starts no further take', () => {
     // booked by the live clock: used 180 s, nothing uncredited
     const booked = creditLive(r, 'da-reading', 180_000, 0).run;
     expect(liveLeftMs(booked, 0, 180_000, 180_000)).toBe(0);
+  });
+
+  it('fillBlock: a block whose last take ended a moment before its time is full and hands over; with more left nothing is booked', () => {
+    const near = creditLive(startRun('2026-12-20', blocks()), 'da-reading', 177_000, 0).run;
+    const full = fillBlock(near, 'da-reading', 5000);
+    expect([full.used['da-reading'], full.at, full.between]).toEqual([180_000, 1, 'da-reading']);
+    const far = creditLive(startRun('2026-12-20', blocks()), 'da-reading', 170_000, 0).run;
+    expect(fillBlock(far, 'da-reading', 5000)).toBe(far);
+    expect(fillBlock(near, 'none', 5000)).toBe(near);
   });
 
   const rig = (timeUp: () => boolean) => {

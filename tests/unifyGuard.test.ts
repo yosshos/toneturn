@@ -146,7 +146,7 @@ const CONCERNS: Concern[] = [
     debt: {
       'engine/drills/rbrCycle.ts': 1, 'engine/earLevelTest.ts': 1, 'engine/encore/connect.ts': 1, 'engine/gameKeys.ts': 1,
       'engine/levelTest/run.ts': 1, 'engine/mySong.ts': 1, 'engine/piece/bps.ts': 3, 'engine/piece/coach.ts': 1,
-      'engine/piece/stages.ts': 1, 'storage/progress.ts': 1, 'ui/App.tsx': 49, 'ui/axisWriters.ts': 6, 'ui/ChartTake.tsx': 1,
+      'engine/piece/stages.ts': 1, 'storage/progress.ts': 1, 'ui/App.tsx': 49, /* the seventh: a sub-area's level-up marked as shown (§2.8a), no take in it */ 'ui/axisWriters.ts': 7, 'ui/ChartTake.tsx': 1,
       'ui/dayCreditStore.ts': 2, 'ui/Drills.tsx': 1, 'ui/EarRound.tsx': 3, 'ui/Games.tsx': 2, 'ui/Lesson.tsx': 1,
       'ui/MySong.tsx': 2, 'ui/Pieces.tsx': 1, 'ui/Tournament.tsx': 4, 'ui/TrueFalse.tsx': 2, 'ui/Vocal.tsx': 2,
       'ui/VoiceLevelTest.tsx': 2, 'ui/VoiceTimed.tsx': 1,

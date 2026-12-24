@@ -71,7 +71,7 @@ import { measureLabelGlyphs, type VfTextFormatterApi } from './vfTextMetrics';
 import { relieveLedgers } from '../engine/notation/ledgerRelief';
 import { reportError } from '../cloud/errlog';
 import { PAGE_ROW, TAKE_CAP_GAP, takeBarNeeds, takeBarUnits, takeHeadUnits, takeLayout, type LookPlan } from './lookLayout';
-import { pageRoom, ROOM_AGAIN, ROOM_READ, usePageRoom, useWide, type PageRoom } from './pageRoom';
+import { pageRoom, ROOM_AGAIN, ROOM_READ, usePageRoom, useWide, type PageRoom, roomNow } from './pageRoom';
 
 /** VexFlow's accidental for an alteration (−2…2). */
 const VF_ACC_OF: Record<number, string> = { [-2]: 'bb', [-1]: 'b', 0: '', 1: '#', 2: '##' };
@@ -186,6 +186,8 @@ function useTakePlan(o: {
   fifths: number;
   /** The music drawn, by its content (its notes, finger numbers, staves): what was measured of it is remembered. */
   id: string;
+  /** No label in it (drawnAs). */
+  plain: boolean;
   /** Written as it is played: its bars keep the room they began with, however many notes come. */
   writing: boolean;
 }): {
@@ -204,7 +206,7 @@ function useTakePlan(o: {
   const partKey = o.part ? `${o.part.from}-${o.part.to}` : '';
   type Keep = { k: number; bar: number } | null;
   const layOut = (room: PageRoom, keep: Keep, near = false): LookPlan =>
-    searchPlan({ m, near, ...(o.writing ? { writing: true } : {}), barU: o.barU, fifths: o.fifths }, keep, (sysU, barU, k) => takeLayout({ bars: o.bars, barU, headU: takeHeadUnits(o.fifths), sysU, boxW: room.w, boxH: room.h, next: room.taking || o.running, whole: o.whole, ...(o.part ? { part: o.part } : {}), ...(room.pageRow !== undefined ? { pageRow: room.pageRow } : {}), ...(k ? { keep: k } : {}) }));
+    searchPlan({ m, near, plain: o.plain, ...(o.writing ? { writing: true } : {}), barU: o.barU, fifths: o.fifths }, keep, (sysU, barU, k) => takeLayout({ bars: o.bars, barU, headU: takeHeadUnits(o.fifths), sysU, boxW: room.w, boxH: room.h, next: room.taking || o.running, whole: o.whole, ...(o.part ? { part: o.part } : {}), ...(room.pageRow !== undefined ? { pageRow: room.pageRow } : {}), ...(k ? { keep: k } : {}) }));
   const held = useRef<{ key: string; keep: Keep }>({ key: '', keep: null });
   const shows = (p: LookPlan) => Math.min(o.bars, p.shown * p.k);
   const room = usePageRoom(o.box, o.on, o.whole ? 0 : 0.4, `${o.id}|${partKey}`, (r, now) => {
@@ -218,18 +220,20 @@ function useTakePlan(o: {
   // are drawn — other music, another part of the piece, another width or a room read afresh sets them again, nothing else does.
   const key = room?.taking ? `${o.id}|${partKey}|${Math.round(room.w)}|${room.win}` : '';
   if (held.current.key !== key) held.current = { key, keep: null };
-  const now = (): LookPlan | null => (o.on && room ? layOut(room, held.current.keep) : null);
+  const now = (r: PageRoom | null = room): LookPlan | null => (o.on && r ? layOut(r, held.current.keep) : null);
   return {
     plan: now(),
     mid: room?.taking ? room.h : null,
     fit: () => m.fit,
     measured: (p, h, minBar, fit) => {
       if (fit) m.fit ??= fit;
-      const at = drawnAs(p, o.fifths, o.barU);
+      const at = drawnAs(p, o.fifths, o.barU, o.plain);
       const was = m.at.get(at);
       // (the tallest page of a review sets the size, so its pages keep one size)
       m.at.set(at, { h: Math.max(h, was?.h ?? 0), min: Math.max(minBar, was?.min ?? 0) });
-      return now();
+      // (the room as last read, not as this render had it: a score drawn in the moment the take frame came up was set for the page
+      // before it, and stayed so; 2026-12-24)
+      return now(room && (roomNow(o.box.current) ?? room));
     },
     settled: (p) => {
       if (held.current.key && !held.current.keep) held.current.keep = { k: p.k, bar: p.bar ?? o.barU };
@@ -253,7 +257,8 @@ const measuresOf = (id: string): Measures => {
 const unitsOf = (p: LookPlan, fifths: number, barU: number) => Math.round(takeHeadUnits(fifths) / p.k + (p.bar ?? barU));
 const smallOf = (p: LookPlan | null) => !!p && p.scale * LABEL_WIDE_U.big >= 20;
 /** A drawing by what makes it: two plans with the same word are the same drawing. */
-export const drawnAs = (p: LookPlan, fifths: number, barU: number) => `${p.k}|${p.pad ?? 0}|${unitsOf(p, fifths, barU)}|${smallOf(p) ? 1 : 0}`;
+export const drawnAs = (p: LookPlan, fifths: number, barU: number, /** No finger number or label in it: their size makes no other drawing (a long piece was drawn again for it, 2026-12-24). */ plain = false) =>
+  `${p.k}|${p.pad ?? 0}|${unitsOf(p, fifths, barU)}|${!plain && smallOf(p) ? 1 : 0}`;
 /** The drawing has come to rest this long after its last change (ms). */
 const LOOK_AFTER = 500;
 /** Lines are hidden while the page leaves a whole one more its room (px; the row that says which lines are in view, and a take's
@@ -273,7 +278,7 @@ const PASSES = 5;
  * of as many bars drawn a little wider or narrower stands for it (coordinator 2026-12-23: a guess in its place promised four
  * lines where two fit, and the music moved five pixels for nothing).
  */
-export function searchPlan(o: { m: Measures; near?: boolean; barU: number; fifths: number; writing?: boolean }, keep: { k: number; bar: number } | null, lay: (sysU: (k: number) => number, barU: number, keep: { k: number; bar: number } | null) => LookPlan): LookPlan {
+export function searchPlan(o: { m: Measures; near?: boolean; barU: number; fifths: number; writing?: boolean; plain?: boolean }, keep: { k: number; bar: number } | null, lay: (sysU: (k: number) => number, barU: number, keep: { k: number; bar: number } | null) => LookPlan): LookPlan {
   const u = new Map<number, number>();
   let last = 120;
   let bar = o.barU;
@@ -281,7 +286,7 @@ export function searchPlan(o: { m: Measures; near?: boolean; barU: number; fifth
   const next = () => lay((k) => u.get(k) ?? last, bar, kept);
   let p = next();
   for (let pass = 1; ; pass++) {
-    const got = o.m.at.get(drawnAs(p, o.fifths, o.barU)) ?? (o.near ? nearest(o.m, p.k) : undefined);
+    const got = o.m.at.get(drawnAs(p, o.fifths, o.barU, o.plain)) ?? (o.near ? nearest(o.m, p.k) : undefined);
     if (!got) return p;
     const need = o.writing ? 0 : takeBarNeeds(got.min);
     bar = Math.max(bar, need);
@@ -289,7 +294,7 @@ export function searchPlan(o: { m: Measures; near?: boolean; barU: number; fifth
     if (need > (p.bar ?? o.barU) + 1) kept = null;
     else if (got.h > (u.get(p.k) ?? 0) + 1) (u.set(p.k, got.h), (last = got.h));
     const q = next();
-    if (pass >= PASSES || drawnAs(q, o.fifths, o.barU) === drawnAs(p, o.fifths, o.barU)) return q;
+    if (pass >= PASSES || drawnAs(q, o.fifths, o.barU, o.plain) === drawnAs(p, o.fifths, o.barU, o.plain)) return q;
     p = q;
   }
 }
@@ -585,8 +590,8 @@ function StaffScore({
   // (what was played never changes the drawing: played heads and rings are a layer over it. A sheet written as it is played is
   // one sheet from its first bar to its last: its form, with room kept for eighths)
   const music = `${writing ? `w${piece.fifths}|${piece.bars.length}|${from}` : pieceSig}|${labelKey}|${grand}|${staffClef}|${perc}|${chordRow}|${octaveClef}`;
-  const { plan, mid, fit: fitSoFar, measured, settled } = useTakePlan({ on: wideOn, writing, box: wrap, whole: fitNext === 'whole', running: fadeAhead, bars: pageOf ?? last - from + 1, ...(part ? { part: { from: part.from - from, to: part.to - from } } : {}), barU: writing ? Math.max(barGuess, takeBarUnits(8)) : barGuess, fifths: perc ? 0 : piece.fifths, id: music });
-  const smallFig = smallOf(plan);
+  const { plan, mid, fit: fitSoFar, measured, settled } = useTakePlan({ on: wideOn, writing, plain: !labels?.size, box: wrap, whole: fitNext === 'whole', running: fadeAhead, bars: pageOf ?? last - from + 1, ...(part ? { part: { from: part.from - from, to: part.to - from } } : {}), barU: writing ? Math.max(barGuess, takeBarUnits(8)) : barGuess, fifths: perc ? 0 : piece.fifths, id: music });
+  const smallFig = !!labels?.size && smallOf(plan);
   const planKey = plan ? `${plan.k}|${plan.lines}|${plan.shown}` : '';
   useEffect(() => onPlan?.(plan), [planKey]); // eslint-disable-line react-hooks/exhaustive-deps
   // the geometry belongs to the piece it was measured on: a new piece with more bars must not read the old one's
@@ -623,26 +628,30 @@ function StaffScore({
         let k = perLine;
         let u = units;
         let geo: ScoreGeometry;
+        let tried: { finish?: () => void; again?: () => ScoreGeometry } = {};
         // Owner 2026-12-22 (0.261.0: every new take flashed through four or five sizes): the layout follows from the music as
         // drawn — it is searched here, before anything is painted, and what is painted is its end.
         for (let pass = 1; ; pass++) {
           el.innerHTML = '';
-          geo = drawScore(VF, el, piece, bars, k, octaveClef, u, repeats ? from : null, { timeSig, grand, clef: staffClef, labels, perc, chordRow, ...(p?.pad ? { pad: p.pad } : {}), ...(noRest?.size ? { noRest } : {}), ...(wideOn ? { tight: (writing && fitSoFar()) || true, headroom: (overlay ? 12 : 0) + 10, labelU: smallOf(p) ? LABEL_WIDE_U.small : LABEL_WIDE_U.big, ...(writing ? { atLeast: WRITING } : {}) } : {}) });
+          tried = {};
+          geo = drawScore(VF, el, piece, bars, k, octaveClef, u, repeats ? from : null, { defer: tried, timeSig, grand, clef: staffClef, labels, perc, chordRow, ...(p?.pad ? { pad: p.pad } : {}), ...(noRest?.size ? { noRest } : {}), ...(wideOn ? { tight: (writing && fitSoFar()) || true, headroom: (overlay ? 12 : 0) + 10, labelU: smallOf(p) ? LABEL_WIDE_U.small : LABEL_WIDE_U.big, ...(writing ? { atLeast: WRITING } : {}) } : {}) });
           if (!wideOn || !p) break;
           const next = measured(p, geo.height / Math.max(1, Math.ceil((bars.length + (p.pad ?? 0)) / k)), geo.minBar ?? 0, writing ? geo.fit : undefined);
           if (!next) break;
-          const same = drawnAs(next, headFifths, barGuess) === drawnAs(p, headFifths, barGuess);
+          const same = drawnAs(next, headFifths, barGuess, !labels?.size) === drawnAs(p, headFifths, barGuess, !labels?.size);
           p = next;
           if (same || pass > PASSES) break;
           k = next.k;
           u = unitsOf(next, headFifths, barGuess);
         }
+        if (tried.again) geo = tried.again();
+        tried.finish?.();
         // a card's line: the box cropped to the drawn music as the line staff cropped it (staffBox: the plain box, grown to
         // hold a far ledger note), so the heads keep their size under the screen's height cap (no overlay reads this box)
         if (look === 'card') cropCard(el.querySelector('svg'), geo, grand);
         // a later run that draws clears the text fallback of an earlier failed one
         setFailed(false);
-        const sig = sigOf(k, u, smallOf(p), p?.pad);
+        const sig = sigOf(k, u, !!labels?.size && smallOf(p), p?.pad);
         drawSig.current = sig;
         const d = { geo, piece };
         drawnRef.current = d;
@@ -1835,7 +1844,7 @@ function scrollBox(box: HTMLElement, top: number, instant = false) {
   scrollAnim.set(box, requestAnimationFrame(step));
 }
 
-function drawScore(VF: VF, el: HTMLDivElement, piece: Piece, bars: LayoutBar[], perLine: number, octaveClef = false, units?: number, signsFrom: number | null = null, opts: { timeSig?: boolean; grand?: boolean; clef?: Clef2; labels?: ReadonlyMap<number, string>; perc?: PercLook; ottRoom?: OttRoom; /** Write `piece.chords` over the top staff (a lead sheet). */ chordRow?: boolean; /** Bars whose rests are not drawn (an improvised bar: the overlay writes slashes there). */ noRest?: ReadonlySet<number>; /** A wide screen's take: the staves and the systems stand as far apart as the music drawn needs — no less (nothing of one touches the other), no more (the room goes to the size). `true` measures a first drawing. */ tight?: true | TightFit; /** …and no less than this (a sheet written as it is played). */ atLeast?: TightFit; /** The first line's missing bars (takeLayout). */ pad?: number; /** Room over each system's ink for the overlay's own row (the lead sheet's bar numbers) and for a played head over it. */ headroom?: number; /** The labels' size under the heads (drawing units; absent: VexFlow's own). */ labelU?: number } = {}): ScoreGeometry {
+function drawScore(VF: VF, el: HTMLDivElement, piece: Piece, bars: LayoutBar[], perLine: number, octaveClef = false, units?: number, signsFrom: number | null = null, opts: { /** The layout search: the last steps wait for `finish` (the try that is kept). */ defer?: { finish?: () => void; again?: () => ScoreGeometry }; timeSig?: boolean; grand?: boolean; clef?: Clef2; labels?: ReadonlyMap<number, string>; perc?: PercLook; ottRoom?: OttRoom; /** Write `piece.chords` over the top staff (a lead sheet). */ chordRow?: boolean; /** Bars whose rests are not drawn (an improvised bar: the overlay writes slashes there). */ noRest?: ReadonlySet<number>; /** A wide screen's take: the staves and the systems stand as far apart as the music drawn needs — no less (nothing of one touches the other), no more (the room goes to the size). `true` measures a first drawing. */ tight?: true | TightFit; /** …and no less than this (a sheet written as it is played). */ atLeast?: TightFit; /** The first line's missing bars (takeLayout). */ pad?: number; /** Room over each system's ink for the overlay's own row (the lead sheet's bar numbers) and for a played head over it. */ headroom?: number; /** The labels' size under the heads (drawing units; absent: VexFlow's own). */ labelU?: number } = {}): ScoreGeometry {
   // a wide take's finger numbers as drawn, and each hand's beams (clearLabels)
   const labelled: { ann: InstanceType<VF['Annotation']>; li: number; hand: 'R' | 'L'; up?: boolean }[] = [];
   const perc = opts.perc;
@@ -1873,19 +1882,23 @@ function drawScore(VF: VF, el: HTMLDivElement, piece: Piece, bars: LayoutBar[], 
   const geo: ScoreGeometry = { bars: [], width: W, height: H, ...(tight ? { topLine, fit: tight, ...(hasL ? { staffGap } : {}) } : {}) };
   // a tight score: what each hand drew in each system (its first drawing's spacing, tightOf; its finger numbers' place)
   const inked: { li: number; hand: 'R' | 'L'; el: Element }[] = [];
-  const ink = (li: number, hand: 'R' | 'L', draw: () => void) => {
-    const root = opts.tight ? el.querySelector('svg') : null;
-    const n0 = root?.childElementCount ?? 0;
+  // (what a draw added, read from its last sibling on: copying the whole list of children at every note took a quarter of a long
+  // passage's drawing, 2026-12-24)
+  const added = (root: Element | null, draw: () => void): Element[] => {
+    const last = root?.lastElementChild ?? null;
     draw();
-    if (root) for (const e of [...root.children].slice(n0)) inked.push({ li, hand, el: e });
+    const out: Element[] = [];
+    if (root) for (let e = last ? last.nextElementSibling : root.firstElementChild; e; e = e.nextElementSibling) out.push(e);
+    return out;
+  };
+  const drawn = el.querySelector('svg');
+  const ink = (li: number, hand: 'R' | 'L', draw: () => void) => {
+    for (const e of added(opts.tight ? drawn : null, draw)) inked.push({ li, hand, el: e });
   };
   /** What joins several notes (a beam with its stems, a tuplet's bracket), with the notes it joins: painted with their hand. */
   const joins: { el: Element; notes: readonly InstanceType<VF['StaveNote']>[] }[] = [];
   const joined = (notes: readonly InstanceType<VF['StaveNote']>[], draw: () => void) => {
-    const root = el.querySelector('svg');
-    const n0 = root?.childElementCount ?? 0;
-    draw();
-    if (root) for (const e of [...root.children].slice(n0)) joins.push({ el: e, notes });
+    for (const e of added(drawn, draw)) joins.push({ el: e, notes });
   };
   // owner 2026-12-07: the written repeat signs at every level (old stored pieces: from the jumps)
   const signs = signsFrom !== null ? repeatBarlines(piece) : [];
@@ -2306,8 +2319,14 @@ function drawScore(VF: VF, el: HTMLDivElement, piece: Piece, bars: LayoutBar[], 
     const min = opts.atLeast;
     const fit = own && min ? { above: Math.max(own.above, min.above), apart: Math.max(own.apart, min.apart), below: Math.max(own.below, min.below) } : own;
     if (fit) {
-      el.innerHTML = '';
-      return drawScore(VF, el, piece, bars, perLine, octaveClef, units, signsFrom, { ...opts, tight: fit });
+      const again = () => {
+        el.innerHTML = '';
+        return drawScore(VF, el, piece, bars, perLine, octaveClef, units, signsFrom, { ...opts, tight: fit });
+      };
+      if (!opts.defer) return again();
+      // (the layout search asks a try's size only, and that follows from the room measured: the try that is kept is drawn again)
+      opts.defer.again = again;
+      return { ...geo, height: lines * (fit.above + (hasL ? fit.apart : 0) + 40 + fit.below), fit };
     }
   }
   if (!opts.tight && !opts.ottRoom && ottDrawn.length) {
@@ -2317,6 +2336,8 @@ function drawScore(VF: VF, el: HTMLDivElement, piece: Piece, bars: LayoutBar[], 
       return drawScore(VF, el, piece, bars, perLine, octaveClef, units, signsFrom, { ...opts, ottRoom: need });
     }
   }
+  // (all that follows changes nothing of the drawing's size: the layout search measures its tries without it and finishes the last)
+  const finish = () => {
   // a tie over a system break: one half from the note to its system's end, the other from the next system's start into
   // the note it holds into (one curve between the two systems was a long diagonal across the page, bar 4 to bar 5)
   for (const tie of ties) {
@@ -2400,5 +2421,8 @@ function drawScore(VF: VF, el: HTMLDivElement, piece: Piece, bars: LayoutBar[], 
     svg.setAttribute('aria-hidden', 'true');
     svg.setAttribute('data-staves', hasL ? '2' : '1');
   }
+  };
+  if (opts.defer) opts.defer.finish = finish;
+  else finish();
   return geo;
 }

@@ -26,7 +26,9 @@ const header = (page: Page) =>
     const score = [...document.querySelectorAll('.score-view, .keys-diagram')].filter(vis)[0]?.getBoundingClientRect();
     const key = bar.querySelector<HTMLElement>('.coach-key');
     const name = key?.textContent?.trim() ?? '';
-    return { out, rows: Math.round(Math.max(...mids) - Math.min(...mids)), over, barH: Math.round(b.height), gap: score ? Math.round(score.top - b.bottom) : null, sideways: document.documentElement.scrollWidth - innerWidth, named: name ? bar.innerText.split(name).length - 1 : (bar.innerText.match(/Now:|Next:|עכשיו:|הבא:/g) ?? []).length, nameLines: key && vis(key) ? Math.round(key.getBoundingClientRect().height / parseFloat(getComputedStyle(key).lineHeight)) : 1 };
+    // (the name itself, in the bar or — a phone between takes — in the screen's own head; a button that names the key, "Only in C major", is no second name)
+    const texts = [...bar.querySelectorAll<HTMLElement>(':scope > *'), ...document.querySelectorAll<HTMLElement>('.screen-head h1')].filter((e) => vis(e) && !e.matches('.coach-btns, .coach-aside, .coach-nav, button')).map((e) => e.innerText.replace(/\s+/g, ' '));
+    return { out, rows: Math.round(Math.max(...mids) - Math.min(...mids)), over, barH: Math.round(b.height), gap: score ? Math.round(score.top - b.bottom) : null, sideways: document.documentElement.scrollWidth - innerWidth, named: name ? texts.filter((t) => t.includes(name)).length : (bar.innerText.match(/Now:|Next:|עכשיו:|הבא:/g) ?? []).length, nameLines: key && vis(key) ? Math.round(key.getBoundingClientRect().height / parseFloat(getComputedStyle(key).lineHeight)) : 1 };
   });
 
 for (const lang of ['en', 'he'] as const)
@@ -38,6 +40,8 @@ for (const lang of ['en', 'he'] as const)
       await page.goto(`/?unlock=all&lang=${lang}#/drills`);
       await page.locator('[data-family="k-arp"][data-family-direct], [data-family="scales"][data-family-direct]').first().click();
       await page.locator('[data-coach-start]').click();
+      // (owner: the screen stands still) the bar is as high with the longest name as with a short one
+      const seen: Record<string, Set<number>> = {};
       const check = async (at: string, long = true) => {
         const one = async (what: string) => {
           const m = await header(page);
@@ -47,7 +51,8 @@ for (const lang of ['en', 'he'] as const)
           expect.soft(m.gap, `${at}, ${what}: the score starts below it`).toBeGreaterThanOrEqual(0);
           expect.soft(m.sideways, `${at}, ${what}: no sideways scroll`).toBeLessThanOrEqual(0);
           expect.soft(m.named, `${at}, ${what}: the name once`).toBe(1);
-          expect.soft(m.nameLines, `${at}, ${what}: the name on one line, a long one small on two (a tall phone: three)`).toBeLessThanOrEqual(what === 'longest' ? (w < 1024 && h > 700 ? 3 : 2) : 2);
+          expect.soft(m.nameLines, `${at}, ${what}: the name on one line, a long one small on two`).toBeLessThanOrEqual(2);
+          (seen[at.replace(/\d+$/, '')] ??= new Set()).add(m.barH);
           if (w >= 1024) expect.soft(m.rows, `${at}, ${what}: one row`).toBeLessThanOrEqual(6);
           if (SHOT) await page.screenshot({ path: `${SHOT}/2-${lang}-${w}x${h}-${at}-${what}.png` });
         };
@@ -74,4 +79,5 @@ for (const lang of ['en', 'he'] as const)
         await page.locator('.coach-run[data-coach="result"]').waitFor({ state: 'detached', timeout: 30_000 }).catch(() => {});
         await pressReady(page);
       }
+      for (const [at, hs] of Object.entries(seen)) expect.soft([...hs].length, `${at}: one height of the bar (${[...hs].join(', ')})`).toBe(1);
     });

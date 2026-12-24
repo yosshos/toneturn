@@ -1987,7 +1987,7 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
     pending.current = { pl, fl, auto: true, brief: onContinue, ahead };
     // (a rest question announces nothing; the same passage at the same tempo is "again", its number no news)
     const nt = nft.task;
-    takeSaid.current = o.rest || last || !nt ? verdict : { ...verdict, next: { again: tin.same, ...(tin.same && !!nft.pre === !!ft.pre && (nft.pre || nt.tempo === ft.task?.tempo) ? {} : { bpm: nft.pre ? null : nt.tempo }) } };
+    takeSaid.current = o.rest || last || !nt ? verdict : { ...verdict, next: { again: tin.same, ...(tin.same && !!nft.pre === !!ft.pre && (nft.pre || nt.tempo === ft.task?.tempo) ? {} : { bpm: nft.pre ? null : nt.tempo, ...(tin.same && !ft.pre && ft.task ? { from: ft.task.tempo } : {}) }) } };
     traceSpeech('take-end');
     setWaiting(true);
     // owner 2026-12-18: at the take's end the score already shows where the next take starts (its passage, scrolled to its first
