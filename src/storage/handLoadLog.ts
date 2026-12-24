@@ -109,8 +109,8 @@ export function noteHandLoad(o: LoadTakeIn): HandLoadRow | null {
   /** A hand's strokes a second at ♩ = 60 in this drill. */
   const rate = (h: LoadHand): number => {
     const on = [...new Set(d.notes.filter((n) => n.hand === h).map((n) => Math.round(n.beat * 48)))].sort((a, b) => a - b);
-    const gap = median(on.slice(1).map((x, i) => x - on[i])) / 48;
-    return gap > 0 ? 1 / gap : 1;
+    const wait = median(on.slice(1).map((x, i) => x - on[i])) / 48;
+    return wait > 0 ? 1 / wait : 1;
   };
   let prior = false;
   let vel = false;
@@ -192,8 +192,8 @@ function pausesBeforeNew(m: Pick<TakeMetrics, 'perNote'>): boolean {
   const met = new Set<number>(ns.length ? [ns[0].p] : []);
   let n = 0;
   ns.slice(1).forEach((x, i) => {
-    const gap = x.beat > ns[i].beat ? (x.on - ns[i].on) / (x.beat - ns[i].beat) : 0;
-    if (!met.has(x.p) && usual > 0 && gap > PAUSE_GAPS * usual) n++;
+    const wait = x.beat > ns[i].beat ? (x.on - ns[i].on) / (x.beat - ns[i].beat) : 0;
+    if (!met.has(x.p) && usual > 0 && wait > PAUSE_GAPS * usual) n++;
     met.add(x.p);
   });
   return n >= NEW_TAKES;
