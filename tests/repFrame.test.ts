@@ -4,7 +4,7 @@
 import { readFileSync } from 'node:fs';
 import { createElement as h } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { libraryFor as classicalFor } from '../src/content/classicalLibrary';
 import { etudeLongEnough, pianoEtudes } from '../src/engine/etudes';
 import { chosenAt, nearestLevel, openLevel } from '../src/engine/library/openLevel';
@@ -12,9 +12,13 @@ import type { Shelf } from '../src/engine/repLadder';
 import { libraryFor } from '../src/engine/repLibrary';
 import { STANDARDS } from '../src/engine/standardsLib';
 import { FORMS, formOf, formWords, homeKeyOf, isFormTune, levelOfTune, styleOf } from '../src/engine/tuneFacts';
+import { COURSE_IDS } from '../src/engine/courses';
+import { COURSE_NAV } from '../src/ui/courseRows';
+import { RepertoireScreen } from '../src/ui/Repertoire';
 import { leftWords, RepCols, RepFrame, shortTitle, towardLevel, type RepFrameProps } from '../src/ui/RepFrame';
 import type { RepSubRow } from '../src/ui/RepShelf';
 
+vi.stubGlobal('location', { hash: '#/repertoire' });
 const text = (html: string) => html.replace(/<[^>]+>/g, '').replace(/[‎‏⁠⁦-⁩]/g, '');
 const shelf = (o: Partial<Shelf>): Shelf => ({ target: 2, done: [], need: 3, have: 1, missing: ['exercise'], parts: [], present: [], picks: [], fills: new Map(), near: [], ...o });
 const sub = (o: Partial<RepSubRow>): RepSubRow => ({ sub: 'pieces', level: 1, shelf: shelf({}), slots: ['done', 'missing', 'missing'], counted: [], holds: true, ...o });
@@ -95,6 +99,20 @@ describe('the frame', () => {
 });
 
 describe('the two hosts', () => {
+  for (const course of COURSE_IDS)
+    for (const lang of ['en', 'he'] as const)
+      it(`${course} (${lang}): the screen stands in the frame; levels in a course with a Classical tab, else its four tiers`, () => {
+        const tabs = COURSE_NAV[course].classicalTab ? h('i') : undefined;
+        const html = renderToStaticMarkup(h(RepertoireScreen, { lang, course, jazz: 'on', lessons: {}, history: [], tabs, onBack: () => {}, ...(tabs ? { onShelfPiece: () => {} } : {}) } as never));
+        expect(html).toContain(`data-repertoire="${course}"`);
+        expect(html).toContain('data-rep-goal=');
+        expect((html.match(/data-library-level="/g) ?? []).length).toBe(tabs ? 9 : 0);
+        expect((html.match(/data-rep-tier="[1-4]"/g) ?? []).length).toBe(tabs ? 1 : 4);
+        expect(html).toContain('data-rep-tier="mine"');
+        if (!tabs) expect((html.match(/data-rep-item=/g) ?? []).length).toBeGreaterThan(0);
+        expect(text(html)).not.toMatch(/No level|עוד אין רמה|(^|\D)0\/\d/);
+      });
+
   it('a piece stands beside the list only once one is opened; before that the list takes the width (owner 2026-12-19)', () => {
     const rep = readFileSync('src/ui/Repertoire.tsx', 'utf8');
     expect(rep).toMatch(/if \(!wide \|\| !piecePage\) return list;/);
