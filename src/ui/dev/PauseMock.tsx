@@ -2,6 +2,7 @@
 // strip. #/dev/pausemock?s=<state>&lang=he|en&m=drill (a drill: pause, after) &keys=0 (no piano on MIDI: no key marks) &theme=dark
 //   pause (a break in the middle) · top (a break near the top) · free (his own time, running) · freebad, freeclean, freetwice (its results)
 //   after (a finished take, the next one starts by itself) · wait (the same with the automatic start off) · result (a whole run, not clean)
+//   range (a keyboard whose end keys are not known yet: asked once) · block (paused in a workout, the block's time is up)
 //   detour, back (the coach's bars, and the way back) · stage 2: hand, toend, hear, tiny, mic
 // The two buttons keep their places in both languages, as the keyboard does: the coach's offer at the left (the lowest key), the player's own
 // way at the right (the highest key). The frame is the take's own (html[data-taking], .pc-practice.pc-fit, TakeLine, TakeToggle, ScoreView).
@@ -13,7 +14,7 @@ import type { DrillSpec } from '../../engine/drills/types';
 import type { LiveTake } from '../../engine/drills/liveGrade';
 import type { NoteMark } from '../../engine/noteMarks';
 import type { Piece } from '../../engine/piece/score';
-import { barLine, errorsLine } from '../../engine/resultWords';
+import { barLine, errorsLine, ON_WITH_WORKOUT } from '../../engine/resultWords';
 import { errorsAllowed } from '../../engine/verdict/bar';
 import { BidiText } from '../BidiText';
 import { Icon } from '../icons';
@@ -24,9 +25,9 @@ import { ScoreView } from '../ScoreView';
 import { TakeStaff } from '../TakeStaff';
 import '../../classical.css';
 
-type S = 'pause' | 'top' | 'free' | 'freebad' | 'freeclean' | 'freetwice' | 'after' | 'wait' | 'result' | 'detour' | 'back' | 'hand' | 'toend' | 'hear' | 'tiny' | 'mic';
+type S = 'pause' | 'top' | 'free' | 'freebad' | 'freeclean' | 'freetwice' | 'after' | 'wait' | 'result' | 'detour' | 'back' | 'hand' | 'toend' | 'hear' | 'tiny' | 'mic' | 'range' | 'block';
 const FREE = ['free', 'freebad', 'freeclean', 'freetwice'];
-const PAUSED = ['pause', 'top', 'hand'];
+const PAUSED = ['pause', 'top', 'hand', 'range', 'block'];
 /** The take is of the coach's two bars. */
 const SMALLS = [...FREE, 'after', 'wait', 'detour', 'back', 'tiny', 'mic'];
 const q = new URLSearchParams(location.hash.split('?')[1] ?? '');
@@ -35,7 +36,7 @@ const lang = he ? 'he' : 'en';
 const drillMode = q.get('m') === 'drill';
 const s = (q.get('s') ?? 'pause') as S;
 const SMALL = SMALLS.includes(s);
-const KEYS = q.get('keys') !== '0';
+const KEYS = q.get('keys') !== '0' && s !== 'range';
 const tx = (en: string, h: string) => (he ? h : en);
 
 const CSS = `
@@ -60,8 +61,9 @@ const CSS = `
 .pm-free > p { margin: 0; display: grid; gap: var(--space-1); }
 .pm-free b { font-size: var(--fs-result); font-weight: var(--fw-semibold); line-height: var(--lh-tight); }
 .pm-free small { font-size: var(--fs-base); color: var(--ink-soft); }
-:root:root .pm-strip.pm-next .k-res-acts { align-items: center; height: auto; }
-:root:root .pm-strip.pm-next .k-res-acts .k-btn { min-height: 0; height: auto; padding: 0; font-size: var(--fs-base); }
+:root:root .pm-strip.pm-next .k-res-acts .k-res-next { margin: 0; inline-size: 21rem; }
+:root:root .pm-strip.pm-next .k-res-acts .pm-b { inline-size: 11rem; }
+.pm-gap { inline-size: 13rem; }
 .pm-then { color: var(--ink-soft); font-size: var(--fs-sm); white-space: nowrap; }
 @media (max-width: 1023px) {
   /* a phone: the strip comes over the score's foot, the score itself keeps its size and place */
@@ -71,7 +73,14 @@ const CSS = `
   :root:root .pm-strip .k-res-say { flex: 1 1 100%; }
   :root:root .pm-strip .k-res-acts { flex: 0 0 100%; flex-flow: row wrap; height: auto; gap: var(--space-3) var(--space-4); }
   :root:root .pm-strip .k-res-acts .pm-b, :root:root .pm-strip .k-res-acts .pm-b.pm-main { flex: 1 1 0; inline-size: auto; min-height: 3.6rem; padding: var(--space-3); font-size: var(--fs-lg); }
+  :root:root .pm-strip.pm-next .k-res-acts .k-res-next { flex: 1.15 1 0; inline-size: auto; min-width: 0; min-height: 0; padding: var(--space-3) var(--space-4); gap: var(--space-3); }
+  :root:root .pm-strip.pm-next .k-res-acts .pm-b { flex: 1 1 0; inline-size: auto; min-width: 0; }
+  :root:root .pm-strip.pm-next .k-res-acts .pm-b > small { gap: var(--space-2); font-size: var(--fs-sm); white-space: nowrap; }
+  .pm-strip.pm-next .pm-b > small svg { inline-size: 30px; }
+  .pm-next .k-res-nt > b > * { display: block; }
+  .pm-next :is(.pm-sep, .pm-now) { display: none !important; }
   :root:root .pm-top { flex: 0 0 100%; text-align: end; justify-content: flex-end; padding: 0 var(--space-3); }
+  .pm-gap { display: none; }
   .pm-then { white-space: normal; }
   .pm-free { padding-block: var(--space-2); }
   .pm-free b { font-size: var(--fs-lg); }
@@ -113,12 +122,12 @@ function KeyMark({ end }: { end: 'low' | 'high' }) {
   );
 }
 /** One of the two: `low` the coach's offer (left), `high` the player's own way (right); `main`: the filled one. */
-const Big = ({ end, word, main }: { end: 'low' | 'high'; word: string; main?: boolean }) => (
+const Big = ({ end, word, main, keys = true }: { end: 'low' | 'high'; word: string; main?: boolean; keys?: boolean }) => (
   <Tap className={`pm-b${main ? ' pm-main' : ''}`} data-pm={end} dir={he ? 'rtl' : 'ltr'}>
     <span>
       <BidiText text={word} />
     </span>
-    {KEYS && (
+    {KEYS && keys && (
       <small>
         <KeyMark end={end} />
       </small>
@@ -127,6 +136,12 @@ const Big = ({ end, word, main }: { end: 'low' | 'high'; word: string; main?: bo
 );
 const PLACE = drillMode ? { en: 'bar 3', he: 'תיבה 3' } : { en: 'bar 17', he: 'תיבה 17' };
 const WAY_IN = tx('Bar 17 and the way into it', 'תיבה 17 והמעבר אליה');
+/** The countdown's ring as the kit draws it, standing still. */
+const Ring = () => (
+  <span className="k-res-ring" style={{ ['--k-left' as string]: 0.6 }} aria-hidden="true">
+    <b>3</b>
+  </span>
+);
 const BARS = { en: 'Bars 16–17', he: 'תיבות ⁨16–17⁩' };
 const CLICK = tx('With the click, ♩61', 'עם הקליק, ♩61');
 const AGAIN = tx('Again, in my own time', 'שוב, בזמן שלי');
@@ -142,12 +157,12 @@ function Strip({ total }: { total: number }) {
         <span className="pm-quiet">
           {quiet(tx('Listen', 'להקשיב'), true)}
           {quiet(OWN)}
-          {quiet(tx('End session', 'לסיים את התרגול'))}
+          {s === 'block' ? null : quiet(tx('End session', 'לסיים את התרגול'))}
         </span>
       </>
     );
-    const offer = s === 'hand' ? tx('Left hand alone, bars 16–17', 'יד שמאל לבד, תיבות ⁨16–17⁩') : drillMode ? tx('A little slower, ♩72', 'קצת יותר לאט, ♩72') : s === 'top' ? tx('Bar 3 and the way into it', 'תיבה 3 והמעבר אליה') : WAY_IN;
-    const fact = s === 'hand' ? tx('The slips are in the left hand', 'הטעויות ביד שמאל') : s === 'top' || drillMode ? null : tx('Furthest: bar 21', 'הכי רחוק: תיבה 21');
+    const offer = s === 'block' ? ON_WITH_WORKOUT.what[lang] : s === 'hand' ? tx('Left hand alone, bars 16–17', 'יד שמאל לבד, תיבות ⁨16–17⁩') : drillMode ? tx('A little slower, ♩72', 'קצת יותר לאט, ♩72') : s === 'top' ? tx('Bar 3 and the way into it', 'תיבה 3 והמעבר אליה') : WAY_IN;
+    const fact = s === 'block' ? tx('This part’s time is up. Your run can still finish.', 'הזמן של החלק הזה נגמר. אפשר עוד לסיים את הריצה.') : s === 'range' ? tx('To use the piano here, press your highest key, then your lowest', 'כדי לבחור מהפסנתר: לחצו על הקליד הכי גבוה, ואז על הכי נמוך') : s === 'hand' ? tx('The slips are in the left hand', 'הטעויות ביד שמאל') : s === 'top' || drillMode ? null : tx('Furthest: bar 21', 'הכי רחוק: תיבה 21');
     const mid = s !== 'top' && !drillMode;
     return (
       <ResultStrip className={cls} lang={lang} verdict="void" line={words} count={fact}>
@@ -161,19 +176,38 @@ function Strip({ total }: { total: number }) {
       </ResultStrip>
     );
   }
-  if (s === 'after' || s === 'mic')
+  if (s === 'after' || s === 'mic') {
+    // the countdown: the coach's take starts by itself; the highest key is his own way here too, any other key starts it now
+    const mic = s === 'mic';
     return (
       <ResultStrip
         className={`${cls} pm-next`}
         lang={lang}
-        verdict={s === 'mic' ? 'clean' : 'almost'}
-        line={s === 'mic' ? tx('The tempo goes up', 'הטמפו עולה') : barLine(PLACE, 2)[lang]}
-        count={s === 'mic' ? tx('2 notes were not heard clearly: left black, not counted', '2 צלילים לא נשמעו ברור: נשארו שחורים ולא נספרו') : errorsLine({ wrong: 2, total })?.[lang]}
-        next={{ ask: { what: drillMode ? { en: 'Again', he: 'שוב' } : BARS, bpm: s === 'mic' ? 64 : 61, unit: '♩', noClick: false }, how: 'auto', input: s === 'mic' ? 'mic' : 'keys', onGo: () => {}, clock: () => ({ left: 3000, total: 5000 }) }}
+        verdict={mic ? 'clean' : 'almost'}
+        line={mic ? tx('The tempo goes up', 'הטמפו עולה') : barLine(PLACE, 2)[lang]}
+        count={mic ? tx('2 notes were not heard clearly: left black, not counted', '2 צלילים לא נשמעו ברור: נשארו שחורים ולא נספרו') : errorsLine({ wrong: 2, total })?.[lang]}
       >
-        {quiet(OWN)}
+        <Tap className="k-res-next k-res-auto" data-pm="low" dir={he ? 'rtl' : 'ltr'}>
+          <span className="k-res-nt">
+            <small>{tx('Next', 'הבא')}</small>
+            <b>
+              <span style={{ whiteSpace: 'nowrap' }}>
+                <BidiText text={drillMode ? tx('Again', 'שוב') : BARS[lang]} />
+              </span>
+              <span className="pm-sep"> · </span>
+              <bdi dir="ltr" style={{ whiteSpace: 'nowrap' }}>{`♩ ${mic ? 64 : 61}`}</bdi>
+            </b>
+            <span>
+              {tx('Starts by itself.', 'מתחיל לבד.')}
+              <span className="pm-now"> {mic || !KEYS ? tx('Tap: now', 'הקשה כאן: עכשיו') : tx('Other keys: now', 'שאר הקלידים: עכשיו')}</span>
+            </span>
+          </span>
+          <Ring />
+        </Tap>
+        <Big end="high" word={OWN} keys={!mic} />
       </ResultStrip>
     );
+  }
   if (s === 'wait')
     return (
       <ResultStrip className={cls} lang={lang} verdict="almost" line={barLine(PLACE, 2)[lang]} count={two} note={<span className="pm-hear">{quiet(tx('Automatic start: off', 'התחלה אוטומטית: כבויה'))}</span>}>
@@ -191,6 +225,8 @@ function Strip({ total }: { total: number }) {
   if (s === 'back')
     return (
       <ResultStrip className={cls} lang={lang} verdict="clean" line={WAY_IN}>
+        {/* (alone, the button keeps its side: the offer's place stays empty) */}
+        {he && <i className="pm-gap" />}
         <Big end="high" main word={tx('My run, from bar 13', 'הריצה שלי, מתיבה 13')} />
       </ResultStrip>
     );
@@ -286,7 +322,7 @@ export function PauseMock() {
     return { perNote, win: 100, mean: null, rows: [], streak: 0 } as unknown as LiveTake;
   }, [drill, live]);
   const BAD = idx(p, 17);
-  const near = SMALL || s === 'result' || s === 'toend' || s === 'pause' || s === 'hand';
+  const near = SMALL || s === 'result' || s === 'toend' || s === 'pause' || s === 'hand' || s === 'range' || s === 'block';
   // (a passage opens on its first bar, the way in, so the whole of it stands in view from the count-in on)
   const cur = s === 'detour' ? BAD - 1 : s === 'hear' ? BAD + 1 : s === 'tiny' ? BAD : null;
   const at = cur === null ? null : (p?.bars[cur]?.start ?? 0) + (s === 'detour' ? 0 : s === 'tiny' ? 1 : 2);
@@ -345,6 +381,23 @@ export function PauseMock() {
     <>
       <style>{CSS}</style>
       <div className="app with-side">
+        {s === 'block' && (
+          <div className="wm" data-pm="wm">
+            <div className="wm-bar k-tap">
+              <span className="wm-mini" aria-hidden="true" style={{ gridTemplateColumns: 'none' }}>
+                {[1, 1, 0, 0].map((d, i) => (
+                  <i key={i} className={d ? 'done' : i === 2 ? 'cur' : ''} style={{ flex: 1, ['--used' as string]: '100%' }} />
+                ))}
+              </span>
+              <span className="wm-now">
+                <b>{tx('Repertoire', 'רפרטואר')}</b> <span>{tx('3 of 4', '3 מתוך 4')}</span>
+              </span>
+              <span className="wm-time" dir="ltr">
+                0:00
+              </span>
+            </div>
+          </div>
+        )}
         <main className={`panel-screen pieces pc-practice pc-fit pm ${drillMode ? 'pm-drill' : ''} ${TF}`} data-pause-mock={s} data-pm-ready={drillMode || p ? 1 : 0}>
           {drill ? (
             <>
