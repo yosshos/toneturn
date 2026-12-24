@@ -296,7 +296,7 @@ import { pieceInstrument } from '../engine/piece/instrument';
 import { readingArea } from '../engine/progressView';
 import { readingTierOf } from './courseProgress';
 import { loadPieces as loadStoredPieces } from '../storage/pieceStore';
-import { KeysDiagram, ModeEarCard, NameCard, DiagramLegend, EarModeLegend, ModeWord, earPromptDrill, CauseLine, ModeChip } from './KeysDiagram';
+import { KeysDiagram, NamedKeys, ModeEarCard, NameCard, DiagramLegend, EarModeLegend, ModeWord, earPromptDrill, CauseLine, ModeChip } from './KeysDiagram';
 import { modeCause, type ModeCause } from '../engine/modeCause';
 import type { Mode } from '../engine/presentationMode';
 import { itemLevelOf, modeHash, playedFromNotation, stepModesOf, subOfDrill, symbolTaught, takeModeOf } from '../engine/drills/takeMode';
@@ -630,6 +630,7 @@ export function DrillScore({ drill, ds, result, beat = -1, lang = 'en', bpm, liv
           </p>
         )}
         <TakeStaff drill={drill} fingering={ds.showFingering} result={result} beat={beat} live={live} lang={lang} cue={cue} prior={prior} roles={roles} />
+        {drill.keyNames && !result && <NamedKeys drill={drill} beat={beat} lang={lang} />}
       </>
     );
   }

@@ -603,7 +603,7 @@ Reasons:
 
 Cost: a piano-and-Ear learner adds Ear from the course sheet. Mitigation: after the first win, Home shows a one-time "Add another course" card that opens the course sheet. The card needs its own mockup.
 
-**D2. Default track when none is chosen? Default: the row's `defaultTracks`, today `jazz` for piano, guitar, bass and voice, always shown preselected on E2.**
+**D2. Default track when none is chosen? Default: the row's `defaultTracks`, today `jazz` for piano, guitar, bass and voice, always shown preselected on E2.** Amended 2026-12-24 (owner): only for a player who plays; for "New to this" no track is preselected, so "Where are you?" (E3) is asked before Tracks (E2), his daily goal is asked (never 30 minutes silently), and his first lesson shows the keyboard with the note names.
 - The app is jazz-first ([[positioning-sophisticated]]).
 - E2 is now shown to everyone, so this is a preselection, never a silent choice.
 - The silent fallback for courses without tracks is gone (the empty record, §3.2).

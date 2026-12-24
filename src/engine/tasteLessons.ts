@@ -100,6 +100,7 @@ export function melodyDrill(): Drill {
     startBpm: 72,
     chart: ['C', 'Am', 'C', 'C'],
     band: { style: 'pop' },
+    keyNames: true,
   };
 }
 

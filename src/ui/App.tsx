@@ -947,12 +947,15 @@ export function App() {
     if (c === activeC) return { pathFacts: drop(st.pathFacts), pathKeep: [] };
     return { pathFactsBy: { ...(st.pathFactsBy ?? {}), [c]: drop(st.pathFactsBy?.[c]) }, pathKeepBy: { ...(st.pathKeepBy ?? {}), [c]: [] } };
   };
+  /** "Where are you?" was answered before the tracks (D2, owner 2026-12-24): taken up as the course's report once it is committed. */
+  const entryReport = useRef<{ course: CourseId; report: SelfReport } | null>(null);
   /** §2.1 commit (Continue on Tracks, or at once when the course has no Tracks step): the course joins, becomes active,
    *  gets its tracks and its start stamp, the drills instrument follows it; the pending entry is cleared. */
   const commitCourseEntry = (st: Settings): Partial<Settings> => {
     const e = st.courseEntry;
     if (!e?.course) return { courseEntry: null };
     const c = e.course;
+    entryReport.current = e.report ? { course: c, report: e.report } : null;
     const done = commitEntry(st);
     const sw = e.kind === 'add' ? switchCourse(st, c) : {};
     return { ...sw, ...done, ...instrumentPatch(st, c) } as Partial<Settings>;
@@ -4364,6 +4367,13 @@ export function App() {
     }
     next();
   };
+  useEffect(() => {
+    const e = entryReport.current;
+    if (!e || route !== 'coursestart' || pendingAdd || e.course !== activeC || cStage !== 'welcome') return;
+    entryReport.current = null;
+    onCourseReport(e.report);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [route, activeC, cStage, !!pendingAdd]);
   const csNow = () => new Date().toISOString();
   const leaveWin = (then: () => void) => {
     updateCourseStart((m) => markWinSeen(m, activeC, csNow()));
@@ -6950,15 +6960,24 @@ export function App() {
         />
       )}
       {route === 'coursestart' && pendingAdd && (
-        <EntryDotsContext.Provider value={entryDots(pendingAdd.course, 'add', undefined, REAL_REGISTRY)}>
-          {tracksStepShown(REAL_REGISTRY, pendingAdd.course!) ? (
+        <EntryDotsContext.Provider value={entryDots(pendingAdd.course, 'add', pendingAdd.report, REAL_REGISTRY)}>
+          {!pendingAdd.report ? (
+            <CourseWelcome
+              key={pendingAdd.course!}
+              course={pendingAdd.course!}
+              lang={s.uiLang}
+              undecided
+              onReport={(report) => updateSettings((cur) => (cur.courseEntry ? { courseEntry: { ...cur.courseEntry, report, at: new Date().toISOString() } } : {}))}
+              onBack={() => (updateSettings({ courseEntry: null }), go('home'))}
+            />
+          ) : tracksStepShown(REAL_REGISTRY, pendingAdd.course!) ? (
             <TracksStep
               key={pendingAdd.course!}
               course={pendingAdd.course!}
               lang={s.uiLang}
               value={pendingTracks(REAL_REGISTRY, pendingAdd)!}
               onChange={(r) => updateSettings((cur) => (cur.courseEntry ? { courseEntry: { ...cur.courseEntry, tracks: r, at: new Date().toISOString() } } : {}))}
-              onBack={() => (updateSettings({ courseEntry: null }), go('home'))}
+              onBack={() => updateSettings((cur) => (cur.courseEntry ? { courseEntry: { ...cur.courseEntry, report: undefined, tracks: null } } : {}))}
               onNext={() => updateSettings((cur) => commitCourseEntry(cur))}
             />
           ) : (
@@ -6968,7 +6987,7 @@ export function App() {
       )}
       {route === 'coursestart' && !pendingAdd && (
         <EntryDotsContext.Provider value={entryDots(activeC, cStart?.fromOnboarding ? 'first' : 'add', cStart?.report, REAL_REGISTRY)}>
-        {cStage === 'welcome' || csWelcomeAgain ? (
+        {cStage === 'welcome' && entryReport.current ? null : cStage === 'welcome' || csWelcomeAgain ? (
           <CourseWelcome key={activeC} course={activeC} track={entryTrack(activeC)} lang={s.uiLang} report={cStart?.report} onReport={onCourseReport} onBack={() => (csWelcomeAgain ? setCsWelcomeAgain(false) : go('home'))} />
         ) : cStage === 'ratings' ? (
           <SelfRatings

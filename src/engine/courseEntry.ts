@@ -2,8 +2,8 @@
 // course's tracks. Pure. Every step reads the registry, passed in as a parameter (the test seam, §8 T1: a fake course and
 // a fake track run through the same code); the real registry is the default. Nothing here names a course or a track.
 //
-//   pending:   course (E1) → tracks (E2)                                   [Settings.courseEntry]
-//   committed: where (E3) → ratings → setup → start (E4) → taste | test → win → done   [Settings.courseStart[c]]
+//   pending:   course (E1) → where (E3) → tracks (E2)                      [Settings.courseEntry]
+//   committed: ratings → setup → start (E4) → taste | test → win → done   [Settings.courseStart[c]]
 
 import { courseOf, type CourseDef } from './courses';
 import { visibleCourses } from '../partner';
@@ -77,6 +77,8 @@ export interface CourseEntryPending {
   kind: EntryKind;
   course: CourseId | null;
   tracks: CourseTracks | null;
+  /** "Where are you?", asked before the tracks (owner 2026-12-24, D2): "New to this" gets no preselected track. */
+  report?: SelfReport;
   at: string;
 }
 /** §7 item 17: a pending entry older than this is dropped (as the questionnaire draft, intakeDraft.ts). */
@@ -91,8 +93,9 @@ export type EntryStep = 'taste' | 'course' | 'tracks' | 'where' | 'setup' | 'sta
  */
 export function entrySteps(reg: EntryRegistry, course: string | null, kind: EntryKind, report?: SelfReport): EntryStep[] {
   const out: EntryStep[] = kind === 'first' ? ['taste', 'course'] : [];
+  out.push('where');
   if (!course || tracksStepShown(reg, course)) out.push('tracks');
-  out.push('where', 'setup');
+  out.push('setup');
   if (report !== 'new') out.push('start');
   return out;
 }
@@ -178,8 +181,13 @@ export function normTrackRecord(reg: EntryRegistry, course: string, r: Partial<C
   return { tracks: tracks as CourseTracks['tracks'], ...(extras.length ? { extras: extras as CourseTracks['tracks'] } : {}), electives: r?.electives ?? [] };
 }
 
-/** The pending entry's tracks, else the row's defaults (E2's chips when it opens). */
-export const pendingTracks = (reg: EntryRegistry, e: CourseEntryPending | null | undefined): CourseTracks | null => (e?.course ? normTrackRecord(reg, e.course, e.tracks) : null);
+/** The pending entry's tracks, else the row's defaults (E2's chips when it opens). D2 (owner 2026-12-24): someone new to the course
+ *  picks the track himself — nothing is preselected for him; a player who plays gets the row's default. */
+export function pendingTracks(reg: EntryRegistry, e: CourseEntryPending | null | undefined): CourseTracks | null {
+  if (!e?.course) return null;
+  const r = normTrackRecord(reg, e.course, e.tracks);
+  return e.report === 'new' && !e.tracks?.tracks.length ? { ...r, tracks: [] } : r;
+}
 
 /** §2.5 sync: the later pending entry wins; one already committed on this device is dropped. */
 export function mergeEntry(mine: CourseEntryPending | null | undefined, theirs: CourseEntryPending | null | undefined, courses: readonly string[] | undefined): CourseEntryPending | null {

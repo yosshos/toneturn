@@ -95,7 +95,7 @@ function Head({ lang, onBack, step, of }: { lang: Lang; onBack: () => void; step
 export const BEGINNER_SELF: ChannelSelf = { ear: 1, reading: 1 };
 
 /** E3 (SPEC-COURSE-ENTRY §5): the tap is stored at once (`onReport`); the 1–5 ratings are their own screen after it. */
-export function CourseWelcome({ course, track, lang, report, onReport, onBack }: { course: CourseId; /** The learner's entry track (courseStart.ts entryTrackOf). */ track?: TrackId | null; lang: Lang; report?: SelfReport; onReport: (r: SelfReport) => void; onBack: () => void }) {
+export function CourseWelcome({ course, track, lang, report, onReport, onBack, undecided = false }: { /** Asked before the tracks: the question alone, no track's promise or ladder yet. */ undecided?: boolean; course: CourseId; /** The learner's entry track (courseStart.ts entryTrackOf). */ track?: TrackId | null; lang: Lang; report?: SelfReport; onReport: (r: SelfReport) => void; onBack: () => void }) {
   const def = courseOf(course);
   const [picked, setPicked] = useState<SelfReport | null>(report ?? null);
   return (
@@ -107,8 +107,12 @@ export function CourseWelcome({ course, track, lang, report, onReport, onBack }:
         <BetaPill lang={lang} when={isBetaCourse(course)} />
         <Toni state="draw" size={64} />
       </div>
-      <h1>{L(lang, promiseOf(course, track))}</h1>
-      <Ladder course={course} lang={lang} track={track} />
+      {!undecided && (
+        <>
+          <h1>{L(lang, promiseOf(course, track))}</h1>
+          <Ladder course={course} lang={lang} track={track} />
+        </>
+      )}
       {/* Owner 2026-11-20: the question names its course — each course is asked on its own. */}
       <h2 className="cs-q" data-cs-q={course}>{lang === 'he' ? `איפה אתם ב${def.name.he}?` : `Where are you in ${def.name.en}?`}</h2>
       <div className="ob-choices" role="radiogroup">
@@ -462,8 +466,11 @@ export function FirstWin({
 }) {
   const he = lang === 'he';
   const def = courseOf(course);
-  const [sheet, setSheet] = useState<'daily' | 'goal' | null>(null);
-  const [goalMin, setGoalMin] = useState<number>(() => clampDaily(dailyMinutes ?? DAILY.def));
+  // owner 2026-12-24: someone new is asked for his daily goal (the same sheet, open, with nothing chosen), never given 30 minutes
+  const ask = cs.report === 'new' && dailyMinutes === undefined;
+  const [sheet, setSheet] = useState<'daily' | 'goal' | null>(ask ? 'daily' : null);
+  const [goalSet, setGoalMin] = useState<number | null>(() => (ask ? null : clampDaily(dailyMinutes ?? DAILY.def)));
+  const goalMin = goalSet ?? DAILY.def;
   const [goalDays, setGoalDays] = useState<number>(() => Math.max(WEEK_DAYS.min, Math.min(WEEK_DAYS.max, practiceDays ?? WEEK_DAYS.def)));
   const [hour, setHour] = useState(reminderHour);
   const [remind, setRemind] = useState<string | null>(null);
@@ -511,12 +518,12 @@ export function FirstWin({
       </button>
 
       {sheet === 'daily' && (
-        <div className="sheet-backdrop" onClick={() => setSheet(null)}>
+        <div className="sheet-backdrop" onClick={() => goalSet !== null && setSheet(null)}>
           <div className="sheet cs-sheet" role="dialog" aria-modal="true" aria-labelledby="cs-daily-title" onClick={(e) => e.stopPropagation()} data-daily-sheet="1">
             <h2 id="cs-daily-title">{he ? 'יעד יומי' : 'Daily goal'}</h2>
             <div className="cs-chips" role="radiogroup" aria-label={he ? 'דקות ביום' : 'Minutes a day'}>
               {GOAL_MINUTES.map((m) => (
-                <button key={m} role="radio" aria-checked={goalMin === m} className={`chip ${goalMin === m ? 'on' : ''}`} onClick={() => setGoalMin(m)} data-goal-min={m}>
+                <button key={m} role="radio" aria-checked={goalSet === m} className={`chip ${goalSet === m ? 'on' : ''}`} onClick={() => setGoalMin(m)} data-goal-min={m}>
                   <b>{he ? `${m} דק׳` : `${m} min`}</b>
                 </button>
               ))}
@@ -530,7 +537,7 @@ export function FirstWin({
               ))}
             </div>
             <p className="intake-week" data-week-total="1">
-              {weekTotalLine(goalMin, goalDays, lang)}
+              {goalSet === null ? (he ? 'כמה זמן ביום מתאים לכם?' : 'How long a day suits you?') : weekTotalLine(goalMin, goalDays, lang)}
             </p>
             <div className="cs-remind">
               <label className="hour-pick">
@@ -569,6 +576,7 @@ export function FirstWin({
             )}
             <button
               className="btn primary"
+              disabled={goalSet === null}
               onClick={() => {
                 onDailyGoal({ minutes: goalMin, days: goalDays });
                 setSavedDaily(true);

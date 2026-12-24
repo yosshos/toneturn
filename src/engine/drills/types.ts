@@ -606,6 +606,8 @@ export interface Drill {
   gap?: [number, number];
   /** The one-line notice of a click that isn't full, when the family says it better than the engine's (timeline.ts clickNotice). */
   clickNotice?: { en: string; he: string };
+  /** The first lesson: a keyboard with the note names stands under the staff (ui/KeysDiagram.tsx NamedKeys). Display only. */
+  keyNames?: true;
   /** Beats per bar (count-in = one bar). */
   meter: number;
   /** Key signature for the staff (major-key tonic name like 'Eb', or 'C' for none). */

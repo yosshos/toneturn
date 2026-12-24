@@ -37,6 +37,8 @@
   border-radius: 16px;
   padding: 12px 12px 8px;
 }
+/* the first lesson's keyboard: the note's name at the foot of its white key */
+:root .kd-named .keys-pad.kd .key-label { position: absolute; inset-inline: 0; bottom: 4px; text-align: center; font-size: 0.8rem; font-weight: 700; color: #1d2433; }
 :root .keys-pad.kd {
   height: clamp(92px, 22vw, 118px);
   max-width: 680px;
