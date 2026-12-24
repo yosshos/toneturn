@@ -3,7 +3,7 @@
 // KNOWN_GAP (index.ts), marked at its branch, and fixed alone in step 13. Imports at runtime only ./index (CR-IMPORT-1);
 // never a catalogue, an adapter or a table. A prefix check here is `startsWith(<registry prefix>)`, so the R3 ratchets see
 // no course prefix outside the registry.
-import { COURSE_DEFS, COURSE_IDS, INSTRUMENT_DEFS, INSTRUMENT_IDS, UNOWNED_FAMILIES, type CourseEntry, type CourseId, type Flag, type HubInst, type IdsIn, type InstrumentDef, type InstrumentId, type KnownGap } from './index';
+import { COURSE_DEFS, COURSE_IDS, INSTRUMENT_DEFS, INSTRUMENT_IDS, UNOWNED_FAMILIES, type CourseEntry, type CourseId, type Flag, type HubInst, type IdsIn, type InstrumentDef, type InstrumentId, type InstrumentProfile, type KnownGap, type NeckProfile } from './index';
 
 type KeyInst = IdsIn<'inKeyInstrument'>; // not keyMastery's KeyInstrument (that one derives from here)
 type Fam = { family: string };
@@ -28,6 +28,37 @@ const mainStored = (c: CourseId): HubInst | null => {
   const i = mainInstrument(c);
   return i ? INSTRUMENT_DEFS[i].storedAs : null;
 };
+
+// ── W6: the instrument profile (index.ts InstrumentProfile), the one way the engine asks what an instrument is like ──
+const defOf = (v: string | null | undefined): InstrumentDef => INSTRUMENT_DEFS[v && Object.prototype.hasOwnProperty.call(INSTRUMENT_DEFS, v) ? (v as InstrumentId) : BOUNDARY_DEFAULTS.instrumentDefault];
+/** The profile of an instrument (a stored value, a drill spec's `instrument`, an instrument id). Nothing given, or an id with
+ *  no row: the default instrument's (a drill without an instrument is a piano drill, D5). */
+export const profileOf = (v: string | null | undefined): InstrumentProfile => defOf(v).profile;
+/** Sung: its takes count for singing, its range is the singer's own. */
+export const singsOn = (v: string | null | undefined): boolean => profileOf(v).counts.skill === 'singing';
+/** The profile of the instrument a course's main mode plays, or null (ear; an id with no row). */
+export function courseProfile(c: string | null | undefined): InstrumentProfile | null {
+  const i = c ? mainInstrument(c as CourseId) : null;
+  return i ? INSTRUMENT_DEFS[i].profile : null;
+}
+/** The kind of instrument a course's main mode plays, or null (ear). */
+export function courseKind(c: string | null | undefined): InstrumentDef['kind'] | null {
+  const i = c ? mainInstrument(c as CourseId) : null;
+  return i ? INSTRUMENT_DEFS[i].kind : null;
+}
+/** A course's top level (voice 7, every other 8); an id with no row: 8. */
+export const courseTop = (c: string): number => (COURSE_DEFS as Partial<Record<string, CourseEntry>>)[c]?.topTier ?? 8;
+/** A course whose takes are sung. */
+export const singsIn = (c: string | null | undefined): boolean => courseProfile(c)?.counts.skill === 'singing';
+/** The strings of an instrument on a neck (guitar, bass), or null. */
+export const neckOf = (v: string | null | undefined): NeckProfile | null => profileOf(v).neck;
+/** The neck a tuning belongs to; a bowed string's tuning (violin, viola, cello: no row yet) reads as the shared play-back
+ *  neck's, as before W6. */
+export const neckOfTuning = (tuningInstrument: string): NeckProfile => (Object.prototype.hasOwnProperty.call(INSTRUMENT_DEFS, tuningInstrument) ? neckOf(tuningInstrument) : null) ?? INSTRUMENT_DEFS[BOUNDARY_DEFAULTS.neckDefault].profile.neck;
+/** The voice an instrument's notes sound on in the app: `{ inst: 'bass' }` on the bass voice, nothing on the course's own. */
+export const soundOf = (v: string | null | undefined): { inst?: 'bass' } => (v && profileOf(v).bassLine ? { inst: 'bass' } : {});
+/** The `instrument` field of a stored spec: absent for the default instrument (every stored piano item), else named. */
+export const instField = <I extends string>(v: I): { instrument?: Exclude<I, typeof BOUNDARY_DEFAULTS.instrumentDefault> } => (v === BOUNDARY_DEFAULTS.instrumentDefault ? {} : { instrument: v as Exclude<I, typeof BOUNDARY_DEFAULTS.instrumentDefault> });
 
 // ── lookups, built once (§8.4: a Map, not a scan per call) ──
 const BY_ID = new Map<string, CourseId>();
@@ -167,11 +198,6 @@ export const familyPrefixStored = (f: string): HubInst | null => {
   const c = familyPrefixCourse(f);
   return c ? mainStored(c) : null;
 };
-/** The family carries the course's prefix (`f.startsWith('<prefix>')` for each of the course's prefixes; 'g-bass' is a
- *  guitar prefix). */
-export const familyPrefixIs = (f: string, c: CourseId): boolean => familyPrefixCourse(f) === c;
-/** The family's true owner plays this stored instrument ('g-bass' → bass). */
-export const familyStoredAs = (f: string, stored: HubInst): boolean => familyStored(f) === stored;
 /** channelPlan.ts courseOfInstrument (legacy view): the course whose main instrument is stored as v (piano → keys, guitar,
  *  bass, drums); anything else (voice, undefined, a value with no row such as 'sax') → the legacy catch-all, keys. */
 export function storedCourse(v: string | undefined): CourseId {
@@ -190,6 +216,27 @@ export const specStoredAs = (s: SpecLike, stored: HubInst): boolean => s.instrum
 /** A spec on strings on a neck (isGuitarDrill: "on a neck", true for bass too): its stored instrument, or its family's
  *  prefix course, is a strings-on-neck instrument (`g-` / `b-` / instrument guitar or bass). */
 export const specOnNeck = (s: SpecLike): boolean => kindOfStored(s.instrument) === 'strings-on-neck' || kindOfStored(familyPrefixStored(s.family)) === 'strings-on-neck';
+/** The one stored instrument a drill spec is played on: its family's owner, or the instrument it names. The two disagree on a
+ *  shared family played on another instrument (a g- family on the bass) and on the old 'g-bass' starter: the lower neck wins,
+ *  as every caller answered before W6. Nothing owned, nothing named: the default instrument. */
+export function specInstrument(s: SpecLike): HubInst {
+  const k = `${s.instrument ?? ''}|${s.family}`;
+  let v = SPEC_INST.get(k);
+  if (!v) {
+    const c = [s.instrument, familyStored(s.family)].filter((x): x is HubInst => storedRow(x ?? undefined) !== null && x !== BOUNDARY_DEFAULTS.instrumentDefault && INSTRUMENT_DEFS[x as InstrumentId].storedAs === x);
+    SPEC_INST.set(k, (v = c.find((x) => profileOf(x).bassLine) ?? c[0] ?? BOUNDARY_DEFAULTS.instrumentDefault));
+  }
+  return v;
+}
+const SPEC_INST = new Map<string, HubInst>();
+/** The profile of the instrument a drill spec is played on. */
+export const specProfile = (s: SpecLike): InstrumentProfile => profileOf(specInstrument(s));
+/** A drill spec of a kit. */
+export const specOnKit = (s: SpecLike): boolean => kindOfStored(specInstrument(s)) === 'kit';
+/** The profile of the instrument the family's PREFIX course plays ('g-bass' → the guitar's: KNOWN_GAPS gBassAsGuitar); no
+ *  prefix: the default instrument's. */
+export const prefixProfile = (f: string): InstrumentProfile => profileOf(familyPrefixStored(f));
+
 /** A family whose prefix course plays strings on a neck (`g-` / `b-`, 'g-bass' included). */
 export const familyOnNeck = (f: string): boolean => kindOfStored(familyPrefixStored(f)) === 'strings-on-neck';
 type NeckStored = { [I in InstrumentId]: (typeof INSTRUMENT_DEFS)[I]['kind'] extends 'strings-on-neck' ? NonNullable<(typeof INSTRUMENT_DEFS)[I]['storedAs']> : never }[InstrumentId];
@@ -225,6 +272,8 @@ export const BOUNDARY_DEFAULTS = {
   /** An instrument nobody gave (step 4, §2.3): the piano-first parameter defaults (`inst = …` of the Encore, ladder, tier and
    *  lick functions) and a stored settings.instrument that is no lick / neck instrument. Today's value, named. */
   instrumentDefault: 'piano',
+  /** A neck nobody named: a guitar family with no owner (a library piece), a tuning with no row (violin, viola, cello). */
+  neckDefault: 'guitar',
   /** A course with no sound of its own in the play-back and riff games (ear, voice, drums): the keys sound. */
   soundCourseDefault: 'keys',
 } as const;
@@ -260,8 +309,14 @@ export function familyInstrumentOf(instruments: readonly string[]): HubInst {
 export function idsIn<F extends Flag>(flag: F): IdsIn<F>[] {
   return INSTRUMENT_IDS.filter((i) => INSTRUMENT_DEFS[i][flag]).map(unionKey) as IdsIn<F>[];
 }
+/** One value per instrument with the flag, from its row (a table no longer written by hand beside the registry). */
+export const mapInstruments = <F extends Flag, T>(flag: F, f: (p: InstrumentProfile, i: IdsIn<F>) => T): { readonly [I in IdsIn<F>]: T } =>
+  Object.fromEntries(idsIn(flag).map((i) => [i, f(profileOf(i), i)])) as { readonly [I in IdsIn<F>]: T };
 /** The Drill hubs (HubInst), in registry order: the main instruments stored under their own id (piano, guitar, bass, drums). */
 export const HUB_INSTRUMENTS: readonly HubInst[] = INSTRUMENT_IDS.filter((i) => INSTRUMENT_DEFS[i].variantOf === null && INSTRUMENT_DEFS[i].storedAs === i) as HubInst[];
+/** One value per Drill hub, from its row. */
+export const mapHubs = <T>(f: (p: InstrumentProfile, i: HubInst) => T): { readonly [I in HubInst]: T } =>
+  Object.fromEntries(HUB_INSTRUMENTS.map((i) => [i, f(profileOf(i), i)])) as { readonly [I in HubInst]: T };
 export const courseEntry = (c: CourseId): CourseEntry => COURSE_DEFS[mustCourse(c)];
 /** A per-course table mapped value by value, in the table's own key order (step 6: no cast to a course record at
  *  the call site; tsc sees a full table in and a full table out). */

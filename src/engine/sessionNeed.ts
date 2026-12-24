@@ -11,6 +11,7 @@ import { itemPass } from './drills/ladder';
 import { addDay, summarize, type PracticeLedger } from './practiceTime';
 import type { NeedSignals } from './workout2';
 import { localDayOf } from './localDay';
+import { courseKind } from './registry/owner';
 
 const MIN = 60_000;
 /** Days the closeness reads back (an item not played in a month says little about today). */
@@ -24,7 +25,7 @@ export function weekAreaMinutes(l: PracticeLedger, today: string, course: Course
   if (!instrument) return { review: s.byQuality.review / MIN, work: Math.max(0, s.inApp - s.byQuality.review) / MIN };
   const k = s.byKind;
   // the improvisation share: improvising, repertoire (the pieces coach) — on the drums grooves, fills and trading run as games
-  const imp = (k.improv ?? 0) + (k.piece ?? 0) + (course === 'drums' ? (k.game ?? 0) : 0);
+  const imp = (k.improv ?? 0) + (k.piece ?? 0) + (courseKind(course) === 'kit' ? (k.game ?? 0) : 0);
   return { tech: (k.technique ?? 0) / MIN, improv: imp / MIN };
 }
 

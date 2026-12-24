@@ -7,7 +7,7 @@
 // Pure: the per-course state, the stage machine, the migration for existing players, the timing rules, and the
 // content tables (taste lessons, ladders, personal goals). The runnable taste sessions are built in tasteLessons.ts.
 import { normCourse, type CourseId } from './courses';
-import { familyOwner } from './registry/owner';
+import { courseKind, familyOwner, singsIn } from './registry/owner';
 import { courseTrackIds, defaultTrackOf, hasTracks, TRACK_COURSES, type TrackId } from './styles';
 import { soleTrack } from './tracks';
 import { isXpOnly } from './xpOnly';
@@ -86,21 +86,17 @@ export interface SetupFacts {
 
 /** Has this course's instrument still to be checked? Skipped when it already was (here or in another course). */
 export function setupNeeded(c: CourseId, s: SetupFacts): boolean {
-  const done = (k: CourseId) => !!s.courseStart?.[k]?.setupAt;
-  switch (c) {
-    case 'keys':
-      return !s.midiInput && !done('keys');
-    case 'guitar':
-      return !done('guitar');
-    case 'bass':
-      return !done('bass');
-    case 'drums':
-      return !s.drumKit?.done && !done('drums');
-    case 'voice':
-      return !s.voiceRange && !done('voice');
-    case 'ear':
+  if (s.courseStart?.[c]?.setupAt) return false;
+  switch (courseKind(c)) {
+    case 'keyboard':
+      return !s.midiInput;
+    case 'kit':
+      return !s.drumKit?.done;
+    case null:
       // One headphones / volume check (a migrated Jazz-course player did it there: courseStart.jazz moved to ear).
-      return s.headphones === undefined && !done('ear');
+      return s.headphones === undefined;
+    default:
+      return !singsIn(c) || !s.voiceRange; // strings: the tuner check; a voice: its range
   }
 }
 
@@ -179,7 +175,7 @@ export function courseHasProgress(c: CourseId, p: ProgressFacts): boolean {
   if (c === 'ear' && (p.history.some((h) => !h.course) || (p.lessonsDone ?? 0) > 0)) return true;
   const fam = drillPrefix(c);
   if (fam && p.drillFamilies?.some(fam)) return true;
-  if (c === 'voice' && (p.vocalPassed ?? 0) > 0) return true;
+  if (singsIn(c) && (p.vocalPassed ?? 0) > 0) return true;
   return false;
 }
 

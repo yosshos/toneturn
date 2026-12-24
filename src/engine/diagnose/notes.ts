@@ -13,6 +13,7 @@ import { cellKeyOfId } from '../fingering/cell';
 import { detectable, type CaseId, type DiagClass } from './cases';
 import { d4Class, firstFail, g9Class, GATE, PRIOR, shortfall, type D4In, type GateId } from './gate';
 import type { Apart, BlockWhat, KindName, LineParams } from './lines';
+import { profileOf } from '../registry/owner';
 
 // ───────────────────────────── clusters and the cost ─────────────────────────────
 
@@ -262,7 +263,7 @@ const isArp = (s: DrillSpec) => s.family === 'arpeggios' && (s.kind === 'arpeggi
 const isHarm = (s: DrillSpec) => s.family === 'k-sharm' && ((BROKEN as readonly string[]).includes(s.kind) || (BLOCK as readonly string[]).includes(s.kind));
 /** A piano technique item the phase-1 note matcher covers. */
 export function noteMatcherScope(s: DrillSpec): boolean {
-  if (s.instrument && s.instrument !== 'piano') return false;
+  if (profileOf(s.instrument).hands !== 2) return false;
   if (s.ear || s.swing) return false;
   return isScale(s) || isArp(s) || isHarm(s);
 }

@@ -13,19 +13,27 @@ import { FRETLESS_LEVELS } from './bassNiche2';
 import { guitarCatalog, type GuitarFamilyDef } from './guitar';
 import { tuningById } from '../fretboard';
 import type { DrumFamilyDef } from './drums';
-import { kitLevels } from '../drumAcoustic';
+import { kitHiddenLevels } from '../drumAcoustic';
+import { INSTRUMENT_DEFS } from '../registry';
 import { lickSpecDrill } from './lickRungs';
 import { focusRank, keyMastery, type SkillKeys } from '../analysis/keyMastery';
-import { BOUNDARY_DEFAULTS, familyPrefixIs } from '../registry/owner';
+import { BOUNDARY_DEFAULTS, prefixProfile, profileOf } from '../registry/owner';
 import { itemPassIn, passTwins, twinStates } from '../practice/passUnion';
 import { stagedAsCatalogue } from '../practice/stageAlias';
 
 type Instrument = NonNullable<DrillSettings['instrument']>;
-const CAT = catalog();
-const GCAT = guitarCatalog();
-/** The catalogue of an instrument (default piano). */
-export const families = (instrument: Instrument = BOUNDARY_DEFAULTS.instrumentDefault): FamilyDef[] => (instrument === 'piano' ? CAT : GCAT.filter((f) => f.instruments.includes(instrument)));
-export const familyById = (id: FamilyId): FamilyDef | undefined => CAT.find((f) => f.id === id) ?? GCAT.find((f) => f.id === id);
+/** Every family of every instrument: content. A family lists the instruments it is written for; one without a list is the
+ *  default instrument's (the piano catalogue, written before there were others). */
+const CATALOGUE: FamilyDef[] = [...catalog(), ...guitarCatalog()];
+const writtenFor = (f: FamilyDef): readonly string[] => (f as Partial<GuitarFamilyDef>).instruments ?? [BOUNDARY_DEFAULTS.instrumentDefault];
+const BY_INST = new Map<string, FamilyDef[]>();
+/** The catalogue of an instrument (one array per instrument: the caches keyed by a catalogue hit). */
+export function families(instrument: Instrument = BOUNDARY_DEFAULTS.instrumentDefault): FamilyDef[] {
+  let fams = BY_INST.get(instrument);
+  if (!fams) BY_INST.set(instrument, (fams = CATALOGUE.filter((f) => writtenFor(f).includes(instrument))));
+  return fams;
+}
+export const familyById = (id: FamilyId): FamilyDef | undefined => CATALOGUE.find((f) => f.id === id);
 
 /** What the hub filters by: the instrument, the guitar style (genre); bass: the bass tuning. */
 export type ShowSettings = Partial<Pick<DrillSettings, 'instrument' | 'guitarStyle' | 'pianoMicOnly' | 'bassTrack' | 'guitarAddOns'>> & { bassTuning?: string; /** Drums by microphone: a practice pad (single-surface levels, DRUMS_CURRICULUM §3.8) or an acoustic kit (those + basic grooves). */ drumMic?: DrumMic };
@@ -37,14 +45,14 @@ export const LOW_B_LEVELS = ['b-walk-17', 'b-styles-14'];
 /** The bass tuning has a low B (B0 = 23; the default 4-string E1 = 28 and drop D's D1 = 26 don't). */
 export const hasLowB = (bassTuning?: string): boolean => {
   const tu = tuningById(bassTuning ?? 'bass');
-  return tu.instrument === 'bass' && Math.min(...tu.open) <= 24;
+  return profileOf(tu.instrument).bassLine && Math.min(...tu.open) <= 24;
 };
 /** Levels written for six strings (0.66: three notes per string across the neck): only on a 6-string bass. */
 export const SIX_STRING_LEVELS = ['b-scale-11'];
 /** The bass tuning has six strings. */
 export const isSixString = (bassTuning?: string): boolean => {
   const tu = tuningById(bassTuning ?? 'bass');
-  return tu.instrument === 'bass' && tu.open.length >= 6;
+  return profileOf(tu.instrument).bassLine && tu.open.length >= 6;
 };
 /** Level ids hidden on this bass tuning (path and hub). */
 /** The old one-chorus standards levels, replaced by the standards ladder (b-std; owner 2026-11-11). Their ids and
@@ -54,19 +62,15 @@ export const hiddenBassLevels = (bassTuning?: string): string[] => [...RETIRED_B
 /** BASS_NICHE_PLAN P4: the fretless-intonation level shows only on a fretless bass or an upright (unfretted tunings). */
 export const isFretlessBass = (bassTuning?: string): boolean => {
   const tu = tuningById(bassTuning ?? 'bass');
-  return tu.instrument === 'bass' && tu.fretted === false;
+  return profileOf(tu.instrument).bassLine && tu.fretted === false;
 };
 
-/**
- * The families the player's settings show. Piano (default): every family. Guitar / bass:
- * the families of that instrument whose genres match the guitar style, each with only its matching levels.
- */
 let micHiddenCache: string[] | null = null;
 /** Piano levels a microphone can't measure (any item whose goal is loudness, release or the pedal — PIANO_AUDIT A2). */
 export function pianoMicHiddenLevels(): string[] {
   if (micHiddenCache) return micHiddenCache;
   const out: string[] = [];
-  for (const f of CAT)
+  for (const f of families())
     for (const l of f.levels) {
       let ds: Drill[] = [];
       try {
@@ -79,30 +83,27 @@ export function pianoMicHiddenLevels(): string[] {
   return (micHiddenCache = out);
 }
 
+/** The levels this player's setup can't play: a keyboard heard only by microphone (0.67, owner: the MIDI-only levels), a kit
+ *  by microphone (a practice pad: the single-surface levels; an acoustic kit: those and the basic grooves), a bass-line neck's
+ *  own strings and frets (N10). */
+export function hiddenLevels(inst: Instrument, s: Pick<ShowSettings, 'pianoMicOnly' | 'bassTuning' | 'drumMic'>): string[] {
+  const { kind, profile } = INSTRUMENT_DEFS[inst];
+  if (kind === 'keyboard') return s.pianoMicOnly ? pianoMicHiddenLevels() : [];
+  if (kind === 'kit') return kitHiddenLevels(families(inst) as DrumFamilyDef[], s.drumMic);
+  return profile.bassLine ? hiddenBassLevels(s.bassTuning) : [];
+}
+
+/**
+ * The families the player's settings show: every family of the instrument in every style (SPEC-STYLE-FOCUS §2, owner
+ * 2026-11-22, no locks: the old piano setting, guitar add-ons / style and bass track no longer hide anything), without the
+ * retired ones (their ids stay for progress) and without the levels this setup can't play.
+ */
 export function shownFamilies(settings: ShowSettings): FamilyDef[] {
   const inst = settings.instrument ?? 'piano';
-  // SPEC-STYLE-FOCUS §2 (owner 2026-11-22, no locks): every family of every style is shown from day one — the old piano
-  // setting, guitar add-ons / style and bass track no longer hide anything.
-  // 0.67 (owner): "microphone only" hides the MIDI-only levels.
-  if (inst === 'piano') {
-    const fams = CAT;
-    if (!settings.pianoMicOnly) return fams;
-    const hidden = pianoMicHiddenLevels();
-    return fams.map((f) => ({ ...f, levels: f.levels.filter((l) => !hidden.includes(l.id)) })).filter((f) => f.levels.length > 0);
-  }
-  // Drums: no genre filter (v1); by microphone a practice pad gets the single-surface levels, an acoustic kit those and the basic grooves.
-  if (inst === 'drums') {
-    const fams = GCAT.filter((f) => f.instruments.includes('drums'));
-    return settings.drumMic ? kitLevels(fams as DrumFamilyDef[], settings.drumMic) : fams;
-  }
-  // Guitar: the core and every add-on family / level (flamenco, fingerstyle, prog, country …) — no lock.
-  if (inst === 'guitar') return GCAT.filter((f) => f.instruments.includes('guitar') && !f.retired);
-  const hidden = inst === 'bass' ? hiddenBassLevels(settings.bassTuning) : [];
-  // Retired families (the old g-bass starter) keep their ids for progress but are not shown. Bass: every family on
-  // both old tracks (jazz and prog); only the tuning hides levels it can't play.
-  return GCAT.filter((f) => f.instruments.includes(inst) && !f.retired)
-    .map((f): GuitarFamilyDef => ({ ...f, levels: f.levels.filter((l) => !hidden.includes(l.id)) }))
-    .filter((f) => f.levels.length > 0);
+  const fams = families(inst).filter((f) => !(f as Partial<GuitarFamilyDef>).retired);
+  const hidden = new Set(hiddenLevels(inst, settings));
+  if (!hidden.size) return fams.length === families(inst).length ? families(inst) : fams;
+  return fams.map((f) => ({ ...f, levels: f.levels.filter((l) => !hidden.has(l.id)) })).filter((f) => f.levels.length > 0);
 }
 
 /** Keys of a level in the player's order. */
@@ -296,7 +297,7 @@ let FOREIGN: Map<string, LevelDef[]> | undefined;
 function foreignLevels(family: string): readonly LevelDef[] {
   if (!FOREIGN) {
     FOREIGN = new Map();
-    for (const f of [...CAT, ...GCAT])
+    for (const f of CATALOGUE)
       for (const lv of f.levels) for (const fid of new Set(lv.specs.map((x) => String(x.family)))) if (fid !== String(f.id)) FOREIGN.set(fid, [...(FOREIGN.get(fid) ?? []), lv]);
   }
   return FOREIGN.get(family) ?? [];
@@ -592,17 +593,12 @@ export function activeFamilies(settings: DrillSettings & { bassTuning?: string; 
   const shown = shownFamilies(settings);
   const used = shown.filter((f) => Object.values(items).some((s) => s.family === f.id && s.takes > 0) || start[f.id] !== undefined);
   if (used.length) return used;
-  const inst = settings.instrument ?? 'piano';
-  if (inst !== 'piano') {
-    const firstG: FamilyId[] = inst === 'drums' ? ['d-strokes', 'd-time', 'd-rock'] : inst === 'bass' ? ['b-pluck', 'b-time'] : ['g-fretting', 'g-chords', 'g-scales'];
-    const fs = shown.filter((f) => firstG.includes(f.id));
-    return fs.length ? fs : shown.slice(0, 2);
-  }
-  // PIANO_AUDIT §3: the pianist's ear from day one, in every track. SPEC-WORKOUT-SUBAREA §8: the shared technique (S) for
-  // everyone, Harris when the track record holds jazz (no style focus, no old piano setting)
+  // the instrument's first families (registry; PIANO_AUDIT §3: the pianist's ear from day one, in every track).
+  // SPEC-WORKOUT-SUBAREA §8: the shared technique (S) for everyone, Harris when the track record holds jazz
   const jazz = !settings.tracks || settings.tracks.includes('jazz');
-  const first: FamilyId[] = jazz ? ['scales', 'fingers', 'harris', 'k-ear'] : ['scales', 'fingers', 'k-ear'];
-  return shown.filter((f) => first.includes(f.id));
+  const first = profileOf(settings.instrument).families.first.filter((id) => jazz || id !== 'harris');
+  const fs = shown.filter((f) => first.includes(f.id));
+  return fs.length ? fs : shown.slice(0, 2);
 }
 
 /** Candidates for Today: the current level of each active family, plus the player's own drills (first 3 keys). */
@@ -612,7 +608,7 @@ export function candidates(settings: DrillSettings & { bassTuning?: string; drum
   for (const f of activeFamilies(settings, items, start)) for (const d of levelDrills(pick ? pick(f) : currentLevel(f, items, settings.keyOrder, start[f.id]), settings.keyOrder)) if (!seen.has(d.itemId)) (seen.add(d.itemId), out.push(d));
   // The player's own drills (drill creator), for this instrument and included in Today: their first 3 keys.
   const ci = settings.instrument ?? 'piano';
-  if (ci !== 'drums') for (const c of customs) if (customIncluded(c, 'today', ci)) for (const k of customKeys(c, settings.keyOrder).slice(0, 3)) out.push(customToDrill(c, k));
+  for (const c of customs) if (customIncluded(c, 'today', ci)) for (const k of customKeys(c, settings.keyOrder).slice(0, 3)) out.push(customToDrill(c, k));
   return out;
 }
 
@@ -718,8 +714,10 @@ export function keyHeat(family: FamilyId, items: Record<string, ItemState>): num
  * their own are rebuilt on it. Their item ids ignore the tuning, so progress is the same item on any bass.
  */
 export function withBassTuning(drills: Drill[], tuning: string | undefined): Drill[] {
-  if (!tuning || tuning === 'bass' || !tuningById(tuning) || tuningById(tuning).instrument !== 'bass' || tuningById(tuning).id !== tuning) return drills;
-  return drills.map((d) => (familyPrefixIs(d.spec.family, 'bass') && !d.spec.tuning ? gen({ ...d.spec, tuning }) : d));
+  const tu = tuningById(tuning);
+  const { bassLine, neck } = profileOf(tu.instrument);
+  if (!tuning || tu.id !== tuning || !bassLine || tuning === neck?.tuning) return drills;
+  return drills.map((d) => (prefixProfile(d.spec.family).bassLine && !d.spec.tuning ? gen({ ...d.spec, tuning }) : d));
 }
 /**
  * A skill in one key (the key map's tap): the current level's drills in that key; when that level has no such key

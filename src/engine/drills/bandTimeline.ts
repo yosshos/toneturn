@@ -12,7 +12,7 @@ import { bandComping, hashOf, type BandStyle, type CompHit } from '../band';
 import { closeVoicingsOf, voiceLead } from '../voicing/build';
 import { parseChart } from '../charts';
 import { bandHits, bandOptsOf, chartText } from './bassBand';
-import { specStoredAs } from '../registry/owner';
+import { specOnKit } from '../registry/owner';
 
 /** 'r' = the rim lane (cross-stick) of a Latin groove: the clave (STYLE-AFROCUBAN F1) or the bossa clave. */
 export type DrumLaneHit = { beat: number; d: 'k' | 's' | 'h' | 'r' | 'tom-hi' | 'tom-lo' | 'crash' };
@@ -185,7 +185,7 @@ export interface UnisonNote {
 export function unisonLine(drill: Pick<Drill, 'unison' | 'notes' | 'band' | 'spec' | 'beats' | 'meter' | 'pulse' | 'groups' | 'meters' | 'tempoMap' | 'bandMeter'>): UnisonNote[] {
   const u = drill.unison;
   if (!u) return [];
-  const src = u.line ?? (specStoredAs(drill.spec, 'drums') ? [] : drill.notes.filter((n) => !n.voice).map((n) => ({ beat: n.beat, dur: n.dur, midi: n.pitch })));
+  const src = u.line ?? (specOnKit(drill.spec) ? [] : drill.notes.filter((n) => !n.voice).map((n) => ({ beat: n.beat, dur: n.dur, midi: n.pitch })));
   const rests = drill.band?.rests ?? [];
   const bars = drill.band?.sections?.length ? bandBars(drill) : [];
   const tacet = (b: number) => {

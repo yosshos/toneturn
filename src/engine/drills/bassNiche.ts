@@ -25,6 +25,9 @@ import type { BassFamilyId } from './types';
 import { isVerified } from '../verifiedContent';
 import { countNoun } from '../plural';
 import { standardById, chartText } from '../standardsLib';
+import { courseStored, profileOf } from '../registry/owner';
+import { tuningById } from '../fretboard';
+import { lowPitchOpts } from '../yin';
 
 type T2 = { en: string; he: string };
 const tt = (en: string, he: string): T2 => ({ en, he });
@@ -86,9 +89,9 @@ export const BASS_SUMMITS: Record<'jazz' | 'prog', { title: T2; levels: string[]
  * 22 Hz with a low B, a 4096-sample frame) — the default 70 Hz floor misses E1 and A1. Null for other courses.
  */
 export function improvCaptureOpts(s: { activeCourse?: string; instrument?: string; bassTuning?: string }): { minHz: number; fftSize: number } | null {
-  if (s.activeCourse !== 'bass' && !(s.activeCourse === undefined && s.instrument === 'bass')) return null;
-  const lowB = s.bassTuning === 'bass5' || s.bassTuning === 'bass6';
-  return { minHz: lowB ? 22 : 28, fftSize: 4096 };
+  const { mic } = profileOf(s.activeCourse === undefined ? s.instrument : courseStored(s.activeCourse));
+  const lowest = Math.min(...tuningById(s.bassTuning).open);
+  return lowPitchOpts(mic, lowest <= 24 ? lowest : null); // a low B (B0 = 23) or lower; drop D's D1 (26) reads at the plain floor here
 }
 
 // ───────────────────────────── chords and lines ─────────────────────────────

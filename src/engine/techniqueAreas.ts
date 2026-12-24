@@ -12,12 +12,13 @@
 import { LEVEL_HOME } from './areaMap';
 import type { CourseId } from './courses';
 import { COURSE_DEFS } from './registry';
+import { profileOf } from './registry/owner';
 import type { Drill } from './drills/types';
 import { notesPerBeat } from './drills/analyze';
 import { wholeBpm } from './drills/ladder';
 import { itemTargetBpm } from './drills/plan';
 import { rungTargetNps } from './drills/stages';
-import { ARPEGGIO_FACTOR, drillInst, materialFactor, type TierInst } from './drills/tierBounds';
+import { drillInst, materialFactor, type TierInst } from './drills/tierBounds';
 import { rungTiers, topRungs, type TopRung } from './drills/topLadder';
 
 /** The rung exercise id suffix: `<levelId>#r<t>`. */
@@ -35,7 +36,7 @@ type Inst = TierInst;
 /** The course's main-mode instrument (the registry's mode 0) when it is a tiered instrument with an nps rung ladder. */
 const instOf = (c: CourseId): Inst | null => {
   const i = COURSE_DEFS[c].modes[0].instrument;
-  return i && i in ARPEGGIO_FACTOR ? (i as Inst) : null;
+  return i && profileOf(i).keySession ? (i as Inst) : null;
 };
 
 const RUNGS = new Map<Inst, Map<string, TopRung[]>>();

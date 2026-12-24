@@ -5,7 +5,7 @@
 
 import type { Piece, PieceHand } from '../piece/score';
 import { find, kid, kids, parseXml, txt } from '../piece/xml';
-import { BOUNDARY_DEFAULTS } from '../registry/owner';
+import { BOUNDARY_DEFAULTS, neckOf } from '../registry/owner';
 
 export type IssueCode = 'empty' | 'duration' | 'span' | 'overlap' | 'unison' | 'bar-length' | 'range' | 'hand-range';
 export interface ScoreIssue {
@@ -46,7 +46,7 @@ export function checkPiece(p: Piece, level = 8, instrument: 'piano' | 'guitar' =
     rolled.set(k, (rolled.get(k) ?? true) && !!n.arpeggiate);
   }
   for (const [k, ms] of chords) {
-    if (ms.length < 2 || instrument === 'guitar') continue;
+    if (ms.length < 2 || neckOf(instrument)) continue; // a hand's span is a keyboard's question
     const span = Math.max(...ms) - Math.min(...ms);
     const hand = k[0] as PieceHand;
     const at = Number(k.slice(2)) / 48;

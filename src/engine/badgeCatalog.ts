@@ -24,7 +24,7 @@ import { VOICE_FAMILIES } from './voiceFamilies';
 import { TX_LEVELS } from './transcribe';
 import { COURSE_GAMES } from '../ui/courseRows';
 import { GAME_STAGE_TIERS, gameTierKey } from './badgeFacts';
-import { familyPrefixIs, idsIn } from './registry/owner';
+import { courseTop, idsIn, prefixProfile, singsIn } from './registry/owner';
 import { localDayOf } from './localDay';
 import { AXIS_INFO, EXPRESSION_AXES, isExprId, parseExpr, type ExprAxis } from './drills/expr';
 import { comboCeil, masteredAtOf, MASTERED_SHARE } from './drills/load';
@@ -481,7 +481,7 @@ const SPECS: Spec[] = [
   S({ id: 'F03', slug: 'first-closed', family: 'F', courses: ALL, hidden: true, tiers: null, feed: 'never', source: 'item', name: { en: 'First Closed', he: 'נסגר ראשון' }, fact: F_EN_FACT_ITEM,
     instances: () => BADGE_COURSES,
     measure: (c, inst) => {
-      if (inst === 'voice') return single(minDated([...vocalFacts(c).entries()].map(([lv, at]) => ({ at, fact: { item: String(lv) } }))));
+      if (singsIn(inst)) return single(minDated([...vocalFacts(c).entries()].map(([lv, at]) => ({ at, fact: { item: String(lv) } }))));
       if (inst === 'ear') return single(minDated(securedTopics(c, 'ear')));
       return single(minDated(itemsOf(c, inst).map(closedUnit)));
     } }),
@@ -627,10 +627,10 @@ const SPECS: Spec[] = [
       return single({ at: dates.sort().pop()!, fact: { course } });
     } }),
   S({ id: 'L05', slug: 'area-peak', family: 'L', courses: ALL, hidden: false, tiers: null, feed: 'never', source: 'area', name: { en: 'Area Peak', he: 'פסגת תחום' }, fact: { en: '{area} · {date}', he: '{area} · {date}' },
-    instances: (c) => [...new Set(c.levelUps.filter((u) => u.area !== '*' && u.to >= (u.course === 'voice' ? 7 : 8)).map((u) => `${u.course}:${u.area}${trackSeg(u)}`))],
+    instances: (c) => [...new Set(c.levelUps.filter((u) => u.area !== '*' && u.to >= courseTop(u.course)).map((u) => `${u.course}:${u.area}${trackSeg(u)}`))],
     measure: (c, inst) => {
       const [course, area, track] = (inst ?? '').split(':');
-      const top = course === 'voice' ? 7 : 8;
+      const top = courseTop(course);
       return single(minDated(c.levelUps.filter((u) => u.course === course && u.area === area && sameTrack(u, track) && u.to >= top).map((u) => ({ at: u.at, fact: { area } }))));
     } }),
   S({ id: 'L06', slug: 'two-courses', family: 'L', courses: ALL, hidden: false, tiers: [2, 3], type: 'count', feed: 'never', source: 'area', unit: 'courses', name: { en: 'Two Courses', he: 'שני קורסים' }, fact: { en: '{n} courses · {date}', he: '{n} קורסים · {date}' },
@@ -902,7 +902,7 @@ const SPECS: Spec[] = [
   S({ id: 'R04', slug: 'my-song', family: 'R', courses: ALL, hidden: false, tiers: null, feed: 'never', source: 'mysong', name: { en: 'My Song', he: 'השיר שלי' }, fact: { en: '{date}', he: '{date}' },
     instances: () => BADGE_COURSES,
     measure: (c, inst) => {
-      if (inst === 'voice' && c.facts['vocal:1308']) return single(factDated(c, 'vocal:1308'));
+      if (singsIn(inst) && c.facts['vocal:1308']) return single(factDated(c, 'vocal:1308'));
       const lid = `my-song-${inst}`;
       if ((c.lessons[lid]?.share ?? 0) < 0.85) return single(null);
       const row = c.rows.find((x) => x.r.lessonId === lid && x.r.total > 0 && x.r.firstTry / x.r.total >= 0.85);
@@ -919,7 +919,7 @@ const SPECS: Spec[] = [
     } }),
   S({ id: 'E02', slug: 'read-at-sight', family: 'E', courses: INSTRUMENT_COURSES, hidden: false, tiers: { keys: [25, 100, 250], guitar: [3, 6, 10], bass: [5, 12, 25], drums: [5, 12, 25] }, type: 'count', feed: 'never', source: 'channels', unit: 'sight', name: { en: 'Read at Sight', he: 'קוראים ממבט ראשון' }, fact: { en: '{n} at sight · {date}', he: '{n} ממבט ראשון · {date}' },
     instances: perCourse(INSTRUMENT_COURSES),
-    supply: (_c, co) => (co === 'keys' ? 'unbounded' : (({ ear: null, voice: null, keys: null, guitar: 17, bass: 42, drums: 42 } satisfies Record<CourseId, number | null>)[co] ?? NaN)),
+    supply: (_c, co) => (({ ear: null, voice: null, keys: 'unbounded', guitar: 17, bass: 42, drums: 42 } as const satisfies Record<CourseId, number | 'unbounded' | null>)[co] ?? NaN),
     measure: (c, inst) => units(itemsOf(c, inst).filter((i) => (i.st.channels?.['page-sight']?.clean ?? 0) >= 1).map((i) => dateUnit(i, i.st.channels?.['page-sight']?.at))) }),
   S({ id: 'E03', slug: 'transcription', family: 'E', courses: ['keys', 'guitar', 'bass', 'ear'], global: true, hidden: false, tiers: [2, 4, 6, 8], type: 'ordinal', feed: 'never', source: 'transcribe', name: { en: 'Transcription', he: 'תמלול' }, fact: { en: 'L{n} · {date}', he: 'L{n} · {date}' },
     supply: () => TX_LEVELS.length,
@@ -1016,7 +1016,7 @@ const SPECS: Spec[] = [
 const BOARD: Record<string, { en: string; he: string }> = { rsl: { en: 'RSL', he: 'RSL' }, trinity: { en: 'Trinity', he: 'טריניטי' }, abrsm: { en: 'ABRSM', he: 'ABRSM' }, bagrut: { en: 'Bagrut', he: 'בגרות' }, berklee: { en: 'Berklee', he: 'ברקלי' } };
 const examLevels = (): Map<string, { fam: string; level: number }[]> => {
   const tagged = new Map<string, { fam: string; level: number }[]>();
-  for (const f of guitarCatalog().filter((x) => familyPrefixIs(x.id, 'bass')))
+  for (const f of guitarCatalog().filter((x) => prefixProfile(x.id).bassLine))
     for (const l of f.levels as { level: number; exam?: { board: string }[] }[]) for (const e of l.exam ?? []) tagged.set(e.board.toLowerCase(), [...(tagged.get(e.board.toLowerCase()) ?? []), { fam: f.id, level: l.level }]);
   return tagged;
 };

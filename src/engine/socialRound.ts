@@ -8,6 +8,7 @@ import { courseOf, type CourseId } from './courses';
 import { REPERTOIRE, repResults, repStatus } from './repertoire';
 import { COURSE_IDS as REGISTRY_COURSE_IDS } from './registry';
 import { countNoun } from './plural';
+import { courseTop } from './registry/owner';
 
 type Lang = 'he' | 'en';
 
@@ -120,7 +121,7 @@ export function milestonePosts(prev: MilestoneSnapshot | null, next: MilestoneSn
       const was = prev.levels?.[c];
       // Only course-level rises to Level 1–8 post (voice tops at 7); a pre-v2 string snapshot never compares.
       if (typeof lv !== 'number' || typeof was !== 'number' || !FEED_COURSES.has(c)) continue;
-      if (lv > was && lv >= 1 && lv <= (c === 'voice' ? 7 : 8) && Number.isInteger(lv)) add({ kind: 'level', payload: { course: c, level: lv }, key: `level:${c}:${lv}` });
+      if (lv > was && lv >= 1 && lv <= courseTop(c) && Number.isInteger(lv)) add({ kind: 'level', payload: { course: c, level: lv }, key: `level:${c}:${lv}` });
     }
     for (const s of next.standards) if (!prev.standards.includes(s)) {
       const [course, id] = s.split(':');

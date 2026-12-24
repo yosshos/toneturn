@@ -1,11 +1,15 @@
 // Acoustic kit by microphone (DRUMS_AUDIT §5): synthetic drum sounds → band powers → onsets → templates → the take.
 import { describe, expect, it } from 'vitest';
-import { acousticHits, acousticOk, drillAcousticVoices, acousticOnsets, ACOUSTIC_LEVELS, bandPowers, buildCal, classifyOnset, kitHiddenLevels, kitLevels, N_BANDS, type AFrame } from '../src/engine/drumAcoustic';
+import { acousticHits, acousticOk, drillAcousticVoices, acousticOnsets, ACOUSTIC_LEVELS, bandPowers, buildCal, classifyOnset, kitHiddenLevels, N_BANDS, type AFrame } from '../src/engine/drumAcoustic';
 import { analyzeDrumTake, type DrumTakeHit } from '../src/engine/drills/drumAnalyze';
 import { drumFamilies, drumProbes, generateDrums } from '../src/engine/drills/drums';
 import { expTimeMs } from '../src/engine/drills/analyze';
 import { drumMicOf, kitKind, type AcousticVoice } from '../src/engine/drumKit';
 import type { Drill, DrumVoice } from '../src/engine/drills/types';
+import { shownFamilies } from '../src/engine/drills/plan';
+
+/** The drum families a setup shows (plan.ts, the one filter). */
+const kitLevels = (drumMic: boolean | 'pad' | 'acoustic') => shownFamilies({ instrument: 'drums', drumMic });
 
 const SR = 32000;
 const WIN = 1024;
@@ -272,7 +276,7 @@ describe('acoustic kit: which levels', () => {
   });
   it('the 0.66 content: the drummer ear echo / dictation and Middle-Eastern dum-tak are in; flams, jazz and Latin are not', () => {
     for (const id of ['d-ear-4', 'd-ear-5', 'd-ear-8', 'd-mideast-5', 'd-mideast-7', 'd-mideast-9']) expect(ACOUSTIC_LEVELS.has(id), id).toBe(true);
-    const ac = kitLevels(fams, 'acoustic').flatMap((f) => f.levels.map((l) => l.id));
+    const ac = kitLevels('acoustic').flatMap((f) => f.levels.map((l) => l.id));
     for (const id of ['d-ear-1', 'd-ear-2', 'd-ear-3']) expect(ac, id).toContain(id); // single-surface: also on a pad
     for (const l of levels) {
       if (!ACOUSTIC_LEVELS.has(l.id)) continue;
@@ -294,13 +298,13 @@ describe('acoustic kit: which levels', () => {
   });
   it('setups: MIDI shows everything, a pad the single-surface levels, an acoustic kit those + the grooves', () => {
     const all = levels.length;
-    const pad = kitLevels(fams, 'pad').flatMap((f) => f.levels);
-    const ac = kitLevels(fams, 'acoustic').flatMap((f) => f.levels);
-    expect(kitLevels(fams, false).flatMap((f) => f.levels).length).toBe(all);
-    expect(pad.every((l) => l.mic)).toBe(true);
+    const pad = kitLevels('pad').flatMap((f) => f.levels);
+    const ac = kitLevels('acoustic').flatMap((f) => f.levels);
+    expect(kitLevels(false).flatMap((f) => f.levels).length).toBe(all);
+    expect(pad.every((l) => (l as { mic?: boolean }).mic)).toBe(true);
     expect(ac.length).toBe(pad.length + ACOUSTIC_LEVELS.size);
     expect(ac.some((l) => l.id === 'd-rock-1')).toBe(true);
-    expect(kitLevels(fams, true).length).toBe(kitLevels(fams, 'pad').length);
+    expect(kitLevels(true).length).toBe(kitLevels('pad').length);
     expect(kitHiddenLevels(fams, 'acoustic')).toContain('d-rock-3');
     expect(kitHiddenLevels(fams, 'acoustic')).not.toContain('d-rock-1');
     expect(kitHiddenLevels(fams, false)).toEqual([]);

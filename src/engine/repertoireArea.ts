@@ -116,7 +116,7 @@ export function pieceFigures(sp: Pick<RepPieceLike, 'id' | 'libId' | 'instrument
   const k = `${sp.id}|${p.notes.length}|${sp.plan.target}`;
   const hit = UPLOAD_FIGS.get(k);
   if (hit) return hit;
-  const inst = pieceInstrument(sp.instrument).id === 'guitar' ? 'guitar' : 'piano';
+  const inst = pieceInstrument(sp.instrument).id;
   const figs = passageFigures({ title: '', source: 'musicxml', ...p, bars: p.bars } as Piece, { target: sp.plan.target || p.tempo || 100, instrument: inst });
   UPLOAD_FIGS.set(k, figs);
   return figs;
@@ -155,7 +155,7 @@ export function transferPasses(course: CourseId, pieces: readonly RepPieceLike[]
       if (!span) continue;
       takes.push({ at: e.at, from: span[0], to: span[1], u: e.u ?? e.tempo / target, clean: runOk(e), ...(e.be ? { be: e.be } : {}) });
     }
-    out.push(...passageTransfers(figs, takes, { inst: inst === 'guitar' ? 'guitar' : 'piano', dropAt: ctx.model ? (u) => ctx.model!.dropAt(u) : undefined }));
+    out.push(...passageTransfers(figs, takes, { inst, dropAt: ctx.model ? (u) => ctx.model!.dropAt(u) : undefined }));
   }
   // one cell per (family, tier, key, hand) over all pieces: the earliest
   const m = new Map<string, XferPass>();

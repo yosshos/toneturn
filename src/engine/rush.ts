@@ -14,6 +14,7 @@ import { noteAt, tuningById, type Tuning } from './fretboard';
 import type { DynName } from './courseSocial';
 import { chordSymbol, chordWords, shapesFor, strumCandidates, type ChordShape } from './chordFinder';
 import type { ChordCandidate, ChordQuality } from './chordRecognize';
+import { profileOf } from './registry/owner';
 
 export type RushMode = 'chord' | 'note' | 'fretboard' | 'interval' | 'keysig' | 'progression' | 'voicing' | 'scale' | 'standard';
 export const RUSH_MODES: RushMode[] = ['chord', 'note', 'fretboard', 'interval', 'keysig', 'progression', 'voicing', 'scale', 'standard'];
@@ -329,7 +330,7 @@ export function shiftIntervalTarget(seed: number, tuning: Tuning): FretTarget {
 
 export function fretTarget(seed: number, level: number, tuning: Tuning): FretTarget {
   if (level >= 9) return shiftIntervalTarget(seed, tuning);
-  if (level === 8) return tuning.instrument === 'guitar' && tuning.open.length >= 6 ? dropToneTarget(seed, tuning) : chordToneTarget(seed, 7, tuning);
+  if (level === 8) return profileOf(tuning.instrument).voices === 'many' && tuning.open.length >= 6 ? dropToneTarget(seed, tuning) : chordToneTarget(seed, 7, tuning);
   if (level >= 6) return chordToneTarget(seed, Math.min(7, level), tuning);
   const rnd = rng(seed);
   const n = tuning.open.length;

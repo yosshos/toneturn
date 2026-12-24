@@ -10,17 +10,16 @@
 // No import from the catalogue (graph.ts stays pure): the ids are data.
 
 import type { PrereqEdge } from './graph';
+import { BOUNDARY_DEFAULTS, familyStored } from '../registry/owner';
 
 type From = { node: string; pick?: string; off?: number };
 const tech = (id: string) => `tech:${id}`;
 const edge = (to: string, from: From[], reason: string, x: Partial<PrereqEdge> = {}): PrereqEdge => ({ to, from, kind: 'explicit', class: 'musical', keys: 'same-or-transfer', source: 'owner', reason, ...x });
 
 /** The major-scale levels that count as "the major scale" in a key (pure major levels only). */
-export const MAJOR_SCALE_SRC: Record<'piano' | 'guitar' | 'bass', string[]> = {
-  piano: ['scales-1', 'scales-2', 'scales-3', 'scales-4', 'scales-8'],
-  guitar: ['g-scales-4', 'g-scales-5'],
-  bass: ['b-scale-2'],
-};
+const MAJOR_SCALE_SRC = ['scales-1', 'scales-2', 'scales-3', 'scales-4', 'scales-8', 'g-scales-4', 'g-scales-5', 'b-scale-2'];
+/** Those written for an instrument (its families' levels). */
+const majorScalesOf = (inst: string): string[] => MAJOR_SCALE_SRC.filter((id) => familyStored(id.replace(/-\d+$/, '')) === inst);
 /** The minor-scale levels that count as "the minor scale" in a key (levels of minor scales only). */
 export const MINOR_SCALE_SRC_PIANO = ['scales-5', 'scales-6', 'scales-13', 'scales-15', 'scales-17', 'scales-18'];
 /** Q-OG-3: triad arpeggio levels (major and / or minor triads only). */
@@ -67,7 +66,7 @@ export const BLUES_IMPROV = ['blues'];
 
 export function ownerEdges(): PrereqEdge[] {
   const out: PrereqEdge[] = [];
-  const maj = MAJOR_SCALE_SRC.piano.map((id) => ({ node: tech(id) }));
+  const maj = majorScalesOf(BOUNDARY_DEFAULTS.instrumentDefault).map((id) => ({ node: tech(id) }));
   const min = MINOR_SCALE_SRC_PIANO.map((id) => ({ node: tech(id) }));
   // Q-OG-3
   for (const id of TRIAD_ARPS.major) out.push(edge(tech(id), maj, 'the major scale first'));
@@ -77,11 +76,11 @@ export function ownerEdges(): PrereqEdge[] {
     out.push(edge(tech(id), min, 'the minor scale first', { group: 'minor' }));
   }
   // Q-OG-4a: the untagged mode levels (hub, coach) and the tagged mode views (the key ladder's rungs)
-  for (const m of MODE_LEVELS) out.push(edge(tech(m.id), MAJOR_SCALE_SRC[m.inst].map((s) => ({ node: tech(s), off: MODE_PARENT_OFF[m.mode] })), 'its parent major scale first'));
+  for (const m of MODE_LEVELS) out.push(edge(tech(m.id), majorScalesOf(m.inst).map((s) => ({ node: tech(s), off: MODE_PARENT_OFF[m.mode] })), 'its parent major scale first'));
   for (const v of MODE_VIEWS)
     for (const tag of v.tags)
       // the Aeolian view is played from the row's 6th degree: its parent major is the row's own key
-      out.push(edge(tech(v.id), MAJOR_SCALE_SRC[v.inst].map((s) => ({ node: tech(s), ...(tag === 'aeolian' ? {} : { off: MODE_PARENT_OFF[tag] }) })), 'its parent major scale first', { appliesTo: { tag } }));
+      out.push(edge(tech(v.id), majorScalesOf(v.inst).map((s) => ({ node: tech(s), ...(tag === 'aeolian' ? {} : { off: MODE_PARENT_OFF[tag] }) })), 'its parent major scale first', { appliesTo: { tag } }));
   // Q-OG-4b
   for (const x of AFTER_NATURAL_MINOR) out.push(edge(tech(x.to), [{ node: tech(x.from) }], 'natural minor first'));
   // Q-OG-4c: a lick as a library lick (lick:<id>) and as a block G rung of the key ladder (tech:lick-<id>)

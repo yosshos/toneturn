@@ -10,7 +10,7 @@
 // Pure; the derived source is kept per item (a few at a time).
 
 import { generate } from './generate';
-import { isDrumDrill, isGuitarDrill } from './events';
+import { onKit, onNeck } from './events';
 import { OPP, type Hand } from './bothHandsCore';
 import type { Drill } from './types';
 
@@ -21,7 +21,7 @@ export type AlongNote = NonNullable<Drill['along']>[number];
 function derivable(d: Drill): boolean {
   const s = d.spec;
   if (s.family === 'custom' || s.part || s.rung) return false;
-  if (isGuitarDrill(d) || isDrumDrill(d) || d.sung || d.listen || d.phrase || d.freeAbove !== undefined) return false;
+  if (onNeck(d) || onKit(d) || d.sung || d.listen || d.phrase || d.freeAbove !== undefined) return false;
   const g = d.goal;
   if (g.improv || g.free || g.freeComp || g.vl || g.prog) return false;
   return d.notes.length > 0 && d.notes.every((n) => n.hand === s.hands);

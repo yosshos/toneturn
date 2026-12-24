@@ -6,7 +6,7 @@
 
 import type { FamilyId, ItemState } from './drills/types';
 import type { KeyInstrument } from './analysis/keyMastery';
-import { familyOwner, keyFamilyPrefix } from './registry/owner';
+import { familyOwner, idsIn, keyFamilyPrefix } from './registry/owner';
 import { passesScore } from './drills/analyze';
 
 /** The games that feed key mastery. */
@@ -81,10 +81,12 @@ export function addGameKeyTakes(cells: Record<string, ItemState> | undefined, ga
 export const withGameKeys = (drills: Record<string, ItemState> | undefined, games: Record<string, ItemState> | undefined): Record<string, ItemState> => ({ ...(drills ?? {}), ...(games ?? {}) });
 
 /** A run's key takes from a result detail (`keyTakes` + `keyInst`), or null. */
+const KEY_INSTRUMENTS: readonly string[] = idsIn('inKeyInstrument');
+const isKeyInstrument = (v: unknown): v is KeyInstrument => typeof v === 'string' && KEY_INSTRUMENTS.includes(v);
 export function keyTakesOf(detail: Record<string, unknown> | undefined): { inst: KeyInstrument; takes: GameKeyTake[] } | null {
   const inst = detail?.keyInst;
   const takes = detail?.keyTakes;
-  if ((inst !== 'piano' && inst !== 'guitar' && inst !== 'bass' && inst !== 'voice') || !Array.isArray(takes) || !takes.length) return null;
+  if (!isKeyInstrument(inst) || !Array.isArray(takes) || !takes.length) return null;
   return { inst, takes: (takes as GameKeyTake[]).filter((t) => t && typeof t.key === 'number' && typeof t.acc === 'number').map((t) => ({ key: t.key, acc: t.acc, ...(t.bpm !== undefined ? { bpm: t.bpm } : {}), ...(typeof t.clean === 'boolean' ? { clean: t.clean } : {}) })) };
 }
 

@@ -12,6 +12,7 @@ import { canOffer, plainLearner, type OfferLearner } from './offer/gate';
 import { JAZZ_GAMES, type CourseId } from './courses';
 import { gamesInTracks } from './gameTrack';
 import { DA_FLOOR } from './blockFloors';
+import { courseKind } from './registry/owner';
 
 export type BlockTarget =
   /** `gated` (the new daily workout's concept line, DA §3.6): only a concept step of the current unit that the one
@@ -419,7 +420,7 @@ export const DAY_SHARES = { path: 0.2, tech: 0.7, techBeginner: 0.85, maintenanc
 
 /** The improvisation share's content by course and track record (D2; BUILD-PLAN §2 for drums): no jazz track →
  *  repertoire. */
-export const improvMode = (course?: CourseId, improvises = true): ImprovMode => (course === 'drums' ? 'grooves' : improvises ? 'improv' : 'repertoire');
+export const improvMode = (course?: CourseId, improvises = true): ImprovMode => (courseKind(course) === 'kit' ? 'grooves' : improvises ? 'improv' : 'repertoire');
 
 /**
  * D2 for an instrument course: review (spaced reviews due, maintenance out of the technique share) → the path (~20 %)

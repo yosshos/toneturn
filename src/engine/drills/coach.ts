@@ -24,6 +24,7 @@ import { line, nextTail, PHRASES, RESULT_WORDS, retryLine, RUN_LINES, tempoText,
 import { axesFor, axisGaps, axisUse, axisVarMark, axisWeak, conById, sessionSlotOf } from './variationAxes';
 import { itemTier } from './tiers';
 import { CLICK_SHORT, clickLadder, clickSay, clickThinnable, exprCandidates, exprMark, exprName, materialOf, parseExpr, plainOfExpr, withClick, type ThinClick } from './expr';
+import { storedCourse } from '../registry/owner';
 export type { ThinClick } from './expr';
 import { stepLine } from '../stepLine';
 import { MAELZEL, STEP_MAX, VARY_SHARE } from '../tempo/step';
@@ -53,7 +54,7 @@ import { exerciseOver, handServed, LIMIT_BACK, handShares, noteHandTake, opening
 import { baseLevel, eachHand, handOf, inEachHand, isTwin, otherHand, practisedMs, twinOf } from './eachHand';
 import { handsServed } from './handsServed';
 import { drillInst } from './tierBounds';
-import { isDrumDrill } from './events';
+import { onKit } from './events';
 import { twoHandsOn } from '../registry';
 import { drillKnobs } from '../mastery/learnerRate';
 import { countNoun } from '../plural';
@@ -959,8 +960,7 @@ function spiralNext(fam0: FamilyDef, c0: CoachState, c: CoachState, take: CoachT
   c.over = false;
 }
 
-const courseOfInst = (inst: HubInst): OfferCtx['course'] => (inst === 'piano' ? 'keys' : inst);
-const ctxOfCoach = (inst: HubInst, selector: 'coach.start' | 'coach.next'): OfferCtx => ({ selector, mode: 'plan', course: courseOfInst(inst), day: '' });
+const ctxOfCoach = (inst: HubInst, selector: 'coach.start' | 'coach.next'): OfferCtx => ({ selector, mode: 'plan', course: storedCourse(inst), day: '' });
 
 /** Class H: is any spec of the level allowed (each on its own row)? */
 function coachAllows(fam: FamilyDef, level: LevelDef, items: Record<string, ItemState>, inst: HubInst, selector: 'coach.start' | 'coach.next'): boolean {
@@ -1242,7 +1242,7 @@ function toStep(fam: FamilyDef, c: CoachState, step: number, items: Record<strin
 
 const dotted = (d: T2): T2 => ({ en: /[.!?]$/.test(d.en) ? d.en : `${d.en}.`, he: /[.!?]$/.test(d.he) ? d.he : `${d.he}.` });
 /** The hands that work in a take. Only a keyboard exercise has a form for each hand (registry twoHandsOn): the others use both, whatever their spec says. */
-export const workHands = (d: Drill): Hands => (twoHandsOn(drillInst(d)) && !isDrumDrill(d) && !d.sung ? handsServed(d) : 'RL');
+export const workHands = (d: Drill): Hands => (twoHandsOn(drillInst(d)) && !onKit(d) && !d.sung ? handsServed(d) : 'RL');
 /** The exercise a take's time belongs to: the key session's rung, else the step (in any key). */
 const handExOf = (c: CoachState, take: Pick<CoachTake, 'level' | 'stageInfo' | 'kind' | 'variation'>): string =>
   take.stageInfo?.rung ?? (take.kind === 'main' && !take.variation ? take.level.id : take.variation ? (c.steps[c.step] ?? take.level.id) : take.level.id);

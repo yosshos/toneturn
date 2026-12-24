@@ -25,6 +25,7 @@ import { contentTier } from '../contentTier';
 import { familyById, levelDone } from '../drills/plan';
 import { hubFamilyLevel, instOfFamily, levelOffered } from '../drills/offerLevel';
 import { linkStartNps } from '../tempo/start';
+import { BOUNDARY_DEFAULTS, familyStored } from '../registry/owner';
 
 /** A figure's line: its family's levels that train it, in teaching order — for major passages, and (when the family
  *  has them) for minor passages. Every level is of the figure's own family (TAG_FAMILY). */
@@ -96,7 +97,8 @@ const hasKey = (id: string, key: number): boolean => {
 /** A passage's line: its mode (minor: the minor stages when the line has one at or below the tier, else the major
  *  ones), the stages played in its key (all, when none is), each with its tier, in teaching order. */
 export function figureLine(tag: FigureTag, inst: 'piano' | 'guitar' | undefined, minor: boolean, tier: number, key: number): LineStage[] {
-  const line = inst === 'guitar' ? GUITAR_LINE[tag] : FIGURE_LINE[tag];
+  const on = inst ?? BOUNDARY_DEFAULTS.instrumentDefault;
+  const line = [FIGURE_LINE[tag], GUITAR_LINE[tag]].find((l) => !!l && familyStored(famOf(l.major[0])) === on);
   if (!line) return [];
   const pick = (xs: readonly string[]): LineStage[] => {
     const st = xs.filter((id) => !!levelOf(id)).map((id) => ({ id, tier: tierOf(id) }));

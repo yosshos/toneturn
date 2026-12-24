@@ -18,6 +18,7 @@ import { VQ_DEF, chartOf, leadIn, mod12, type LeadId, type VChord, type VN, type
 import { bebopLine } from './drills/generate';
 import { keyShortName } from './keyNames';
 import { pcsAbove } from './chordPcs';
+import { profileOf } from './registry/owner';
 
 type T2 = { en: string; he: string };
 const t = (en: string, he: string): T2 => ({ en, he });
@@ -418,6 +419,12 @@ export function phraseComp(p: EarPhrase, until: number, bassLo = 36): { beat: nu
     at += c.beats;
   }
   return out;
+}
+/** The comp under a phrase for the instrument that answers it: under one that plays the bottom line it sits higher and leaves
+ *  the root to the player (registry `bassLine`). */
+export function compUnder(p: EarPhrase, until: number, inst: string | null): { beat: number; dur: number; midi: number[] }[] {
+  const { bassLine } = profileOf(inst);
+  return phraseComp(p, until, bassLine ? 48 : 36).map((c) => ({ beat: c.beat, dur: c.dur, midi: bassLine ? c.shell : [c.root, ...c.shell] }));
 }
 
 /** Swung 8ths for the call's sound: an off-beat 8th at ⅔ of the beat. */

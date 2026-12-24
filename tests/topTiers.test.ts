@@ -358,7 +358,7 @@ describe('warm-up, jazz cap, prerequisites, style gate', () => {
     for (const inst of ['guitar', 'bass'] as const)
       for (const g of ROWS)
         for (let t = inst === 'guitar' ? 1 : 0; t <= 8; t++) {
-          const w = keyScaleOf(inst, g === 'minor', t);
+          const w = keyScaleOf(inst, g === 'minor', t)!;
           const { built } = openKeyRungs(FAMS[inst], 0, g, t, { instrument: inst });
           const hit = built.find((b) => b.warm);
           expect(hit?.rung.id, `${inst} ${g} T${t} ${w.id}`).toBe(w.id);

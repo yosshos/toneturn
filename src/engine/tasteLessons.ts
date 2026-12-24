@@ -13,7 +13,7 @@ import { families, levelDrills } from './drills/plan';
 import { generate } from './drills/generate';
 import type { LevelDef } from './drills/generate';
 import type { TasteDef, TasteDrillPick } from './courseStart';
-import { HUB_INSTRUMENTS } from './registry/owner';
+import { courseKind, HUB_INSTRUMENTS, singsIn } from './registry/owner';
 
 const KEYS = ['C', 'D', 'E', 'F', 'G', 'A'];
 
@@ -35,7 +35,7 @@ export function tasteLesson(def: TasteDef, seed: number): LessonDef {
       qs.push({ ...q, promptBy: 'echo', stimulus: [{ kind: 'note', midi: q.targetMidi, duration: 1.4 }], difficulty: 700 });
     } else if ('echoPhrase' in it) for (const degs of it.echoPhrase) qs.push(echoPhrase(id(), KEYS[Math.floor(rnd() * KEYS.length)], degs));
   }
-  const skill = qs[0] && 'skillAs' in qs[0] && qs[0].skillAs ? qs[0].skillAs : def.course === 'voice' ? 'singing' : def.id.startsWith('jazz-') ? 'chords' : 'pitch';
+  const skill = qs[0] && 'skillAs' in qs[0] && qs[0].skillAs ? qs[0].skillAs : singsIn(def.course) ? 'singing' : def.id.startsWith('jazz-') ? 'chords' : 'pitch';
   return { id: 'topic', version: 1, skill, scoring: { xpPerCorrect: 10, attemptLimit: 2 }, intro: [], questions: qs };
 }
 
@@ -140,7 +140,7 @@ export function realDrills(def: TasteDef, o: { drumPad?: boolean } = {}): Drill[
 export function tasteDrills(def: TasteDef, o: { drumPad?: boolean } = {}): Drill[] {
   if (def.run.kind === 'melody') return [melodyDrill()];
   if (def.run.kind !== 'drills') throw new Error(`${def.id} is not a playing taste`);
-  const picks: TasteDrillPick[] = def.course === 'drums' && o.drumPad ? [{ level: 'd-time-1', items: [0, 2] }] : def.run.picks;
+  const picks: TasteDrillPick[] = courseKind(def.course) === 'kit' && o.drumPad ? [{ level: 'd-time-1', items: [0, 2] }] : def.run.picks;
   const out: Drill[] = [];
   for (const p of picks) {
     const l = levelById(p.level);

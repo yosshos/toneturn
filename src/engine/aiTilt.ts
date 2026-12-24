@@ -26,6 +26,7 @@ import type { CourseId } from './courses';
 import type { StyleId } from './styles';
 import { countNoun } from './plural';
 import { isoWeekLabel } from './streak';
+import { courseProfile } from './registry/owner';
 
 type L = { en: string; he: string };
 
@@ -79,7 +80,7 @@ export interface TiltInput {
 
 /** This week's proposed tilt, or null when there is nothing to propose (no need and nothing to step back from). */
 export function proposeTilt(inp: TiltInput): Tilt | null {
-  if (inp.course !== 'keys' && inp.course !== 'guitar' && inp.course !== 'bass') return null;
+  if (!courseProfile(inp.course)?.keySession) return null;
   const snaps = Object.values(inp.snaps).sort((a, b) => a.day.localeCompare(b.day));
   const week = isoWeekLabel(inp.today);
   const from = addDays(inp.today, -WINDOW);

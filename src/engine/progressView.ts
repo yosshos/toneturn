@@ -77,6 +77,7 @@ import { tunesTracks, type TunesTrack } from './tunes/tunesTrack';
 import { tunesExercises, tunesPasses, tuneStates } from './tunes/rank';
 import { tuneStoreKey, type TuneStore } from './tunes/takeStore';
 import { STANDARD_RECORDS, standardById } from './standardsLib';
+import { courseProfile, singsIn } from './registry/owner';
 
 /** One sub-area's Stage A core: the one rank rule on the sub-area's own exercises and passes, high-water null (§3.3). The
  *  Technique sub-areas (courseAreas) and the piano sub-area level (subCore) both rank through it. */
@@ -578,7 +579,7 @@ function instrumentRows(course: CourseId, src: ProgressSources): AreaRow[] {
     subLv = new Map(SUB_AREAS.map((s) => [s.id, s.id === 'etudes' ? (et?.area.rank ?? null) : tunesSub(s.id) ? standardsLevel(src, tunesSub(s.id)) : passes.length ? subCore({ exercises, passes, checksOf: subChecks }, s.id).rank : null]));
     return subLv;
   };
-  const subsOf = (area: string): Partial<Record<PianoSubId, number | null>> | undefined => (course === 'keys' ? Object.fromEntries(SUB_AREAS.filter((s) => s.area === area).map((s) => [s.id, subLevelsOf().get(s.id) ?? null])) : undefined);
+  const subsOf = (area: string): Partial<Record<PianoSubId, number | null>> | undefined => (courseProfile(course)?.keySession?.bySubArea ? Object.fromEntries(SUB_AREAS.filter((s) => s.area === area).map((s) => [s.id, subLevelsOf().get(s.id) ?? null])) : undefined);
   let courseEvidence: KeyEvidence[] | null = null;
   const courseEvidenceOf = (): KeyEvidence[] => (courseEvidence ??= keyEvidenceOf(drillAxes.flatMap((a) => evidenceOf(a).played)).filter((e) => inT(e.exerciseId)));
   function axisEvidence(axis: AreaDef) {
@@ -1632,7 +1633,7 @@ export function nextLevelLine<R extends Pick<AreaRow, 'level' | 'bar' | 'round' 
 
 /** Which row builder a course uses (Ear and voice have their own; every instrument shares one). */
 function rowsOf(course: CourseId): 'ear' | 'voice' | 'instrument' {
-  return course === 'ear' ? 'ear' : course === 'voice' ? 'voice' : 'instrument';
+  return singsIn(course) ? 'voice' : courseProfile(course) ? 'instrument' : 'ear';
 }
 
 export interface CourseViewModel {

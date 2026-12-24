@@ -7,6 +7,8 @@
 
 import { LESSON_ORDER, type LessonId } from './lesson';
 import { DOMAINS, type DomainId } from './rating';
+import { courseProfile } from './registry/owner';
+import { playsKeys } from './courses';
 
 export type Level4 = 0 | 1 | 2 | 3;
 export type Motivation = 'learn' | 'streaks' | 'collect' | 'friends';
@@ -182,7 +184,8 @@ export function intakeSettings(i: Intake): {
   noteViews?: ('keyboard' | 'staff' | 'tab')[];
 } {
   const track = trackOf(i);
-  const guitar = ((i.plays ?? []).includes('guitar') || (i.plays ?? []).includes('bass')) && !(i.plays ?? []).includes('keys');
+  const plays = i.plays ?? [];
+  const guitar = plays.some((p) => !!courseProfile(p)?.neck) && !playsKeys(plays);
   return {
     track,
     ...(guitar ? { noteViews: ['tab', 'staff'] as ('keyboard' | 'staff' | 'tab')[] } : {}),

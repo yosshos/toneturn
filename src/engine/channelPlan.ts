@@ -20,7 +20,7 @@ import { currentLevel, familyById, levelKeys } from './drills/plan';
 import { strongOf } from './presentation';
 import type { Mode } from './presentationMode';
 import { levelOffered } from './drills/offerLevel';
-import { specStoredAs, storedCourse } from './registry/owner';
+import { mapHubs, specOnKit, storedCourse } from './registry/owner';
 
 
 type Instrument = NonNullable<DrillSettings['instrument']>;
@@ -57,7 +57,7 @@ export function fadeable(d: Drill): boolean {
   const fam = String(d.spec.family);
   if (OWN_PRESENTATION.has(fam)) return false;
   if (declaredModes(d) || d.sung || d.write || d.drumWrite || d.untimed || d.listen || d.phrase || d.goal.improv || d.goal.free || d.chart?.length || d.form) return false;
-  if (specStoredAs(d.spec, 'drums')) return false;
+  if (specOnKit(d.spec)) return false;
   return d.notes.length > 0;
 }
 
@@ -250,7 +250,10 @@ export function channelXp(xp: number, ch: Channel | null, profile: { ear: number
 // ───────────────────────────── the daily sight dose ─────────────────────────────
 
 /** The reading family of an instrument (fresh reading material, SPEC-EAR-AND-READING §3.1). */
-export const READING_FAMILY: Record<Instrument, FamilyId> = { piano: 'k-read', guitar: 'g-reading', bass: 'b-read', drums: 'd-read' };
+export const READING_FAMILY = mapHubs((p) => p.families.reading as FamilyId);
+/** The reading families whose option is itself the excerpt's seed (its parity picks the metre of the quick study); the others
+ *  are written once and take the day's salt. */
+const OPTION_IS_SEED: ReadonlySet<string> = new Set(['k-read']);
 
 
 const dayIndex = (day: string): number => Math.floor(Date.parse(`${day}T12:00:00Z`) / 86400000) || 0;
@@ -314,7 +317,7 @@ const SIGHT_SALTS = 5;
  *  can't be generated or was already played. */
 function freshOfLevel(lv: LevelDef, o: SightOpts, di: number, j: number): Drill | null {
   const dj = di + 1009 * j;
-  if (o.instrument !== 'piano') return saltedSight(lv, o.order, o.key ?? null, dj, o.items);
+  if (!OPTION_IS_SEED.has(READING_FAMILY[o.instrument])) return saltedSight(lv, o.order, o.key ?? null, dj, o.items);
   const spec = lv.specs[dj % lv.specs.length];
   const keys = levelKeys(lv, o.order);
   if (!spec || !keys.length) return null;

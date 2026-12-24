@@ -23,10 +23,12 @@ type Rows = Record<string, { kind: string }> | undefined;
 
 /** The voice families (shown, or with a v1 order). */
 const VOICE_IDS = new Set<string>([...VOICE_FAMILIES.map((f) => f.id), ...Object.keys(VOICE_ORDER_V1)]);
-export const isVoiceFamily = (f: string): boolean => VOICE_IDS.has(f);
+export const inVoicePrograms = (f: string): boolean => VOICE_IDS.has(f);
+/** The name the screens still use (W6, the ui half deletes it). */
+export { inVoicePrograms as isVoiceFamily };
 
 /** §6.2: the legacy starts without the voice families (`legacyBase` never reaches a v2 row). */
-export const omitVoice = (s: Starts | undefined): Starts => Object.fromEntries(Object.entries(s ?? {}).filter(([f]) => !isVoiceFamily(f))) as Starts;
+export const omitVoice = (s: Starts | undefined): Starts => Object.fromEntries(Object.entries(s ?? {}).filter(([f]) => !inVoicePrograms(f))) as Starts;
 
 interface VoiceStartFacts {
   /** The family's start in the v2 order (`voiceOrderV2`). */
@@ -112,7 +114,7 @@ export function voiceStartOf(family: string, rows: Rows, legacy: Starts | undefi
 export function startsOfV2(rows: Rows, legacy: Starts | undefined): Starts {
   const r = readOf(rows, legacy);
   const out: Starts = { ...r.v1 };
-  const fams = new Set<string>([...Object.keys(out).filter(isVoiceFamily), ...Object.keys(r.v2)]);
+  const fams = new Set<string>([...Object.keys(out).filter(inVoicePrograms), ...Object.keys(r.v2)]);
   for (const f of fams) {
     const x = factsOf(f, r);
     if (x) out[f as FamilyId] = shownStart(f, x);
@@ -276,6 +278,6 @@ export const legacyStarts = (s: Legacy): Starts | undefined => s?.drillStart;
  * voice families keep their previous values (old places) unchanged; every other family takes the new fold.
  */
 export const startsMirror = (starts: Starts, prev: Legacy): Pick<Settings, 'drillStart'> => {
-  const keep = Object.entries(prev?.drillStart ?? {}).filter(([f]) => isVoiceFamily(f));
+  const keep = Object.entries(prev?.drillStart ?? {}).filter(([f]) => inVoicePrograms(f));
   return { drillStart: { ...omitVoice(starts), ...Object.fromEntries(keep) } as Starts };
 };

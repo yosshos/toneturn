@@ -14,7 +14,7 @@ import { defaultPacks, type Pack } from '../engine/path';
 import { entryExpired, mergeCourseStart, mergeEntry } from '../engine/courseEntry';
 import type { CourseSet, CourseSetMap } from '../engine/registry/settings';
 import type { CourseTracks } from '../engine/trackRecord';
-import { familyOwner } from '../engine/registry/owner';
+import { courseProfile, familyOwner, profileOf } from '../engine/registry/owner';
 import { earTestResults } from '../engine/earLevelTest';
 import { mergeRateBooks } from '../engine/mastery/learnerRate';
 import { mergeTuneMaps } from '../engine/tunes/takeStore';
@@ -60,6 +60,7 @@ import { addDay, measuredMsOn, type PracticeLedger } from '../engine/practiceTim
 import { itemStatus, STATUS_ORDER } from '../engine/drills/itemStatus';
 import { resultKind } from '../engine/resultKind';
 import { normCourse, testOf, testSessionId, testXpSessionId } from '../engine/sessionIds';
+import { tuningById } from '../engine/fretboard';
 type CourseId = import('../engine/courses').CourseId;
 import { axisRowsChanged, isAxisRowId, mergeAxisRows, normalizeAxisRows } from './axisRows';
 import { stepRowFields } from './stepRows';
@@ -910,30 +911,34 @@ export function migrateMidiPref(s: Settings): Settings {
   return { ...s, midiPref: s.midiInput === false ? 'mic' : 'auto' };
 }
 
-/** Is this a bass tuning id (fretboard.ts: bass, bass5, bass6, bass-dropd, bass-fretless, upright)? */
-const isBassTuningId = (id: string | undefined): boolean => !!id && (id === 'upright' || id === 'bass' || id.startsWith('bass'));
+/** Is this the id of a tuning of a bass-line neck (fretboard.ts: bass, bass5, bass6, bass-dropd, bass-fretless, upright)? */
+const tunesBassLine = (id: string | undefined): boolean => {
+  const tu = tuningById(id);
+  return tu.id === id && profileOf(tu.instrument).bassLine;
+};
 
 /** 0.64 (B12): a bass tuning saved in the shared 	uning key moves to assTuning; the guitar keeps its own. */
 export function migrateBassTuning(s: Settings): Settings {
-  if (!isBassTuningId(s.tuning)) return s;
+  if (!tunesBassLine(s.tuning)) return s;
   const { tuning, ...rest } = s;
   return { ...rest, bassTuning: s.bassTuning ?? tuning };
 }
 
 /** The player's bass tuning (the new key, else an old bass value still in 	uning). */
 export function bassTuningOf(s: Pick<Settings, 'bassTuning' | 'tuning'>): string | undefined {
-  return s.bassTuning ?? (isBassTuningId(s.tuning) ? s.tuning : undefined);
+  return s.bassTuning ?? (tunesBassLine(s.tuning) ? s.tuning : undefined);
 }
 
 /** The neck games and pictures draw (final bass check): the bass course → the player's bass tuning, else the guitar's. */
 export function neckTuningOf(s: Pick<Settings, 'bassTuning' | 'tuning' | 'activeCourse'>): string | undefined {
-  return s.activeCourse === 'bass' ? (bassTuningOf(s) ?? 'bass') : s.tuning;
+  const p = courseProfile(s.activeCourse);
+  return p?.bassLine ? (bassTuningOf(s) ?? p.neck?.tuning) : s.tuning;
 }
 
 /** The instrument the screens assume: an instrument course decides (keys / guitar / bass), else the profile's. */
 export function courseInstrumentOf(s: Pick<Settings, 'instrument' | 'activeCourse'>): Settings['instrument'] {
   const c = s.activeCourse;
-  return c === 'bass' || c === 'guitar' || c === 'keys' ? c : s.instrument;
+  return courseProfile(c)?.keySession ? (c as Settings['instrument']) : s.instrument;
 }
 
 /** 0.61 (SPEC-COURSES): a player from before courses gets them from the goal and instruments they chose; the mixed

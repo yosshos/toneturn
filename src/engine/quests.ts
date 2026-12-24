@@ -6,6 +6,7 @@ import { COURSE_IDS, courseOfPlayed, type CourseId } from './courses';
 import type { RatingEvent } from './rating';
 import { parseRepLesson, repItem } from './repertoire';
 import { compOf, improvOf, techOf, testOf } from './sessionIds';
+import { BOUNDARY_DEFAULTS, courseKind, neckCourse } from './registry/owner';
 
 export interface Quest {
   id: string;
@@ -57,12 +58,15 @@ const EXAM_SKILLS: string[] = ['theory', 'notes', 'sight', 'dictation', 'cadence
 export const DRUM_QUEST_GAMES = ['time-lock', 'ghost-control', 'rudiment-rush', 'groove-off', 'rebound'];
 /** The 8 advanced games (0.70). */
 export const ADV_QUEST_GAMES = ['rush-voicing', 'rush-scale', 'rush-standard', 'reharm', 'transcribe', 'bhtime', 'riffecho', 'polylock'];
+/** The drill quest's picture: the course's instrument (keys for a course without one of its own). */
+const techGlyph = (c: CourseId): Quest['glyph'] => (courseKind(c) === 'kit' ? 'sticks' : (neckCourse(c) ?? BOUNDARY_DEFAULTS.soundCourseDefault));
+
 const POOL: Record<string, Make> = {
   run10: (d) => ({ id: 'run10', title: { en: '10 right answers in a row', he: '10 תשובות נכונות ברצף' }, now: bestRun(d.events, d.day), target: 10, color: '#3AB8FF', glyph: 'intervals' }),
   steps2: (d) => ({ id: 'steps2', title: { en: 'Finish 2 path steps', he: 'לסיים 2 צעדים במסלול' }, now: d.stepsToday, target: 2, color: '#FFD43B', glyph: 'scales' }),
   min10: (d) => ({ id: 'min10', title: { en: 'Practice 10 minutes', he: 'להתאמן 10 דקות' }, now: Math.round(d.minutesToday), target: 10, color: '#12C9B4', glyph: 'tempo' }),
   sing3: (d) => ({ id: 'sing3', title: { en: 'Sing 3 melodies', he: 'לשיר 3 מנגינות' }, now: d.sessions.filter((s) => /sing|vocal/.test(s)).length, target: 3, color: '#12C9B4', glyph: 'sing' }),
-  tech3: (d) => ({ id: 'tech3', title: { en: '3 drill sessions', he: '3 אימוני תרגילים' }, now: d.sessions.filter((s) => s.startsWith('tech') || s.startsWith('technique')).length, target: 3, color: '#FFD43B', glyph: d.course === 'drums' ? 'sticks' : d.course === 'guitar' ? 'guitar' : d.course === 'bass' ? 'bass' : 'keys' }),
+  tech3: (d) => ({ id: 'tech3', title: { en: '3 drill sessions', he: '3 אימוני תרגילים' }, now: d.sessions.filter((s) => s.startsWith('tech') || s.startsWith('technique')).length, target: 3, color: '#FFD43B', glyph: techGlyph(d.course) }),
   // Exam prep (0.67): what the Bagrut and entrance exams test — theory, reading, dictation, cadences.
   theory5: (d) => ({ id: 'theory5', title: { en: '5 exam-topic answers right', he: '5 תשובות נכונות בנושאי בחינה' }, now: d.events.filter((e) => sameDay(e.at, d.day) && e.set === undefined && EXAM_SKILLS.includes(e.skill) && (e.score ?? (e.correct ? 1 : 0)) >= 0.7).length, target: 5, color: '#FF8A3D', glyph: 'scales' }),
   // Jazz (EAR_THEORY_AUDIT): harmony by ear — chords, changes, reharmonization, lines.
@@ -81,7 +85,7 @@ const POOL: Record<string, Make> = {
   // of your level once today (a measured run, gameTiers.clearsRun).
   drumGame: (d) => ({ id: 'drumGame', title: { en: "Meet a drum game's goal", he: 'לעמוד ביעד של משחק תופים' }, now: (d.tierRuns ?? []).filter((r) => r.pass && sameDay(r.at, d.day) && DRUM_QUEST_GAMES.includes(r.game)).length, target: 1, color: '#FF5FA2', glyph: 'sticks' }),
   advGame: (d) => ({ id: 'advGame', title: { en: "Meet an advanced game's goal", he: 'לעמוד ביעד של משחק מתקדם' }, now: (d.tierRuns ?? []).filter((r) => r.pass && sameDay(r.at, d.day) && ADV_QUEST_GAMES.includes(r.game)).length, target: 1, color: '#A78BFA', glyph: 'scales' }),
-  rhythm: (d) => ({ id: 'rhythm', title: d.course === 'drums' ? { en: 'Rhythm right 5 times', he: 'קצב נכון 5 פעמים' } : { en: '5 rhythm answers right', he: '5 תשובות קצב נכונות' }, now: d.events.filter((e) => sameDay(e.at, d.day) && e.set === undefined && (/rhythm|timing|tempo|meter/.test(e.skill) || (d.course === 'drums' && !!e.tags?.some((x) => /rhythm|timing/.test(x.skill)))) && (e.score ?? (e.correct ? 1 : 0)) >= 0.7).length, target: 5, color: '#FF5FA2', glyph: 'rhythm' }),
+  rhythm: (d) => ({ id: 'rhythm', title: courseKind(d.course) === 'kit' ? { en: 'Rhythm right 5 times', he: 'קצב נכון 5 פעמים' } : { en: '5 rhythm answers right', he: '5 תשובות קצב נכונות' }, now: d.events.filter((e) => sameDay(e.at, d.day) && e.set === undefined && (/rhythm|timing|tempo|meter/.test(e.skill) || (courseKind(d.course) === 'kit' && !!e.tags?.some((x) => /rhythm|timing/.test(x.skill)))) && (e.score ?? (e.correct ? 1 : 0)) >= 0.7).length, target: 5, color: '#FF5FA2', glyph: 'rhythm' }),
 };
 
 /** Which quests a course offers (first one rotates with the day). */

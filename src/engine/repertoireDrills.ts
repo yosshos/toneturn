@@ -14,7 +14,7 @@ import { STD_LADDER } from './drills/bassNiche2';
 import { decodeGuitarStd, guitarStdOption, guitarStdTempo } from './drills/guitarJazz';
 import { techQueue } from './ladderFacts';
 import { SONGBOOK } from '../content/songbook';
-import { BOUNDARY_DEFAULTS, courseStored, neckStored } from './registry/owner';
+import { BOUNDARY_DEFAULTS, courseStored, neckStored, profileOf } from './registry/owner';
 import { isStraightStd } from './standardsLib';
 
 /** Does this way run on the Drills screen? */
@@ -40,7 +40,9 @@ export function repDrills(w: RepWay, course: RepCourse, items: Record<string, It
       const sg = SONGBOOK.find((x) => x.id === w.song);
       if (!sg) return [];
       const inst = neckStored(courseStored(course)) ?? BOUNDARY_DEFAULTS.instrumentDefault;
-      const part = inst === 'bass' ? 'melody' : inst === 'guitar' && w.part === 'both' ? 'chords' : w.part;
+      // one note at a time: the melody; chords in one hand: the melody or the chords, never both
+      const p = profileOf(inst);
+      const part = p.voices === 'one' ? 'melody' : p.hands === 1 && w.part === 'both' ? 'chords' : w.part;
       return [songDrill(sg, part, inst)];
     }
     case 'chartDrill': {

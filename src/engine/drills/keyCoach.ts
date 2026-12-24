@@ -61,6 +61,7 @@ export function missDrop(nps: number, per = 1): number {
   return ((mark ?? gridBelow(cur)) * per) / 60;
 }
 import { CROSS_RHYTHM_BRIEF, CROSS_RHYTHM_FROM_TIER, hasTripletOnsets, hasUnevenOnsets, isCrossRhythm } from './crossRhythm';
+import { profileOf } from '../registry/owner';
 
 type Order = DrillSettings['keyOrder'];
 
@@ -2107,7 +2108,7 @@ function ksAfterCore(fam: FamilyDef, c0: CoachState, take: CoachTake, m: TakeMet
     if (ks.bpm > MIN_BPM && !t2) return false;
     const run = ks.chal?.run;
     const due = stepDue(run, s.rung, { module: 'keySession', atFloor: ks.bpm <= MIN_BPM, open: !!ks.step, never: take.coldCheck ? 'cold' : take.warm ? 'warm' : null, rest: !!mg?.rest, mat: d.itemId });
-    const hands = handsServed(d) === 'RL' && (d.spec.instrument ?? 'piano') === 'piano';
+    const hands = handsServed(d) === 'RL' && profileOf(d.spec.instrument).hands === 2;
     const fr = frustration('item', { misses: runNotClean(run, s.rung), atFloor: true, step: due, steps: ks.steps?.[s.rung] ?? 0, hands });
     if (!fr.ease && !fr.leave) {
       // (T2 above the floor, not due: the tempo rule's own drop goes on)
@@ -2236,7 +2237,7 @@ function ksAfterCore(fam: FamilyDef, c0: CoachState, take: CoachTake, m: TakeMet
         const fd = stageDrill(first, 0);
         const start = soft ? notchUnder(probeNps) : Math.min(FRESH_NPS, ks.scaleComfort > 0 && s.what !== 'scale' ? notchUnder(ks.scaleComfort) : Infinity, notchUnder(probeNps));
         setComfort(c, s.rung, comfortKey(fd), start, true);
-        if (s.what === 'scale' && (fd.spec.hands === 'R') && (fd.spec.instrument ?? 'piano') === 'piano') {
+        if (s.what === 'scale' && (fd.spec.hands === 'R') && profileOf(fd.spec.instrument).hands === 2) {
           // the right hand alone once, at the probe's tempo
           enter(fam, c, firstIdx, items, 0, { nps: probeNps });
           ks.probe = true;
