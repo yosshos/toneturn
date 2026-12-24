@@ -249,7 +249,7 @@ describe('drill staff parity: the take features (what ScoreView has, what the mo
   });
 
   it('the grey other hand\'s legend under the take', () => {
-    expect(ts).toMatch(/<AlongLegend other=\{along\} lang=\{lang\} graded=\{!!alongGraded\} marks=\{kinds\} touch=\{touch \? \[\.\.\.new Set\(touch\.values\(\)\)\] : undefined\} \/>/);
+    expect(ts).toMatch(/<AlongLegend other=\{along\} lang=\{lang\} graded=\{!!alongGraded\} marks=\{kinds\} touch=\{touch \? \[\.\.\.new Set\(touch\.values\(\)\)\] : undefined\} land=/);
   });
 
   it('the legend\'s early / late heads are the staff\'s colours (--fb-early / --fb-late), one colour per mark', () => {

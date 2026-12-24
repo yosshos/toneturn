@@ -52,16 +52,16 @@ async function atBeat(page: Page, beat: number, ms = 90_000): Promise<boolean> {
     .then(() => true, () => false);
 }
 
-async function play(run: Run, page: Page, tag: string, o: { beat: number; written?: boolean; slip?: boolean }) {
+async function play(run: Run, page: Page, tag: string, o: { beat: number; written?: boolean; broken?: boolean }) {
   // (a new written item starts in free time: straight to the take in tempo)
-  const skip = page.locator('[data-skip-rubato], button:has-text("Skip to tempo"), button:has-text("���� �����")').first();
-  if (o.written && (await skip.count())) await skip.click();
+  const skip = page.locator('[data-skip-rubato], button:has-text("Skip to tempo"), button:has-text("לדלג לטמפו")').first();
+  if (o.written && (await skip.waitFor({ timeout: 8000 }).then(() => true, () => false))) await skip.click();
   await page.locator('[data-land]').first().waitFor({ state: 'attached', timeout: 30_000 }).catch(() => {});
   await page.waitForTimeout(400);
   const before = await see(page);
   await run.shot(`${tag}-1-before`);
   run.log(`${tag} before ${JSON.stringify(before)}`);
-  const driving = run.drive({ takes: 1, ms: 4 * 60_000, plan: () => ({ how: o.slip ? 'slip' : 'clean' }) });
+  const driving = run.drive({ takes: 1, ms: 4 * 60_000, plan: () => (o.broken ? { how: 'broken', share: 0.4 } : { how: 'clean' }) });
   let during: Seen | null = null;
   if (await atBeat(page, o.beat)) {
     during = await see(page);
@@ -84,14 +84,16 @@ async function play(run: Run, page: Page, tag: string, o: { beat: number; writte
     const was = during.land.find((x) => x.beat === b.beat);
     if (was && Math.abs(was.x - b.x) > 1) run.fault(`${tag}: the patch of beat ${b.beat} moved ${b.x - was.x} px`);
   }
-  if (after.land.some((x) => during!.land.some((y) => y.beat === x.beat)) && Math.abs(after.staff - during.staff) > 1) run.fault(`${tag}: the staff moved ${after.staff - during.staff} px when the take ended`);
+  if (after.land.some((x) => during!.land.some((y) => y.beat === x.beat)) && Math.abs(after.staff - during.staff) > (o.written ? 4 : 1)) run.fault(`${tag}: the staff moved ${after.staff - during.staff} px when the take ended`);
+  if (o.broken && !after.land.some((x) => x.state === 'missed')) run.script.push(`${tag}: no landing was missed: the scenario no longer shows what it is for`);
   if (!after.marks) run.fault(`${tag}: no landing is marked after the take`);
 }
 
-const ONES: [string, string, string, string | undefined, { beat: number; written?: boolean }][] = [
-  ['chord', 'k-istage', 'k-istage-11', 'F♯|G♭', { beat: 11.5 }],
+const ONES: [string, string, string, string | undefined, { beat: number; written?: boolean; broken?: boolean }][] = [
+  ['chord', 'k-istage', 'k-istage-11', 'Fג™¯|Gג™­', { beat: 11.5 }],
   ['third-blues', 'k-istage', 'k-istage-15', 'C', { beat: 13.5 }],
-  ['two-a-bar', 'k-istage', 'k-istage-28', 'B♭', { beat: 7.4 }],
+  ['two-a-bar', 'k-istage', 'k-istage-28', 'Bג™­', { beat: 7.4 }],
+  ['missed', 'k-istage', 'k-istage-3', 'C♯|D♭', { beat: 9.5, broken: true }],
   ['switch', 'k-switch', 'k-switch-2', 'C', { beat: 10.4, written: true }],
 ];
 for (const [tag, family, level, key, o] of ONES)

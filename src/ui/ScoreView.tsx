@@ -1549,11 +1549,11 @@ function onBeatGrid(fmt: InstanceType<VF['Formatter']>, stave: InstanceType<VF['
 }
 /** A chord name over its beat (`beatGrid`): its size (the size the shared chord row writes, smaller only where the next name is near)
  *  and its height over the staff, higher where a note reaches up to it. */
-const CHORD_PT = { size: 15, min: 9 };
+const CHORD_PT = { size: 15, phone: 12, min: 9 };
 /** A bold letter's width against its point size, and the room a tick or a cross takes after the name. */
 const CHORD_EM = 0.72;
 const CHORD_AFTER = 24;
-const CHORD_OVER = { staff: 14, wide: 24, note: 7, triplet: 18 };
+const CHORD_OVER = { staff: 14, wide: 24, note: 3, head: 5, triplet: 18 };
 
 export const PHONE_ONE_BAR_MAX = 400;
 
@@ -2207,7 +2207,7 @@ function drawScore(VF: VF, el: HTMLDivElement, piece: Piece, bars: LayoutBar[], 
           // sheets and the improv transcript): over the top staff, on the item where each chord starts (or the item
           // sounding there), the first voice — or the second voice's note when only it starts on the chord (a held note in
           // voice 1 over it: the symbol stands on the note that starts there, never on the held one before it)
-          if (opts.chordRow && !opts.grid && hand === 'R' && piece.chords?.length && (stem !== -1 || !rest)) {
+          if (!opts.grid && opts.chordRow && hand === 'R' && piece.chords?.length && (stem !== -1 || !rest)) {
             const at0 = barStart + e.at;
             const at1 = evs[j + 1] ? barStart + evs[j + 1].at : barStart + b.beats;
             const qOf = (c: { bar: number; at: number }) => (piece.bars[c.bar]?.start ?? 0) + c.at;
@@ -2348,7 +2348,7 @@ function drawScore(VF: VF, el: HTMLDivElement, piece: Piece, bars: LayoutBar[], 
         const bar0 = piece.bars[b.index]?.start ?? 0;
         if (opts.chordRow) for (const c of piece.chords ?? []) if (c.bar === b.index) sysChords.push({ sym: prettyChord(c.sym), x: gridX(c.at), bar: b.index, q0: bar0 + c.at, q1: bar0 + c.at + c.dur });
         for (const v of tv) v.notes.forEach((sn, j) => {
-          if (v.evs[j].midis.length) sysInk = Math.min(sysInk, Math.min(...sn.getYs(), sn.hasStem() ? sn.getStemExtents().topY : Infinity) - 5 - (v.evs[j].tup ? CHORD_OVER.triplet : 0));
+          if (v.evs[j].midis.length) sysInk = Math.min(sysInk, Math.min(Math.min(...sn.getYs()) - CHORD_OVER.head, sn.hasStem() ? sn.getStemExtents().topY : Infinity) - (v.evs[j].tup ? CHORD_OVER.triplet : 0));
         });
       } else toMeasure.push({ byAt, anchors });
       const y0 = tight ? li * sysH : y;
@@ -2376,7 +2376,7 @@ function drawScore(VF: VF, el: HTMLDivElement, piece: Piece, bars: LayoutBar[], 
     }
     if (sysChords.length) {
       const y1 = Math.min(y + 40 - (tight ? CHORD_OVER.wide : CHORD_OVER.staff), sysInk - CHORD_OVER.note);
-      const pt = Math.max(CHORD_PT.min, Math.min(CHORD_PT.size, ...sysChords.map((c, i) => ((sysChords[i + 1]?.x ?? W) - c.x - CHORD_AFTER) / ([...c.sym].length * CHORD_EM * (4 / 3)))));
+      const pt = Math.max(CHORD_PT.min, Math.min(tight ? CHORD_PT.size : CHORD_PT.phone, ...sysChords.map((c, i) => ((sysChords[i + 1]?.x ?? W) - c.x - CHORD_AFTER) / ([...c.sym].length * CHORD_EM * (4 / 3)))));
       ink(li, 'R', () =>
         sysChords.forEach((c) => {
           const id = `chord-${li}-${c.bar}-${Math.round(c.q0 * 1000)}`;
