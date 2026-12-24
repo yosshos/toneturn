@@ -47,7 +47,8 @@ test('a new beginner plays one daily workout', async ({ page }) => {
       soundQuality: 'standard', headphones: true, midiSoundAsked: true, dailyMinutes: minutes, courseStart: { keys: { legacy: true, report: 'new' } }, pathMode: 'choose', courseTracks: { keys: { tracks: ['jazz'], electives: [] } }, styleFocus: { keys: { main: 'jazz', also: [] } }, courses: ['keys'],
       intake: { v: 1, at: now, music: 0, singing: 1, theory: 0, reading: 0, plays: ['keys'], priorities: null, motivation: 'learn', minutes, goal: 'general', leaveOut: [], packs: [], noSing: true, noMic: true },
     },
-    progress: { xp: 0 },
+    // (the first lesson is behind him: before it Today shows the course's start, not a workout)
+    progress: { xp: 10, history: [{ lessonId: 'technique', lessonVersion: 1, sessionId: 's1', completedAt: new Date(Date.now() - 864e5).toISOString(), firstTry: 1, total: 2, xp: 10, missed: [] }] },
   } as never);
   await goTo(page, '#/home');
   await page.locator('.wk-start').first().waitFor({ timeout: 90_000 });

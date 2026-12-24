@@ -37,8 +37,12 @@
   border-radius: 16px;
   padding: 12px 12px 8px;
 }
-/* the first lesson's keyboard: the note's name at the foot of its white key */
-:root .kd-named .keys-pad.kd .key-label { position: absolute; inset-inline: 0; bottom: 4px; text-align: center; font-size: 0.8rem; font-weight: 700; color: #1d2433; }
+/* the first lesson's keyboard: the note's name at the foot of its white key, on one line ("סול" on a phone's key too), and the
+   mark of the note to play above the name, never over it */
+:root .kd-named .keys-pad.kd { height: clamp(102px, 24vw, 126px); }
+:root .kd-named .keys-pad.kd .key-label { position: absolute; inset-inline: -4px; bottom: 3px; text-align: center; white-space: nowrap; line-height: 1; font-size: clamp(9.5px, 2.7vw, 12.8px); font-weight: 700; color: #1d2433; }
+:root .kd-named .keys-pad.kd .kd-dot { bottom: 21px; width: min(17px, 84%); }
+:root .kd-named .keys-pad.kd .kd-dot.next { bottom: 19px; width: min(21px, 98%); }
 :root .keys-pad.kd {
   height: clamp(92px, 22vw, 118px);
   max-width: 680px;
