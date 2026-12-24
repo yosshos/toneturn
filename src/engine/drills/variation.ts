@@ -59,7 +59,7 @@ let LICK_FAM: ReturnType<typeof keyLickFamily> | null = null;
 const lickLevel = (id: string): LevelDef | undefined => (LICK_FAM ??= keyLickFamily()).levels.find((l) => l.id === id);
 
 /** The lick steps that fit a plain drill (a k-sharm arpeggiated 3rds / triads / 7ths item in one hand), else [].
- *  Either hand (2026-12-13): since the key session plays a hand-split speed stage on the owed hand (keyCoach handFirst,
+ *  Either hand (2026-12-13): since the key session plays a hand-split speed stage on the owed hand (keyCoach handSpec,
  *  usually the left), a right-hand-only lick met the right hand's item on its first visit only (always straight), so the
  *  lick never entered; the catalogue has every lick in both hands, so the lick goes into the shape in the hand played. */
 export function lickStepsFor(d: Pick<Drill, 'spec'>): LickStep[] {

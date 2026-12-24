@@ -463,6 +463,24 @@ if (r.kind === 'timed' && r.verdict === true && item === r.item && bpm > 0 && de
     if (stop.why !== 'end') this.fault(`the workout did not reach its closing screen (stopped: ${stop.why})`);
   }
 
+  /** The hands in the order they worked ("R 5 (2.1 min) · L 4 (1.9 min) …"), and each hand's minutes: from an item's own id. */
+  hands(): string {
+    const of = (r: Row) => /:(RL|R|L)(?::|$)/.exec(r.item)?.[1] ?? '?';
+    const out: { h: string; n: number; min: number }[] = [];
+    const sum: Record<string, number> = {};
+    this.rows.forEach((r, i) => {
+      const min = Math.max(0, (this.rows[i + 1]?.at ?? r.at + 20_000) - r.at) / 60_000;
+      const h = of(r);
+      const last = out[out.length - 1];
+      if (last?.h === h) (last.n++, (last.min += min));
+      else out.push({ h, n: 1, min });
+      sum[h] = (sum[h] ?? 0) + min;
+    });
+    const one = out.filter((x) => x.h === 'R' || x.h === 'L');
+    const top = one.reduce((a, x) => (x.min > a.min ? x : a), { h: '-', n: 0, min: 0 });
+    return `${out.map((x) => `${x.h} ${x.n}`).join(' · ')} | minutes ${Object.entries(sum).map(([h, m]) => `${h} ${m.toFixed(1)}`).join(', ')} | longest with one hand: ${top.h} ${top.n} takes, ${top.min.toFixed(1)} min`;
+  }
+
   /** Write the numbers down; the test fails on a fault of the app or of this script. */
   async finish() {
     clearInterval(this.guard);
@@ -479,6 +497,7 @@ if (r.kind === 'timed' && r.verdict === true && item === r.item && bpm > 0 && de
     this.log(`meant clean and passed: ${passed} of ${meant.length}${meant.length > passed ? `; not passed: ${meant.filter((r) => !r.verdict).map((r) => `take ${r.n} (spread ${r.sd} ms, the app read ${r.read?.sd ?? '?'}) "${r.line}"`).join('; ')}` : ''}`);
     const med = (x: number[]) => [...x].sort((a, b) => a - b)[x.length >> 1] ?? null;
     writeFileSync(resolve(OUT, `${this.name}.json`), JSON.stringify({ name: this.name, minutes, lowestGB: this.lowest, meantClean: meant.length, meantCleanPassed: passed, faults: this.faults, script: this.script, blocks: this.blocks, answers: this.answers, takes: this.rows }, null, 1));
+    this.log(`hands: ${this.hands()}`);
     this.log(`DONE ${this.rows.length} takes, ${this.answers} ear answers, ${minutes} min · Toni heard after ${t.length} takes, median ${med(t)} ms, latest ${t.length ? Math.max(...t) : '-'} ms · wait to the next count-in median ${med(waits)} ms, longest ${waits.length ? Math.max(...waits) : '-'} ms · freezes ${this.rows.flatMap((r) => r.freezes).length} · lowest memory ${this.lowest} GB · faults ${this.faults.length}`);
     expect.soft(this.script, 'the script itself').toEqual([]);
     expect.soft(this.faults, 'the app').toEqual([]);

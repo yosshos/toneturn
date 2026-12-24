@@ -192,8 +192,8 @@ export const askText = (a: NextAsk, lang: 'en' | 'he'): string => [a.what[lang],
 
 /** Parts of a coach's line the strip already says in its own places: the verdict, the fault, the next take's hand, size and tempo. */
 const SAID: Record<'en' | 'he', RegExp> = {
-  en: /^(clean|nice|great|almost|not yet|passed|not clean yet)( — again)?$|^(now|next): |^♩|^(once more|again|faster|slower|a little (slower|faster)|same tempo|another passage)\b|^(right|left) hand$|^both hands$|^(clean|passed) — .*♩|\d+% right$|^(one|two|three|four) octaves?$|^(parallel|contrary) motion$|— again$|^that is the list$/i,
-  he: /^(נקי|יפה|מצוין|כמעט|עוד לא|עבר|עוד לא נקי)( — שוב)?$|^(עכשיו|הבא): |^♩|^(עוד פעם|שוב|מהר יותר|לאט יותר|קצת ((לאט|מהר) יותר|יותר (לאט|מהר))|אותו טמפו|קטע אחר)|^יד (ימין|שמאל)$|^שתי ידיים$|^(נקי|עבר) — .*♩|\d+% נכון$|^(אוקטבה אחת|(שתי|שלוש|ארבע) אוקטבות)$|^תנועה (מקבילה|נגדית)$|— שוב$|^זה הכול לרשימה$/,
+  en: /^(clean|nice|great|almost|not yet|passed|not clean yet)( — again)?$|^(now|next): |^♩|^(once more|again|faster|slower|a little (slower|faster)|same tempo|another passage)\b|^(right|left) hand$|^both hands$|^(clean|passed) — .*♩|\d+% right$|^(one|two|three|four) octaves?$|^(parallel|contrary) motion$|— again$|^in free time$|^that is the list$/i,
+  he: /^(נקי|יפה|מצוין|כמעט|עוד לא|עבר|עוד לא נקי)( — שוב)?$|^(עכשיו|הבא): |^♩|^(עוד פעם|שוב|מהר יותר|לאט יותר|קצת ((לאט|מהר) יותר|יותר (לאט|מהר))|אותו טמפו|קטע אחר)|^יד (ימין|שמאל)$|^שתי ידיים$|^(נקי|עבר) — .*♩|\d+% נכון$|^(אוקטבה אחת|(שתי|שלוש|ארבע) אוקטבות)$|^תנועה (מקבילה|נגדית)$|— שוב$|^זה הכול לרשימה$|^בקצב חופשי$/,
 };
 /** What a coach's line says beyond the strip's own places ("Two steps slower", "The hard bars alone, slower", "Target reached"):
  *  shown as its small note, so nothing Toni says is missing on screen. `known`: the lines shown already. Null: nothing more. */

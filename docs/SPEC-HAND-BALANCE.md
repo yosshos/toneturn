@@ -1,6 +1,6 @@
-# SPEC-HAND-BALANCE v0.1 (2026-12-21): every piano drill in a right-hand, left-hand and hands-together form unless it is a real exception; a hand-gap index from the one engine; the weaker hand gets the extra share
+# SPEC-HAND-BALANCE v0.2 (2026-12-24): every piano drill in a right-hand, left-hand and hands-together form unless it is a real exception; a hand-gap index from the one engine; the weaker hand gets the extra share
 
-Doc status: draft — v0.1: inventory of every piano Drills kind and its hand forms (1,197 family×kind pairs; 121 symmetric technique kinds, 49 with all three forms, 72 missing a form; 4 exception classes with reasons); expert pedagogy compared (Hanon, Czerny Op. 718, Chang, van Vugt & Altenmüller 2019, Furuya 2013, Jäncke 1997, Pang 2023, Ruddy & Carson 2013); a hand-gap index per sub-area and kind group from per-hand pass entries (no second scorer), counted in sessions; the response is a weaker-hand take share up to 2:1 inside the existing hand-split stage, a lead-then-follow order and per-hand rubato-first, all shadow-first; `LimbPairProfile` seam with a guitar smoke test; display needs a mockup; 5 owner questions (2026-12-21)
+Doc status: draft — v0.2: §4.1 is built as one rule of time for every module, practice/handTurn.ts (owner 2026-12-24; SPEC-HAND-LOAD.md §11), no longer a count of takes; v0.1: inventory of every piano Drills kind and its hand forms (1,197 family×kind pairs; 121 symmetric technique kinds, 49 with all three forms, 72 missing a form; 4 exception classes with reasons); expert pedagogy compared (Hanon, Czerny Op. 718, Chang, van Vugt & Altenmüller 2019, Furuya 2013, Jäncke 1997, Pang 2023, Ruddy & Carson 2013); a hand-gap index per sub-area and kind group from per-hand pass entries (no second scorer), counted in sessions; the response is a weaker-hand take share up to 2:1 inside the existing hand-split stage, a lead-then-follow order and per-hand rubato-first, all shadow-first; `LimbPairProfile` seam with a guitar smoke test; display needs a mockup; 5 owner questions (2026-12-24)
 
 ## תקציר בעברית
 
@@ -188,6 +188,8 @@ For RL items with ≥ 8 notes per hand, `cvL / cvR` per session (median per sess
 ## 4. Response: how practice gives the weaker hand more
 
 ### 4.1 The share (key session, by topic, daily workout)
+
+**Built 2026-12-24, in place of what follows** (owner: a count of takes is shallow): the share is practice time, the rule is `practice/handTurn.ts` and every module reads it, `handFirst` is gone. See `SPEC-HAND-LOAD.md` §11. The 2 : 1 cap and the gap figures of §3.4 stand; the gap is read on the exercise's own two items.
 
 There is one hook: the hand-split stage (`keyCoach.handFirst`), used by the key session and by topic (both run `keyCoach`). Whether the daily workout's technique block reaches `handFirst` was not verified (its runner is `src/storage/coachRun.ts`). B3 checks this first; if it does not, the block's item pick calls the same weighted order, with no second rule.
 

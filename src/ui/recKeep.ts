@@ -20,6 +20,7 @@ import { midi } from '../speech/midi';
 import { addCaptureTap, type CaptureSegment } from '../speech/captureTap';
 import type { PitchCapture } from '../game/adapters';
 import { packNotes, recordingPrefs, saveTake, type NewTake, type RecKind, type RecTake } from '../storage/recordings';
+import { noteHandLoad } from '../storage/handLoadLog';
 import { drillDetailOf, emitDetail, stoppedDetailOf } from '../engine/takeDetail';
 import { stopMark, stopRecord, type StopKind, type StopOut, type StoppedPart, type StopWhy } from '../engine/stoppedTake';
 import { takeTrace } from '../engine/drills/tendency';
@@ -170,7 +171,9 @@ export function keepDrillTake(drill: Drill, m: TakeMetrics, played: PlayedNote[]
  *  forget. */
 export function noteDrillDetail(drill: Drill, m: TakeMetrics, played: PlayedNote[], bpm: number): void {
   try {
-    emitDetail(drillDetailOf(drill, m, played, { bpm, course: courseNow, ctx: (screenKind ?? kindHint) ?? KIND_OF_ROUTE[routeNow] ?? 'drill' }));
+    // (a piece passage writes its own row, with its own load: Pieces.tsx)
+    const hl = drill.itemId.startsWith('piece:') ? null : noteHandLoad({ drill, m, bpm });
+    emitDetail(drillDetailOf(drill, m, played, { bpm, course: courseNow, ctx: (screenKind ?? kindHint) ?? KIND_OF_ROUTE[routeNow] ?? 'drill', hl }));
   } catch {
     /* never in the way of the take */
   }
@@ -184,7 +187,9 @@ export function keepStop(p: StoppedPart, o: { drill: Drill; why: StopWhy; kind: 
     const at = new Date().toISOString();
     const rec = stopRecord(p, { ...o, at });
     void recordStop(rec);
-    emitDetail(stoppedDetailOf(rec, p.m, { course: courseNow, ctx: recKindNow() }));
+    // (its notes are work of the hand too; a stop is never read as a cause)
+    const hl = p.m && o.bpm > 0 ? noteHandLoad({ drill: p.drill, m: p.m, bpm: o.bpm, stop: true }) : null;
+    emitDetail(stoppedDetailOf(rec, p.m, { course: courseNow, ctx: recKindNow(), hl }));
     if (!p.m || !(o.bpm > 0) || isDrumDrill(o.drill) || o.drill.sung || o.drill.itemId.startsWith('piece:')) return;
     const t = takeTrace(p.drill, p.m, { at, src: o.src, ...(o.nc ? { nc: true } : {}), kind: 'stopped', piano: pianoTouch(o.drill), st: stopMark(p, o.why) });
     if (t) void recordTrace(t).then(() => syncCalibTraces());
