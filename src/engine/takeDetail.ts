@@ -23,6 +23,7 @@ import { notesPerBeat } from './drills/analyze';
 import { CHAL_NPS_REF } from './challenge';
 import { soloReadingOf, soloShadowRecord } from './soloEvidence';
 import type { StopRecord } from './stoppedTake';
+import type { HandLoadRow } from './handLoad';
 
 export type DetailKind = 'piece' | 'sung' | 'drill';
 
@@ -184,7 +185,11 @@ function timing(m: TakeMetrics) {
 
 // ───────────────────────────── drill ─────────────────────────────
 
+/** SPEC-HAND-LOAD §7.1 (silent, owner 2026-12-24): the load of each hand and the cause a take that was not clean would be given. */
+const hlOf = (c: { hl?: HandLoadRow | null }): { hl?: HandLoadRow } => (c.hl ? { hl: c.hl } : {});
+
 export interface DrillCtx {
+  hl?: HandLoadRow | null;
   /** The click tempo the take was asked at. */
   bpm: number;
   course?: string | null;
@@ -278,6 +283,7 @@ export function drillDetailOf(drill: Drill, m: TakeMetrics, played: readonly Pla
     ...arcDetail(drill, m, c.bpm),
     ...pitchDetail(m),
     ...(rel ? { rel } : {}),
+    ...hlOf(c),
   };
   return capDetail({ k: 'drill', id: drill.itemId, at: c.at ?? new Date().toISOString(), verdict: m.verdict, tempo: c.bpm > 0 ? r1(c.bpm) : null, acc: lineOnly(drill) ? null : r3(m.accuracy), d });
 }
@@ -289,7 +295,7 @@ export function drillDetailOf(drill: Drill, m: TakeMetrics, played: readonly Pla
 export const STOPPED = 'stopped';
 /** A stopped take as a detail row: a drill's, or a piece passage's (`piece:<id>:<from>-<to>` ids, toDrill.ts). `d.st` where it
  *  stopped, `d.pl` the notes played ([ms, pitch, velocity, ms held]). Pure. */
-export function stoppedDetailOf(rec: StopRecord, m: TakeMetrics | null, c: Pick<DrillCtx, 'course' | 'ctx'> = {}): TakeDetail {
+export function stoppedDetailOf(rec: StopRecord, m: TakeMetrics | null, c: Pick<DrillCtx, 'course' | 'ctx' | 'hl'> = {}): TakeDetail {
   const p = /^piece:(.*):(\d+)-(\d+)(?::([RL]))?$/.exec(rec.id);
   const d: Record<string, unknown> = {
     st: { why: rec.why, beat: rec.beat, of: rec.of, total: rec.total, err: rec.err, eff: rec.effect, k: rec.kind, ...(m ? { acc: r3(m.accuracy) } : {}) },
@@ -301,6 +307,7 @@ export function stoppedDetailOf(rec: StopRecord, m: TakeMetrics | null, c: Pick<
     dur: rec.notes.length ? Math.max(0, Math.max(...rec.notes.map((n) => n[0] + (n[3] ?? 0))) - rec.notes[0][0]) : 0,
     ...(m ? { ...timing(m), ...pitchDetail(m) } : {}),
     e: rec.e,
+    ...hlOf(c),
     pl: rec.notes,
   };
   return capDetail({ k: p ? 'piece' : 'drill', id: p ? p[1] : rec.id, at: rec.at, verdict: STOPPED, tempo: rec.bpm > 0 ? r1(rec.bpm) : null, acc: null, d });
@@ -333,6 +340,7 @@ export interface PieceCtx {
   at?: string;
   /** SPEC-PIECE-TOUCH §4 / §7: the take's touch shadow (`m`: the staccato by both rules, the phrase shape) — logged only. */
   ax?: Record<string, unknown>;
+  hl?: HandLoadRow | null;
 }
 
 /** A piece-coach take as a detail row. Pure. */
@@ -363,6 +371,7 @@ export function pieceDetailOf(c: PieceCtx, m: TakeMetrics, played: readonly Play
     ...pitchDetail(m),
     ...(rel ? { rel } : {}),
     ...(c.ax ? { ax: c.ax } : {}),
+    ...hlOf(c),
   };
   return capDetail({ k: 'piece', id: c.pieceId, at: c.at ?? new Date().toISOString(), verdict: c.clean ? 'clean' : 'not', tempo: c.tempo > 0 ? r1(c.tempo) : null, acc: r3(c.res.acc), d });
 }

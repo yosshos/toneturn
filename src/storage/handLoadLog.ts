@@ -13,7 +13,7 @@ import { itemTargetBpm } from '../engine/drills/plan';
 import { itemHandOf } from '../engine/practice/passHand';
 import { readingTierOfDrill } from '../engine/measure/readingTier';
 import { COLD_GAP_MS } from '../engine/measure/sessionsAdapter';
-import { addStrokes, effortOf, fadeTo, figureOf, loadOf, noEffort, strokesOf, type HandEffort, type LoadHand } from '../engine/handLoad';
+import { addStrokes, effortOf, fadeTo, figureOf, loadOf, noEffort, strokesOf, type HandEffort, type HandLoadRow, type LoadHand } from '../engine/handLoad';
 import { loadRiskId } from '../engine/handRisk';
 import { dropCause, NEW_TAKES, type CauseTake } from '../engine/diagnose/dropCause';
 
@@ -31,34 +31,10 @@ interface Memo {
   vL: number;
   past: CauseTake[];
 }
-/** The compact record of one take. */
-export interface HandLoadRow {
-  v: 1;
-  /** Per hand that played: strokes, effort (standard seconds), load at the take's start and at its end. */
-  R?: [number, number, number, number];
-  L?: [number, number, number, number];
-  /** The figure, the tempo against the hand's best clean one (the harder worked hand's), and `pr` when that best is only the item's target. */
-  g: string;
-  rr: number;
-  pr?: 1;
-  /** Velocity measured or not. */
-  c: 'full' | 'novel';
-  /** Error share, first half and second half. */
-  h2: [number, number];
-  /** Earlier takes of the figure (9 = nine or more). */
-  x: number;
-  /** A take that was not clean: the cause called, its score, its lead, the leading one, and 1 when it was a drop from something known. */
-  k?: string;
-  s?: number;
-  m?: number;
-  t?: string;
-  d?: 0 | 1;
-}
-
 /** What the log needs of the learner: the drill items, and the credited reading level. Set once by the app. */
 export interface LoadLearner {
   items: Record<string, ItemState>;
-  readLevel?: number | null;
+  readLevel?: () => number | null;
 }
 let learner: (() => LoadLearner) | null = null;
 export const setHandLoadLearner = (f: (() => LoadLearner) | null): void => {
@@ -157,7 +133,9 @@ export function noteHandLoad(o: LoadTakeIn): HandLoadRow | null {
       if (h === 'R') mem.vR = r2(nv);
       else mem.vL = r2(nv);
     }
-    const did = (o.bpm / 60) * rate(h);
+    // (free time: the speed it was really played at)
+    const span = ss[h][ss[h].length - 1].t - ss[h][0].t;
+    const did = o.bpm > 0 ? (o.bpm / 60) * rate(h) : span > 0 ? (ss[h].length - 1) / span : 0;
     if (did / best >= ratio) {
       ratio = did / best;
       nps = did;
@@ -169,6 +147,7 @@ export function noteHandLoad(o: LoadTakeIn): HandLoadRow | null {
   const half = Math.floor(n / 2);
   const own = m.hesitations > 0 && !bad.length;
   const isRead = !o.piece && /read/.test(d.spec.family);
+  const level = isRead ? readLevel?.() : undefined;
   const t: CauseTake = {
     id: d.itemId,
     at: now,
@@ -188,7 +167,7 @@ export function noteHandLoad(o: LoadTakeIn): HandLoadRow | null {
     cv: m.ioiCv ?? m.cvR ?? m.cvL ?? null,
     vel: m.velMean ?? null,
     known,
-    ...(isRead ? { read: { over: readLevel !== null && readLevel !== undefined && (readingTierOfDrill(d, 'piano') ?? 0) > readLevel, pause: pausesBeforeNew(m), timing: own } } : {}),
+    ...(isRead ? { read: { over: level !== null && level !== undefined && (readingTierOfDrill(d, 'piano') ?? 0) > level, pause: pausesBeforeNew(m), timing: own } } : {}),
   };
   const past = mem.past.filter((x) => now - x.at < COLD_GAP_MS / 1000);
   const call = o.stop ? null : dropCause(t, past);

@@ -150,6 +150,7 @@ import { adaptEarTest, earTestLesson, puzzleBand, reviewLesson, weekId, weeklyPu
 import { loadRunRungs } from './runRungStore';
 import { SkillMap, openTracksSetting } from './SkillMap';
 import { subWorking } from '../engine/workingLevel';
+import { setHandLoadLearner } from '../storage/handLoadLog';
 import { courseLevelsOf, courseLevelsPayloadOf, improvAreaOf, knownLevelsNow, readingTierOf, studioSubLevel, trackLevelsOf } from './courseProgress';
 import { courseTrackViewsOf } from './CourseLevels';
 import { NickPrompt } from './Profile';
@@ -1089,6 +1090,8 @@ export function App() {
     setEvidenceAudio(() => piano.audioState());
     onVoiceFault((m) => reportError(new Error(m)));
     setEvidenceSource(() => collectEvidence());
+    // the silent hand-load log reads the learner's own bests (storage/handLoadLog.ts)
+    setHandLoadLearner(() => ({ items: progressRef.current.drillItems ?? {}, readLevel: () => readingTierOf('keys', progressRef.current.drillItems) }));
     installBugReportFlush((cb) => onAuthChange((u) => u && cb()));
   }, []);
 

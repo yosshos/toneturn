@@ -124,3 +124,27 @@ export const loadOf = (e: HandEffort): number => (FAST_SHARE * e.fast + (1 - FAS
 
 /** The figure a hand's best speed is kept by: the exercise kind (its own family), not the key. */
 export const figureOf = (d: Pick<Drill, 'spec'>): string => `${d.spec.family}:${d.spec.kind}`;
+
+/** The compact record of one take. */
+export interface HandLoadRow {
+  v: 1;
+  /** Per hand that played: strokes, effort (standard seconds), load at the take's start and at its end. */
+  R?: [number, number, number, number];
+  L?: [number, number, number, number];
+  /** The figure, the tempo against the hand's best clean one (the harder worked hand's), and `pr` when that best is only the item's target. */
+  g: string;
+  rr: number;
+  pr?: 1;
+  /** Velocity measured or not. */
+  c: 'full' | 'novel';
+  /** Error share, first half and second half. */
+  h2: [number, number];
+  /** Earlier takes of the figure (9 = nine or more). */
+  x: number;
+  /** A take that was not clean: the cause called, its score, its lead, the leading one, and 1 when it was a drop from something known. */
+  k?: string;
+  s?: number;
+  m?: number;
+  t?: string;
+  d?: 0 | 1;
+}

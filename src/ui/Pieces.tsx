@@ -48,6 +48,7 @@ import { myPieces, standingOf, type ContinueRow, type MyPieceRow } from '../engi
 import { compareStanding, sortByStanding, type PieceStanding } from '../engine/library/browse';
 import type { Drill, PlayedNote, TakeMetrics } from '../engine/drills/types';
 import { shadowDiag } from './diagSite';
+import { noteHandLoad } from '../storage/handLoadLog';
 import { emitDetail, pieceDetailOf, waitDetailOf, type PieceCtx, type WaitLog } from '../engine/takeDetail';
 import { repeatKey, untimedCapMs } from '../engine/xp';
 import { bookTake as bookXpTake, passageBand } from '../storage/xpShadow';
@@ -2209,7 +2210,7 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
     // (a take made of stops: each stop has its own row, marked)
     if (!task || m.stopped) return;
     try {
-      const det = pieceDetailOf({ pieceId: sp.id, ...(sp.libId ? { libId: sp.libId } : {}), chunk: task.chunk, from: task.from, to: task.to, stage: ft.stage, task: task.kind, pre: ft.pre ?? null, memory: ft.memory ?? null, ...(hand ? { hand } : {}), tempo, target: plan.target, flexible, res, clean, why, ...(ax ? { ax } : {}) }, m, played, drill);
+      const det = pieceDetailOf({ pieceId: sp.id, ...(sp.libId ? { libId: sp.libId } : {}), chunk: task.chunk, from: task.from, to: task.to, stage: ft.stage, task: task.kind, pre: ft.pre ?? null, memory: ft.memory ?? null, ...(hand ? { hand } : {}), tempo, target: plan.target, flexible, res, clean, why, ...(ax ? { ax } : {}), hl: drill ? noteHandLoad({ drill, m, bpm: tempo, piece: { target: plan.target, met: ft.pre !== 'probe' } }) : null }, m, played, drill);
       // SPEC-XP §1.8 (shadow, Q6): the piece take through the one XP writer — piece × passage (Q2), the play length,
       // the untimed cap on the untimed passes; stamped on this detail row as d.xp2
       if (det) {
