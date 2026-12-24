@@ -1553,7 +1553,7 @@ const CHORD_PT = { size: 15, min: 9 };
 /** A bold letter's width against its point size, and the room a tick or a cross takes after the name. */
 const CHORD_EM = 0.72;
 const CHORD_AFTER = 24;
-const CHORD_OVER = { staff: 14, note: 7, triplet: 18 };
+const CHORD_OVER = { staff: 14, wide: 24, note: 7, triplet: 18 };
 
 export const PHONE_ONE_BAR_MAX = 400;
 
@@ -2375,7 +2375,7 @@ function drawScore(VF: VF, el: HTMLDivElement, piece: Piece, bars: LayoutBar[], 
       if (grp) ottGroups.push({ li, grp });
     }
     if (sysChords.length) {
-      const y1 = Math.min(y + 40 - CHORD_OVER.staff, sysInk - CHORD_OVER.note);
+      const y1 = Math.min(y + 40 - (tight ? CHORD_OVER.wide : CHORD_OVER.staff), sysInk - CHORD_OVER.note);
       const pt = Math.max(CHORD_PT.min, Math.min(CHORD_PT.size, ...sysChords.map((c, i) => ((sysChords[i + 1]?.x ?? W) - c.x - CHORD_AFTER) / ([...c.sym].length * CHORD_EM * (4 / 3)))));
       ink(li, 'R', () =>
         sysChords.forEach((c) => {

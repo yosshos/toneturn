@@ -59,7 +59,7 @@ export function landStates(l: LandLayer): { m: LandMark; state: LandState; playe
 
 /** The layer over the drawing (SVG in its own units). `start`: the quarter beat of the first bar drawn; `head`: a written note's
  *  centre by its pitch and quarter beat. */
-export function LandingPatches({ land, geo, bars, start, fifths, head }: { land: LandLayer; geo: ScoreGeometry; bars: readonly { beats: number }[]; start: number; fifths: number; head: (midi: number, q: number) => { x: number; y: number; sp: number; top: number; acc?: boolean } | null }) {
+export function LandingPatches({ land, geo, bars, start, fifths, head }: { land: LandLayer; geo: ScoreGeometry; bars: readonly { beats: number }[]; start: number; fifths: number; head: (midi: number, q: number) => { x: number; y: number; sp: number; top: number; bass?: boolean; acc?: boolean } | null }) {
   const q = land.q ?? 1;
   const total = bars.reduce((a, b) => a + b.beats, 0);
   const patches: ReactNode[] = [];
@@ -77,7 +77,8 @@ export function LandingPatches({ land, geo, bars, start, fifths, head }: { land:
           <Patch state={state} x={h.x + (HEAD_W.right - left) / 2} y={h.y} w={left + HEAD_W.right} sp={h.sp} />
         </g>,
       );
-      const y = Math.max(h.top + 6.6 * h.sp, h.y + 2.4 * h.sp);
+      // (under its staff; between two staves nearer to it, clear of the lower one's high notes)
+      const y = Math.max(h.top + (geo.staffGap !== undefined && !h.bass ? 5.8 : 6.6) * h.sp, h.y + 2.4 * h.sp);
       if (state === 'hit') marks.push(<Tick key={key} x={h.x} y={y} />);
       else if (state === 'missed') marks.push(<Cross key={key} x={h.x} y={y} />);
       continue;

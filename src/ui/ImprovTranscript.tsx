@@ -613,7 +613,7 @@ function CreditRow({ c, lang, every }: { c: LhResultCredit; lang: Lang; every?: 
 
 /** The legend of the colours on screen (every set of marks has one). `inline` (the phone): the kit's one-line legend,
  *  both hands' marks in one row group (a head and a voicing box need no hand title), so the result fits one screen. */
-export function TxLegend({ t, mode, lang, inline, more = [], before = [] }: { /** Marks that come first in the line (the landing patches). */ before?: LegendItem[]; t: Transcript; mode: TranscriptMode; lang: Lang; inline?: boolean; /** The bar map's marks (the phone: one legend under the map). */ more?: LegendItem[] }) {
+export function TxLegend({ t, mode, lang, inline, more = [], before = [], only }: { /** Only these marks (by id); absent: all. */ only?: ReadonlySet<string>; /** Marks that come first in the line (the landing patches). */ before?: LegendItem[]; t: Transcript; mode: TranscriptMode; lang: Lang; inline?: boolean; /** The bar map's marks (the phone: one legend under the map). */ more?: LegendItem[] }) {
   if (mode === 'open')
     return (
       <Legend
@@ -660,7 +660,7 @@ export function TxLegend({ t, mode, lang, inline, more = [], before = [] }: { /*
     ...items.filter((it) => it.id === 'appr'),
   ];
   const voiced = t.lh === 'voicings';
-  if (inline) return <Legend lang={lang} items={[...before, ...joined(voiced ? [...rh, ...lh] : rh)]} inline data-tx-legend={voiced ? 'both' : 'rh'} />;
+  if (inline) return <Legend lang={lang} items={[...before, ...joined((voiced ? [...rh, ...lh] : rh).filter((x) => !only || only.has(x.id)))]} inline data-tx-legend={voiced ? 'both' : 'rh'} />;
   // the desk (SPEC-LH-COMP-AXIS B4 mockup): one card — the right hand, the left hand, the bar map, each with its title
   return (
     <>
@@ -1459,10 +1459,17 @@ export function LiveLeadSheet({
 }
 
 /** One line of words for every mark on the live sheet: the landing patches, and the notes' two colours once they are coloured. */
-export function LiveLegend({ src, landed, colours, lang }: { src: TxSource; landed?: readonly LandResult[] | null; colours: boolean; lang: Lang }) {
+export function LiveLegend({ src, heard, landed, colours, lang }: { src: TxSource; heard: readonly HeardNote[] | null; landed?: readonly LandResult[] | null; colours: boolean; lang: Lang }) {
+  // (only the marks that are there: a take without a red note does not explain one)
+  const shown = useMemo(() => {
+    if (!colours) return undefined;
+    const ns = classifyNotes({ ...src.g, feel: 'straight' }, (heard ?? []).map((n) => ({ beat: n.beat, dur: n.dur ?? 0.5, midi: n.midi })), src.written);
+    const missed = landed?.some((x) => x.state === 'missed');
+    return new Set([...(ns.some((n) => n.rule === 'in') ? ['in'] : []), ...(missed || ns.some((n) => n.rule === 'out') ? ['out'] : []), ...(ns.some((n) => n.appr) ? ['appr'] : []), 'fit', 'nofit']);
+  }, [src, heard, landed, colours]);
   const t = useMemo(() => transcriptOf(src.g, [], { meter: src.meter, fifths: src.fifths, mode: 'live' }), [src]);
   const items = src.land?.length ? landLegend({ marks: src.land, results: landed ?? null }, lang) : [];
-  if (colours) return <TxLegend t={t} mode="live" lang={lang} inline before={items} />;
+  if (colours) return <TxLegend t={t} mode="live" lang={lang} inline before={items} only={shown} />;
   return items.length ? <Legend inline lang={lang} items={items} data-tx-legend="land" /> : null;
 }
 

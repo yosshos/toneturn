@@ -129,7 +129,7 @@ function SmallKeys({ drill, beat, lang }: { drill: Drill; beat: number; lang: La
         <span data-impro-right="1">
           {job && <i className="kd-dot lg rh" aria-hidden="true" />}
           {TX[now.what][lang]} <bdi dir="ltr">{now.sym}</bdi>
-          {now.scale && ` (${now.scale[lang]})`}
+          {now.scale && `: ${now.scale[lang]}`}
           {beat < 0 && chords && now.what === 'scale' && TX.turns[lang]}
           {job && (he ? `, יד ימין מ${/^[א-ת]/.test(start.he) ? 'ה' : '־'}${start.he} ומעלה` : `, right hand from ${start.en} up`)}
         </span>
@@ -175,7 +175,7 @@ export function ImproTake({ drill, heard, landed: after, beat, lang, colours, on
       <LiveLeadSheet src={src} heard={heard} beat={beat} lang={lang} colours={colours || held} landed={landed} held={held} onColours={onColours} roles={roles} given={given} bass={!!leftJob(drill)} />
       <div className="impro-foot">
         <div className="impro-line">
-          <LiveLegend src={src} landed={landed} colours={held || (colours && taking)} lang={lang} />
+          <LiveLegend src={src} heard={heard} landed={landed} colours={held || (colours && taking)} lang={lang} />
           {!needed && !taking && !held && (
             <Button size="sm" variant="tonal" className="impro-keys-btn" onClick={() => setOwn(!own)} aria-pressed={own} data-impro-keys-btn={own ? 'hide' : 'show'}>
               {TX[own ? 'hide' : 'show'][lang]}
