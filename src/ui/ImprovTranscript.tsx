@@ -1361,6 +1361,16 @@ export function TakeTranscript({
 
 // ───────────────────────────── during the take ─────────────────────────────
 
+/** The live sheet's notes: the given ones (a call, a motif, a written passage: the app's own, never against the rules) and the heard ones. */
+export function liveNotes(src: Pick<TxSource, 'g' | 'meter' | 'written'>, given: readonly { beat: number; dur: number; midi: number }[], heard: readonly HeardNote[], roles?: readonly BarRole[]): CapturedNote[] {
+  const giv = (b: number) => roles?.[Math.floor((b + 0.05) / src.meter)] === 'written';
+  return classifyNotes({ ...src.g, feel: 'straight' }, [
+    ...given.map((n) => ({ ...n, hand: 'R' as const })),
+    // (a given bar shows its written notes, not a second copy of them as played)
+    ...heard.filter((n) => !giv(n.beat)).map((n) => ({ beat: n.beat, dur: n.dur ?? 0.5, midi: n.midi })),
+  ], [...(src.written ?? []), ...given.map((n) => ({ beat: n.beat, pitch: n.midi }))]);
+}
+
 /**
  * During the take (frame "live"): the lead sheet is the screen — the line written on it in ink as it is played, the page
  * turning by itself, a small "Colours while playing" switch (off by default). The sheet carries the chords: no strip under it
@@ -1404,14 +1414,7 @@ export function LiveLeadSheet({
   bass?: boolean;
 }) {
   const { g, meter, fifths, written } = src;
-  const notes = useMemo(() => {
-    const giv = (b: number) => roles?.[Math.floor((b + 0.05) / meter)] === 'written';
-    return classifyNotes({ ...g, feel: 'straight' }, [
-      ...(given ?? []).map((n) => ({ ...n, hand: 'R' as const })),
-      // (a given bar shows its written notes, not a second copy of them as played)
-      ...(heard ?? []).filter((n) => !giv(n.beat)).map((n) => ({ beat: n.beat, dur: n.dur ?? 0.5, midi: n.midi })),
-    ], written);
-  }, [g, heard, given, roles, meter, written]);
+  const notes = useMemo(() => liveNotes({ g, meter, written }, given ?? [], heard ?? [], roles), [g, heard, given, roles, meter, written]);
   const t = useMemo(
     () =>
       transcriptOf({ ...g, feel: 'straight' }, notes, {

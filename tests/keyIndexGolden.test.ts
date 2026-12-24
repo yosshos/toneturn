@@ -13,6 +13,7 @@
 // drill by drill with 0.264 (348 drills): only that and the key-note marks were added.
 // Re-recorded 2026-12-24, `k-istage` alone: a chord of the key takes the scale of its degree (tests/keyScales.test.ts). Compared drill by
 // drill (972): 325 changed, in the scale lists alone (stage scales, modes and colours, the free bars' scale); no note, id, title or tempo.
+// And again the same day: natural minor over the tonic minor chord at Levels 0-3 (0a 0b 1b 1c 2c 2q 3q in minor): 84 drills, scale lists alone.
 //
 // The second half checks the small replaced pieces against the straightforward versions they replaced (kept here as the
 // oracle, not in src): pcOptimum's numeric memo key, the guitar placement and drop-2 searches with early pruning.

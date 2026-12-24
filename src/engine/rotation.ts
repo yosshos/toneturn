@@ -33,8 +33,9 @@ export type Quality = 'maj' | 'm7' | 'mtonic' | 'hd7' | 'dom' | 'dim7' | 'sus';
  * dorian vamp's IV7. `V-triad` = a plain major triad on the V of a major key (or the ♭VII of a minor one), `V-triad-min` = on the V of a
  * minor key, `v` = a minor V, `sus-min` = a sus on the V of a minor key: each takes the key's own notes (owner 2026-12-24: over D♭ in
  * G♭ the scale was D♭'s own major scale, C where the key has C♭).
+ * `i-nat` = the tonic minor as the key signature has it (natural minor): the low levels' tonic (naturalTonic).
  */
-export type Fn = 'I' | 'IV' | 'ii' | 'iii' | 'vi' | 'i' | 'iM7' | 'i7' | 'iv' | 'iv7' | 'iiø' | 'v' | 'V-triad' | 'V-triad-min' | 'V-maj' | 'V-min' | 'V-sec' | 'V-free' | 'V-sub' | 'dim' | 'sus' | 'sus-min' | 'I7' | 'IV7' | 'V7';
+export type Fn = 'I' | 'IV' | 'ii' | 'iii' | 'vi' | 'i' | 'i-nat' | 'iM7' | 'i7' | 'iv' | 'iv7' | 'iiø' | 'v' | 'V-triad' | 'V-triad-min' | 'V-maj' | 'V-min' | 'V-sec' | 'V-free' | 'V-sub' | 'dim' | 'sus' | 'sus-min' | 'I7' | 'IV7' | 'V7';
 
 export interface HarmonySpan extends ChordSpan {
   q: Quality;
@@ -351,6 +352,14 @@ export function harmonyOf(spans: ChordSpan[], tonic: number, meter = 4): Harmony
   });
 }
 
+/**
+ * The tonic minor chords of a form as the key signature has them (owner 2026-12-24: natural minor at the low levels, where melodic
+ * minor's raised 6th and 7th were asked over the first minor drone). A plain triad or a m7 on the tonic of its minor key; a written
+ * 6th or major 7th (Cm6, Cm(maj7)) asks for its own note and stays. The V keeps its leading note.
+ */
+export const naturalTonic = (h: readonly HarmonySpan[]): HarmonySpan[] =>
+  h.map((s) => (!s.sub && (s.fn === 'i' || s.fn === 'i7') && s.key?.minor && s.root === s.key.tonic && !has(s.iv, 9) && !has(s.iv, 11) ? { ...s, fn: 'i-nat' as const } : s));
+
 export interface MenuEntry {
   mode: ModeId;
   /** The tier it opens at. */
@@ -367,6 +376,7 @@ export const MENUS: Record<Fn, MenuEntry[]> = {
   // the tonic minor by the chord (research §1.3): melodic minor is THE sound for m6 / mMaj7; Dorian fits an m6 but
   // its ♭7 contradicts an mMaj7; harmonic minor's ♭6 clashes with the 6th of an m6, so it serves the mMaj7 only
   i: [{ mode: 'melodic-minor', min: 0 }, { mode: 'dorian', min: 1 }, { mode: 'minor-sixth-dim', min: 3 }],
+  'i-nat': [{ mode: 'aeolian', min: 0 }],
   iM7: [{ mode: 'melodic-minor', min: 0 }, { mode: 'harmonic-minor', min: 2 }, { mode: 'minor-sixth-dim', min: 3 }],
   // a tonic minor played as m7 (research §1.2, "i in a modal tune"): Dorian, minor pentatonic — no ♮7 scale
   i7: [{ mode: 'dorian', min: 0 }, { mode: 'minor-pentatonic', min: 1 }],

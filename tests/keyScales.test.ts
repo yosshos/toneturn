@@ -4,7 +4,12 @@ import { generate } from '../src/engine/drills/generate';
 import { analyzeTake } from '../src/engine/drills/analyze';
 import type { Drill, DrillSpec, PlayedNote } from '../src/engine/drills/types';
 import { STAGES } from '../src/engine/improv/stageLadder';
-import { harmonyOf, menuFor, scalePcs, type ChordSpan } from '../src/engine/rotation';
+import { harmonyOf, menuFor, naturalTonic, scalePcs, type ChordSpan } from '../src/engine/rotation';
+import { barRoles, givenNotes, passLines, scaleHidden } from '../src/engine/improv/stageTask';
+import { createElement as h } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { ImproTake } from '../src/ui/ImproTake';
+import { liveNotes, txSourceOf } from '../src/ui/ImprovTranscript';
 
 // Owner 2026-12-24 ("a serious bug, solve it"): over D♭ in I–IV–V in G♭ the notes shown and graded were D♭'s own major scale
 // (C where the key has C♭). A diatonic chord takes the scale of its degree in the key, in every key, triads and 7ths, and what
@@ -65,6 +70,72 @@ describe('the stages of plain triads', () => {
     for (const key of KEYS)
       for (const s of stage(code, key, true).goal.stage!.scales.filter((x) => mod12(x.root - key) !== 0 && !['altered', 'mixolydian-b6'].includes(x.mode)))
         for (const pc of s.pcs) expect(KEYOF(key, true), `${s.sym} ${s.mode} in ${key}`).toContain(mod12(pc));
+  });
+});
+
+describe('the tonic minor chord (owner 2026-12-24): natural minor at Levels 0-3, melodic minor from Level 4', () => {
+  const tonicOf = (d: Drill, key: number) => d.goal.stage!.scales.filter((s) => mod12(s.root) === key);
+  it.each(['0a', '0b', '1b', '1c', '2c', '2q', '3q'])('%s: the key signature’s own seven notes over the tonic, in all 12 keys; the V keeps its leading note', (code) => {
+    for (const key of KEYS) {
+      const d = stage(code, key, true);
+      for (const s of tonicOf(d, key)) {
+        expect(s.mode).toBe('aeolian');
+        expect(sorted(s.pcs), `key ${key}`).toEqual(sorted(MINOR.map((x) => key + x)));
+      }
+      for (const s of d.goal.stage!.scales.filter((x) => mod12(x.root - key) === 7)) {
+        expect(sorted(s.pcs), `V in ${key}`).toEqual(sorted([0, 2, 3, 5, 7, 8, 11].map((x) => key + x)));
+        expect(s.cts.map(mod12)).toContain(mod12(key + 11));
+      }
+    }
+    if (['1b', '1c', '2c', '2q', '3q'].includes(code)) expect(stage(code, 0, true).goal.stage!.scales.some((s) => mod12(s.root) === 7)).toBe(true);
+  });
+  it('from Level 4 the tonic takes what it took: melodic minor and its rotation; a named mode and a minor blues keep theirs at any level', () => {
+    for (const key of KEYS) {
+      for (const code of ['4b', '4q', '4u', '5a', '5q', '5u']) for (const s of tonicOf(stage(code, key, true), key)) expect(['melodic-minor', 'dorian'], `${code} ${key}`).toContain(s.mode);
+      expect(tonicOf(stage('4b', key, true), key)[0].mode).toBe('melodic-minor');
+      for (const s of tonicOf(stage('3c', key, true), key)) expect(s.mode).toBe('dorian');
+      expect(['dorian', 'minor-pentatonic']).toContain(tonicOf(stage('4d', key, true), key)[0].mode);
+    }
+  });
+  it('a written 6th or major 7th asks for its own note, whatever the level', () => {
+    const h = (iv: number[]) => naturalTonic(harmonyOf([{ at: 0, beats: 4, root: 0, iv }, { at: 4, beats: 4, root: 7, iv: D7 }], 0, 4))[0].fn;
+    expect([h([0, 3, 7]), h(m7), h([0, 3, 7, 9]), h([0, 3, 7, 11])]).toEqual(['i-nat', 'i-nat', 'i', 'iM7']);
+  });
+  it.each(KEYS)('the minor drone in key %i: ♭6 and ♭7 are right (shown, coloured and both measures), the raised 6th and 7th are not; the keyboard closes and the words follow', (key) => {
+    const d = stage('0a', key, true);
+    const ms = 60000 / d.startBpm;
+    const take = (ivs: number[]) => {
+      const notes = [0, 1, 4, 5].flatMap((bar) => ivs.map((iv, k) => ({ pitch: 60 + key + iv, on: (bar * 4 + k) * ms, off: (bar * 4 + k + 0.9) * ms, vel: 70 }) as PlayedNote));
+      return analyzeTake(d, d.startBpm, notes);
+    };
+    const own = take([0, 8, 3, 10]);
+    expect(own.stage!.inScale).toBe(1);
+    expect(own.improv!.find((c) => c.card === 'inside')).toMatchObject({ pass: true });
+    expect(own.captured!.every((n) => n.rule === 'in')).toBe(true);
+    const raised = take([0, 9, 3, 11]);
+    expect(raised.stage!.inScale).toBeLessThan(0.85);
+    expect(raised.improv!.find((c) => c.card === 'inside')).toMatchObject({ pass: false });
+    expect(raised.captured!.filter((n) => n.rule === 'out').length).toBeGreaterThan(0);
+    expect(scaleHidden(d)).toBe(false);
+    expect(passLines(d).map((x) => x.en).join(' ')).toMatch(/stay on the notes of the scale/);
+    // (a G7 in the learner's own bars: its leading note is not in the key signature)
+    expect(scaleHidden(stage('2c', key, true))).toBe(true);
+    expect(passLines(stage('2c', key, true)).map((x) => x.en).join(' ')).toMatch(/marked keys/);
+  });
+});
+
+describe('the app’s own notes are never marked wrong', () => {
+  it('the minor calls and motifs may hold the raised 7th: written on the sheet after the take, they are not red', () => {
+    let raised = 0;
+    for (const code of ['0b', '1c', '2c'])
+      for (let k = 0; k < 12; k++) {
+        const d = stage(code, k, true, `${k}#1`);
+        raised += givenNotes(d).filter((n) => mod12(n.midi - k) === 11).length;
+        const html = renderToStaticMarkup(h(ImproTake, { drill: d, heard: [], landed: null, held: true, beat: -1, lang: 'en', colours: false, onColours: () => {} }));
+        expect(html, `${code} ${k}`).not.toContain('data-legend="out"');
+        expect(liveNotes(txSourceOf(d), givenNotes(d), [], barRoles(d)).every((n) => n.rule === 'in'), `${code} ${k}`).toBe(true);
+      }
+    expect(raised).toBeGreaterThan(0);
   });
 });
 
