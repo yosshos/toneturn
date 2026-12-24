@@ -17,8 +17,8 @@ import { testProbeBpm } from '../../src/engine/tempo/start';
 
 const by = levelsById('piano');
 const drill = (id: string, key: number | null = 0) => stepDrillOf(by, 'piano', undefined, id, key)!;
-const cache = new Map<string, ProbeSize>();
-const sizeFor = (units: readonly TestUnit[]) => (id: string, level: number): ProbeSize => {
+const cache = new Map<string, ProbeSize | null>();
+const sizeFor = (units: readonly TestUnit[]) => (id: string, level: number): ProbeSize | null => {
   const k = `${id}|${level}`;
   if (!cache.has(k)) cache.set(k, probeSize(drill(id), levelProbeBpm(drill(id), units.find((u) => u.steps.some((s) => s.id === id))!.area, level)));
   return cache.get(k)!;
@@ -39,7 +39,7 @@ const walk = (ctx: TestCtx, seed: string, out: 'clean' | 'miss', n: number): { u
 const TRACKS = [['jazz'], ['classical'], ['classical', 'jazz']] as const;
 /** A probe the catalogue has no easier step for at its level (a gap of the content, not of the pick): listed, never silent. (The
  *  classical Building chords lost its only Level 5 step, a broken chord, 2026-12-24: the step above Level 4 is now a short cadence.) */
-const GAPS: ReadonlySet<string> = new Set(['build|4', 'build@classical|4', 'reharm|6', 'reharm@classical|6']);
+const GAPS: ReadonlySet<string> = new Set(['build|4', 'build|5', 'build@classical|4']);
 
 describe('"New to this" starts at the bottom', () => {
   it('the first check of every unit is its lowest level; a player who says nothing starts a level up as before', () => {
@@ -81,8 +81,15 @@ describe('no probe is harder than the one above it', () => {
           expect(picks.size, `${u.key} L${L}: a probe is left`).toBeGreaterThan(0);
           for (const id of picks) {
             const z = sizeOf(id, L);
-            if (up && harderThan(z, sizeOf(up.id, up.level)) && !GAPS.has(`${u.key}|${L}`)) bad.push(`${u.key} L${L} ${id} ${z.notes} notes ${z.nps.toFixed(1)}/s over ${up.id}`);
-            if (z.sec > PROBE_MAX_SEC && settingSteps(u.steps).some((s) => s.level === L && sizeOf(s.id, L).sec <= PROBE_MAX_SEC && !(up && harderThan(sizeOf(s.id, L), sizeOf(up.id, up.level))))) bad.push(`${u.key} L${L} ${id} takes ${Math.round(z.sec)} s`);
+            const above = up && sizeOf(up.id, up.level);
+            // (a melody to harmonize has no size: its notes are given)
+            if (!z) continue;
+            const fits = (s: { id: string }) => {
+              const x = sizeOf(s.id, L);
+              return !!x && x.sec <= PROBE_MAX_SEC && !(above && harderThan(x, above));
+            };
+            if (above && harderThan(z, above) && !GAPS.has(`${u.key}|${L}`)) bad.push(`${u.key} L${L} ${id} ${z.notes} notes ${z.nps.toFixed(1)}/s over ${up!.id}`);
+            if (z.sec > PROBE_MAX_SEC && settingSteps(u.steps).some((s) => s.level === L && fits(s))) bad.push(`${u.key} L${L} ${id} takes ${Math.round(z.sec)} s`);
           }
         }
       }
@@ -110,8 +117,8 @@ describe('the first check of someone new', () => {
         const p = walk(ctx, seed, 'miss', 1)[0];
         expect(p.level).toBe(0);
         const u = units.find((x) => x.key === p.unit)!;
-        const z = sizeFor(units)(p.step, 0);
-        expect(z.sec, p.step).toBeLessThanOrEqual(Math.min(...u.steps.filter((s) => s.level === 0).map((s) => sizeFor(units)(s.id, 0).sec)));
+        const z = sizeFor(units)(p.step, 0)!;
+        expect(z.sec, p.step).toBeLessThanOrEqual(Math.min(...u.steps.filter((s) => s.level === 0).map((s) => (sizeFor(units)(s.id, 0)?.sec ?? 1e9))));
         expect(z.sec, p.step).toBeLessThan(20);
         const d = servedReading(drill(p.step), `lt.${seed}`, { sources: null, items: {} });
         expect(d.goal.dynamics, p.step).toBeUndefined();

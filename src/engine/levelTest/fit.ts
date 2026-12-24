@@ -87,7 +87,9 @@ export function levelProbeBpm(d: Drill, area: string, level: number): number {
   const target = itemTargetBpm(d);
   return testProbeBpm(levelSpeedArea(area) ? Math.min(target, rungBpm(d, level)) : target);
 }
-/** A drill's size as a probe at that tempo. */
-export function probeSize(d: Drill, bpm: number): ProbeSize {
+/** A drill's size as a probe at that tempo. Null: a melody to harmonize, whose written notes are given and whose work is the chords (the
+ *  day's melody is longer or shorter by chance, so its notes say nothing of its level). */
+export function probeSize(d: Drill, bpm: number): ProbeSize | null {
+  if (d.goal.rbr) return null;
   return { notes: d.notes.length, nps: (bpm * notesPerBeat(d)) / 60, sec: (d.beats * 60) / Math.max(1, bpm) };
 }
