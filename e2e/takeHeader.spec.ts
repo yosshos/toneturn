@@ -26,7 +26,9 @@ const header = (page: Page) =>
     const score = [...document.querySelectorAll('.score-view, .keys-diagram')].filter(vis)[0]?.getBoundingClientRect();
     const key = bar.querySelector<HTMLElement>('.coach-key');
     const name = key?.textContent?.trim() ?? '';
-    return { out, rows: Math.round(Math.max(...mids) - Math.min(...mids)), over, barH: Math.round(b.height), gap: score ? Math.round(score.top - b.bottom) : null, sideways: document.documentElement.scrollWidth - innerWidth, named: name ? bar.innerText.split(name).length - 1 : (bar.innerText.match(/Now:|Next:|עכשיו:|הבא:/g) ?? []).length, nameLines: key && vis(key) ? Math.round(key.getBoundingClientRect().height / parseFloat(getComputedStyle(key).lineHeight)) : 1 };
+    // (the name itself, in the bar or — a phone between takes — in the screen's own head; a button that names the key, "Only in C major", is no second name)
+    const texts = [...bar.querySelectorAll<HTMLElement>(':scope > *'), ...document.querySelectorAll<HTMLElement>('.screen-head h1')].filter((e) => vis(e) && !e.matches('.coach-btns, .coach-aside, .coach-nav, button')).map((e) => e.innerText.replace(/\s+/g, ' '));
+    return { out, rows: Math.round(Math.max(...mids) - Math.min(...mids)), over, barH: Math.round(b.height), gap: score ? Math.round(score.top - b.bottom) : null, sideways: document.documentElement.scrollWidth - innerWidth, named: name ? texts.filter((t) => t.includes(name)).length : (bar.innerText.match(/Now:|Next:|עכשיו:|הבא:/g) ?? []).length, nameLines: key && vis(key) ? Math.round(key.getBoundingClientRect().height / parseFloat(getComputedStyle(key).lineHeight)) : 1 };
   });
 
 for (const lang of ['en', 'he'] as const)
