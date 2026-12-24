@@ -18,6 +18,12 @@ export interface ChangeEntry {
 /** Newest first. Keep entries short and player-facing. */
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.265.0',
+    date: '2026-12-24',
+    en: ['One result line at the bottom after every take, the same everywhere: how it went, why, and what comes next.', 'When a sub-area goes up a level there is a celebration, with what is still left for the whole area.', 'Stopping a take: a stop with no mistake changes nothing. Three stops after mistakes on the same passage count as one take that was not clean.', 'Exercises built around certain notes: those notes must be right for a clean take.', 'One rule for clean in exercises and pieces: up to 5% wrong notes.', 'Improvisation: the take screen fits the phone, and the marks have a legend after the take.', 'Pieces: shorter pauses after a take, and a wrong note is named as it is written in the key.', 'Clearer words when the next take moves to shorter notes.'],
+    he: ['שורת תוצאה אחת בתחתית המסך אחרי כל ניסיון, אותו הדבר בכל מקום: איך היה, למה, ומה הלאה.', 'כשתת־תחום עולה רמה יש חגיגה, עם מה שעוד נשאר לתחום כולו.', 'עצירה באמצע: עצירה בלי טעות לא משנה כלום. שלוש עצירות אחרי טעויות באותו קטע נחשבות לניסיון אחד לא נקי.', 'בתרגילים שבנויים סביב צלילים מסוימים, הצלילים האלה חייבים להיות נכונים כדי שהניסיון יהיה נקי.', 'כלל אחד לנקי בתרגילים וביצירות: עד 5% צלילים שגויים.', 'אלתור: מסך הניסיון נכנס לטלפון, ואחריו יש מקרא לסימנים.', 'יצירות: המתנה קצרה יותר אחרי ניסיון, וצליל שגוי נקרא בשמו לפי הסולם.', 'מילים ברורות יותר כשהניסיון הבא עובר לצלילים קצרים יותר.'],
+  },
+  {
     version: '0.264.0',
     date: '2026-12-23',
     en: ['Practice by key no longer freezes a few seconds after Start.', 'Daily workout: every minute is counted once, so a block lasts as long as it says. When its time is up, the take ends and the next block begins.', 'Daily workout: when an exercise is finished with time left, another exercise comes, not the same one slower.', 'Improvisation in the workout opens ready to play.', 'In a piece Toni always says how it went and what comes next, and Target reached only when the piece is learned.', 'After a clean take the tempo goes up, never back, also by ear, in improvisation and above the target.', 'When a run of a piece breaks, the bars that broke come next with the way into them, then the run again.', 'The task and the result of a piece are no longer hidden under the workout line.', 'Levels: every key a level asks can be passed, and a learned piece raises its level at once.'],
