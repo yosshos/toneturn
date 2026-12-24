@@ -18,7 +18,7 @@ import { taskBriefOf } from '../src/engine/drills/taskBrief';
 import { STAGES, stageRunsIn } from '../src/engine/improv/stageLadder';
 import { lhCompTake, stageSpecOf } from '../src/engine/improv/stageGen';
 import { ownComp } from '../src/engine/improv/ownComp';
-import { handKeys } from '../src/engine/improv/stageTask';
+import { takeKeys } from '../src/engine/improv/stageTask';
 import { drillDetailOf } from '../src/engine/takeDetail';
 import { missWhy } from '../src/engine/diagnose/missWhy';
 import { TakeReview } from '../src/ui/TakeReview';
@@ -183,7 +183,7 @@ describe('the keyboard shows what the grader reads', () => {
     const g = d.goal.stage!;
     const syms = new Set<string>();
     for (const s of g.scales) {
-      const k = handKeys(d, s.at)!;
+      const k = takeKeys(d, s.at)!;
       syms.add(k.sym);
       expect(k.sym).toBe(s.sym);
       expect(new Set(k.right.map(mod12))).toEqual(new Set(s.pcs.map(mod12)));

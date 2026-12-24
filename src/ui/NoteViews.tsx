@@ -200,7 +200,10 @@ export const headX = (x: any): number => {
   // Drawn already: the head's own glyph box in the SVG (2026-11-22: VexFlow's head bounds put the playhead ~6 px right
   // of a half note's head after an accidental — the cursor looked as if it ran past the last note).
   try {
-    const g = x.noteHeads?.[0]?.getSVGElement?.() as SVGGraphicsElement | undefined;
+    // (the head's group holds its accidental and its dots too: the head itself is the first thing drawn in it — a landing patch and
+    // its tick stood half a head to the left of every sharp or flat, 2026-12-24)
+    const all = x.noteHeads?.[0]?.getSVGElement?.() as SVGGraphicsElement | undefined;
+    const g = (all?.querySelector?.('path') as SVGGraphicsElement | null | undefined) ?? all;
     const b = g && typeof g.getBBox === 'function' ? g.getBBox() : null;
     if (b && b.width > 0) return b.x + b.width / 2;
   } catch {

@@ -494,6 +494,8 @@ export interface Settings {
   chartExtensions?: boolean;
   /** Owner 2026-12-21 (improvisation transcript): "Colours while playing" on the live lead sheet (default off). This device only (DEVICE_SETTINGS). */
   txColoursLive?: boolean;
+  /** Owner 2026-12-24 (landing marks): "Show the keyboard" on an improvisation take (default off: the staff alone). This device only (DEVICE_SETTINGS). */
+  improvKeys?: boolean;
   /** Owner 2026-12-18 (mock-from-symbols): a step from chord symbols — Show notes on or off, by step id, once the
    *  learner flipped it (absent = the default: off once the voicing's Harmony step is clean). This device only. */
   showNotesBy?: Record<string, boolean>;
@@ -702,7 +704,7 @@ export const DEVICE_SETTINGS: readonly (keyof Settings)[] = [
   'tapLatencyMs', 'midiLatencyMs', 'midiBiasMs', 'micLatencyMs', 'latencyRoutes', 'drillCal', 'audioLatency', 'soundQuality', 'pianoDetail',
   'midiInput', 'midiPref', 'midiDevice', 'midiOctave', 'midiPedalInvert', 'midiGuitarChannels', 'midiBendRange', 'midiSound', 'midiSoundAsked', 'midiVolume', 'midiCurve',
   'audioOutput', 'computerKeys', 'micDeviceId', 'headphones', 'drumKit', 'perDevice', 'fingeringVoice', 'practiceCapture', 'countInBars',
-  'chartExtensions', 'showNotesBy', 'txColoursLive',
+  'chartExtensions', 'showNotesBy', 'txColoursLive', 'improvKeys',
 ];
 
 /** The cloud copy over this device's settings: the person's keys from the cloud, every device key stays as it is here. */

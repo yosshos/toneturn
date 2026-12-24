@@ -31,6 +31,8 @@ export interface ResultNext {
 /** Longer than this, the words take a smaller size: two lines then stand inside the strip's height. */
 const LONG_ASK = 24;
 const LONG_LINE = 56;
+/** A small line this long takes two rows: the line over it steps down earlier, so both stay inside the strip (played run 2026-12-24). */
+const LONG_COUNT = 44;
 
 const TX = {
   next: { en: 'Next', he: 'הבא' },
@@ -126,7 +128,7 @@ export function ResultStrip({ lang, verdict, line, count, note, next, children, 
             </strong>
           )}
           <div className="k-res-m">
-            {line && <p data-result-line="1" className={typeof line === 'string' && line.length > LONG_LINE ? 'k-res-long' : undefined}>{typeof line === 'string' ? <BidiText text={line} /> : line}</p>}
+            {line && <p data-result-line="1" className={typeof line === 'string' && line.length > (typeof count === 'string' && count.length > LONG_COUNT ? LONG_ASK : LONG_LINE) ? 'k-res-long' : undefined}>{typeof line === 'string' ? <BidiText text={line} /> : line}</p>}
             {(count || note) && (
               <small data-result-count-line={count ? '1' : undefined}>
                 {count && <BidiText text={count} />}

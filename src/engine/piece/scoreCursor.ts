@@ -21,7 +21,7 @@ export interface ScoreGeometry {
   topLine?: number;
   staffGap?: number;
   /** Per drawn note (Piece.notes index): its head's x, its staff's top line y and line gap (SVG units), and the clef. */
-  heads?: Map<number, { x: number; top: number; sp: number; bass: boolean; /** The diatonic step on the staff's top line (alto / tenor clef lines). */ topStep?: number }>;
+  heads?: Map<number, { x: number; top: number; sp: number; bass: boolean; /** An accidental is written before it. */ acc?: boolean; /** The diatonic step on the staff's top line (alto / tenor clef lines). */ topStep?: number }>;
   /** Per system: the highest ink of its ornament signs where it reaches above the system's top (y0) — the follow scroll
    *  keeps it in view (notation polish 2026-12-13). */
   sysTop?: number[];

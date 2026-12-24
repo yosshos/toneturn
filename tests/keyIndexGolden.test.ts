@@ -11,6 +11,8 @@
 // one-minute changes named in their own key (voicings). No note moved.
 // Re-recorded 2026-12-24, `k-switch` alone: the grey staff carries the asked staff's spelling (one spelling on both staves). Compared
 // drill by drill with 0.264 (348 drills): only that and the key-note marks were added.
+// Re-recorded 2026-12-24, `k-istage` alone: a chord of the key takes the scale of its degree (tests/keyScales.test.ts). Compared drill by
+// drill (972): 325 changed, in the scale lists alone (stage scales, modes and colours, the free bars' scale); no note, id, title or tempo.
 //
 // The second half checks the small replaced pieces against the straightforward versions they replaced (kept here as the
 // oracle, not in src): pcOptimum's numeric memo key, the guitar placement and drop-2 searches with early pruning.

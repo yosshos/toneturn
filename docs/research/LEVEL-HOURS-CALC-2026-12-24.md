@@ -15,6 +15,8 @@ Jazz, hours of pure playing:
 
 Classical, every exercise in every key: 12, 9, 26, 30, 49, 47, 61, 37, 95. With an ordinary clean take (quality 0.5) about 25-30 % more.
 
+**Where the volume comes from: the forms, not the exercises.** Jazz, Level 0-8: exercises 32, 37, 87, 92, 92, 120, 160, 145, 240; forms (each hand, one and two octaves, parallel, contrary, each of 33 tunes) 109, 102, 232, 289, 299, 441, 748, 704, 1376. Every exercise in every key with ONE form a key (the forms rotate over the keys), hours, scaled from the average form: 4, 4, 13, 16, 27, 36, 65, 64, 103. Nothing is dropped: every exercise, every key, every form somewhere.
+
 **Heaviest at Level 6, jazz:** Comping 80, Lines 56, Connecting 38, Scales 29, Building 27. At Level 8: Harmonize 127, Lines 114, Chord melody 76, Scales 67 (Harmonize not checked by hand).
 
 **Limits:** a lower bound, a real learner needs several times more; the major / minor split per exercise is approximated; free exercises count by their written length.

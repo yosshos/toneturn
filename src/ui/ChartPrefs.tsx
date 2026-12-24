@@ -1,7 +1,7 @@
 // The chord chart's two switches (owner 2026-12-18, mock-from-symbols.html + the Extensions addition): "Extensions" at
 // the top of the chart (chord names as written, or with the extensions of the voicing asked / played) and "Show notes"
 // under it on a step played from chord symbols. Both are remembered on this device (Settings.chartExtensions,
-// Settings.showNotesBy, DEVICE_SETTINGS). The improvisation lead sheet's "Colours while playing" too (Settings.txColoursLive). A screen without the provider keeps the switches for its own lifetime.
+// Settings.showNotesBy, DEVICE_SETTINGS). The improvisation lead sheet's "Colours while playing" too (Settings.txColoursLive), and its "Show the keyboard" (Settings.improvKeys). A screen without the provider keeps the switches for its own lifetime.
 
 import { createContext, useContext, useState, type ReactNode } from 'react';
 import type { Settings } from '../storage/progress';
@@ -19,6 +19,9 @@ interface Prefs {
   /** The live lead sheet's "Colours while playing" (Settings.txColoursLive). */
   txColours: boolean;
   setTxColours: (on: boolean) => void;
+  /** An improvisation take's keyboard under the staff (Settings.improvKeys). */
+  keys: boolean;
+  setKeys: (on: boolean) => void;
 }
 const Ctx = createContext<Prefs | null>(null);
 
@@ -31,6 +34,8 @@ export function ChartPrefsProvider({ settings, onSettings, items = {}, children 
     items,
     txColours: !!settings.txColoursLive,
     setTxColours: (on) => onSettings?.({ txColoursLive: on }),
+    keys: !!settings.improvKeys,
+    setKeys: (on) => onSettings?.({ improvKeys: on }),
   };
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
@@ -47,6 +52,13 @@ export function useTxColours(): [boolean, (on: boolean) => void] {
   const p = useContext(Ctx);
   const [own, setOwn] = useState(false);
   return p ? [p.txColours, p.setTxColours] : [own, setOwn];
+}
+
+/** An improvisation take's "Show the keyboard" (remembered per device under a provider; off by default). */
+export function useImprovKeys(): [boolean, (on: boolean) => void] {
+  const p = useContext(Ctx);
+  const [own, setOwn] = useState(false);
+  return p ? [p.keys, p.setKeys] : [own, setOwn];
 }
 
 /** A step's Show notes switch: the remembered choice, else `dflt` (from the items, when the provider gives them). */

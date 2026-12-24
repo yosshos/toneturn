@@ -11,6 +11,9 @@
 import { VERDICT_PROFILES } from '../engine/verdict/bar';
 import { useEffect, useMemo, useRef, useState, type MutableRefObject, type ReactNode } from 'react';
 import { ScoreView, cursorPos, type ScoreOverlayCtx } from './ScoreView';
+import { landLegend, type LandLayer } from './LandingPatches';
+import { landMarks, type LandMark, type LandResult } from '../engine/landing';
+import { LAND_WINDOW } from '../engine/ruleCards';
 import { useWide as useFills } from './pageRoom';
 import { Button, Legend, Segmented, Sheet, Tap, Toggle, type LegendItem } from './kit';
 import { Icon } from './icons';
@@ -80,6 +83,13 @@ const range = (a: number, b: number) => (a === b ? `${a}` : `${a}–${b}`);
 
 // ───────────────────────────── the lead sheet ─────────────────────────────
 
+/** The take with its missed landings shown: the note heard there is red too, though the scale has it (display only: nothing is graded
+ *  or counted from it). */
+function withMisses(t: Transcript, land: LandLayer | null | undefined): Transcript {
+  const bad = (land?.results ?? []).filter((r) => r.state === 'missed');
+  if (!bad.length) return t;
+  return { ...t, colour: t.colour.map((c, i) => (c === 'in' && bad.some((r) => r.played === t.piece.notes[i].midi && Math.abs(t.piece.notes[i].start - r.beat) <= LAND_WINDOW + 1e-6) ? 'out' : c)) };
+}
 /** The marks the shared staff paints: 'in' as its right mark, 'out' as its wrong mark (+ the ring here); 'ink' none. */
 function marksOf(t: Transcript): Map<number, NoteMark> {
   const m = new Map<number, NoteMark>();
@@ -146,6 +156,8 @@ function overlayOf(
     stand?: boolean;
     /** The bars a take's line is about (stageSay): outlined on the result. */
     say?: readonly number[];
+    /** The beats a landing patch stands on: no slash there. */
+    landed?: ReadonlySet<number>;
   },
 ) {
   return (c: ScoreOverlayCtx) => {
@@ -174,7 +186,10 @@ function overlayOf(
             {role === 'improvise' &&
               !played.has(bi) &&
               Array.from({ length: Math.round(t.meter) }, (_, q) => {
-                const x = x0 + ((q + 0.5) * (x1 - x0)) / t.meter;
+                // (at its beat's own place, where a note will stand: ScoreView beatGrid)
+                const p = o.landed?.has(bi * t.meter + q) ? null : cursorPos(geo, bars, k * t.meter + q);
+                if (!p) return null;
+                const x = (p.left / 100) * geo.width;
                 return <path key={q} className="tx-slash" d={`M${x - 7} ${staff + 29}l10 -18h4l-10 18z`} data-tx-slash={q + 1} />;
               })}
           </g>,
@@ -332,7 +347,9 @@ export function LeadSheet({
   bass,
   roles,
   say,
+  land,
 }: {
+  /** The notes to land on, and what became of them (engine/landing.ts). */ land?: LandLayer | null;
   t: Transcript;
   /** A bass staff all along, or none (LiveLeadSheet): a staff that came with the first low note set the whole sheet again. */
   bass?: boolean;
@@ -356,7 +373,9 @@ export function LeadSheet({
     const played = new Set(t.piece.notes.map((n) => n.bar));
     return new Set(roles.flatMap((r, b) => (r === 'improvise' && !played.has(b) ? [b] : [])));
   }, [roles, t]);
-  const marks = useMemo(() => marksOf(t), [t]);
+  const shown = useMemo(() => withMisses(t, land), [t, land]);
+  const marks = useMemo(() => marksOf(shown), [shown]);
+  const landed = useMemo(() => new Set(land?.marks.map((m) => m.beat)), [land]);
   const to = Math.min(t.bars - 1, from + count - 1);
   const grand = bass ?? t.piece.notes.some((n) => n.hand === 'L');
   const piece = useMemo(() => (bass === false && t.piece.notes.some((n) => n.hand === 'L') ? { ...t.piece, notes: t.piece.notes.map((n) => ({ ...n, hand: 'R' as const })) } : t.piece), [t, bass]);
@@ -374,7 +393,9 @@ export function LeadSheet({
         onBar={onBar ? (b) => onBar(b + 1) : undefined}
         timeSig={from === 0}
         chordRow={chords}
-        overlay={overlayOf(t, { sel, now, cursor, lang, roles, say, big: line < 4, stand: fill })}
+        overlay={overlayOf(shown, { sel, now, cursor, lang, roles, say, landed, big: line < 4, stand: fill })}
+        land={land}
+        beatGrid
         noRest={noRest}
         {...(fill ? { fitNext: 'whole' as const, writing: true } : {})}
       />
@@ -592,7 +613,7 @@ function CreditRow({ c, lang, every }: { c: LhResultCredit; lang: Lang; every?: 
 
 /** The legend of the colours on screen (every set of marks has one). `inline` (the phone): the kit's one-line legend,
  *  both hands' marks in one row group (a head and a voicing box need no hand title), so the result fits one screen. */
-export function TxLegend({ t, mode, lang, inline, more = [] }: { t: Transcript; mode: TranscriptMode; lang: Lang; inline?: boolean; /** The bar map's marks (the phone: one legend under the map). */ more?: LegendItem[] }) {
+export function TxLegend({ t, mode, lang, inline, more = [], before = [], only }: { /** Only these marks (by id); absent: all. */ only?: ReadonlySet<string>; /** Marks that come first in the line (the landing patches). */ before?: LegendItem[]; t: Transcript; mode: TranscriptMode; lang: Lang; inline?: boolean; /** The bar map's marks (the phone: one legend under the map). */ more?: LegendItem[] }) {
   if (mode === 'open')
     return (
       <Legend
@@ -639,11 +660,11 @@ export function TxLegend({ t, mode, lang, inline, more = [] }: { t: Transcript; 
     ...items.filter((it) => it.id === 'appr'),
   ];
   const voiced = t.lh === 'voicings';
-  if (inline) return <Legend lang={lang} items={joined(voiced ? [...rh, ...lh] : rh)} inline data-tx-legend={voiced ? 'both' : 'rh'} />;
+  if (inline) return <Legend lang={lang} items={[...before, ...joined((voiced ? [...rh, ...lh] : rh).filter((x) => !only || only.has(x.id)))]} inline data-tx-legend={voiced ? 'both' : 'rh'} />;
   // the desk (SPEC-LH-COMP-AXIS B4 mockup): one card — the right hand, the left hand, the bar map, each with its title
   return (
     <>
-      <Legend lang={lang} title={voiced ? tx('rh', lang) : undefined} items={rh} data-tx-legend="rh" />
+      <Legend lang={lang} title={voiced ? tx('rh', lang) : undefined} items={[...before, ...rh]} data-tx-legend="rh" />
       {voiced && <Legend lang={lang} title={tx('lhT', lang)} items={lh} data-tx-legend="lh" />}
       {more.length > 0 && <Legend lang={lang} title={tx('mapT', lang)} items={more} data-tx-legend="map" />}
     </>
@@ -802,6 +823,8 @@ export interface TxSource {
   band: (beatS: number, b0: number) => NoteEvent[];
   /** The notes the take writes out (Drill.notes): played as written, by the rules. */
   written?: Drill['notes'];
+  /** The notes the take asks to land on (engine/landing.ts). */
+  land?: readonly LandMark[];
 }
 /** A note heard while the take runs. */
 export interface HeardNote {
@@ -810,7 +833,7 @@ export interface HeardNote {
   dur?: number;
 }
 /** A Drills / Repertoire improvisation take's source: its stage goal, its key, its own band. */
-export const txSourceOf = (d: Drill): TxSource => ({ g: d.goal.stage!, written: d.notes, meter: d.meter || 4, fifths: fifthsOfSig(d.keySig), band: (beatS, b0) => backingEvents(d, beatS, true, (b) => (b - b0) * beatS) });
+export const txSourceOf = (d: Drill): TxSource => ({ g: d.goal.stage!, written: d.notes, land: landMarks(d, fifthsOfSig(d.keySig)), meter: d.meter || 4, fifths: fifthsOfSig(d.keySig), band: (beatS, b0) => backingEvents(d, beatS, true, (b) => (b - b0) * beatS) });
 /** The take played back: the notes as recorded (MIDI on the app's piano) and, by choice, the band — the playing bar reported. */
 function usePlayback(src: TxSource, notes: readonly CapturedNote[], bpm: number, meter: number) {
   const [on, setOn] = useState(false);
@@ -952,7 +975,9 @@ export function TakeTranscript({
   lh: lhRes = null,
   say,
   compOut = false,
+  landed,
 }: {
+  /** What became of the take's landings (landing.ts landResults). */ landed?: readonly LandResult[] | null;
   src: TxSource;
   notes: readonly CapturedNote[];
   bpm: number;
@@ -969,6 +994,7 @@ export function TakeTranscript({
 }) {
   const { g, meter, fifths } = src;
   const t = useMemo(() => transcriptOf(g, notes, { meter, fifths, mode, bpm, comp: compOut }), [g, notes, meter, fifths, mode, bpm, compOut]);
+  const land = useMemo<LandLayer | null>(() => (src.land?.length && landed ? { marks: src.land, results: landed } : null), [src.land, landed]);
   const wide = useWide();
   const grand = t.lh !== 'none';
   const shape = pageShape(wide, grand, false);
@@ -1032,6 +1058,7 @@ export function TakeTranscript({
     },
     { mark: <Icon k="swap" size={14} />, label: tx('swipe', lang), id: 'map-swipe' },
   ];
+  const landMarksWords = land ? landLegend(land, lang) : [];
   const sheet = (
     <div
       className="tx-swipe"
@@ -1041,7 +1068,7 @@ export function TakeTranscript({
         sx.current = null;
       }}
     >
-      <LeadSheet t={t} from={page} count={per} line={shape.line} lang={lang} sel={sel} now={listen ? (pb.on ? pb.bar : demoNow) : null} onBar={tapBar} say={say} />
+      <LeadSheet t={t} from={page} count={per} line={shape.line} lang={lang} sel={sel} now={listen ? (pb.on ? pb.bar : demoNow) : null} onBar={tapBar} say={say} land={land} />
     </div>
   );
   return (
@@ -1135,7 +1162,7 @@ export function TakeTranscript({
             </Tap>
           </div>
         )}
-        {!wide && <TxLegend t={t} mode={mode} lang={lang} inline more={allShown ? [] : mapMarks} />}
+        {!wide && <TxLegend t={t} mode={mode} lang={lang} inline more={allShown ? [] : mapMarks} before={landMarksWords} />}
       </section>
       {mode === 'open' && (
         <p className="tx-note tx-open-note" data-tx-open-note="1">
@@ -1216,7 +1243,7 @@ export function TakeTranscript({
       {!listen && !selecting && mode === 'graded' && lhRes?.credit && <CreditRow c={lhRes.credit} lang={lang} every={g.lhFree === 'line4'} />}
       {wide && (
         <section className="tx-card k-card" data-tx-legend-card="1">
-          <TxLegend t={t} mode={mode} lang={lang} more={allShown ? [] : mapMarks.filter((m) => m.id !== 'map-swipe')} />
+          <TxLegend t={t} mode={mode} lang={lang} more={allShown ? [] : mapMarks.filter((m) => m.id !== 'map-swipe')} before={landMarksWords} />
         </section>
       )}
       {selecting ? (
@@ -1353,7 +1380,10 @@ export function LiveLeadSheet({
   given,
   bass,
   held = false,
+  landed,
 }: {
+  /** What became of the notes to land on: the take is over, or "Colours while playing" is on. Absent: every patch stays violet. */
+  landed?: readonly LandResult[] | null;
   /** The take is over and the next one comes by itself: the same page with what was played, no "now". */
   held?: boolean;
   /** The take's form (a stage drill's txSourceOf, or Play-along's open goal over its chart). */
@@ -1394,13 +1424,14 @@ export function LiveLeadSheet({
       }),
     [g, notes, meter, fifths, colours, open, bpm],
   );
+  const land = useMemo<LandLayer | null>(() => (src.land?.length ? { marks: src.land, results: landed ?? null, now: beat >= 0 ? beat : null } : null), [src.land, landed, beat]);
   const wide = useWide();
   // (a screen the sheet fills, ScoreView fitNext 'whole': two lines at the size their room gives, the next one always in view)
   const fills = useFills();
   const short = useShort() && !fills;
   const shape = pageShape(wide, false, true, short);
   // (between two takes: the page of the first note against the rules, else the page the take ended on)
-  const bad = held ? t.colour.indexOf('out') : -1;
+  const bad = held ? withMisses(t, land).colour.indexOf('out') : -1;
   const lastBar = Math.max(1, ...t.piece.notes.map((n) => n.bar + 1));
   const bar = beat >= 0 ? Math.min(t.bars, Math.floor(beat / meter) + 1) : !held ? 1 : bad >= 0 ? t.piece.notes[bad].bar + 1 : Math.min(t.bars, lastBar);
   const from = Math.floor((bar - 1) / shape.per) * shape.per;
@@ -1414,7 +1445,7 @@ export function LiveLeadSheet({
             <small>{tx('written', lang)}</small>
           </h4>
         )}
-        <LeadSheet t={t} from={from} count={shape.per} line={shape.line} lang={lang} cursor={beat >= 0 ? beat : null} fill={fills} roles={roles} bass={fills ? bass : undefined} />
+        <LeadSheet t={t} from={from} count={shape.per} line={shape.line} lang={lang} cursor={beat >= 0 ? beat : null} fill={fills} roles={roles} bass={fills ? bass : undefined} land={land} />
         {/* (a stage's take keeps the switch by its "To pass") */}
         {!roles && (
           <div className="tx-hint">
@@ -1427,10 +1458,19 @@ export function LiveLeadSheet({
   );
 }
 
-/** The two colours of a take held between two takes, in words (one line). */
-export function HeldLegend({ src, lang }: { src: TxSource; lang: Lang }) {
+/** One line of words for every mark on the live sheet: the landing patches, and the notes' two colours once they are coloured. */
+export function LiveLegend({ src, heard, landed, colours, lang }: { src: TxSource; heard: readonly HeardNote[] | null; landed?: readonly LandResult[] | null; colours: boolean; lang: Lang }) {
+  // (only the marks that are there: a take without a red note does not explain one)
+  const shown = useMemo(() => {
+    if (!colours) return undefined;
+    const ns = classifyNotes({ ...src.g, feel: 'straight' }, (heard ?? []).map((n) => ({ beat: n.beat, dur: n.dur ?? 0.5, midi: n.midi })), src.written);
+    const missed = landed?.some((x) => x.state === 'missed');
+    return new Set([...(ns.some((n) => n.rule === 'in') ? ['in'] : []), ...(missed || ns.some((n) => n.rule === 'out') ? ['out'] : []), ...(ns.some((n) => n.appr) ? ['appr'] : []), 'fit', 'nofit']);
+  }, [src, heard, landed, colours]);
   const t = useMemo(() => transcriptOf(src.g, [], { meter: src.meter, fifths: src.fifths, mode: 'live' }), [src]);
-  return <TxLegend t={t} mode="live" lang={lang} inline />;
+  const items = src.land?.length ? landLegend({ marks: src.land, results: landed ?? null }, lang) : [];
+  if (colours) return <TxLegend t={t} mode="live" lang={lang} inline before={items} only={shown} />;
+  return items.length ? <Legend inline lang={lang} items={items} data-tx-legend="land" /> : null;
 }
 
 export { selectionBeats };
