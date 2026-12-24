@@ -124,13 +124,14 @@ export interface OwnView {
   /** Why the choice waits, or why a button stops (one short line); null when everything applies. */
   reason: string | null;
 }
+/** (over the cap by the coach's own ask, "up to ♩79" beside ♩81 would contradict itself: the top is said without a number) */
 export function ownView(plan: OwnPlan, coach: number, steps: number, lang: 'he' | 'en', running = false): OwnView {
   const own = plan.kind === 'fast' || plan.kind === 'slow';
   // the learner's own ♩ even while a held take keeps the coach's: the choice is visible at once ("next ♩88")
   const mine = steps !== 0 ? ownMarksCapped(plan, coach, steps) : coach;
   const bpm = own ? plan.bpm : mine;
   const held = steps !== 0 && !!plan.hold && !own;
-  const reason = held ? ownHoldLine(plan.hold!, lang) : !plan.up && plan.top ? ownTopLine(plan.top, lang) : !plan.down && steps < 0 ? (lang === 'he' ? 'זה הקצב הנמוך ביותר.' : 'That is the lowest mark.') : null;
+  const reason = held ? ownHoldLine(plan.hold!, lang) : !plan.up && plan.top ? (Math.round(bpm) > plan.top ? (lang === 'he' ? 'זה הקצב הגבוה ביותר.' : 'That is the highest mark.') : ownTopLine(plan.top, lang)) : !plan.down && steps < 0 ? (lang === 'he' ? 'זה הקצב הנמוך ביותר.' : 'That is the lowest mark.') : null;
   return { bpm, next: running || held, down: plan.down, up: plan.up, reason };
 }
 /** The learner's marks off the coach's ask, never over the cap the plan carries. */

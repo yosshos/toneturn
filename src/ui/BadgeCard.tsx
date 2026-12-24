@@ -5,7 +5,7 @@
 
 import { useEffect, useRef } from 'react';
 import type { EarnedBadge, Lang } from '../engine/badgeTypes';
-import { alsoLine, badgeKicker, badgeName, factParts, factText, instCourse, tierAria } from '../engine/badgeText';
+import { alsoLine, badgeKicker, badgeName, courseName, factParts, factText, instCourse, tierAria } from '../engine/badgeText';
 import { BadgeDisc } from './BadgeDisc';
 import { FactLine } from './BadgeShelfBits';
 import '../badges.css';
@@ -29,7 +29,7 @@ export function BadgeCard({ badge, also = [], lang, onDone }: { badge: EarnedBad
   const course = instCourse(badge.def, badge.inst);
   const kicker = badgeKicker(course, lang);
   const name = badgeName(badge, lang);
-  const line = alsoLine(also.map((b) => badgeName(b, lang)), lang);
+  const line = alsoLine(also.map((b) => { const n = badgeName(b, lang), c = instCourse(b.def, b.inst); return n === name && c ? `${n} (${courseName(c, lang)})` : n; }), lang);
   const aria = tierAria(badge.tier, badge.of, lang);
   return (
     <div className="bdg-card-backdrop" data-badge-card={badge.key}>

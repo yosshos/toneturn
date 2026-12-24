@@ -172,6 +172,10 @@ export function nextAsk(now: Ask, next: Ask, o: { passage?: boolean } = {}): Nex
         ? { en: 'Once more', he: 'עוד פעם' }
         : now.bpm === null
           ? { en: 'With the click', he: 'עם הקליק' }
+          : now.pace && next.pace && now.bpm && (b - a) * (next.bpm - now.bpm) < -1e-6
+            ? b > a // (another note value: the ♩ goes one way and the notes the other)
+              ? { en: 'Shorter notes', he: 'צלילים קצרים יותר' }
+              : { en: 'Longer notes', he: 'צלילים ארוכים יותר' }
           : b > a + 1e-6
             ? { en: 'Faster', he: 'מהר יותר' }
             : b < a - 1e-6

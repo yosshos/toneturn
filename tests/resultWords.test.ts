@@ -53,7 +53,10 @@ describe('what is asked next', () => {
     expect(askText(nextAsk(A({}), A({})), 'en')).toBe('Once more · ♩ 41');
     expect(askText(nextAsk(A({}), A({ bpm: null })), 'en')).toBe('Once more · no click');
     // (the ♩ falls because the note value changed: the notes are faster)
-    expect(askText(nextAsk(A({ bpm: 100, pace: 1.67 }), A({ bpm: 60, pace: 2 })), 'en')).toBe('Faster · ♩ 60');
+    expect(askText(nextAsk(A({ bpm: 100, pace: 1.67 }), A({ bpm: 60, pace: 2 })), 'en')).toBe('Shorter notes · ♩ 60');
+    // (quarters at 60, then the same item in eighths at 43)
+    expect(askText(nextAsk(A({ bpm: 60, pace: 60 }), A({ bpm: 43, pace: 86 })), 'he')).toBe('צלילים קצרים יותר · ♩ 43');
+    expect(askText(nextAsk(A({ bpm: 60, pace: 60 }), A({ bpm: 66, pace: 132 })), 'en')).toBe('Faster · ♩ 66');
   });
   it('the other hand is named alone; another item by its name; another passage', () => {
     const L = A({ id: 'b', title: { en: 'C major · 2 oct · LH', he: '⁨C⁩ מז׳ור · 2 אוק׳ · יד שמאל' }, hand: 'L', bpm: 34 });

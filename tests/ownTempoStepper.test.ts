@@ -14,6 +14,10 @@ describe('the one tempo stepper (owner 2026-12-13)', () => {
     const p = ownResolve({ coach: 110, steps: 8, target: 140, plain: true });
     expect([p.bpm, p.kind]).toEqual([140, 'fast']);
     expect(ownView(p, 110, 8, 'en').bpm).toBe(140);
+    // the coach's own ask over the cap (81, cap 79): the top is said, never a lower number beside it
+    const over = ownResolve({ coach: 81, steps: 0, target: 66, plain: true });
+    expect(over.up).toBe(false);
+    expect(ownView(over, 81, 0, 'en').reason).toBe('That is the highest mark.');
     // and down from ♩144: 140, 138
     expect(ownMarks(144, -1, 140)).toBe(140);
     expect(ownMarks(144, -2, 140)).toBe(138);

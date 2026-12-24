@@ -4200,7 +4200,7 @@ function DrillRun({ onMode, subW, lang, ds, cal, queue, start, items, onTake, on
   /** A coach take as the strip names it: its stage (free time, quarters) or its tempo in the note value played. */
   const askOfTake = (t: CoachTake): Ask => {
     const st = cStageOf(t);
-    return askAt(t.drill, st === 'free' ? null : st === 'quarters' ? QUARTERS_BPM : t.bpm, st ? null : (t.play ?? null));
+    return askAt(t.drill, st === 'free' ? null : st === 'quarters' ? QUARTERS_BPM : t.bpm, st === 'quarters' ? { bpm: QUARTERS_BPM, per: 1 } : st ? null : (t.play ?? null));
   };
   // The coach after a take: its line (spoken / shown), then the next take starts by itself — no button (owner 2026-11-21).
   const coachNext = (m: TakeMetrics, xp: number, dl?: { voidLine?: DiagLineT; gradedLine?: DiagLineT }) => {
@@ -4512,7 +4512,7 @@ function DrillRun({ onMode, subW, lang, ds, cal, queue, start, items, onTake, on
   const stageTx = readA ? (he ? 'בלי קליק — קוראים ברצף, בקצב שלכם' : 'No click — read it through at your own pace') : rubatoOnly ? (he ? 'רובאטו: אקורד, עצירה, ואז המנגינה — בלי קצב' : 'Rubato: a chord, a stop, then the melody — no pulse') : stage === 'free' ? (he ? `בלי קצב — הצלילים בלבד (${freeN}/${RUBATO_CLEAN})` : `Free time — the notes only (${freeN}/${RUBATO_CLEAN})`) : stage === 'quarters' ? (he ? `ברבעים, ${tempoMark(60, 'he')} — צליל על כל פעמה` : 'In quarters, ♩60 — a note on every beat') : null;
   // ── The result strip (owner-approved 2026-12-23): what is asked next, read from the take that will start; how it starts ──
   const resInput: ResultInput = drill.sung || inputSource(drill).src === 'mic' ? 'mic' : isDrumDrill(drill) ? 'drums' : isGuitarDrill(drill) ? 'strings' : 'keys';
-  const askAt = (d: Drill, at: number | null, play?: { bpm: number; per: number } | null): Ask => ({ id: d.itemId, title: { en: shortTitle(d.title.en), he: shortTitle(d.title.he) }, hand: d.spec.hands ?? null, bpm: d.untimed ? null : (play?.bpm ?? at), unit: d.pulse === 8 ? '♪' : '♩', ...(at !== null ? { pace: at * npbOf(d) } : {}) });
+  const askAt = (d: Drill, at: number | null, play?: { bpm: number; per: number } | null): Ask => ({ id: d.itemId, title: { en: shortTitle(d.title.en), he: shortTitle(d.title.he) }, hand: d.spec.hands ?? null, bpm: d.untimed ? null : (play?.bpm ?? at), unit: d.pulse === 8 ? '♪' : '♩', ...(at !== null ? { pace: play ? play.bpm * play.per : at * npbOf(d) } : {}) });
   /** A list run's take of `d` as its next one would start: its free or quarters stage, else its tempo (in the note value played). */
   const listAsk = (d: Drill, at: number): Ask => {
     const st = noRubatoFor(d, atTarget || !!round) ? null : rubatoStage(stateOf(d), d);
@@ -4521,7 +4521,7 @@ function DrillRun({ onMode, subW, lang, ds, cal, queue, start, items, onTake, on
   /** The list run's take just played, and the one after it. */
   const listNext = (): NextAsk | null => {
     if (round || fgTrain) return null;
-    const cur: Ask = stageRes || drill.rubatoOnly ? askAt(drill, stageRes?.stage === 'quarters' ? QUARTERS_BPM : null) : askAt(drill, Math.round(res?.m.bpm || bpm), takePlay(drill, Math.round(res?.m.bpm || bpm)));
+    const cur: Ask = stageRes || drill.rubatoOnly ? askAt(drill, stageRes?.stage === 'quarters' ? QUARTERS_BPM : null, stageRes?.stage === 'quarters' ? { bpm: QUARTERS_BPM, per: 1 } : null) : askAt(drill, Math.round(res?.m.bpm || bpm), takePlay(drill, Math.round(res?.m.bpm || bpm)));
     // (the run says its next tempo with the line when the same item comes again; none said: the list goes on)
     const same = !!hf && (res ? !!res.voided || hf.bpm !== undefined : stageRes ? stageRes.m.verdict === 'clean' || hfMiss.current < 3 : true);
     if (same) return nextAsk(cur, listAsk(drill, hf!.bpm ?? bpm), { passage: !res?.voided && anewNext });
