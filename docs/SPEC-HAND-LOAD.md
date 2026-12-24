@@ -319,6 +319,7 @@ Then the other hand's form of the same exercise goes on where that hand left it,
 | `HAND_TURN_MS` | 2 min of practice time | **guess**; the time the key session gives a short visit (`SHORT_VISIT_MS`) and this spec's `REST_MIN_S` |
 | `WEAK_HAND_SHARE` | 2 : 1 | owner 2026-12-21 (Chang §II.20) |
 | `HAND_GAP_ON` / `HAND_GAP_FULL` | 0.10 / 0.30 | **guess** (SPEC-HAND-BALANCE §3.4), read on this exercise's two items only |
+| `TURN_ON_MISS` | 1.5 | **guess**: a turn does not end on a miss, the hand plays it again first, up to this much of its turn (the rotation's visits end on a clean take too) |
 | `LIMIT_BACK` | 1 | **guess**: a hand at its limit is tried once more after the other hand's turn |
 | `TAKE_IDLE_MS` / `EVEN_MS` | 15 s / 10 s | **guess**: what a take may count past its music; two times that are even |
 
@@ -327,6 +328,10 @@ None was set from the logs: until 0.265 a paused take was not kept (about half o
 `src/engine/drills/eachHand.ts` finds the other hand's form when the level lists one hand only (broken 3rds, triads and 7ths of the harmonised scale; catalogue items at the same tier or lower). Such a twin is served for the balance: the level's pass, order, need and minutes read the level's own items.
 
 Where the rule is read: `drills/coach.ts` (the workout's blocks, licks, one exercise's climb, By topic, a homework), `drills/keyCoach.ts` (the key session's hand-split stages; it replaces the take count of `handFirst`), `piece/stages.ts` (hands-separate passes).
+
+In the key session a hand whose turn ends at its target leaves the thinner click (up to three takes) for its next turn, after the other hand's climb; the climb past the target is cut there.
+
+What a stop (Pause) does here: nothing. Its notes count in the silent load only; the hands' turns read the takes the coach gets.
 
 Exceptions, with the reason: a teacher's "exactly this" (the teacher set the order); a one-hand exercise By topic (the learner chose it: its keys rotate, the exercise stays); First steps and note reading (each hand has a lesson of its own); improvisation stages and licks (the right hand's by nature: another exercise, not a left-hand form); other instruments (both hands work in every exercise).
 
