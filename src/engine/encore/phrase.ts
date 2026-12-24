@@ -686,7 +686,7 @@ const tabOf = (neck: NeckResult, i: number): Partial<ExpNote> => {
  */
 export function phraseNeck(l: Lick, key: number, inst: LickInstrument): NeckResult & { shift: number } {
   const tu = tuningOf(inst);
-  const maxFret = neckOfTuning(tu.instrument).phraseFret;
+  const maxFret = neckOfTuning(tu).phraseFret;
   const home = l.homeKey ?? 0;
   const base = { open: tu.open, maxFret };
   const hp = phrasePitches(l, home, inst).rh;

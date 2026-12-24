@@ -932,7 +932,7 @@ export function bassTuningOf(s: Pick<Settings, 'bassTuning' | 'tuning'>): string
 
 /** The neck games and pictures draw (final bass check): the bass course → the player's bass tuning, else the guitar's. */
 export function neckTuningOf(s: Pick<Settings, 'bassTuning' | 'tuning' | 'activeCourse'>): string | undefined {
-  const p = courseProfile(s.activeCourse);
+  const p = courseProfile(s.activeCourse, { bassTuning: bassTuningOf(s) });
   return p?.bassLine ? (bassTuningOf(s) ?? p.neck?.tuning) : s.tuning;
 }
 
