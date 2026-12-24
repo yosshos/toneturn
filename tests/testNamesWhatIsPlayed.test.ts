@@ -1,6 +1,6 @@
 // Reviewer 2, 2026-12-24 (item 13): the level test's chip said "C major" over C phrygian and C mixolydian and "B♭ major" over
 // the chromatic scale, which began on A♯.
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import '../src/engine/topics';
 import { families, levelDrills } from '../src/engine/drills/plan';
 import { generate, keyName, SCALE_T } from '../src/engine/drills/generate';
@@ -8,6 +8,8 @@ import { playedKey } from '../src/engine/drills/playedKey';
 import { drillKeyOf } from '../src/engine/drills/ladder';
 import type { Drill, DrillSpec } from '../src/engine/drills/types';
 
+// (every exercise of the piano: over 30 s on a loaded machine)
+vi.setConfig({ testTimeout: 300_000 });
 const scale = (type: keyof typeof SCALE_T, key: number, more: Partial<DrillSpec> = {}): Drill => generate({ family: 'scales', kind: 'scale', hands: 'R', key, scale: type, octaves: 2, ...more } as DrillSpec);
 const major = [0, 2, 4, 5, 7, 9, 11];
 const pcs = (d: Drill): Set<number> => new Set(d.notes.map((n) => (((n.pitch - drillKeyOf(d)) % 12) + 12) % 12));
