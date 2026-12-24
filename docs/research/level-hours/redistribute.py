@@ -268,7 +268,7 @@ for r in D.values():
 
 # ---- 2026-12-24 evening: form-level splits, the Harris scale forms, parents of the 107 steps
 _ns = {}; exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'parents_data.py'), encoding='utf-8').read(), _ns)
-PARENT = _ns['P']; SCALE_FORMS = _ns['SCALE_FORMS']
+PARENT = _ns['P']; SCALE_FORMS = _ns['SCALE_FORMS']; OWNIDEA = _ns['OWNIDEA']; FORMGROUP = _ns['FORMGROUP']
 FORMSPLIT = {'arpeggios-13': [(1, lambda s: s['hands'] in ('R', 'L')), (4, lambda s: s['hands'] == 'RL')],
              'arpeggios-6': [(6, lambda s: s.get('octaves') == 4), (7, lambda s: s.get('octaves') != 4)],
              'arpeggios-15': [(7, lambda s: not s.get('minor')), (8, lambda s: bool(s.get('minor')))],
@@ -567,11 +567,11 @@ checks['targets'] = {i: tgt_of(D[i]) for i in D if D[i].get('sub')}
 def _plevel(par, kind):
     if kind == 'P': return int(re.sub(r'^V', '', par).split('.')[0])
     return D[par]['tier']
-OWN = {}; FORMOK = {}
+OWN = {i: 99 for i in OWNIDEA}; FORMOK = {}
 for i, (par, kind, conf) in PARENT.items():
-    d = abs((D[i]['tier'] or 0) - _plevel(par, kind))
+    d = 0 if i in _ns['LATE'] else abs((D[i]['tier'] or 0) - _plevel(par, kind))
     (OWN if d > 2 else FORMOK)[i] = d
-checks['rform'] = RFORM; checks['own'] = sorted(OWN); checks['own_gap'] = OWN
+checks['ownidea'] = {i: list(v) for i, v in OWNIDEA.items()}; checks['formgroup'] = {i: list(v) for i, v in FORMGROUP.items()}; checks['rform'] = RFORM; checks['own'] = sorted(OWN); checks['own_gap'] = OWN
 STAY = 'k-tpair-1 k-tpair-2 k-tpair-3 k-tpair-4 k-tpair-5 k-harrisline-10 k-harrisline-13 k-harrisline-14 k-harrisline-19 harris-7 harris-8 k-solo-5 jazz-5'.split()
 checks['stay'] = STAY
 checks['tchanges'] = tchanges
