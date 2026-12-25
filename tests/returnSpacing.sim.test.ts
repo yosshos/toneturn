@@ -20,16 +20,28 @@ describe('#5: items at their target return for the checks they owe', () => {
   // `asked`: of the takes that check an item that came back, how many are asked at its target tempo and not under it. Measured 2026-12-25 over
   // forty classical learners of 25 workouts: 0.900, and 0.022 from one learner to the next (the same forty before 1ed5d42ff: 0.901). 0.9 for one
   // learner was the toss of a coin (19 of 40 over it): the limit is two spreads under what was measured. Ten jazz learners: 0.929, none under 0.9
-  for (const [track, floor, asked] of [['jazz', 25, 0.9], ['classical', 10, 0.856]] as const)
+  //
+  // 2026-12-25, after 0.268 (bisected, both owner decisions of 2026-12-24): 8a0f25e64 (the plan, the workout and the coach choose keys of the
+  // learner's level only: a Level 0 player has one key, and the same few items return) and a59325d81 (a Level 0 workout holds one easy song:
+  // minutes leave the drills). Diligent beginner, 25 workouts, jazz / classical (889bad5be before, this code after):
+  //   distinct items met 145 / 112 -> 51 / 58; drill takes 1,520 / 1,010 -> 865 / 1,016; items passed 58 / 28 -> 25 / 21;
+  //   sessions that bring a new item 24 / 25 -> 16 / 20;
+  //   check takes asked at the target, all of them 0.936 / 0.897 -> 0.787 / 0.773, but only of the items that had reached their target
+  //   (the returns that owe a check, returnLib owedChecks) 262 of 262 / 156 of 157 -> 137 of 137 / 153 of 154: the check is asked at the target as
+  //   before; what fell is the share of takes on items still climbing (a cold take there is asked at the tempo reached, under the target:
+  //   18 / 17 of them before, 37 / 44 now). So `asked` counts the owed returns, with the same limits; `fresh` (sessions with a new item) follows
+  //   the smaller pool, two sessions under what is measured. The pass rules did not move.
+  for (const [track, floor, asked, fresh] of [['jazz', 25, 0.9, 14], ['classical', 10, 0.856, 18]] as const)
     it(`a diligent ${track} beginner: 25 daily workouts pass items (they passed ${track === 'jazz' ? 17 : 5} before), and new material still enters`, () => {
       const r = simulate({ p: diligent(), days: days(25), tracks: [track] });
       const n = numbers(r);
       expect(n.passed).toBeGreaterThanOrEqual(floor);
       expect(n.firstPass).toBeLessThanOrEqual(10);
       // what a return asks: the check at the target (never under it)
-      expect(sum(n.checksAtTarget) / sum(n.checks)).toBeGreaterThan(asked);
-      // new material in nearly every session, and the plans keep changing
-      expect(n.newItems.filter((x) => x > 0).length).toBeGreaterThanOrEqual(23);
+      expect(n.owedChecks.all).toBeGreaterThanOrEqual(30);
+      expect(n.owedChecks.atTarget / n.owedChecks.all).toBeGreaterThan(asked);
+      // new material in most sessions, and the plans keep changing
+      expect(n.newItems.filter((x) => x > 0).length).toBeGreaterThanOrEqual(fresh);
       expect(n.shapes).toBeGreaterThanOrEqual(18);
       expect(n.leads).toBeGreaterThanOrEqual(6);
       // an owed item is back within 2–3 sessions when it can be (never the next one while others wait)

@@ -209,6 +209,21 @@ export function newOpens(r: SimOut): number[] {
     }
   return out;
 }
+/** The check takes of items that had ALREADY reached their target (a clean take at the target before it): the returns that owe a check at the
+ *  target. A check on an item still climbing is asked at the tempo it has reached, under the target, and is not one (2026-12-25). */
+function owedChecks(r: SimOut): { all: number; atTarget: number } {
+  const best = new Map<string, number>();
+  const o = { all: 0, atTarget: 0 };
+  for (const s of r.sessions)
+    for (const t of s.takes) {
+      if (t.check && (best.get(t.item) ?? 0) >= PASS_SHARE - 1e-9) {
+        o.all++;
+        if (t.share >= PASS_SHARE - 1e-9) o.atTarget++;
+      }
+      if (t.clean) best.set(t.item, Math.max(best.get(t.item) ?? 0, t.share));
+    }
+  return o;
+}
 /** The sim's numbers in one line each (the report's table). */
 export function numbers(r: SimOut) {
   const items = Object.values(r.items).filter((x) => x.takes > 0);
@@ -235,6 +250,7 @@ export function numbers(r: SimOut) {
     chal: r.sessions.map((s) => s.takes.filter((t, i, a) => t.chal && !a[i - 1]?.chal).length),
     checks: r.sessions.map((s) => s.takes.filter((t) => t.check).length),
     checksAtTarget: r.sessions.map((s) => s.takes.filter((t) => t.check && t.share >= PASS_SHARE - 1e-9).length),
+    owedChecks: owedChecks(r),
     medGap: med(gaps),
     passedBy: tally([...r.passedAt.keys()]),
     atBy: tally(items.filter(atTarget).map((x) => x.itemId)),
