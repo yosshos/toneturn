@@ -16,11 +16,11 @@ const mod12 = (n: number) => ((n % 12) + 12) % 12;
 const TOKEN = /^([A-G][♯♭#b]?)([^/]*)(?:\/([A-G][♯♭#b]?))?$/u;
 const isDim = (rest: string): boolean => /^(°|dim|ø|m7♭5|m7b5)/.test(rest);
 const isMajor = (rest: string): boolean => /^(maj|6|add|$)/.test(rest);
-const std = (n: string): string => n.replace('#', '♯').replace('b', '♭');
+const std = (n: string): string => n.replace(/#/g, '♯').replace(/b/g, '♭');
 /** Is `v` a fifth above `i` as they are written (F♯7 → B, never G♭7 → B)? */
 const leads = (v: string, i: string): boolean => spellDegree(i, 7, '5') === v;
-/** A chart that goes round the keys has the letters of none of them. */
-const ROUND = 9;
+/** A chart that goes round the keys (all twelve roots, each about once) has the letters of none of them. */
+const goesRound = (pcs: readonly number[]): boolean => new Set(pcs).size === 12 && pcs.length < 24;
 
 /**
  * The symbols of a chart in a key, by their names (the same count, the same qualities). What was written stands, but for
@@ -42,7 +42,7 @@ export function namedChart(chart: readonly string[], key: ReturnType<typeof take
       return m && p ? [{ i, j, was: std(m[1]), rest: m[2], slash: !!m[3], wasBass: std(m[3] ?? ''), pc: mod12(p.root), bass: mod12(p.bass) }] : [];
     }),
   );
-  if (new Set(cs.map((c) => c.pc)).size >= ROUND) return [...chart];
+  if (goesRound(cs.map((c) => c.pc))) return [...chart];
   // (in the signs the chart is written in: ♯ ♭, or the lead sheets' # b)
   const ascii = bars.some((b) => b.some((x) => /^[A-G][#b]/.test(x)));
   const like = (n: string): string => (ascii ? n.replace('♯', '#').replace('♭', 'b') : n);
@@ -52,12 +52,18 @@ export function namedChart(chart: readonly string[], key: ReturnType<typeof take
     const c = cs[k];
     const mine = own(c.pc);
     const toFifth: boolean = next !== null && leads(c.was, next);
-    const foreign: boolean = isMajor(c.rest) && ![0, 5, 7].includes(degree(c.pc)) && k > 0 && leads(cs[k - 1].was, c.was);
+    // (a chord that stays for bars is led to where it starts)
+    let from = k;
+    while (from > 0 && cs[from - 1].was === c.was && isMajor(cs[from - 1].rest)) from--;
+    const foreign: boolean = isMajor(c.rest) && ![0, 5, 7].includes(degree(c.pc)) && from > 0 && leads(cs[from - 1].was, c.was);
     const elsewhere: boolean = foreign || (toFifth && next !== own(mod12(c.pc + 5)));
     // (the ii of such a V, F♯, C♯ or G♯ minor, keeps the V sharp too)
     const minorSharp = (y: typeof c): boolean => /^m(?!aj)/.test(y.rest) && /^[FCG]♯$/.test(y.was);
     const sharpByRight = isDim(c.rest) || toFifth || minorSharp(c) || (k > 0 && minorSharp(cs[k - 1]) && leads(cs[k - 1].was, c.was));
-    const root: string = elsewhere ? c.was : (mine ?? (c.was.endsWith('♯') && !sharpByRight ? chordRootOver(c.pc, false, key) : c.was));
+    // (its V has another letter now: the ii goes with it)
+    const after = cs[k + 1];
+    const withV = after && next !== after.was && leads(c.was, after.was) && !mine ? spellDegree(next!, 7, '5') : null;
+    const root: string = elsewhere ? c.was : withV && !/[𝄪𝄫]/u.test(withV) ? withV : (mine ?? (c.was.endsWith('♯') && !sharpByRight ? chordRootOver(c.pc, false, key) : c.was));
     next = root;
     if (root === c.was) continue;
     // (a slash bass that is a note of the chord keeps its place in it: F♯/A♯ is G♭/B♭)
@@ -81,7 +87,7 @@ export function nameChart(d: Drill): Drill {
   const pairs = new Map<string, string>();
   d.chart.forEach((was, i) => {
     const [a, b] = [was.split(/\s+/), chart[i].split(/\s+/)];
-    a.forEach((x, k) => { if (x !== b[k]) pairs.set(x, b[k]); });
+    a.forEach((x, k) => { if (x !== b[k]) pairs.set(std(x), std(b[k])); });
   });
   if (!pairs.size) return d;
   d.chart = chart;
@@ -91,11 +97,20 @@ export function nameChart(d: Drill): Drill {
     const [o, n] = [TOKEN.exec(x)![1], TOKEN.exec(y)![1]];
     if (o !== n) roots.set(o, n);
   }
-  // (a natural only with its quality, Bmaj7, never the letter of a form; the minor key at the end of a title is the key's name)
+  // a root the title names beside them (the triads of C♯ + D♯m over Bmaj7♯11) by the key's own letter too, unless the chart writes it so
+  const major = keyPcOf(key.fifths);
+  const kept = new Set(chart.flatMap((b) => b.split(/\s+/).map((x) => std(TOKEN.exec(x)?.[1] ?? ''))));
+  const own = (w: string): string => {
+    const pc = parseChord(w)?.root;
+    if (pc === undefined || kept.has(std(w)) || ![0, 2, 4, 5, 7, 9, 11].includes(mod12(pc - key.fifths * 7))) return w;
+    return nameOf(spellIn(60 + mod12(pc), major));
+  };
+  // (a natural only with its quality, Bmaj7, never the letter of a form; the minor key at the end of a title is the key's name;
+  // B♯ = ♯9 of A7 is a degree's)
   const words = (s: string): string =>
     s
-      .replace(/(?<!\p{L})[A-G](?:maj|m|6|7|9|13|add|sus|ø|°)[^\s,:;·()–|]*/gu, (w) => pairs.get(w) ?? w)
-      .replace(/(?<!\p{L})[A-G][♯♭#b](?!m$)/gu, (w) => roots.get(w) ?? w);
+      .replace(/(?<!\p{L})[A-G](?:maj|m|6|7|9|13|add|sus|ø|°)[^\s,:;·()–|]*/gu, (w) => pairs.get(std(w)) ?? w)
+      .replace(/(?<!\p{L})[A-G][♯♭#b](?!m$| =)/gu, (w) => roots.get(std(w)) ?? own(w));
   d.title = { en: words(d.title.en), he: words(d.title.he) };
   return d;
 }

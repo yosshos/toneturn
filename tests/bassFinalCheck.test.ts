@@ -171,15 +171,16 @@ describe('chord names spelled for the key (final check)', () => {
       for (const l of f.levels)
         for (const d of levelDrills(l, 'fifths-up')) {
           const key = d.spec.key % 12;
-          if (d.spec.minor || d.tonic?.minor /* a minor tune (Korobeiniki in Am): no sharp key, its reharm opens on B♭7 = the tritone sub of E7 */ || ![7, 2, 9, 4, 11].includes(key) || !d.chart || d.spec.family === 'b-walk' || d.spec.family === 'b-up-walk' || d.spec.family === 'b-keys' || /* HARMONY-REHARM: borrowed chords and mediants are spelled by function (♭VI in G = E♭) */ d.spec.family === 'b-counter' || /* b-ear 24: borrowed roots by ear, the same */ d.itemId.includes('mixear') || /^[A-G][♯♭]?m(?!aj)/.test(d.chart.find((c) => c) ?? '')) continue;
-          // a tune's borrowed chords are spelled by function (♭VI in D is B♭; the tune's own chart decides which chords are borrowed): a flat root there is right
-          // only on ♭II, ♭III, ♭VI or ♭VII of the key; every other chord of a sharp key is still spelled with sharps
+          if (/b/.test(d.keySig ?? '') /* B lydian: six flats, so C♭maj7♯11 */ || d.spec.minor || d.tonic?.minor /* a minor tune (Korobeiniki in Am): no sharp key, its reharm opens on B♭7 = the tritone sub of E7 */ || ![7, 2, 9, 4, 11].includes(key) || !d.chart || d.spec.family === 'b-walk' || d.spec.family === 'b-up-walk' || d.spec.family === 'b-keys' || /* HARMONY-REHARM: borrowed chords and mediants are spelled by function (♭VI in G = E♭) */ d.spec.family === 'b-counter' || /* b-ear 24: borrowed roots by ear, the same */ d.itemId.includes('mixear') || /^[A-G][♯♭]?m(?!aj)/.test(d.chart.find((c) => c) ?? '')) continue;
+          // a borrowed chord is spelled by function (♭VI in D is B♭, never A♯; E♭7 to D, B♭7 on its way to the IV of E): a flat root is
+          // right only on ♭II, ♭III, ♭V, ♭VI or ♭VII of the key (every family since the one naming, 2026-12-25; tests/chartNames.test.ts);
+          // every other chord of a sharp key is still spelled with sharps
           const borrowed = (ch: string): boolean => {
             const r = /^([A-G])♭/.exec(ch);
-            return !!r && [1, 3, 8, 10].includes((({ C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 } as Record<string, number>)[r[1]] - 1 - key + 24) % 12);
+            return !!r && [1, 3, 6, 8, 10].includes((({ C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 } as Record<string, number>)[r[1]] - 1 - key + 24) % 12);
           };
           for (const c of d.chart) {
-            const bar = d.spec.family === 'b-tune' ? c.split(' ').filter((ch) => !borrowed(ch)).join(' ') : c;
+            const bar = c.split(' ').filter((ch) => !borrowed(ch)).join(' ');
             expect(bar.includes('♭') && !bar.includes('7♭') && !bar.includes('♭5') && !bar.includes('♭9'), `${l.id} ${d.title.en}: ${d.chart.join(' ')}`).toBe(false);
           }
         }

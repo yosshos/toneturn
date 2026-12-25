@@ -35,9 +35,23 @@ describe('the chords of a chart', () => {
   });
   it('what goes to another key keeps its letters, and so does what was right', () => {
     for (const [sig, s] of [
-      ['Bb', 'B♭maj7|C♯m7 F♯7|Bmaj7'], ['C', 'F♯m7 B7|Emaj7 A7'], ['A', 'Amaj7 C7|Fmaj7 Ab7|Dbmaj7'], ['A', 'D#m7 G#7|C#m7 F#7|Bm7 E7|Amaj7'],
+      ['Bb', 'B♭maj7|C♯m7 F♯7|Bmaj7'], ['C', 'F♯m7 B7|Emaj7 A7'], ['G', 'G7  C7|F7  B♭7|E♭7  A♭7|D♭7  F♯7|B7  E7|A7  D7|G7'], ['A', 'Amaj7 C7|Fmaj7 Ab7|Dbmaj7'], ['A', 'D#m7 G#7|C#m7 F#7|Bm7 E7|Amaj7'],
       ['C', 'C7|F7|F♯°7|C7'], ['A', 'Bm A/C♯ B/D♯|E'], ['D', 'Em7 A7|Dmaj7 E♭7|Dmaj7'],
     ]) expect(chart(sig, s), s).toBe(s);
+  });
+  it('a whole tune is in its key too, however many roots it has', () => {
+    expect(chart('Gb', 'F♯maj7|Fm7♭5 A♯7|D♯m7|E♭m7|A♭m7|D♭7|G♭maj7|Bmaj7|Fm7♭5 E7|G7|Adim7')).toBe('G♭maj7|Fm7♭5 B♭7|E♭m7|E♭m7|A♭m7|D♭7|G♭maj7|C♭maj7|Fm7♭5 E7|G7|Adim7');
+    expect(drill('k-gig-12', 3).chart!.join('|')).not.toMatch(/[A-G]♯(maj|m|7)/);
+  });
+  it('the title names what the chart names', () => {
+    const d = drill('b-tpair-1', 1);
+    expect(d.title.en).toContain(d.chart![0]);
+    expect(d.title.en).toMatch(/^E \+ F♯ over C♯m7/);
+  });
+  it('a chord that stays has one name, and a ii goes with its V', () => {
+    expect(chart('D', 'Fm7|A#7|D#maj7|D#maj7|D#m7|G#7|C#maj7')).toBe('Fm7|A#7|D#maj7|D#maj7|D#m7|G#7|C#maj7');
+    expect(chart('G', 'Gmaj7|Dbm7 Gb7|Bmaj7|Am7 D7')).toBe('Gmaj7|C#m7 F#7|Bmaj7|Am7 D7');
+    expect(drill('k-ctone-4', 7, (s) => s.option === 1).title.en).toContain('B♯ = ♯9 of A7');
   });
   it('in the drills: E♭ minor and G♭, on the piano and the bass, chart and title', () => {
     expect(drill('k-vocab-5', 3, (s) => s.option === 13).chart!.join('|')).toMatch(/^Fm7♭5\|B♭7♭9\|E♭m6/);
