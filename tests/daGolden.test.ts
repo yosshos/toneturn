@@ -149,6 +149,9 @@
 // minutes. No other cause.
 // Re-recorded 2026-12-25: 102 of 1,270 cases, all keys. The Touch and Time doses offer the steps of the player's content level (fix 830bf27a5):
 // the `levels` of those two blocks, and no other field. The same plans, byte for byte, as the code of that fix by itself.
+// Re-recorded 2026-12-25 eve for the owner's jazz forms (maj7 / m7 / m7b5 arpeggios jazz, a step's jazz forms left out for a classical player):
+// 12 of 1,270 cases, all `adv` classical (keys 6, guitar 6). Each plan gains one minor-key cell (arpeggios-9 / g-cadlib-2 in D minor) where
+// a trimmed step left room; no other field moved, no other learner or course.
 import { describe, expect, it } from 'vitest';
 import { appendFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
