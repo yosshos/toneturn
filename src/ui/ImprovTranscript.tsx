@@ -1476,7 +1476,7 @@ export function LiveLeadSheet({
             <small>{tx('written', lang)}</small>
           </h4>
         )}
-        <LeadSheet t={t} from={from} count={per} line={shape.line} lang={lang} cursor={beat >= 0 ? beat : null} fill={fills} running={open} onPlan={(p) => p && (p.paged || p.scale * 10 < TAKE_FLOOR_GAP) && p.lines > 1 && setSmall(win)} roles={roles} bass={fills ? bass : undefined} land={land} />
+        <LeadSheet t={t} from={from} count={per} line={shape.line} lang={lang} cursor={beat >= 0 ? beat : null} fill={fills} running={open} onPlan={(p) => void (p && (p.paged || p.scale * 10 < TAKE_FLOOR_GAP) && p.lines > 1 && setSmall(win))} roles={roles} bass={fills ? bass : undefined} land={land} />
         {/* (a stage's take keeps the switch by its "To pass") */}
         {!roles && (
           <div className="tx-hint">
