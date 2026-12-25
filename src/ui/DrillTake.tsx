@@ -65,6 +65,7 @@ import { CountInToggle, useCountInPref } from './CountInTag';
 import { VelocityBars } from './VelocityBars';
 import { velBars, velBarsShown } from '../engine/drills/velBars';
 import { ChordChart } from './ChordChart';
+import { chordsHidden } from '../engine/drills/channel';
 import { drillCells, type ChartCell, type NoteRole } from '../engine/drills/chartCells';
 import { ornamentLegend, type OrnKind } from '../engine/ornaments';
 import { spellIn } from '../engine/aids';
@@ -329,6 +330,7 @@ export function EarCard({ drill, beat = -1, lang, bpm, roles }: { drill: Drill; 
   const bars = Math.ceil(drill.beats / meter - 1e-6);
   const band = (bar: number) => (drill.listen?.windows ?? []).some(([a, b]) => bar * meter >= a - 1e-6 && bar * meter < b - 1e-6);
   const dense = !!drill.phrase && bars > 8;
+  const hideChords = chordsHidden(drill);
   // Phrases by ear: hear the call again, or slowed, before the take (never during it).
   const [playing, setPlaying] = useState<null | 'call' | 'slow'>(null);
   const stopRef = useRef<AbortController | null>(null);
@@ -391,7 +393,7 @@ export function EarCard({ drill, beat = -1, lang, bpm, roles }: { drill: Drill; 
       {/* Slice 8: the shared chord chart — Listen / You per bar, the chords (trading fours), a rule's target note. */}
       <ChordChart
         cells={Array.from({ length: bars }, (_, i): ChartCell => {
-          const c = drill.chart ? drillCells(drill)[i] : undefined;
+          const c = drill.chart && !hideChords ? drillCells(drill)[i] : undefined;
           const role = band(i) ? 'band' : 'you';
           const dots = role === 'you' && roles?.[i]?.length ? { dots: roles[i] } : {};
           return c ? { ...c, role, ...(role === 'band' ? { target: undefined } : {}), ...dots } : { role, ...(dense ? { chord: undefined } : {}), ...dots };
