@@ -3,6 +3,8 @@
 // automatic plan — the block editor and saved defaults are gone.
 
 import { Icon } from './icons';
+import { wasPlayed } from '../engine/drills/played';
+import { easySongTitle } from '../engine/easySongs';
 import { Bar, Button, Card, Chip, ExerciseSignature, IconButton, Segmented, Sheet, Slider, Tap, Toggle } from './kit';
 import { WorkoutDebrief, type WorkoutDebriefProps } from './session/WorkoutDebrief';
 import { createContext, useContext, useEffect, useState } from 'react';
@@ -10,10 +12,10 @@ import type { Strings } from '../i18n/strings';
 import type { PathView } from '../engine/path';
 import { TOPIC_GEN } from '../engine/topicKit';
 import { plusFive, plusFiveOffer, blockLeftMs, blockSummary, minutesOf, focusIdOf, LIMITS, parseFocus, runLeftMs, total, WHY_WORD, whyOf, type Block, type BlockTarget, type FocusMode, type WorkoutRun } from '../engine/workout2';
-import { keyName } from '../engine/drills/generate';
-import { familyById } from '../engine/drills/plan';
+import { itemIdOf, keyName } from '../engine/drills/generate';
+import { familyById, levelKeys } from '../engine/drills/plan';
 import { clickRun } from '../engine/drills/timeline';
-import type { FamilyId } from '../engine/drills/types';
+import type { DrillSpec, FamilyId, ItemState } from '../engine/drills/types';
 import type { CellState, FocusSheet } from '../engine/drills/focusSheet';
 import { ROLE_NAME } from './PracticeKeys';
 import type { DomainId } from '../engine/rating';
@@ -30,7 +32,7 @@ import type { TrackId } from '../engine/styles';
 import { trackName } from './trackName';
 import { Handoff } from './handoff';
 import { WorkoutMap, type MapBlock } from './WorkoutMap';
-import { SUB_AREA, subOf as subAreaOf } from '../engine/subAreas';
+import { SUB_AREA, subOf as subAreaOf, subsOfArea, type PianoSubId } from '../engine/subAreas';
 
 type Lang = 'he' | 'en';
 const W = {
@@ -163,6 +165,15 @@ let courseOfLabel = 'keys';
 export const setLabelCourse = (c: string) => {
   courseOfLabel = c;
 };
+/**
+ * The area a technique segment is named by: the one its cells' sub-areas belong to, when they all share one. The plan homes some
+ * steps by their family (areaMap.ts), so a segment of comping steps of a line family was titled "Improvisation" over the sub-line
+ * "Comping" (reviewer 2, 2026-12-24). Null: cells of several areas, or of no piano sub-area; the segment's own area names it.
+ */
+const taughtArea = (cells: readonly string[] | undefined): string | null => {
+  const areas = new Set((cells ?? []).map((c) => { const sub = subAreaOf(c.split(':').slice(2).join(':')); return sub ? SUB_AREA[sub].area : null; }));
+  return areas.size === 1 ? [...areas][0] : null;
+};
 export function blockLabel(t: Strings, b: BlockTarget, lang: Lang, id?: string): string {
   const tx = W[lang];
   // The four-slot session's Tunes and Recordings blocks (practiceMethod.ts) are named by their block id.
@@ -191,7 +202,7 @@ export function blockLabel(t: Strings, b: BlockTarget, lang: Lang, id?: string):
       return familyById(b.family as FamilyId)?.title[lang] ?? tx.kinds.family;
     case 'rung':
       if (b.back) return tx.backCheck;
-      return b.axis ? axisName(courseOfLabel, b.axis, lang) : (tx.kinds.rung ?? 'rung');
+      return b.axis ? axisName(courseOfLabel, taughtArea(b.cells) ?? b.axis, lang) : (tx.kinds.rung ?? 'rung');
     case 'round':
       // SKILLS-FIX §1.9: "Level 3 check · Harmony" (the area's English name, SM D10)
       // (a no-break space keeps "· Technique" together: a wrapped line never ends on the dot)
@@ -207,16 +218,33 @@ export function blockLabel(t: Strings, b: BlockTarget, lang: Lang, id?: string):
 }
 const hueOf = (b: BlockTarget) => (b.kind === 'area' ? DOMAIN_HUE[b.area] : b.kind === 'path' ? 'var(--mint)' : b.kind === 'strengthen' || b.kind === 'keys' || b.kind === 'key' || b.kind === 'rung' || b.kind === 'item' || b.kind === 'family' ? 'var(--hue-instrument)' : b.kind === 'rubato' ? 'var(--amber)' : b.kind === 'improv' ? 'var(--hue-creative)' : b.kind === 'teacher' ? 'var(--purple)' : b.kind === 'warmup' || b.kind === 'mistakes' ? 'var(--amber)' : b.kind === 'game' ? 'var(--hue-creative)' : b.kind === 'vocal' ? 'var(--hue-voice)' : b.kind === 'practice' ? 'var(--hue-instrument)' : b.kind === 'round' ? 'var(--lilac)' : 'var(--hue-pitch)');
 
-/** True while nothing the learner played is measured yet (a new learner, day one): no block "needs strengthening" then. */
-export const FreshWorkoutContext = createContext(false);
+/** Is a block's exercise new to the learner (never played)? It "needs strengthening" only once it was played. */
+export const FreshWorkoutContext = createContext<(t: BlockTarget) => boolean>(() => false);
 /** Nothing measured: no take of any item, no history (the progress record of a new learner). */
 export const nothingMeasured = (p: { drillItems?: Record<string, { takes?: number }>; history?: unknown[] } | null | undefined): boolean =>
-  !p || ((p.history?.length ?? 0) === 0 && !Object.values(p.drillItems ?? {}).some((x) => (x.takes ?? 0) > 0));
+  !p || ((p.history?.length ?? 0) === 0 && !Object.values(p.drillItems ?? {}).some((x) => wasPlayed(x as Parameters<typeof wasPlayed>[0])));
+/**
+ * The blocks that are new to a learner: every block on day one, and after it a block none of whose exercises was ever played, in any
+ * key (seen 2026-12-25: a beginner's first scale "needs strengthening", because he had played his first lesson).
+ */
+export function freshBlocks(p: { drillItems?: Record<string, ItemState>; history?: unknown[] } | null | undefined): (t: BlockTarget) => boolean {
+  const none = nothingMeasured(p);
+  let played: Set<string> | null = null;
+  return (t) => {
+    if (none) return true;
+    const steps = t.kind === 'rung' ? (t.cells ?? []).map((c) => c.split(':').slice(2).join(':')) : t.kind === 'family' ? (t.levels ?? []).slice(-1) : [];
+    // (a variation of an exercise is the exercise)
+    played ??= new Set(Object.entries(p?.drillItems ?? {}).flatMap(([id, st]) => (wasPlayed(st) ? [id.split(':x-')[0]] : [])));
+    const levels = steps.map((id) => familyById(id.replace(/-\d+$/, '') as FamilyId)?.levels.find((l) => l.id === id));
+    if (!levels.length || levels.some((l) => !l)) return false;
+    return !levels.some((l) => l!.specs.some((sp) => levelKeys(l!, 'fifths-up').some((key) => played!.has(itemIdOf({ ...sp, key } as DrillSpec)))));
+  };
+}
 /** "Why today" (SPEC-PATH-TODAY-PRACTICE §2): a small chip on a block — new from the path, from your teacher, … */
 export function WhyChip({ target, lang }: { target: BlockTarget; lang: Lang }) {
   const fresh = useContext(FreshWorkoutContext);
   const w0 = whyOf(target);
-  const w = w0 === 'strengthen' && fresh ? 'fresh' : w0;
+  const w = w0 === 'strengthen' && fresh(target) ? 'fresh' : w0;
   if (!w) return null;
   return (
     <span className={`wk-why why-${w}`} data-why={w}>
@@ -836,6 +864,9 @@ function StudioWorkoutCard({ t, lang, blocks, run, nextLine, edited, onStart, on
   );
 }
 
+/** An area with one sub-area (Comping, Sight-reading) does not say its name twice: "Comping · Comping". */
+const soleSub = (sub: PianoSubId): boolean => subsOfArea(SUB_AREA[sub].area).length === 1;
+
 /**
  * A block's own sub-line for the hand-over line "Next: <area> — <sub-area>": the sub-area a technique segment trains, the
  * topic an Ear segment asks, the piece a Repertoire block plays. Null when the block has none (its area name stands alone).
@@ -844,9 +875,10 @@ export function blockSubName(b: BlockTarget, lang: Lang, pieceName?: (id: string
   if (b.kind === 'topic') return TOPIC_GEN[b.topic]?.title[lang] ?? null;
   if (b.kind === 'rung' && b.cells?.length) {
     const sub = subAreaOf(b.cells[0].split(':').slice(2).join(':'));
-    return sub ? SUB_AREA[sub].name[lang] : null;
+    return sub && !soleSub(sub) ? SUB_AREA[sub].name[lang] : null;
   }
   if (b.kind === 'improv' && b.piece) return pieceName?.(b.piece) ?? null;
+  if (b.kind === 'improv' && b.song && !b.tune) return easySongTitle(b.song)?.[lang] ?? null;
   if (b.kind === 'game' && b.game === 'rep-review' && b.piece) return pieceName?.(b.piece) ?? null;
   return null;
 }
@@ -858,7 +890,7 @@ export function blockSubNames(b: BlockTarget, lang: Lang, pieceName?: (id: strin
     const out: string[] = [];
     for (const c of b.cells) {
       const sub = subAreaOf(c.split(':').slice(2).join(':'));
-      const name = sub ? SUB_AREA[sub].name[lang] : null;
+      const name = sub && !soleSub(sub) ? SUB_AREA[sub].name[lang] : null;
       if (name && !out.includes(name)) out.push(name);
     }
     return out;
@@ -908,26 +940,35 @@ function BetweenBlocks({ t, lang, run, onNext, onMore, onEnd, pieceName }: { t: 
   );
 }
 
+/** "How was it?": the answer, and the line that says what it changes (engine/practice/planStep.ts stepLine). */
+type OnFeedback = (f: 'easy' | 'right' | 'hard' | 'long') => { en: string; he: string };
 /** §5: "How was it?" — one tap, the chosen chip stays marked (tomorrow's session follows it: W11). */
-function FeedbackChips({ lang, onFeedback }: { lang: Lang; onFeedback: (f: 'easy' | 'right' | 'hard' | 'long') => void }) {
+function FeedbackChips({ lang, onFeedback }: { lang: Lang; onFeedback: OnFeedback }) {
   const tx = W[lang];
   const [picked, setPicked] = useState<string | null>(null);
+  // the tap is answered: one short line with what it changes in the next plan
+  const [line, setLine] = useState<{ en: string; he: string } | null>(null);
   return (
     <div className="wk-howwas">
       <h2>{tx.howWas}</h2>
       <div className="wk-howwas-chips" role="group" aria-label={tx.howWas}>
         {(['easy', 'right', 'hard', 'long'] as const).map((f) => (
-          <Chip key={f} on={picked === f} onClick={() => (setPicked(f), onFeedback(f))} data-feedback={f}>
+          <Chip key={f} on={picked === f} onClick={() => (setPicked(f), setLine(onFeedback(f)))} data-feedback={f}>
             {tx.fb[f]}
           </Chip>
         ))}
       </div>
+      {line && (
+        <p className="muted wk-howwas-line" aria-live="polite" data-feedback-line="1">
+          <HeText text={line[lang]} lang={lang} values />
+        </p>
+      )}
     </div>
   );
 }
 
 /** The run screen for blocks that are not lessons (practice timer, game, vocal), between blocks, and the finish summary. */
-export function WorkoutRunScreen({ t, lang, run, onGo, onBlockDone, onSkip, onEnd, onFeedback, listen, subs, onNext, onMore, endCard, end, onPlusFive, onFinish, resumable, pieceName }: { /** A piece's name for the hand-over line ("Next: Repertoire — <piece>"). */ pieceName?: (id: string) => string | null | undefined; /** Owner 2026-11-25: the block's run was stopped earlier today — Go continues it where it stopped. */ resumable?: boolean; /** SPEC-PRACTICE-SESSION §5: the end screen's content and actions (engine/sessionReward.ts, engine/momentum.ts). */ end?: Omit<WorkoutDebriefProps, 'lang' | 'feedback'>; /** §4: "Keep going? +5 min" taken: one more block of the most needed area. */ onPlusFive?: (block: string) => void; /** §4: the offer declined — on to the end screen. */ onFinish?: () => void; /** SPEC-STYLE-FOCUS §9.1: a card at the end of the session (the style taster), never inside an exercise. */ endCard?: React.ReactNode; /** §5: the countdown ran out or Next now (the next block starts). */ onNext?: () => void; /** §5: "+2 min" on the block that just ended. */ onMore?: () => void; /** A block kind's own line today (the key of the week …). */ subs?: Partial<Record<string, string>>; t: Strings; lang: Lang; run: WorkoutRun; onGo: () => void; onBlockDone: (ms: number, note?: string) => void; onSkip: () => void; onEnd: () => void; onFeedback: (f: 'easy' | 'right' | 'hard' | 'long') => void; /** The four-slot session's Recordings card (practiceMethod.ts listenCard). */ listen?: ListenCard }) {
+export function WorkoutRunScreen({ t, lang, run, onGo, onBlockDone, onSkip, onEnd, onFeedback, listen, subs, onNext, onMore, endCard, end, onPlusFive, onFinish, resumable, pieceName }: { /** A piece's name for the hand-over line ("Next: Repertoire — <piece>"). */ pieceName?: (id: string) => string | null | undefined; /** Owner 2026-11-25: the block's run was stopped earlier today — Go continues it where it stopped. */ resumable?: boolean; /** SPEC-PRACTICE-SESSION §5: the end screen's content and actions (engine/sessionReward.ts, engine/momentum.ts). */ end?: Omit<WorkoutDebriefProps, 'lang' | 'feedback'>; /** §4: "Keep going? +5 min" taken: one more block of the most needed area. */ onPlusFive?: (block: string) => void; /** §4: the offer declined — on to the end screen. */ onFinish?: () => void; /** SPEC-STYLE-FOCUS §9.1: a card at the end of the session (the style taster), never inside an exercise. */ endCard?: React.ReactNode; /** §5: the countdown ran out or Next now (the next block starts). */ onNext?: () => void; /** §5: "+2 min" on the block that just ended. */ onMore?: () => void; /** A block kind's own line today (the key of the week …). */ subs?: Partial<Record<string, string>>; t: Strings; lang: Lang; run: WorkoutRun; onGo: () => void; onBlockDone: (ms: number, note?: string) => void; onSkip: () => void; onEnd: () => void; onFeedback: OnFeedback; /** The four-slot session's Recordings card (practiceMethod.ts listenCard). */ listen?: ListenCard }) {
   const tx = W[lang];
   const b = run.blocks[run.at];
   const [t0] = useState(() => performance.now());

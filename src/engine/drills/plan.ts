@@ -3,14 +3,16 @@
 
 import { sharedSig, type ExerciseSig } from './exerciseSig';
 import type { CustomDrill, Drill, DrillSettings, FamilyId, ItemState } from './types';
-import { catalog, generate, keysInOrder, type FamilyDef, type LevelDef } from './generate';
+import { allFamilies, writtenFor } from './catalogue';
+import { generate, keysInOrder, type FamilyDef, type LevelDef } from './generate';
 import { customIncluded, customKeys, customToDrill } from './custom';
 import { drillKeyOf, PASS_TAKES, todaysItems, type TodayItem } from './ladder';
+import { wasPlayed } from './played';
 import { MEASURE_TAKES } from './measure';
 import { micUnmeasurable } from './analyze';
 import { targetBpmOf } from './targetTempo';
 import { FRETLESS_LEVELS } from './bassNiche2';
-import { guitarCatalog, type GuitarFamilyDef } from './guitar';
+import type { GuitarFamilyDef } from './guitar';
 import { tuningById } from '../fretboard';
 import type { DrumFamilyDef } from './drums';
 import { kitHiddenLevels } from '../drumAcoustic';
@@ -22,18 +24,14 @@ import { itemPassIn, passTwins, twinStates } from '../practice/passUnion';
 import { stagedAsCatalogue } from '../practice/stageAlias';
 
 type Instrument = NonNullable<DrillSettings['instrument']>;
-/** Every family of every instrument: content. A family lists the instruments it is written for; one without a list is the
- *  default instrument's (the piano catalogue, written before there were others). */
-const CATALOGUE: FamilyDef[] = [...catalog(), ...guitarCatalog()];
-const writtenFor = (f: FamilyDef): readonly string[] => (f as Partial<GuitarFamilyDef>).instruments ?? [BOUNDARY_DEFAULTS.instrumentDefault];
 const BY_INST = new Map<string, FamilyDef[]>();
 /** The catalogue of an instrument (one array per instrument: the caches keyed by a catalogue hit). */
 export function families(instrument: Instrument = BOUNDARY_DEFAULTS.instrumentDefault): FamilyDef[] {
   let fams = BY_INST.get(instrument);
-  if (!fams) BY_INST.set(instrument, (fams = CATALOGUE.filter((f) => writtenFor(f).includes(instrument))));
+  if (!fams) BY_INST.set(instrument, (fams = allFamilies().filter((f) => writtenFor(f).includes(instrument))));
   return fams;
 }
-export const familyById = (id: FamilyId): FamilyDef | undefined => CATALOGUE.find((f) => f.id === id);
+export const familyById = (id: FamilyId): FamilyDef | undefined => allFamilies().find((f) => f.id === id);
 
 /** What the hub filters by: the instrument, the guitar style (genre); bass: the bass tuning. */
 export type ShowSettings = Partial<Pick<DrillSettings, 'instrument' | 'guitarStyle' | 'pianoMicOnly' | 'bassTrack' | 'guitarAddOns'>> & { bassTuning?: string; /** Drums by microphone: a practice pad (single-surface levels, DRUMS_CURRICULUM §3.8) or an acoustic kit (those + basic grooves). */ drumMic?: DrumMic };
@@ -297,7 +295,7 @@ let FOREIGN: Map<string, LevelDef[]> | undefined;
 function foreignLevels(family: string): readonly LevelDef[] {
   if (!FOREIGN) {
     FOREIGN = new Map();
-    for (const f of CATALOGUE)
+    for (const f of allFamilies())
       for (const lv of f.levels) for (const fid of new Set(lv.specs.map((x) => String(x.family)))) if (fid !== String(f.id)) FOREIGN.set(fid, [...(FOREIGN.get(fid) ?? []), lv]);
   }
   return FOREIGN.get(family) ?? [];
@@ -574,7 +572,7 @@ export function levelProgress(level: LevelDef, items: Record<string, ItemState>,
     const staged = stagedSet.has(d.itemId);
     if (!items[d.itemId] && !passTwins(d.itemId).length && !staged) continue;
     if (itemPassIn(items, d.itemId, d.startBpm, targetBpmOf(level, d)).target) passed++;
-    else if (staged || (items[d.itemId]?.takes ?? 0) > 0 || twinStates(items, d.itemId).some((t) => (t.takes ?? 0) > 0)) played++;
+    else if (staged || wasPlayed(items[d.itemId]) || twinStates(items, d.itemId).some((t) => (t.takes ?? 0) > 0)) played++;
   }
   return { need: Math.min(Math.ceil(ds.length / 2), 3), passed, played, n: ds.length };
 }

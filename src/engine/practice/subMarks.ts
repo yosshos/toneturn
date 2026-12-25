@@ -6,11 +6,13 @@
 //   • level: the pill ("Level 4"); null = no level yet (no pill, never "0").
 //   • gate: the level "above your level" and the row bar count from (rowBar.ts counts steps up to it).
 //   • now: the level being worked toward (the gate's window top: gate + 1, past a level with no content): the "Now" tag
-//     and the step list's Now band.
-//   • start: a sub-area with no level yet: the lowest open level ("Start here: Level 1 steps"); null when it has a level.
+//     and the step list's Now band. With nothing known of the sub-area (no level, gate 0) it is the lowest open level.
+//   • start: a sub-area with no level yet: the same level as `now` ("Start here: Level 4 steps"); null when it has a level.
+//     (Reviewer 2, 2026-12-24: it was the lowest open level, so after a test that placed Scales at 3 the heading said "Start
+//     here: Level 1 steps" over a card marked Now for Level 4.)
 
 import { contentLevelsOf, subWindow } from './subGate';
-import type { PianoSubId } from '../subAreas';
+import type { SubId } from '../subAreas';
 
 export interface SubMarks {
   level: number | null;
@@ -19,15 +21,13 @@ export interface SubMarks {
   start: number | null;
 }
 
-export function subMarksOf(sub: PianoSubId, gate: number, level: number | null): SubMarks {
+export function subMarksOf(sub: SubId, gate: number, level: number | null): SubMarks {
   const w = subWindow(sub, gate);
-  const now = w ? w.hi : null;
-  let start: number | null = null;
-  if (level === null && w) {
-    const open = contentLevelsOf(sub).filter((l) => l >= Math.max(0, w.lo) && l <= w.hi);
-    start = open.length ? open[0] : null;
-  }
-  return { level, gate, now, start };
+  let now = w ? w.hi : null;
+  const levels = contentLevelsOf(sub);
+  if (level === null && w && gate <= 0) now = levels.find((l) => l <= w.hi) ?? now;
+  // (a sub-area of pieces has no steps: nothing to start)
+  return { level, gate, now, start: level === null && now !== null && levels.includes(now) ? now : null };
 }
 
 export type StepBand = 'review' | 'now' | 'above';

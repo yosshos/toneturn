@@ -10,7 +10,8 @@ import type { CourseId } from '../engine/courses';
 import type { Block, BlockTarget } from '../engine/workout2';
 import type { Drill, DrillSettings, ItemState } from '../engine/drills/types';
 import type { Settings } from '../storage/progress';
-import type { FamilyDef } from '../engine/drills/generate';
+import type { FamilyDef, LevelDef } from '../engine/drills/generate';
+import { techDifficulty, testedLevelIds } from '../engine/ladderFacts';
 import { families, currentLevel, itemKinds, levelDone, levelDrills, levelOfDrill, levelPlayed } from '../engine/drills/plan';
 import { keyMatrix, cellKey, type MatrixCell } from '../engine/drills/keyMatrix';
 import { ladderRungs, laterRungs, prereqEstablished, rungIdOf, styleRungTier, type LadderInst } from '../engine/drills/keyIndex';
@@ -21,7 +22,7 @@ import { pickOne, hasTracks, type TrackId } from '../engine/styles';
 import { tunesTrackOf } from '../engine/tunes/tunesTrack';
 import { leadTrackOf, sessionTrackWeights, type LeadReason, type TrackMinutes } from '../engine/leadTrack';
 import { improvSplit } from '../engine/improvEvidence';
-import { READING_FAMILY, sightForToday, sightLevelOf, type StoredSight } from '../engine/channelPlan';
+import { readingStep, READING_FAMILY, sightForToday, sightLevelOf, type StoredSight } from '../engine/channelPlan';
 import { canOffer, offerAreaOf, offerFilter, plainLearner, type OfferCtx, type OfferItem, type OfferLearner } from '../engine/offer/gate';
 import { conceptStepOf, skippedSteps, warmMinutes, workoutGame } from '../engine/workout2';
 import { EAR_TIER } from '../content/earTier';
@@ -59,8 +60,8 @@ import {
   type Pace,
 } from '../engine/dailyAllocation';
 import { weekStartOn } from '../engine/datedLog';
-import { matrixInst, matrixTierOf, dayKeyIfKept, pianoGatesOf } from './todayTech';
-import { belowPlaced, stepOverGate, subCeilingOf, subGapShares, unitLevels, type SubGates } from '../engine/practice/subGate';
+import { cellLoad, windowTop, matrixInst, matrixTierOf, dayKeyIfKept, planGatesOf, selfTier } from './todayTech';
+import { belowPlaced, gateOf, subWindow, stepOverGate, subCeilingOf, subGapShares, unitLevels, type SubGates } from '../engine/practice/subGate';
 import { SUB_AREAS, subOf } from '../engine/subAreas';
 import { contentTier } from '../engine/contentTier';
 import { requiredKeys } from '../engine/practice/keyState';
@@ -81,6 +82,8 @@ import { localDayOf } from '../engine/localDay';
 import type { ReturnPart } from '../engine/comeback';
 import { confirmCap, confirmWindow, nextVisit, type PieceLinkLike, type VisitCand } from '../engine/drills/select';
 import { unconfirmedOf } from '../engine/practice/unconfirmedOf';
+import { easySongNow } from '../engine/easySongs';
+import { activeSteps, heldBy } from '../engine/practice/planStep';
 import { instrumentOfCourse } from '../engine/testPlacement';
 
 const COVER_KEY = 'toneturn.daCover';
@@ -407,7 +410,9 @@ export function matrixSource(c: Ctx): DaSource | null {
   const jazz = inJazz(c.s, c.course);
   const rec = planRecordOf(c.s, c.course);
   const licks = inst === 'piano' ? lickPool(c.items, c.s.lickBook) : [];
-  const gates = inst === 'piano' ? pianoGatesOf(c.s, c.ds, c.items, startsOfCtx(c), Date.parse(`${c.day}T12:00:00Z`)) : undefined;
+  const steps = planStepsOf(c);
+  // ("Too easy": the sub-area's window opens one level higher while the step is on)
+  const gates = planGatesOf(c.s, c.ds, c.items, startsOfCtx(c), tier, steps, Date.parse(`${c.day}T12:00:00Z`));
   const cells = keyMatrix(fams, tier, c.items, { jazz, day: c.day, instrument: inst, ...(gates ? { licks, gates } : {}), ...(rec ? { tracks: rec } : {}) });
   const subGap = gates ? subGapShares(gates) : {};
   const inShape = new Set(cells.map((x) => { const it = cellItem(x, inst, licks); return it.kind === 'rung' ? it.levelId : ''; }));
@@ -417,7 +422,7 @@ export function matrixSource(c: Ctx): DaSource | null {
   // §6.6: the placed steps no take has played yet ("Not yet checked") — quick confirmation takes through the one selector
   const uc = unconfirmedOf({ inst, starts: startsOfCtx(c), items: c.items, order: c.ds.keyOrder, mic: !c.midi, ...(c.testClean ? { testClean: c.testClean } : {}) });
   // every cell through the gate: open cells in 'plan', closed cells due for review are E4 ('retained')
-  const cands: CandCell[] = cells.map((cell) => {
+  const cands0: CandCell[] = cells.map((cell) => {
     const item = cellItem(cell, inst, licks);
     // cells already entered (started or closed: due reviews) pass (review decision); new cells face the whole gate
     // round 17: a closed cell whose review is due is served whatever its edges; open (in-progress) ones still wait
@@ -437,18 +442,30 @@ export function matrixSource(c: Ctx): DaSource | null {
     const lvl = gates ? (it0.kind === 'rung' ? stepOverGate(it0.levelId, gates, tier) : it0.kind === 'lick' ? stepOverGate(null, gates, tier, { sub: 'vocabulary', tier: it0.level ?? 1 }) : undefined) : undefined;
     // confirm by the harder step: an open cell whose clean take confirms unchecked placed steps carries them
     const carries = it0.kind === 'rung' && !confirm && cell.need.s < 2 ? uc.confirms(it0.levelId) : [];
-    return { ...(placedBelow ? { placed: true } : {}), ...(confirm ? { confirm } : {}), ...(lvl !== undefined ? { lvl } : {}), ...(carries.length ? { carries } : {}), key: cellKey(cell), axis: home ?? '', fam: cellFam(cell), ...(it0.kind === 'rung' ? { level: it0.levelId } : {}), rung: cell.rung, root: cell.root, group: cell.group, i: cell.i, offered: v.ok && !exposure && home !== null, s: cell.need.s, share: cell.need.share, last: cell.need.last, minutes: cell.minutes, ...(cell.need.cool ? { cool: true } : {}), ...(cell.need.check ? { check: true } : {}), ...(cell.need.due ? { due: cell.need.due } : {}) };
+    return { ...(placedBelow ? { placed: true } : {}), ...(confirm ? { confirm } : {}), ...(lvl !== undefined ? { lvl } : {}), ...(carries.length ? { carries } : {}), key: cellKey(cell), tier: it0.kind === 'rung' ? (contentTier(it0.levelId) ?? 0) : it0.kind === 'lick' ? (it0.level ?? 1) : 0, axis: home ?? '', fam: cellFam(cell), ...(it0.kind === 'rung' ? { level: it0.levelId } : {}), rung: cell.rung, root: cell.root, group: cell.group, i: cell.i, offered: v.ok && !exposure && !cell.outKey && home !== null, s: cell.need.s, share: cell.need.share, last: cell.need.last, minutes: cell.minutes, ...(cell.need.cool ? { cool: true } : {}), ...(cell.need.check ? { check: true } : {}), ...(cell.need.due ? { due: cell.need.due } : {}) };
   });
   const cellsByKey = new Map(cells.map((x) => [cellKey(x), x]));
+  const cands = steppedCells(cands0, steps, (k) => cellLoad(cellsByKey.get(k)), (u) => windowTop(gates, u, tier));
   const week = dayKeyIfKept(inst, `${c.day}T12:00:00`);
   // the sight dose (DA §7): today's one fresh reading item; the area is coverable only with one
   // SPEC-REPERTOIRE-READING §4.3: the dose reads at the current Reading tier and one above, 2:1
   const readTier = readingTierOf(c.course, c.items, Date.parse(`${c.day}T12:00:00Z`));
-  const sightOpts = { instrument: inst, items: c.items, order: c.ds.keyOrder, start: startsOfCtx(c)[READING_FAMILY[inst]], tier: readTier, key: week ? (week.group === 'minor' ? (week.root + 3) % 12 : week.root) : null, day: c.day };
+  const sightOpts = { instrument: inst, items: c.items, order: c.ds.keyOrder, start: startsOfCtx(c)[READING_FAMILY[inst]], tier: readTier, key: week ? (week.group === 'minor' ? (week.root + 3) % 12 : week.root) : null, day: c.day, ...readingStep(steps) };
   const sight = sightForToday((c.s as { sightDose?: StoredSight | null }).sightDose, sightOpts);
   const sightOk = !!sight && !sight.done && canOffer(sightItem(sight.drill, sightLevelOf(sightOpts)), learner, ctx('dose.sight')).ok;
+  // a step is read against the level of its own sub-area (Touch and Time hold several)
+  const room: StepRoom | undefined = gates
+    ? (id) => {
+        const fam = id.replace(/-\d+$/, '');
+        if (areaOf(c.course, fam, id) !== areaOf(c.course, fam)) return null;
+        const sub = subOf(id);
+        if (!sub) return undefined;
+        const level = gateOf(gates, sub, tier);
+        return { level, top: subWindow(sub, level)?.hi ?? level + 1 };
+      }
+    : undefined;
   // a dose is owed only from area level 3 (Touch: with MIDI); its levels are the family's gated levels up to the current one
-  const doseLevels = (kind: 'time' | 'touch'): string[] => doseLevelsOf(fams, DOSE_FAMILY[kind], c.items, c.ds.keyOrder, startsOfCtx(c), learner, c.course, c.day);
+  const doseLevels = (kind: 'time' | 'touch'): string[] => doseLevelsOf(fams, DOSE_FAMILY[kind], c.items, c.ds.keyOrder, startsOfCtx(c), learner, c.course, c.day, room);
   const improvMode = improvModeOf(tracksOf(c.s, c.course));
   // owner 2026-12-20 (area-level-min-rule §1): a dose is owed from Level 3 in the area or in any sub-area it feeds (Time: Pulse,
   // Subdivision, Odd meters; Touch: Dynamics, Balance, Articulation, Pedal) — a strong sub-area is not held back by the area's minimum
@@ -458,7 +475,9 @@ export function matrixSource(c: Ctx): DaSource | null {
   // owner 2026-12-20: a learner whose Repertoire is standards only (every track has a tunes repertoire: the jazz-only piano) is planned a
   // Repertoire block from Level 1 (the matrix tier); at Level 0 the area waits. A learner with a pieces track (classical, pop) has the block from the start.
   const repTracks = tracksOf(c.s, c.course).tracks;
-  const repOpen = tier >= 1 || !repTracks.length || repTracks.some((t) => !tunesTrackOf(c.course, t));
+  // owner 2026-12-24: at Level 0 the block is an easy song on every track (the piano), so the area no longer waits there
+  const song = gates && tier < 1 ? easySongNow(repTracks, tier, c.items) : null;
+  const repOpen = !!song || tier >= 1 || !repTracks.length || repTracks.some((t) => !tunesTrackOf(c.course, t));
   const hostOf = (axis: string): AxisHost => daHostOf(c.course, axis);
   return {
     course: c.course,
@@ -489,7 +508,7 @@ export function matrixSource(c: Ctx): DaSource | null {
         const piece = cur && canOffer({ kind: 'tune', ref: `piece:${cur}` }, learner, ctx('da.piece', 'plan')).ok ? cur : null;
         // SPEC-WORKOUT-PICKER §5.3: else the tune in progress; neither = the picker opens on the block
         const tune = !piece && c.currentTune ? c.currentTune : null;
-        return { target: { kind: 'improv', mode: 'repertoire', ...(piece ? { piece } : {}), ...(tune ? { tune } : {}) }, picked: [] };
+        return { target: { kind: 'improv', mode: 'repertoire', ...(piece ? { piece } : {}), ...(tune ? { tune } : {}), ...(!piece && !tune && song ? { song } : {}) }, picked: [] };
       }
       const studio: BlockTarget = { kind: 'improv', mode: improvMode, ...(improvMode === 'improv' ? { style: improvStyleOf(tracksOf(c.s, c.course), c.course, c.day) } : {}) };
       const noCells = !cands.some((x) => x.axis === 'improv' && x.offered);
@@ -511,7 +530,7 @@ export function matrixSource(c: Ctx): DaSource | null {
       // §6.6: the quick confirmation takes open the block (cold checks before new material)
       const conf = ks.filter((k) => (cands.find((x) => x.key === k)?.confirm ?? 0) > 0);
       if (conf.length) ks.splice(0, ks.length, ...conf, ...ks.filter((k) => !conf.includes(k)));
-      return { target: { kind: 'rung', rung: first.rung, group: first.group, axis, cells: ks, ...(piece ? { piece: true as const } : {}), ...(conf.length ? { confirm: conf } : {}) }, picked: ks, ...(split && split.studio > 0 ? { then: { target: studio, minutes: split.studio } } : {}) };
+      return { target: { kind: 'rung', rung: first.rung, group: first.group, axis, cells: ks, ...formsOf(ks, cands), ...(piece ? { piece: true as const } : {}), ...(conf.length ? { confirm: conf } : {}) }, picked: ks, ...(split && split.studio > 0 ? { then: { target: studio, minutes: split.studio } } : {}) };
     },
     input: () => c.input,
     week: week ? { root: week.root, group: week.group } : null,
@@ -537,9 +556,16 @@ export function drumsSource(c: Ctx): DaSource | null {
   const starts = startsOfCtx(c) as Partial<Record<string, number>>;
   const { learner, areaTier } = daLearner(c, { jazz: false, tier: 0, fams });
   const ctx = (selector: string, mode: OfferCtx['mode'] = 'plan'): OfferCtx => ({ selector, mode, course: c.course, day: c.day });
-  const cands: CandCell[] = [];
+  // the kit has no sub-areas: a step is read against its area's level (measured or placed), else the self-report's
+  const self = selfTier(c.s, c.ds);
+  const room: StepRoom = (id) => {
+    const area = areaOf(c.course, id.replace(/-\d+$/, ''), id);
+    const level = Math.max((area ? areaTier[area] : null) ?? self, 0);
+    return { level, top: level + 1 };
+  };
+  const cands0: CandCell[] = [];
   fams.forEach((f, i) => {
-    const cur = currentLevel(f, c.items, c.ds.keyOrder, starts[f.id]);
+    const cur = familyStepNow(f, c.items, c.ds.keyOrder, starts[f.id], room);
     if (!cur) return;
     const axis = areaOf(c.course, f.id, cur.id) ?? '';
     let ids = new Set<string>();
@@ -553,8 +579,9 @@ export function drumsSource(c: Ctx): DaSource | null {
     const s: 0 | 1 | 2 = done ? 2 : mine.some((st) => (st.takes ?? 0) > 0) ? 1 : 0;
     const last = mine.reduce((m, st) => ((st.last ?? '') > m ? (st.last ?? '') : m), '');
     const ok = canOffer({ kind: 'level', fam: f.id, levelId: cur.id }, learner, s > 0 ? { ...ctx('da.coverage', 'retained'), e4: 'entered' } : ctx('da.coverage')).ok;
-    cands.push({ key: `fam:${f.id}`, axis, fam: f.id, level: cur.id, rung: f.id, root: -1, group: 'major', i, offered: ok && axis !== '' && s < 2, s, share: 0, last, minutes: DRUM_FAMILY_MINUTES });
+    cands0.push({ key: `fam:${f.id}`, tier: contentTier(cur.id) ?? 0, axis, fam: f.id, level: cur.id, rung: f.id, root: -1, group: 'major', i, offered: ok && axis !== '' && s < 2, s, share: 0, last, minutes: DRUM_FAMILY_MINUTES });
   });
+  const cands = steppedCells(cands0, planStepsOf(c), (k) => cands0.findIndex((x) => x.key === k));
   const famOfKey = (k: string) => k.replace(/^fam:/, '');
   return {
     course: c.course,
@@ -568,7 +595,7 @@ export function drumsSource(c: Ctx): DaSource | null {
       const ks = pick(axis, Math.min(m, DRUM_FAMILY_MINUTES)).slice(0, 1);
       if (!ks.length) return null;
       const fam = famOfKey(ks[0]);
-      const levels = doseLevelsOf(fams, fam, c.items, c.ds.keyOrder, starts, learner, c.course, c.day);
+      const levels = doseLevelsOf(fams, fam, c.items, c.ds.keyOrder, starts, learner, c.course, c.day, room);
       return levels.length ? { target: { kind: 'family', family: fam, levels, axis }, picked: ks } : null;
     },
     input: () => c.input,
@@ -615,7 +642,7 @@ export function earSource(c: Ctx): DaSource | null {
     for (const ch of k) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
     return (h >>> 0) % 997;
   };
-  const cands: CandCell[] = Object.entries(EAR_TIER)
+  const cands0: CandCell[] = Object.entries(EAR_TIER)
     .filter(([k]) => {
       const [topic, lv] = k.split(':');
       return !!TOPIC_GEN[topic] && topicVerified(topic, Number(lv));
@@ -626,8 +653,9 @@ export function earSource(c: Ctx): DaSource | null {
       const [topic, lv] = k.split(':');
       const known = (areaTier[e.area] ?? -1) >= e.t;
       const ok = canOffer({ kind: 'ear', topic, level: Number(lv) }, learner, ctx).ok;
-      return { ...(known ? { placed: true } : {}), key: `ear:${k}`, axis: e.area, fam: topic, rung: k, root: -1, group: 'major', i, offered: ok, s: 0, share: 0, last: '', minutes: EAR_LEVEL_MINUTES };
+      return { ...(known ? { placed: true } : {}), key: `ear:${k}`, tier: e.t, axis: e.area, fam: topic, rung: k, root: -1, group: 'major', i, offered: ok, s: 0, share: 0, last: '', minutes: EAR_LEVEL_MINUTES };
     });
+  const cands = steppedCells(cands0, planStepsOf(c), (k) => cands0.findIndex((x) => x.key === k));
   const game = workoutGame(c.course, c.day, jazzFocusOn(c.s, c.course) ? 'focus' : 'on');
   return {
     course: c.course,
@@ -702,6 +730,22 @@ export function returnChecksOf(cells: readonly MatrixCell[], cands: readonly Can
 /** The return session's easy part holds at most this many exercises. */
 export const RETURN_EASY_CELLS = 3;
 
+/**
+ * "Too hard" / "Too easy" (practice/planStep.ts): the units on a step plan from one level below (or their simplest exercise) or
+ * from the hardest open one. A held cell is not offered; the others are untouched.
+ */
+export function steppedCells(cands: CandCell[], steps: Readonly<Record<string, -1 | 1>>, load: (key: string) => number, cap?: (unit: string) => number): CandCell[] {
+  if (!Object.keys(steps).length) return cands;
+  const { held, form } = heldBy(cands.filter((c) => c.offered).map((c) => ({ id: c.key, unit: subOf(c.rung.slice(c.rung.indexOf(':') + 1)) ?? c.axis, tier: c.tier ?? 0, open: c.s < 2 && !c.cool, rung: c.rung })), steps, load, cap);
+  return cands.map((c) => (held.has(c.key) ? { ...c, offered: false } : form.has(c.key) ? { ...c, form: form.get(c.key)! } : c));
+}
+/** The forms the block's cells are played in (none: the field is left out). */
+function formsOf(ks: readonly string[], cands: readonly CandCell[]): { form?: Record<string, 'basic' | 'full'> } {
+  const f = Object.fromEntries(cands.filter((c) => c.form && ks.includes(c.key)).map((c) => [c.key, c.form!]));
+  return Object.keys(f).length ? { form: f } : {};
+}
+/** The course's steps still on, at the plan's day. */
+export const planStepsOf = (c: Pick<Ctx, 's' | 'course' | 'items' | 'day'>): Record<string, -1 | 1> => activeSteps(c.s.planStep, c.course, c.items, Date.parse(`${c.day}T23:59:59Z`));
 /** Each course's candidate source (one table: no course check in the plan). */
 const SOURCE_OF: Record<CourseId, (c: Ctx) => DaSource | null> = { keys: matrixSource, guitar: matrixSource, bass: matrixSource, voice: vocalSource, drums: drumsSource, ear: earSource };
 
@@ -797,7 +841,7 @@ export function vocalSource(c: Ctx): DaSource | null {
   // the last take of each level (its "last"), and a passed Repertoire song's review date (REP_REVIEW_DAYS after it)
   const lastTake = new Map<number, string>();
   for (const t of v.vocal?.takes ?? []) if (t.level && (lastTake.get(t.level) ?? '') < t.at) lastTake.set(t.level, t.at);
-  const cands: CandCell[] = [];
+  const cands0: CandCell[] = [];
   VOICE_FAMILIES.forEach((f, fi) => {
     const done = voiceDone(f.id, p, legacy, sticky);
     const placed = placedAll[fi];
@@ -809,9 +853,10 @@ export function vocalSource(c: Ctx): DaSource | null {
       const due = s === 2 && axis === 'repertoire' && last ? localDayOf(Date.parse(last) + REP_REVIEW_DAYS * DAY_MS) : undefined;
       const closedDue = !!due && due <= c.day;
       const ok = canOffer({ kind: 'vocal', ref }, learner, s > 0 ? { ...ctx('da.coverage', 'retained'), e4: closedDue ? 'due-closed' : 'entered' } : ctx('da.coverage')).ok;
-      cands.push({ ...(placed.has(ref) && s < 2 ? { placed: true } : {}), key: `vocal:${ref}`, axis, fam: f.id, rung: `vocal:${ref}`, root: -1, group: 'major', i, offered: ok && axis !== '', s, share: 0, last, minutes: VOCAL_LEVEL_MINUTES, ...(due ? { due } : {}) });
+      cands0.push({ ...(placed.has(ref) && s < 2 ? { placed: true } : {}), key: `vocal:${ref}`, tier: voiceTierOf(`vocal:${ref}`), axis, fam: f.id, rung: `vocal:${ref}`, root: -1, group: 'major', i, offered: ok && axis !== '', s, share: 0, last, minutes: VOCAL_LEVEL_MINUTES, ...(due ? { due } : {}) });
     });
   });
+  const cands = steppedCells(cands0, planStepsOf(c), (k) => cands0.findIndex((x) => x.key === k));
   const open = (axis: string) => cands.filter((x) => x.axis === axis && x.offered && !x.cool && x.s < 2);
   const dueSongs = () => cands.filter((x) => x.axis === 'repertoire' && x.offered && x.s === 2 && !!x.due && x.due <= c.day);
   const hostOf = (axis: string): AxisHost => daHostOf('voice', axis);
@@ -996,7 +1041,7 @@ function planOf(c: Ctx, src: DaSource): DaPlan | null {
     };
     from(p.axis);
     for (const o of plan.filter((q) => q !== p && q.target.kind === 'rung' && !!q.axis && q.axis !== p.axis).sort((a, b) => (lag[b.axis!] ?? 0) - (lag[a.axis!] ?? 0))) from(o.axis!);
-    if (got.length) p.target = { ...t, reserve: got };
+    if (got.length) p.target = { ...t, reserve: got, ...formsOf([...t.cells, ...got], cands) };
   }
   // leftover minutes (a last empty area, an unused warm-up): to the most lagging planned segment, else the largest block
   if (carry > 0 && plan.length) {
@@ -1041,18 +1086,54 @@ export function sightItem(d: Drill, level: { id: string } | null): OfferItem {
   return { kind: 'level', fam: String(d.spec.family), levelId: level?.id ?? levelOfDrill(d)?.id ?? `${d.spec.family}-?`, key: d.spec.key };
 }
 
+/** Where the learner stands for a step: his level in the step's own sub-area (or area), and the highest level open to him there. Null:
+ *  the step is another area's (a reading step of the Touch family), so not this block's. */
+export type StepRoom = (levelId: string) => { level: number; top: number } | null | undefined;
 /**
- * A dose's levels (DA §4.2 rule 6): the family's levels up to its current one (the existing floor: the placed / tested
- * start counts, drillStart), each through the gate; the current level is always among them unless an explicit edge
- * waits (round 15: no new ceiling, no default chain on hub levels).
+ * The step of a family a dose or a family block works on now. A family's own step number says the order it was written in, not
+ * its level: a player placed at Time Level 6 has steps 1 to 5 behind him and step 6 is 5 against 4, past Level 8 (reviewer 2,
+ * 2026-12-24: it opened his first two workouts). So with `room` the choice reads each step's content level against the
+ * learner's: only the steps open to him, less what the test placed and what is done; one in progress first, then the one at
+ * his level, one above, then the nearest below. Null: the family has nothing for him yet. Without `room` (no levels known):
+ * the family's current step by number, as before.
  */
-export function doseLevelsOf(fams: FamilyDef[], fam: string, items: Record<string, ItemState>, order: DrillSettings['keyOrder'], starts: Partial<Record<string, number>> | undefined, learner: OfferLearner, course: CourseId, day: string): string[] {
+export function familyStepNow(f: FamilyDef, items: Record<string, ItemState>, order: DrillSettings['keyOrder'], start: number | undefined, room?: StepRoom): LevelDef | null {
+  if (!room) return currentLevel(f, items, order, start) ?? null;
+  const open = f.levels.flatMap((l) => {
+    const r = room(l.id);
+    const t = contentTier(l.id);
+    if (r === null) return [];
+    return !r || t === null || t <= r.top ? [{ l, off: r && t !== null ? t - r.level : 0 }] : [];
+  });
+  if (!open.length) return null;
+  const known = testedLevelIds(f.levels, start, techDifficulty);
+  const kinds = itemKinds(items);
+  const left = open.filter((x) => !known.has(x.l.id) && !levelDone(x.l, items, order));
+  const far = (off: number): number => (off < 0 ? 1.5 - off : off);
+  const by = (a: (typeof open)[number], b: (typeof open)[number]) => Number(levelPlayed(b.l, kinds)) - Number(levelPlayed(a.l, kinds)) || far(a.off) - far(b.off) || a.l.level - b.l.level;
+  if (left.length) return left.sort(by)[0].l;
+  // (everything open is behind him: the hardest of it, for review)
+  return [...open].sort((a, b) => b.off - a.off || b.l.level - a.l.level)[0].l;
+}
+/**
+ * A dose's levels (DA §4.2 rule 6): the family's steps up to the one it works on now (familyStepNow, always the last), each
+ * through the gate; with `room` none is above what is open to the learner.
+ */
+export function doseLevelsOf(fams: FamilyDef[], fam: string, items: Record<string, ItemState>, order: DrillSettings['keyOrder'], starts: Partial<Record<string, number>> | undefined, learner: OfferLearner, course: CourseId, day: string, room?: StepRoom): string[] {
   const f = fams.find((x) => x.id === fam);
   if (!f) return [];
-  const cur = currentLevel(f, items, order, starts?.[f.id]);
+  const cur = familyStepNow(f, items, order, starts?.[f.id], room);
+  if (!cur) return [];
+  const curTier = contentTier(cur.id) ?? 0;
   // owner 2026-12-22: an untouched level wholly below its sub-area's placement is not part of the dose (`hidden`, the one floor)
   const kinds = learner.hidden ? itemKinds(items) : null;
-  const upTo = f.levels.slice(0, f.levels.indexOf(cur) + 1).filter((l) => !learner.hidden?.(`tech:${l.id}`) || levelPlayed(l, kinds!));
+  // (of its own level only the steps written before it: the ones after are still ahead)
+  const isBefore = (l: LevelDef): boolean => {
+    const t = contentTier(l.id) ?? 0;
+    return room!(l.id) !== null && t <= (room!(l.id)?.top ?? Infinity) && (t < curTier || (t === curTier && l.level < cur.level));
+  };
+  const before = room ? f.levels.filter(isBefore) : f.levels.slice(0, f.levels.indexOf(cur));
+  const upTo = [...before, cur].filter((l) => l === cur || !learner.hidden?.(`tech:${l.id}`) || levelPlayed(l, kinds!));
   return offerFilter(upTo, (l) => ({ kind: 'level', fam: f.id, levelId: l.id }), learner, { selector: 'da.dose', mode: 'plan', course, day }).map((l) => l.id);
 }
 
@@ -1065,6 +1146,13 @@ export function practisedAxes(r: { blocks: Block[]; used: Record<string, number>
     if (a) out.add(a);
   }
   return [...out];
+}
+/** The planning units a block's exercises belong to (a piano sub-area, else the block's area): what "How was it?" can move. */
+export function blockUnits(b: Block): string[] {
+  const t = b.target;
+  if (t.kind === 'rung' && t.cells?.length) return [...new Set(t.cells.map((k) => k.split(':').slice(2).join(':')).map((r) => subOf(r.slice(r.indexOf(':') + 1)) ?? t.axis ?? '').filter(Boolean))];
+  const a = blockAxis(b);
+  return a && a !== 'warm' && a !== 'repertoire' && !a.startsWith('dose-') ? [a] : [];
 }
 /** The week's record mark a block of the new workout feeds (an area, 'dose-time' / 'dose-touch', 'warm'), or null. */
 export function blockAxis(b: Block): string | null {

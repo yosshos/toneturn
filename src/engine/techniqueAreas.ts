@@ -19,7 +19,8 @@ import { wholeBpm } from './drills/ladder';
 import { itemTargetBpm } from './drills/plan';
 import { rungTargetNps } from './drills/stages';
 import { drillInst, materialFactor, type TierInst } from './drills/tierBounds';
-import { rungTiers, topRungs, type TopRung } from './drills/topLadder';
+import type { TopRung } from './drills/ladders';
+import { rungTiers, topRungs } from './drills/topLadder';
 
 /** The rung exercise id suffix: `<levelId>#r<t>`. */
 export const RUNG_SEP = '#r';
@@ -58,6 +59,9 @@ export function rungTiersOf(course: CourseId, levelId: string, home: number): nu
   for (const r of rungsOf(inst).get(levelId) ?? []) if (r.max !== undefined || r.steps) for (const t of rungTiers(r)) if (t > home) ts.add(t);
   return [...ts].sort((a, b) => a - b);
 }
+
+/** The area whose levels are speeds too (the nps ladder of the rungs). */
+export const levelSpeedArea = (area: string): boolean => area === 'technique';
 
 /** SM §4.3 the rung's pass tempo (♩) on a drill of its level. */
 export function rungBpm(d: Drill, t: number): number {

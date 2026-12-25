@@ -6,6 +6,7 @@
 // rating-driven "Recommended next" / "For your level" (§6.5, G1-d).
 
 import { isoTitle } from '../engine/drills/isoLatin';
+import { wasPlayed } from '../engine/drills/played';
 import { countNoun } from '../engine/plural';
 import type { CourseId } from '../engine/courses';
 import { inFingersShare } from '../engine/channelPlan';
@@ -140,7 +141,7 @@ export function SkillMap({
   // the brief, the takes and the end); the area whose gate was closed says "Ready next session"
   const [nextNote, setNextNote] = useState<string | null>(null);
   const fingers = Object.values(items).some((x) => x.takes > 0 && x.targetBpm) ? inFingersShare(items) : null;
-  const playedFams = useMemo(() => new Set(Object.values(items).filter((x) => x && x.takes > 0).map((x) => String(x.family))), [items]);
+  const playedFams = useMemo(() => new Set(Object.values(items).filter((x) => wasPlayed(x)).map((x) => String(x.family))), [items]);
   const pick = (id: string) => {
     setOpen(id);
     requestAnimationFrame(() => document.querySelector(`[data-section="${id}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }));
@@ -297,7 +298,7 @@ export function SkillMap({
                       const done = f.levels.filter((l) => techStars(l, items, DEFAULT_DRILL_SETTINGS.keyOrder) >= TECH_DONE_STARS).length;
                       // 2026-12-05 (owner: no discouraging zeros; SM §4.5 never "0 of N"): a family practised with no stage
                       // closed yet names the stages in progress; an unplayed one shows its stage count only
-                      const begun = done || !playedFams.has(id) ? 0 : f.levels.filter((l) => levelDrills(l, DEFAULT_DRILL_SETTINGS.keyOrder).some((d) => (items[d.itemId]?.takes ?? 0) > 0)).length;
+                      const begun = done || !playedFams.has(id) ? 0 : f.levels.filter((l) => levelDrills(l, DEFAULT_DRILL_SETTINGS.keyOrder).some((d) => wasPlayed(items[d.itemId]))).length;
                       return (
                         <li key={id} data-fam-row={id} data-fam-done={done} data-fam-begun={begun}>
                           <span data-label-kind="topic">{f.title[lang]}</span>
@@ -736,7 +737,7 @@ export function MyStyles({ course, styles, items, lang }: { course: CourseId; st
     const lv = styleLevels(course, st);
     const done = lv.filter((l) => techStars(l, items ?? {}, DEFAULT_DRILL_SETTINGS.keyOrder) >= TECH_DONE_STARS).length;
     // levels begun count too (never "0 of 11 closed" after practice in the style)
-    const begun = done ? 0 : lv.filter((l) => levelDrills(l, DEFAULT_DRILL_SETTINGS.keyOrder).some((d) => (items?.[d.itemId]?.takes ?? 0) > 0)).length;
+    const begun = done ? 0 : lv.filter((l) => levelDrills(l, DEFAULT_DRILL_SETTINGS.keyOrder).some((d) => wasPlayed(items?.[d.itemId]))).length;
     return { st, total: lv.length, done, begun };
   });
   return (

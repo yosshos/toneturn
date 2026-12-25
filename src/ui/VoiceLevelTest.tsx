@@ -15,6 +15,7 @@ import { Icon } from './icons';
 import { axisNameText } from './AxisName';
 import { LevelTestSummary } from './LevelTestSummary';
 import { placedRecsOf, testFacts, type LevelTestResult } from './levelTestWrite';
+import { partWriter } from './levelTestSaved';
 import { lowerRows, measuredFamilies, SELF_REPORT_WELL_TIER, testPlacement } from '../engine/testPlacement';
 import type { Progress } from '../storage/progress';
 import { startsOfV2 } from '../storage/drillStarts';
@@ -38,7 +39,7 @@ const TX = {
     level: (n: number) => `Level\u00a0${n}`,
     stop: 'Stop here',
     tooHard: 'Too hard — next',
-    save: 'Save and finish',
+    done: 'Done',
     up: (n: number) => `Clean — up to Level\u00a0${n}`,
     upRoom: (n: number) => `Clean with room — up to Level\u00a0${n}`,
     miss: (a: number, b: number) => `Level\u00a0${a} missed — down to Level\u00a0${b}`,
@@ -60,7 +61,7 @@ const TX = {
     level: (n: number) => `רמה\u00a0${n}`,
     stop: 'לעצור כאן',
     tooHard: 'קשה מדי — הלאה',
-    save: 'לשמור ולסיים',
+    done: 'סיום',
     up: (n: number) => `נקי — עולים לרמה\u00a0${n}`,
     upRoom: (n: number) => `נקי עם מרווח — עולים לרמה\u00a0${n}`,
     miss: (a: number, b: number) => `רמה\u00a0${a} לא יצאה — יורדים לרמה\u00a0${b}`,
@@ -130,10 +131,11 @@ export function VoiceLevelTest({
   range,
   scope = { kind: 'course' },
   renderTake,
+  onPart,
   onDone,
   onBack,
   onTestActive,
-  progress,
+  progress: progressNow,
   legacyStarts,
   report,
 }: {
@@ -146,14 +148,22 @@ export function VoiceLevelTest({
   report?: 'new' | 'bit' | 'well' | null;
   /** The exercise screen for one probe (VocalSession or TimedSession in test mode). */
   renderTake: (rung: VoiceRung, test: VoiceTestMode, key: string) => ReactNode;
-  /** `counts` = the test's takes, clean takes and the XP they earned (the one `test` row needs ≥ 1 take). */
-  onDone: (starts: Record<string, number>, counts: { takes: number; clean: number; xp: number }, result: LevelTestResult) => void;
+  /** The test (or a part) ended: written at once (levelTestSaved.ts partWriter), not by a button after it. `xp` = what its takes
+   *  earned (the one `test` row needs ≥ 1 take). */
+  onPart: (result: LevelTestResult, xp: number) => void | Promise<unknown>;
+  /** The test's screen is left. */
+  onDone: () => void;
   onBack: () => void;
   /** The test is open (the clock books its time under kind `test`). */
   onTestActive?: (on: boolean) => void;
 }) {
   const tx = TX[lang];
   const units = useMemo(() => testUnits('voice', { voiceRange: range }), [range]);
+  // (as it stood before the part was written: the summary compares with that)
+  const kept = useRef(progressNow);
+  const ended = useRef(false);
+  if (!ended.current) kept.current = progressNow;
+  const progress = kept.current;
   const prev = useMemo(() => (progress ? placedRecsOf(progress.axisRows, 'voice') : {}), [progress]);
   const ctx = useMemo<TestCtx>(
     () => ({
@@ -161,7 +171,7 @@ export function VoiceLevelTest({
       edges: testEdges(units),
       known: () => null,
       knownArea: (a) => placedT(prev[a]),
-      selfLevel: report === 'well' ? SELF_REPORT_WELL_TIER : null,
+      selfLevel: report === 'well' ? SELF_REPORT_WELL_TIER : report === 'new' ? 0 : null,
       cleanSteps: new Set(),
       use: { takes: {} },
       keysOf: () => [],
@@ -195,11 +205,31 @@ export function VoiceLevelTest({
     setSaved(null);
     void warmMic();
   };
+  const partRef = useRef(onPart);
+  partRef.current = onPart;
+  const xp = useRef(0);
+  const [writePart] = useState(() => partWriter((r) => partRef.current(r, xp.current)));
+  const cleanOf = (s: TestState): number => Object.values(s.units).reduce((n, r) => n + r.probes.filter((p) => p.o === 'clean' || p.o === 'near').length, 0);
+  /** §6.1: the part's placement, its starts, and the saved test dropped once the whole test is written. */
+  const savePart = (s: TestState) => {
+    const run = unitsRun(units, s, '');
+    const starts = withFirstSteps(unitStarts('voice', run) as Record<string, number>);
+    const savedStarts = Object.fromEntries(Object.entries(starts).map(([f, n]) => [f, savedVoiceStart(f, n)]));
+    // the takes' XP is the engine's (run.ts takeXp, kept in the state over every sitting): the row carries it
+    xp.current = s.xp ?? 0;
+    const written = writePart(s, () => ({ course: 'voice', starts: savedStarts, runs: [run], setup: { byMic: true }, lowerAreas: [], placedRefs: withRelatedStarts(starts), takes: s.takes, clean: cleanOf(s) }), !!s.done);
+    if (s.done) void written.then(() => save(null, range), () => undefined);
+    else save(s, range);
+  };
   const nx = st && !summary ? nextProbe(st, ctx) : null;
   useEffect(() => {
     if (!nx || !st) return;
     if (nx.kind === 'probe' && nx.state.pending !== st.pending) save(nx.state, range);
-    if (nx.kind !== 'probe') setSummary(nx.state);
+    if (nx.kind !== 'probe') {
+      ended.current = true;
+      setSummary(nx.state);
+      savePart(nx.state);
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [nx?.kind, nx?.kind === 'probe' ? nx.probe : null]);
 
@@ -246,7 +276,6 @@ export function VoiceLevelTest({
     const known = progress ? testFacts(progress, 'voice', legacyStarts, report) : null;
     const cur = known?.starts ?? startsOfV2(undefined, legacyStarts);
     const confirm = lowerRows('voice', cur, savedStarts, measuredFamilies('voice', [run], setup));
-    const clean = Object.values(summary.units).reduce((n, r) => n + r.probes.filter((p) => p.o === 'clean' || p.o === 'near').length, 0);
     return (
       <main className="panel-screen vocal vtimed">
         <header className="screen-head">
@@ -261,13 +290,8 @@ export function VoiceLevelTest({
           families={[]}
           lowerAreas={new Set()}
           onLower={() => undefined}
-          doneLabel={tx.save}
-          onDone={() => {
-            save(summary.done ? null : summary, range);
-            const c = { takes: summary.takes, clean };
-            // the takes' XP is the engine's (run.ts takeXp, kept in the state over every sitting): the row carries it
-            onDone(savedStarts, { ...c, xp: summary.xp ?? 0 }, { course: 'voice', starts: savedStarts, runs: [run], setup, lowerAreas: [], placedRefs: withRelatedStarts(starts), ...c });
-          }}
+          doneLabel={tx.done}
+          onDone={onDone}
         />
       </main>
     );

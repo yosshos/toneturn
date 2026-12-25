@@ -11,7 +11,7 @@
 // Every constant is a guess with the shadow calibration plan of VL §14.17. Pure.
 
 import type { Drill, ItemState } from './types';
-import type { PianoSubId } from '../subAreas';
+import type { SubId } from '../subAreas';
 import { AXIS_INFO, OWNER_DEFAULTS, exprMark, exprOpen, isGradient, materialOf, type ExprCombo, type ExprMaterial, type ExprValue } from './expr';
 import { MAELZEL, MIN_BPM } from '../tempo/step';
 import { comboStartRaw } from '../tempo/start';
@@ -55,7 +55,7 @@ export interface LearnerLoad {
 }
 export interface LoadIn {
   /** Working level per sub-area (AM §2.7: max(shown, ready)); absent = 0. */
-  W: Partial<Record<PianoSubId, number>>;
+  W: Partial<Record<SubId, number>>;
   est?: LearnerLoad;
   /** Mastered value marks (exprMark), VL §5.4. */
   mastered: ReadonlySet<string>;
@@ -191,7 +191,7 @@ export function masteredValues(items: Record<string, ItemState>, now: number, pa
 }
 
 /** The learner's load input for a base drill (VL §8.1 `loadIn`). */
-export function loadIn(d: Drill, o: { W: Partial<Record<PianoSubId, number>>; mastered: ReadonlySet<string>; cleanNps: number; targetNps: number; est?: LearnerLoad; improv?: boolean; role?: string }): LoadIn {
+export function loadIn(d: Drill, o: { W: Partial<Record<SubId, number>>; mastered: ReadonlySet<string>; cleanNps: number; targetNps: number; est?: LearnerLoad; improv?: boolean; role?: string }): LoadIn {
   return { W: o.W, mastered: o.mastered, base: { cleanNps: o.cleanNps, targetNps: o.targetNps }, m: materialOf(d, o.role), ...(o.est ? { est: o.est } : {}), ...(o.improv ? { improv: true } : {}) };
 }
 

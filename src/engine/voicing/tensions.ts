@@ -13,6 +13,8 @@ export interface VCtx {
   key?: { tonic: number; minor: boolean };
   /** The chord after this span, if any. */
   next?: VChord;
+  /** The chord before it, if any (a half-diminished ii makes its V a minor key's). */
+  prev?: VChord;
   /** Written melody pcs sounding in the span. */
   melody?: number[];
   role?: 'written' | 'free';
@@ -30,6 +32,22 @@ export function domFunction(c: VChord, next?: VChord): DomFunction {
   if (d === 1) return 'tritone';
   if (d === 10) return 'backdoor';
   return 'static';
+}
+/** A dominant on its way to a minor chord, by where it goes or by the half-diminished ii before it (owner 2026-12-08): ♭9 and ♭13. */
+export const toMinor = (c: VChord, ctx: VCtx): boolean =>
+  c.family === 'dom' && ((domFunction(c, ctx.next) === 'functional' && isMinorTarget(ctx.next!)) || (ctx.prev?.family === 'hdim' && mod12(c.root - ctx.prev.root) === 5));
+/** The intervals a voicing with tensions is written from: a plain dominant on its way to a minor chord with its ♭9 and ♭13, whatever else
+ *  the symbol says as it says it. */
+export const colouredIv = (c: VChord, ctx: VCtx): number[] => (c.written.length === 0 && c.ints.includes(7) && toMinor(c, ctx) ? [...c.iv, 13, 20] : [...c.iv]);
+/** The other versions of a tension that count as it (♭9 ♮9 ♯9; ♭13 ♮13): those the chord carries in its context and its symbol does not
+ *  settle. A chord tone, the 3rd and the 7th have none. */
+export function sameTension(c: VChord, p: number, ctx: VCtx): number[] {
+  if (c.family !== 'dom') return [];
+  const x = mod12(p - c.root);
+  const degree = [[1, 2, 3], [8, 9]].find((d) => d.includes(x));
+  if (!degree || degree.some((y) => c.written.includes(y) || c.ints.includes(y))) return [];
+  const row = rolesByInterval(c, ctx);
+  return degree.filter((y) => y !== x && fits(row[y])).map((y) => mod12(c.root + y));
 }
 const isMinorTarget = (n: VChord): boolean => n.family === 'min' || n.family === 'minMaj' || n.family === 'hdim' || n.family === 'dim';
 
@@ -69,7 +87,7 @@ export function rolesByInterval(c: VChord, ctx: VCtx = {}): Role[] {
       break;
     case 'dom': {
       const f = domFunction(c, ctx.next);
-      row = rowOf(f === 'functional' ? (isMinorTarget(ctx.next!) ? ROWS.domMinor.replace(' ', '') : ROWS.domMajor) : f === 'tritone' || f === 'backdoor' ? ROWS.domSub : ROWS.domStatic);
+      row = rowOf(toMinor(c, ctx) ? ROWS.domMinor.replace(' ', '') : f === 'functional' ? ROWS.domMajor : f === 'tritone' || f === 'backdoor' ? ROWS.domSub : ROWS.domStatic);
       // an altered written 5th (7♯5, 7♭5): the ♮5 is not the chord's
       if (!c.ints.includes(7)) row[7] = 'altered';
       for (const x of c.ints) if (x !== 7) row[x] = x === 4 || x === 10 ? 'guide' : 'chord';

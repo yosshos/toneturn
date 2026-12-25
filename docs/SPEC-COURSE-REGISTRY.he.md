@@ -537,7 +537,7 @@ export const missingRow: { readonly [C in CourseId | 'sax']: CourseEntry } = COU
 - **`kind: 'wind'`** חדש בטיפוס (אין שורה שמשתמשת בו לפני SAX שלב 4). ‏`ItemInput` נגזר מהנתונים, ולכן `'mic'` נכנס ל־union רק כש־sax נרשם.
 - **`piece` ו־`storedAs` הם נתונים** (`string | null` בממשק; ה־union נגזר מהשורות). ‏SAX מוסיף `'sax-alto'` / ‏`'sax-tenor'` (מזהה לכל סוג, כי המתאם שונה).
 - **`kind: 'strings-on-neck'`**: קונטרבס ו־fretless בלי שריגים. השער של 5.2 קורא את הכיוון, לא את `kind`. **כלי קשת לא נכנסים לכאן** (קטן 4 של סבב 4): כינור (ויולה, צ׳לו אחר כך) מקבל **`kind: 'bowed'`** משלו, שנוסף ל־`KindInput` עם הקורס, עם `itemInput` משלו, כי `isGuitarDrill` (4.3), הצוואר והשריגים קוראים `strings-on-neck`.
-- **המצבים `organ` ו־`upright` הם נתונים בלבד עד שלב 9.** שום קוד לא קורא את `modes[1…]` לפני שלב 9 (CR-MODE-0).
+- **המצבים `organ` ו־`upright` נקראים מאז 2026-12-24** (`owner.ts`: ‏`modeOf`, ‏`specProfile`). הערכים שלהם שווים לפסנתר ולבס החשמלי עד עבודת התוכן, ולכן שום דבר לא השתנה.
 - **אין שדה תוכן**, ו**שדות התצוגה של היום נשארים ב־courses.ts** (`name`, ‏`short`, ‏`color`, ‏`glyph`, ‏`goal`, ‏`plays`, ‏`beta`, ‏`note`; courses.ts:24–49). ‏`COURSES` נבנה מ־`COURSE_IDS` ומטבלת התצוגה.
 - **שמות המצבים** הם מחרוזות חדשות; נכנסים ל־i18n בשלב 10.
 
@@ -1080,7 +1080,7 @@ export const BOUNDARY_DEFAULTS: { phraseWireDefault: 'piano'; activeCourseDefaul
 | **CR-ASSERT-1** | `mustCourse('sax' as CourseId)` זורק; ‏`normCourse('sax')` → null | יחידה |
 | **CR-ORDER-1** | `COURSE_IDS` באותו סדר | יחידה |
 | **CR-NULL-1** | לכל טבלה שהומרה: הפלט של כל צרכן זהה | הזהב, חלק 5 |
-| **CR-MODE-0** | עד שלב 9 אף קוד לא קורא `modes[1…]` | סריקה |
+| **CR-MODE-0** | בוטל 2026-12-24: השורות של העוגב והקונטרבס נקראות, בערכים של היום | ‏`tests/modeRows.test.ts` |
 | **CR-MODE-1** | `modeOf(c, {})` = ה־main לכל קורס | יחידה |
 | **CR-MODE-2** | `modeOf('bass', { bassTuning: 'upright' })` = upright; כל ערך אחר = electric; לכל מצב עם `fromSetting`: קורא ב־`SETTING_READERS` (‏`Record` מלא על `SettingKey`, ‏`tsc`) | יחידה |
 | **CR-MODE-3** | **לומד קונטרבס קיים**, בשתי הצורות (`bassTuning: 'upright'`, ו־`{ tuning: 'upright' }` בלי `bassTuning`, דרך `SETTING_READERS.bassTuning` = ‏`bassTuningOf`): רואה Upright מסומן, ומסלול הזהב שלו לא זז. **לומד fretless:** ‏`modeOf` = electric, ‏`bassModeLabel` = ‏`'fretless-track'` (D14), ומסלול הקונטרבס **עדיין** מוצג לו | יחידה + הזהב, חלק 9 + הסיור |

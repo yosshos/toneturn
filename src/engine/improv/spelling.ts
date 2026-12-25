@@ -19,11 +19,12 @@ export const fifthsOfSig = (sig: string | undefined): number => {
   return i < 0 ? 0 : i - 7;
 };
 const sigPc = (fifths: number): number => mod12(fifths * 7);
-const keyPcOf = (fifths: number): PitchClass => {
+export const keyPcOf = (fifths: number): PitchClass => {
   const k = FIFTHS[Math.max(0, Math.min(14, fifths + 7))];
   return { letter: k[0] as PitchClass['letter'], acc: (k[1] === 'b' ? -1 : k[1] === '#' ? 1 : 0) as PitchClass['acc'] };
 };
-const text = (s: { letter: string; acc: number }): string => `${s.letter}${s.acc === 1 ? '♯' : s.acc === -1 ? '♭' : ''}`;
+/** A spelled note without its octave ("G♯"). */
+export const nameOf = (s: { letter: string; acc: number }): string => `${s.letter}${s.acc === 1 ? '♯' : s.acc === -1 ? '♭' : ''}`;
 
 /** A take's key for its names: the signature, and its home where that is minor (the signature's relative minor). */
 export interface TakeKey {
@@ -38,7 +39,13 @@ export const takeKeyOf = (d: { keySig?: string; spec: { key: number } }): TakeKe
 const tonicOf = (k: TakeKey): { pc: number; name: string } => {
   const major = keyPcOf(k.fifths);
   const pc = mod12(sigPc(k.fifths) + (k.minor ? 9 : 0));
-  return { pc, name: k.minor ? spellDegree(text(major), 9, '6') : text(major) };
+  return { pc, name: k.minor ? spellDegree(nameOf(major), 9, '6') : nameOf(major) };
+};
+/** The note a half step under a tonic by name, the root of its diminished 7th: F♯ under G, D♯ under E, never G♭ or E♭ (with a double
+ *  sign, as F𝄪 under G♯: the plain name `flat`). */
+export const leadingName = (tonic: string, flat: string): string => {
+  const n = spellDegree(tonic, 11, '7');
+  return /[𝄪𝄫]/u.test(n) ? flat : n;
 };
 /** The raised 6th and 7th of a minor key, for the notes that carry no name of their own (a grace): Piece.sharps. */
 export const minorSharps = (k: TakeKey): number[] => {
@@ -69,7 +76,7 @@ function chordDeg(x: number, s: Over): string | null {
 /** A note's name without its octave ("G♯"). `s`: the chord it sounds over (its scale and its symbol as the sheet writes it). */
 export function noteOver(midi: number, s: Over | null | undefined, key: TakeKey): string {
   const pc = mod12(midi);
-  const plain = text(spellIn(midi, keyPcOf(key.fifths)));
+  const plain = nameOf(spellIn(midi, keyPcOf(key.fifths)));
   const single = (n: string) => (/[𝄪𝄫]/u.test(n) ? null : n);
   const t = tonicOf(key);
   const inKey = mod12(pc - t.pc);
@@ -103,8 +110,8 @@ export function chordRootOver(root: number, dim: boolean, key: TakeKey): string 
   const major = keyPcOf(key.fifths);
   const x = mod12(root - sigPc(key.fifths));
   const deg = (dim ? { 1: '1', 3: key.minor ? '2' : '♭3', 6: '4', 8: '5', 10: '♭7' } : { 1: '♭2', 3: '♭3', 6: '♭5', 8: '♭6', 10: '♭7' })[x as 1 | 3 | 6 | 8 | 10];
-  const n = deg ? spellDegree(text(major), x, deg) : '';
-  return n && !/[𝄪𝄫]|^[FC]♭/u.test(n) ? n : text(spellIn(60 + mod12(root), major));
+  const n = deg ? spellDegree(nameOf(major), x, deg) : '';
+  return n && !/[𝄪𝄫]|^[FC]♭/u.test(n) ? n : nameOf(spellIn(60 + mod12(root), major));
 }
 /** A written note's place on the staff, counted in steps (C♭5 stands on the C line, not on B's; B♯ on the B's). */
 export function staffStep(midi: number, name: string): number {

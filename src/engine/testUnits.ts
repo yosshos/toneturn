@@ -1,28 +1,29 @@
 // The level test's units per course (docs/SPEC-LEVEL-TEST-ADAPTIVE.md v0.4 §2.1, §3.5, §3.6): the ONE registry function
 // `testUnits(course, o)` that the engine (engine/levelTest/) reads. Registry side: this is the only place that knows the
-// piano sub-area table, the Ear course's areas and skills, and the other courses' areas as units. The engine sees only
+// courses' sub-area tables, the Ear course's areas and skills, and the other courses' areas as units. The engine sees only
 // TestUnit data. A new sub-area, step, anchor or passive measure is a data change here or in its table.
 //
-//   • piano: SUB_AREAS (S once, V per chosen track, O in its track), steps = stepsOfSub filtered by track, levels =
+//   • a course with sub-areas (the piano): subAreasOf (S once, V per chosen track, O in its track), steps = stepsOfSub filtered by track, levels =
 //     the content tiers with steps; probe / micBlind / passiveFrom / anchors from the table.
 //   • guitar, bass, drums: the course's areas as units (areaMap rankAreaOf), one track.
 //   • voice: the voice areas as units (voiceAxisOf), one track; range is `probe: false`.
 //   • Ear course: the seven areas' rating skills as units, levels = the area's tiers (earTiers).
 // `testEdges(units)`: the hard step edges of the one graph (PREREQ_EDGES, soft and conditional ones out). Pure.
 
+import { anchorFamily, settingSteps } from './levelTest/fit';
 import type { CourseId } from './courses';
 import { COURSE_DEFS, COURSE_IDS, type HubInst } from './registry';
-import { courseLick, courseStored } from './registry/owner';
+import { courseLick, courseStored, singsIn } from './registry/owner';
 import type { DrillSpec, FamilyId } from './drills/types';
 import { generate } from './drills/generate';
 import { answerOf } from './drills/channel';
 import { earRuleSteps, type EarAnswerRule, type StepAnswer } from './levelTest/earAnswer';
 import { families } from './drills/plan';
 import { contentTier, countsTowardLevels } from './contentTier';
-import { STEP_SUB, SUB_AREAS, SUB_SCOPE, type SubAreaDef } from './subAreas';
+import { STEP_SUB, SUB_SCOPE, subAreasOf, type SubAreaDef } from './subAreas';
 import { FORM_NEW_AT, keySet } from './practice/keySets';
 import { stepsOfSub } from './subAreaLevels';
-import { offeredInTrack, stepInTracks } from './tracks';
+import { offeredInTrack, sideRank, stepInTracks, trackCore } from './tracks';
 import { areasOf, channelOfArea, familyOfLevelId, rankAreaOf } from './areaMap';
 import { EAR_AREA_DEFS } from './earAreas';
 import { earTiers } from './earPlacedTier';
@@ -59,6 +60,43 @@ export function stepAnswer(stepId: string): StepAnswer {
     ANSWERS.set(stepId, a);
   }
   return a;
+}
+/** What a step's take asks for: its hands (a harmonized melody writes the melody, the chords are the player's: both hands), and the
+ *  most notes at once. Read from the drill the test would show (the step's first item); cached. */
+const SHAPES = new Map<string, { hands: 1 | 2; voices: number }>();
+export function stepShape(stepId: string): { hands: 1 | 2; voices: number } {
+  let s = SHAPES.get(stepId);
+  if (!s) {
+    const l = levelDef(stepId);
+    const d = l ? generate({ ...l.specs[0], key: Array.isArray(l.keys) && typeof l.keys[0] === 'number' ? l.keys[0] : 0 } as DrillSpec) : null;
+    const at = new Map<number, number>();
+    for (const n of d?.notes ?? []) at.set(n.beat, (at.get(n.beat) ?? 0) + 1);
+    s = { hands: d && (d.goal.hands || new Set(d.notes.map((n) => n.hand)).size > 1) ? 2 : 1, voices: d?.goal.rbr ? Infinity : Math.max(0, ...at.values()) };
+    SHAPES.set(stepId, s);
+  }
+  return s;
+}
+/** Does the step ask for what the sub-area's skill needs (`testNeeds`)? */
+export function asksSkill(d: Pick<SubAreaDef, 'testNeeds'>, stepId: string): boolean {
+  const need = d.testNeeds;
+  if (!need) return true;
+  const s = stepShape(stepId);
+  return s.hands >= (need.hands ?? 1) && s.voices >= (need.voices ?? 1);
+}
+/** May a take of the step set the level of the sub-area in the level test? Its track's core, and what the skill needs. */
+export const setsLevel = (d: Pick<SubAreaDef, 'testNeeds'>, stepId: string): boolean => trackCore(stepId) && asksSkill(d, stepId);
+/**
+ * The unit's steps with their part in setting a level (UnitStep.sets). A level with no core step is served by a side style that asks
+ * for the same skill, the nearest one to the core first (tracks.ts sideRank), marked 'side'; a level with neither stays a gap.
+ */
+function withSets(d: Pick<SubAreaDef, 'testNeeds'>, steps: readonly UnitStep[]): UnitStep[] {
+  const core = new Set(steps.filter((s) => setsLevel(d, s.id)).map((s) => s.level));
+  const best = new Map<number, number>();
+  for (const s of steps) if (!core.has(s.level) && !trackCore(s.id) && asksSkill(d, s.id)) best.set(s.level, Math.min(best.get(s.level) ?? 9, sideRank(s.id)));
+  return steps.map((s) => {
+    if (setsLevel(d, s.id)) return s;
+    return { ...s, sets: !trackCore(s.id) && asksSkill(d, s.id) && best.get(s.level) === sideRank(s.id) ? ('side' as const) : (false as const) };
+  });
 }
 /** The keys a step can be asked in ([] = keyless: drums, untimed by-ear calls with no key list). */
 export function stepKeys(stepId: string): number[] {
@@ -111,7 +149,7 @@ export function defaultAnchors(steps: readonly UnitStep[], levels: readonly numb
     for (const f of c) used.add(f);
   }
   // a gap: a level where the anchors do not play two different families (the first of each chain with a step there)
-  const firstAt = (a: AnchorDef, L: number): string | undefined => [...a.families].reverse().find((f) => steps.some((s) => s.level === L && s.family === f));
+  const firstAt = (a: AnchorDef, L: number): string | null => anchorFamily({ steps, anchors }, a, L);
   const gap = levels.filter((L) => new Set(anchors.map((a) => firstAt(a, L)).filter(Boolean)).size < 2);
   return { anchors, gap };
 }
@@ -122,11 +160,13 @@ const ANCHOR_MAX = 12;
 const loadOf = (id: string): number => levelDef(id)?.level ?? 0;
 
 function makeUnit(base: Omit<TestUnit, 'levels' | 'anchors' | 'anchorGap'>, declared?: readonly AnchorDef[]): TestUnit {
-  const levels = [...new Set(base.steps.map((s) => s.level))].sort((a, b) => a - b);
-  const d = defaultAnchors(base.steps, levels);
+  // the unit's levels and anchors are those of the steps that may set a level (UnitStep.sets)
+  const steps = settingSteps(base.steps);
+  const levels = [...new Set(steps.map((s) => s.level))].sort((a, b) => a - b);
+  const d = defaultAnchors(steps, levels);
   const anchors = declared?.length ? [...declared] : d.anchors;
   // a level where the anchors used do not play two different families (declared anchors: their own gaps)
-  const gap = declared?.length ? levels.filter((L) => new Set(anchors.map((a) => [...a.families].reverse().find((f) => base.steps.some((s) => s.level === L && s.family === f))).filter(Boolean)).size < 2) : d.gap;
+  const gap = declared?.length ? levels.filter((L) => new Set(anchors.map((a) => anchorFamily({ steps, anchors }, a, L)).filter(Boolean)).size < 2) : d.gap;
   return { ...base, levels, anchors, ...(gap.length ? { anchorGap: gap } : {}) };
 }
 
@@ -164,7 +204,13 @@ function restExempt(d: SubAreaDef, steps: readonly UnitStep[]): Record<string, s
   return Object.fromEntries([...new Set(steps.map((s) => s.family))].filter((f) => !covered.has(f)).map((f) => [f, d.anchorRest!]));
 }
 
-function pianoUnits(o: TestUnitOpts): TestUnit[] {
+/** The families none of whose steps may set a level here: no anchor plays them. */
+function sideExempt(steps: readonly UnitStep[]): Record<string, string> {
+  const sets = new Set(settingSteps(steps).map((s) => s.family));
+  return Object.fromEntries([...new Set(steps.map((s) => s.family))].filter((f) => !sets.has(f)).map((f) => [f, 'owner 2026-12-24: a side style of the track, or one hand or a melody alone, never sets a level (setsLevel)']));
+}
+
+function subUnits(course: CourseId, o: TestUnitOpts): TestUnit[] {
   const tracks = o.tracks?.length ? o.tracks : (['classical', 'jazz'] as TrackId[]);
   const ok = o.stepOk ?? (() => true);
   const out: TestUnit[] = [];
@@ -176,7 +222,7 @@ function pianoUnits(o: TestUnitOpts): TestUnit[] {
       const t = contentTier(id);
       return t !== null && countsTowardLevels(t) ? [{ id, level: t, family: familyOf(id), load: loadOf(id), dims: dimsOf(id, d.id) }] : [];
     });
-    const steps = earRuleSteps(all, channelOfArea(d.area), o.earAnswer ?? 'any', stepAnswer);
+    const steps = withSets(d, earRuleSteps(all, channelOfArea(d.area), o.earAnswer ?? 'any', stepAnswer));
     return makeUnit(
       {
         key: track ? `${d.id}@${track}` : d.id,
@@ -195,13 +241,13 @@ function pianoUnits(o: TestUnitOpts): TestUnit[] {
         ...(d.first !== null ? { first: d.first } : {}),
         ...(d.passiveFrom ? { passiveFrom: d.passiveFrom } : {}),
         ...(d.modes ? { modes: d.modes } : {}),
-        ...(d.anchorExempt || d.anchorRest ? { anchorExempt: { ...restExempt(d, steps), ...(d.anchorExempt ?? {}) } } : {}),
+        ...(d.anchorExempt || d.anchorRest || steps.some((s) => s.sets === false) ? { anchorExempt: { ...sideExempt(steps), ...restExempt(d, steps), ...(d.anchorExempt ?? {}) } } : {}),
         ...(d.testConfirm ? { confirmBy: d.testConfirm } : {}),
       },
       d.anchors,
     );
   };
-  for (const d of SUB_AREAS) {
+  for (const d of subAreasOf(course)) {
     const sc = SUB_SCOPE[d.id];
     if (sc.kind === 'S') out.push(unitFor(d, null));
     else if (sc.kind === 'O') {
@@ -253,17 +299,16 @@ function earUnits(): TestUnit[] {
 
 /** §2.1: the units of a course's level test. */
 export function testUnits(course: CourseId, o: TestUnitOpts = {}): TestUnit[] {
-  return UNIT_BUILDERS[course]({ earAnswer: COURSE_DEFS[course].entry.levelTestEar, ...o });
+  return unitsOf(course, { earAnswer: COURSE_DEFS[course].entry.levelTestEar, ...o });
 }
-/** Every course, explicitly (a new course fails the type check here): piano by sub-area, other instruments by area. */
-const UNIT_BUILDERS: Readonly<Record<CourseId, (o: TestUnitOpts) => TestUnit[]>> = {
-  ear: () => earUnits(),
-  voice: (o) => voiceUnits(o),
-  keys: (o) => pianoUnits(o),
-  guitar: (o) => areaUnits('guitar', courseStored('guitar')!, o),
-  bass: (o) => areaUnits('bass', courseStored('bass')!, o),
-  drums: (o) => areaUnits('drums', courseStored('drums')!, o),
-};
+/** By what the course is made of: by sub-area where it has them, by skill in a course with no drills (Ear), by the sung levels in a sung
+ *  course, else by area. */
+function unitsOf(course: CourseId, o: TestUnitOpts): TestUnit[] {
+  if (subAreasOf(course).length) return subUnits(course, o);
+  if (singsIn(course)) return voiceUnits(o);
+  const inst = courseStored(course);
+  return inst ? areaUnits(course, inst, o) : earUnits();
+}
 
 /** §2.2: the hard step edges of the one graph between the units' steps (`tech:` nodes; a family `*` expanded). */
 export function testEdges(units: readonly TestUnit[]): StepEdge[] {

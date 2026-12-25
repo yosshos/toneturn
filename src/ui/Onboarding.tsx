@@ -16,6 +16,7 @@ import type { CourseId } from '../engine/courses';
 import { copy, defaultCourse, wordmark } from '../partner';
 import { COURSE_DEFS, INSTRUMENT_DEFS } from '../engine/registry';
 import { pendingTracks, REAL_REGISTRY, tracksStepShown, type CourseEntryPending } from '../engine/courseEntry';
+import { CourseWelcome } from './CourseStart';
 import { CoursePickStep, EntryDotsContext, entryDots, TracksStep } from './CourseEntry';
 import { useEffect, useState } from 'react';
 import { intakeSettings, trackOf, type Intake, type Level4 } from '../engine/intake';
@@ -83,10 +84,11 @@ const TX = {
   },
 };
 
-type Step = 'welcome' | 'taste' | 'course' | 'tracks';
+type Step = 'welcome' | 'taste' | 'course' | 'where' | 'tracks';
 // 0.61 (SPEC-COURSES): "goal" and "instrument" became one step — the courses. SPEC-COURSE-START: the level and "how to
 // begin" moved into the first course's welcome card. SPEC-COURSE-ENTRY: one course, then its Tracks.
-const ORDER: Step[] = ['welcome', 'taste', 'course', 'tracks'];
+// Owner 2026-12-24 (D2): "Where are you?" before the tracks, so someone new picks his track himself.
+const ORDER: Step[] = ['welcome', 'taste', 'course', 'where', 'tracks'];
 /** §2.1: welcome and the taste are kept on this device only (nothing is stored in Settings before a course is picked). */
 export const ENTRY_DRAFT_KEY = 'toneturn.entry.draft.v1';
 const draftStep = (): Step | null => {
@@ -141,7 +143,7 @@ export function Onboarding({ lang, onDone, onSignIn, entry, onEntry }: { lang: L
   const loc: LocaleCode = activeLocale() ?? lang;
   const pending = entry?.kind === 'first' ? entry : null;
   const picked = pending?.course ?? null;
-  const [step, setStep] = useState<Step>(() => (picked ? (tracksStepShown(REAL_REGISTRY, picked) ? 'tracks' : 'course') : (draftStep() ?? 'welcome')));
+  const [step, setStep] = useState<Step>(() => (picked ? (!pending?.report ? 'where' : tracksStepShown(REAL_REGISTRY, picked) ? 'tracks' : 'course') : (draftStep() ?? 'welcome')));
   useEffect(() => {
     try {
       localStorage.setItem(ENTRY_DRAFT_KEY, step);
@@ -149,7 +151,7 @@ export function Onboarding({ lang, onDone, onSignIn, entry, onEntry }: { lang: L
       /* private mode */
     }
   }, [step]);
-  const pick = (c: CourseId) => onEntry({ kind: 'first', course: c, tracks: c === picked ? (pending?.tracks ?? null) : null, at: new Date().toISOString() });
+  const pick = (c: CourseId) => onEntry({ kind: 'first', course: c, tracks: c === picked ? (pending?.tracks ?? null) : null, ...(c === picked && pending?.report ? { report: pending.report } : {}), at: new Date().toISOString() });
   // The course starts with its welcome card; its "Where are you?" refines the level (0 until then).
   const finish = () => {
     try {
@@ -164,7 +166,7 @@ export function Onboarding({ lang, onDone, onSignIn, entry, onEntry }: { lang: L
   const i = ORDER.indexOf(step);
   const next = () => setStep(ORDER[Math.min(ORDER.length - 1, i + 1)]);
   const back = () => setStep(ORDER[Math.max(0, i - 1)]);
-  const dots = entryDots(picked, 'first', undefined, REAL_REGISTRY);
+  const dots = entryDots(picked, 'first', pending?.report, REAL_REGISTRY);
 
   const playTaste = async () => {
     await piano.unlock();
@@ -186,6 +188,24 @@ export function Onboarding({ lang, onDone, onSignIn, entry, onEntry }: { lang: L
   };
   const answerTaste = (k: 0 | 1) => setTaste((t) => ({ ...t, said: k === t.hi ? 'right' : 'wrong' }));
 
+  if (step === 'where' && picked)
+    return (
+      <EntryDotsContext.Provider value={dots}>
+        <CourseWelcome
+          key={picked}
+          course={picked}
+          lang={lang}
+          undecided
+          report={pending?.report}
+          onBack={back}
+          onReport={(report) => {
+            onEntry({ ...pending!, report, tracks: report === pending?.report ? pending.tracks : null, at: new Date().toISOString() });
+            if (tracksStepShown(REAL_REGISTRY, picked)) next();
+            else finish();
+          }}
+        />
+      </EntryDotsContext.Provider>
+    );
   return (
     <EntryDotsContext.Provider value={dots}>
     <main className={`onboarding ob-${step} ${step === 'course' || step === 'tracks' ? 'cs-screen' : ''}`} data-onboarding={step}>
@@ -268,7 +288,7 @@ export function Onboarding({ lang, onDone, onSignIn, entry, onEntry }: { lang: L
         </section>
       )}
 
-      {step === 'course' && <CoursePickStep lang={lang} picked={picked} onPick={pick} onBack={back} onNext={() => (picked && tracksStepShown(REAL_REGISTRY, picked) ? next() : finish())} />}
+      {step === 'course' && <CoursePickStep lang={lang} picked={picked} onPick={pick} onBack={back} onNext={next} />}
       {step === 'tracks' && picked && (
         <TracksStep course={picked} lang={lang} value={pendingTracks(REAL_REGISTRY, pending)!} onChange={(r) => onEntry({ ...pending!, tracks: r, at: new Date().toISOString() })} onBack={back} onNext={finish} nested />
       )}

@@ -33,10 +33,10 @@ describe('the Repertoire block and what is in progress', () => {
     expect(repertoireOpens({}, null)).toEqual({});
     expect(repertoireOpens({}, {})).toEqual({});
   });
-  it('App opens the block through that one rule, and the picker only for the empty pick', () => {
+  it('App opens the block through that one rule, today\'s easy song at Level 0, and the picker only for the empty pick', () => {
     const app = readFileSync('src/ui/App.tsx', 'utf8');
     expect(app).toMatch(/repResolved = \(t: RepPick\): RepPick => repertoireOpens\(t, repTarget\)/);
-    expect(app).toMatch(/if \(repNow && !repNow\.piece\) \{\s+if \(repNow\.tune\) return startRepTune\(repNow\.tune\.id, repNow\.tune\.role, b\.id\);\s+return setRepPick\(\{ block: b\.id \}\);/);
+    expect(app).toMatch(/if \(repNow && !repNow\.piece\) \{\s+if \(repNow\.tune\) return startRepTune\(repNow\.tune\.id, repNow\.tune\.role, b\.id\);\s+\/\/[^\n]*easy song[^\n]*\s+if \(b\.target\.kind === 'improv' && b\.target\.song && runTargetBlock\(b\)\) return;\s+return setRepPick\(\{ block: b\.id \}\);/);
     expect(app).toMatch(/engineArgNext\.current = repNow\?\.piece \?\? b\.target\.piece \?\? null/);
   });
 });

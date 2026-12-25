@@ -458,9 +458,10 @@ describe('drill creator: presets, copies, share codes, back-compat', () => {
       expect(validateCustom(c)).toEqual([]);
       for (let k = 0; k < 12; k++) {
         // (every drill carries its signature glyphs since 2026-12-22, exerciseSig.ts, written beside the notes; the exercise itself is as before)
-        const { sig, ...d } = customToDrill(c, k);
+        // (`sharps` and `spell`: the names of a minor key's raised notes, since 2026-12-24: tests/minorNames.test.ts)
+        const { sig, sharps: _names, ...d } = customToDrill(c, k);
         expect(sig, `${c.id} ${k}`).toBeTruthy();
-        expect(d, `${c.id} ${k}`).toEqual(legacyToDrill(c, k));
+        expect({ ...d, notes: d.notes.map(({ spell: _name, ...n }) => n) }, `${c.id} ${k}`).toEqual(legacyToDrill(c, k));
       }
     }
   });

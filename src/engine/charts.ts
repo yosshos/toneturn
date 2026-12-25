@@ -194,6 +194,22 @@ export function barChartText(cs: { sym: string; beats: number }[]): string {
   return cs.map((c) => c.sym).join(' ');
 }
 
+/**
+ * A chart's bars from chords one after another with their lengths (each in the bar it starts in; a bar with none is "%"), for the drills
+ * that write their own chart: three chords on beats 1, 2 and 3 of a bar are "A B C /", never "A B C", which every reader takes as thirds
+ * of the bar, off the notes.
+ */
+export function chartBars(cs: readonly { sym: string; beats: number }[], meter = 4): string[] {
+  const bars: { sym: string; beats: number }[][] = [];
+  let at = 0;
+  for (const c of cs) {
+    const b = Math.floor(at / meter + 1e-9);
+    (bars[b] ??= []).push({ sym: c.sym, beats: Math.min(c.beats, (b + 1) * meter - at) });
+    at += c.beats;
+  }
+  return Array.from({ length: Math.ceil(at / meter - 1e-9) }, (_, b) => barChartText(bars[b] ?? []));
+}
+
 /** The chord at a beat of the loop (null for an empty chart). */
 export function chordAtBeat(p: ParsedChart, meter: number, beat: number): ChartChordEv | null {
   const total = p.bars * meter;

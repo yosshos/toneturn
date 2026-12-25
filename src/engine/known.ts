@@ -13,7 +13,7 @@
 // level it opens at and, for improvisation content, the scope of the level test that can open it. Pure; derived on read.
 
 import { contentTier } from './contentTier';
-import { STEP_SUB, type PianoSubId } from './subAreas';
+import { STEP_SUB, type SubId } from './subAreas';
 import { conById, type ConId } from './drills/variationAxes';
 import { keySet } from './practice/keySets';
 import { itemPass } from './drills/ladder';
@@ -57,7 +57,7 @@ export interface Known {
 export interface KnownProfile {
   inst: 'piano' | 'guitar' | 'bass';
   /** A drill step's sub-area and content level (null: the step has none on this instrument). */
-  stepLevel: (stepId: string) => { sub: PianoSubId; level: number } | null;
+  stepLevel: (stepId: string) => { sub: SubId; level: number } | null;
   /** A step's own evidence (2b): a clean take in any key, or its level closed. */
   stepEvidence: (stepId: string, items: Record<string, ItemState>) => boolean;
   /** EAR_PREREQ's '@scale' evidence: the scale of this key acquired (2 clean working takes) or passed. */
@@ -255,7 +255,7 @@ export function lickTierOf(id: string): number | null {
 }
 
 /** The level a ref opens at and its sub-area (null: no level, e.g. an own lick or an unknown step). */
-function levelOfRef(ref: ContentRef, profile: KnownProfile): { sub: PianoSubId; level: number } | null {
+function levelOfRef(ref: ContentRef, profile: KnownProfile): { sub: SubId; level: number } | null {
   switch (ref.kind) {
     case 'rule':
       return { sub: 'lines', level: conById(ref.id).from };
@@ -309,7 +309,7 @@ export function known(ref: ContentRef, l: KnownLearner): Known {
  * learned by this one predicate. Null levels (none yet) leave Q1 to lhRungFor (the stage's level stands in).
  */
 export function lhLearnerOf(l: KnownLearner): LhLearner {
-  return { level: (sub) => knownLevel(l.levels, sub as PianoSubId), known: (id) => known({ kind: 'step', id }, l).known };
+  return { level: (sub) => knownLevel(l.levels, sub as SubId), known: (id) => known({ kind: 'step', id }, l).known };
 }
 
 /** The known level of improvisation · lines (the rule picker's `from` test reads max(stage level, this)). */
@@ -324,12 +324,12 @@ export const knownVocabLevel = (l: KnownLearner): number | null => knownLevel(l.
  * (variation.ts `varyAcquired` on the plain stage item's own state), or by the stage's level being at or below the known level of
  * its sub-area (placement or practice). Improvisation stages only: the coach's other variations keep the session rule.
  */
-export function acquiredOf(st: ItemState | undefined, sessionClean: number, now: number, l: KnownLearner | null, stage?: { sub: PianoSubId; level: number }): boolean {
+export function acquiredOf(st: ItemState | undefined, sessionClean: number, now: number, l: KnownLearner | null, stage?: { sub: SubId; level: number }): boolean {
   if (varyAcquired(st, sessionClean, now)) return true;
   return !!stage && !!l && levelKnownBy(l.levels, stage.sub, stage.level) !== null;
 }
 /** The sub-area of an improvisation stage by its code (stageLadder STAGES: lines, or vocabulary "v2"…). */
-export const stageSubOf = (code: string): PianoSubId => STAGES.find((s) => s.code === code)?.sub ?? 'lines';
+export const stageSubOf = (code: string): SubId => STAGES.find((s) => s.code === code)?.sub ?? 'lines';
 /** `acquiredOf` for a stage take: the plain stage item's own state, its stage goal's sub-area and level. */
 export function stageAcquired(items: Record<string, ItemState>, plainItemId: string, g: { code: string; level: number } | undefined, l: KnownLearner | null, now: number): boolean {
   return acquiredOf(items[plainItemId], 0, now, l, g ? { sub: stageSubOf(g.code), level: g.level } : undefined);

@@ -3,7 +3,7 @@
 // KNOWN_GAP (index.ts), marked at its branch, and fixed alone in step 13. Imports at runtime only ./index (CR-IMPORT-1);
 // never a catalogue, an adapter or a table. A prefix check here is `startsWith(<registry prefix>)`, so the R3 ratchets see
 // no course prefix outside the registry.
-import { COURSE_DEFS, COURSE_IDS, INSTRUMENT_DEFS, INSTRUMENT_IDS, UNOWNED_FAMILIES, type CourseEntry, type CourseId, type Flag, type HubInst, type IdsIn, type InstrumentDef, type InstrumentId, type InstrumentProfile, type KnownGap, type NeckProfile } from './index';
+import { COURSE_DEFS, COURSE_IDS, INSTRUMENT_DEFS, INSTRUMENT_IDS, UNOWNED_FAMILIES, type CourseEntry, type CourseId, type CourseMode, type Flag, type HubInst, type IdsIn, type InstrumentDef, type InstrumentId, type InstrumentProfile, type KnownGap, type NeckProfile, type SettingKey } from './index';
 
 type KeyInst = IdsIn<'inKeyInstrument'>; // not keyMastery's KeyInstrument (that one derives from here)
 type Fam = { family: string };
@@ -36,9 +36,24 @@ const defOf = (v: string | null | undefined): InstrumentDef => INSTRUMENT_DEFS[v
 export const profileOf = (v: string | null | undefined): InstrumentProfile => defOf(v).profile;
 /** Sung: its takes count for singing, its range is the singer's own. */
 export const singsOn = (v: string | null | undefined): boolean => profileOf(v).counts.skill === 'singing';
-/** The profile of the instrument a course's main mode plays, or null (ear; an id with no row). */
-export function courseProfile(c: string | null | undefined): InstrumentProfile | null {
-  const i = c ? mainInstrument(c as CourseId) : null;
+/** The mode a course is played in with these settings (D8): the one whose setting value is chosen (the double bass by its tuning),
+ *  else the main one. */
+export const modeOf = (c: CourseId, s: ModeSettings = {}): CourseMode => {
+  const { modes } = courseEntry(c);
+  return modes.find((m) => !!m.fromSetting && m.fromSetting.values.includes(s[m.fromSetting.key] ?? '')) ?? modes[0];
+};
+export type ModeSettings = { readonly [K in SettingKey]?: string };
+/** The mode instrument a tuning is (the double bass's), or null. */
+function tuningRow(tuning: string | undefined): InstrumentId | null {
+  if (!tuning) return null;
+  for (const c of COURSE_IDS) for (const m of COURSE_DEFS[c].modes as readonly CourseMode[]) if (m.fromSetting?.key === 'bassTuning' && m.fromSetting.values.includes(tuning)) return m.instrument;
+  return null;
+}
+/** The profile of the instrument a course plays (its main mode's; with `s`, the mode those settings choose), or null (ear; an id
+ *  with no row). */
+export function courseProfile(c: string | null | undefined, s?: ModeSettings): InstrumentProfile | null {
+  const main = c ? mainInstrument(c as CourseId) : null;
+  const i = main && s ? modeOf(c as CourseId, s).instrument : main;
   return i ? INSTRUMENT_DEFS[i].profile : null;
 }
 /** The kind of instrument a course's main mode plays, or null (ear). */
@@ -54,7 +69,10 @@ export const singsIn = (c: string | null | undefined): boolean => courseProfile(
 export const neckOf = (v: string | null | undefined): NeckProfile | null => profileOf(v).neck;
 /** The neck a tuning belongs to; a bowed string's tuning (violin, viola, cello: no row yet) reads as the shared play-back
  *  neck's, as before W6. */
-export const neckOfTuning = (tuningInstrument: string): NeckProfile => (Object.prototype.hasOwnProperty.call(INSTRUMENT_DEFS, tuningInstrument) ? neckOf(tuningInstrument) : null) ?? INSTRUMENT_DEFS[BOUNDARY_DEFAULTS.neckDefault].profile.neck;
+export const neckOfTuning = (t: { readonly id: string; readonly instrument: string }): NeckProfile => {
+  const row = tuningRow(t.id) ?? t.instrument;
+  return (Object.prototype.hasOwnProperty.call(INSTRUMENT_DEFS, row) ? neckOf(row) : null) ?? INSTRUMENT_DEFS[BOUNDARY_DEFAULTS.neckDefault].profile.neck;
+};
 /** The voice an instrument's notes sound on in the app: `{ inst: 'bass' }` on the bass voice, nothing on the course's own. */
 export const soundOf = (v: string | null | undefined): { inst?: 'bass' } => (v && profileOf(v).bassLine ? { inst: 'bass' } : {});
 /** The `instrument` field of a stored spec: absent for the default instrument (every stored piano item), else named. */
@@ -229,8 +247,22 @@ export function specInstrument(s: SpecLike): HubInst {
   return v;
 }
 const SPEC_INST = new Map<string, HubInst>();
+/** The row a drill spec is read from: its stored instrument's, or the mode's its family is written for or its tuning is (the
+ *  organ's comping, a line on the double bass). */
+export function specRow(s: SpecLike & { tuning?: string }): InstrumentId {
+  const main = specInstrument(s);
+  const k = `${main}|${s.family}|${s.tuning ?? ''}`;
+  let v = SPEC_ROW.get(k);
+  if (!v) {
+    const own = (COURSE_DEFS[storedCourse(main)].modes as readonly CourseMode[]).find((m) => m.families.some((p) => s.family.startsWith(p)))?.instrument;
+    const tuned = tuningRow(s.tuning);
+    SPEC_ROW.set(k, (v = own ?? (tuned && INSTRUMENT_DEFS[tuned].storedAs === main ? tuned : main)));
+  }
+  return v;
+}
+const SPEC_ROW = new Map<string, InstrumentId>();
 /** The profile of the instrument a drill spec is played on. */
-export const specProfile = (s: SpecLike): InstrumentProfile => profileOf(specInstrument(s));
+export const specProfile = (s: SpecLike & { tuning?: string }): InstrumentProfile => INSTRUMENT_DEFS[specRow(s)].profile;
 /** A drill spec of a kit. */
 export const specOnKit = (s: SpecLike): boolean => kindOfStored(specInstrument(s)) === 'kit';
 /** The profile of the instrument the family's PREFIX course plays ('g-bass' → the guitar's: KNOWN_GAPS gBassAsGuitar); no

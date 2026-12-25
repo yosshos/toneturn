@@ -34,7 +34,7 @@ import { isEarCallRung, keyLadderPicks, rungNeed, stageKeyLevel, type KeyLadderO
 import { closerStage, type CloserKind } from '../improv/closer';
 import { STAGES } from '../improv/stageLadder';
 import { gateOf, isKeyBasedSub, subGapShares, subWindow } from '../practice/subGate';
-import type { PianoSubId } from '../subAreas';
+import type { SubId } from '../subAreas';
 import { keyRoundState, roundKeyOf, sessionStartsOf, takeTimes } from '../practice/keyRound';
 
 import { freshPick, type FreshKind } from '../practice/freshSlot';
@@ -1315,7 +1315,7 @@ export function keySessionLadder(fams: FamilyDef[], root: number, group: FacetGr
     // the level-gap term (owner 2026-12-17 late): each visit carries its sub-area's share (the set caps it)
     const gaps = subGapShares(opts.gates);
     for (const l of levels) {
-      const g = l.stage?.area && !l.stage.fresh && !l.stage.closer && !l.stage.closing ? gaps[l.stage.area as PianoSubId] : undefined;
+      const g = l.stage?.area && !l.stage.fresh && !l.stage.closer && !l.stage.closing ? gaps[l.stage.area as SubId] : undefined;
       if (g) l.stage = { ...l.stage!, levelGap: g };
     }
   }

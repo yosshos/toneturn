@@ -114,10 +114,10 @@ function derive(i: AxisWriteInput, view: CourseViewModel, prevShown: Record<stri
   // SPEC-TRACKS §3: the S level caps the track — a rise above it is held there (trackLevels.ts capByShared); a level
   // already stored never drops
   if (hasTracks(i.course) && next.hw.l !== null) {
-    const capped = capByShared(next.hw.l, sharedLevel(view.areas).level, prevHW?.l ?? null);
+    const capped = capByShared(next.hw.l, sharedLevel(view.areas, i.course).level, prevHW?.l ?? null);
     if (capped !== next.hw.l) next = capped !== null && capped > (prevHW?.l ?? -1) ? { hw: { l: capped, nLast: counted.length }, rose: !o.first, from: prevHW?.l ?? null } : { hw: prevHW ?? { l: capped, nLast: counted.length }, rose: false, from: prevHW?.l ?? null };
   }
-  const ups = o.silent ? [] : levelUpsFor({ course: i.course, before, after, courseBefore: prevHW?.l ?? null, courseAfter: next.rose ? next.hw.l : (prevHW?.l ?? null), at: i.now.toISOString(), day: i.day, ...(o.track ? { track: o.track, sharedAreas: sharedAreas() } : {}) });
+  const ups = o.silent ? [] : levelUpsFor({ course: i.course, before, after, courseBefore: prevHW?.l ?? null, courseAfter: next.rose ? next.hw.l : (prevHW?.l ?? null), at: i.now.toISOString(), day: i.day, ...(o.track ? { track: o.track, sharedAreas: sharedAreas(i.course) } : {}) });
   return { shownHW, rankHW, barHW, passes, courseHW: next.hw, ups };
 }
 
@@ -159,7 +159,7 @@ export function axisSessionWrite(i: AxisWriteInput): AxisWriteResult {
   const tracks: TrackId[] = i.tracks?.length ? [...new Set(i.tracks)] : [i.track ?? FIRST_DEFAULT_TRACK];
   const legacy = !first && !Object.keys(store?.tracks ?? {}).length;
   const owner = legacy ? migrationOwner(i.course, src, tracks) : null;
-  const shared = new Set(sharedAreas());
+  const shared = new Set(sharedAreas(i.course));
   const ds: [TrackId, Derived][] = [];
   const views: [TrackId, CourseViewModel][] = [];
   for (const t of tracks) {

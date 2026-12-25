@@ -6,6 +6,7 @@
 //   - voice: a block's next level is select.ts nextVisit;
 // and a replay of a few owner-like days behaves: a warm-up before the measured tempo, never the same clean take twice at
 // one tempo, the challenge rising from day to day, the achievement memory carried over (never a reset to the start tempo).
+import { ladderRankOf } from '../src/engine/practice/keySets';
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import '../src/engine/topics';
@@ -122,7 +123,7 @@ describe("the workout's picks equal the engine's picks for the same state", () =
       const open = front ? pool.filter((x) => x.s !== 2) : pool;
       const bc = (xs: typeof pool) => xs.map((x) => {
         const bonus = (isFrontier(x) ? FRONTIER_NEED : 0) + (x.offered && x.s < 2 && x.carries?.length ? CARRIER_NEED : 0);
-        return { id: x.key, group: x.rung, order: x.i, gap: x.s === 2 || x.placed ? 0 : Math.max(0, Math.min(1, 1 - x.share)), last: x.last ? x.last.slice(0, 10) : '', week: x.week ?? 0, ready: true, minutes: x.confirm ? CONFIRM_TAKE_MINUTES : x.minutes, ...(x.confirm ? { confirm: x.confirm } : {}), ...(bonus > 0 ? { bonus } : {}) };
+        return { id: x.key, group: x.rung, order: x.i, keyRank: ladderRankOf(x.root, x.group === 'minor'), gap: x.s === 2 || x.placed ? 0 : Math.max(0, Math.min(1, 1 - x.share)), last: x.last ? x.last.slice(0, 10) : '', week: x.week ?? 0, ready: true, minutes: x.confirm ? CONFIRM_TAKE_MINUTES : x.minutes, ...(x.confirm ? { confirm: x.confirm } : {}), ...(bonus > 0 ? { bonus } : {}) };
       });
       const { byUnit, units } = cellUnits(open, axis, DAY);
       const left0 = 12 - (front ? Math.round(REVIEW_SHARE_WITH_FRONTIER * 12) : 0);

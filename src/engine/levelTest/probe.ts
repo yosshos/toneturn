@@ -5,6 +5,7 @@
 // least practised first and never one this test already asked. Data in, choices out; no course, family or key names. Pure.
 
 import { rankAxes } from '../variation/rank';
+import { anchorFamily, plainFamily } from './fit';
 import type { AnchorDef, TestUnit, UnitStep, UseData } from './types';
 
 /** A deterministic tie-break from a seed and a text (ties random, reproducible on resume). */
@@ -18,11 +19,10 @@ export function hashOf(seed: string, s: string): number {
   return h >>> 0;
 }
 
-/** The anchor's steps at one level: the chain continues where the previous family ends, so at a level the LATEST family
- *  of the chain with steps there is the anchor's material (its steps only). */
-export function anchorStepsAt(u: Pick<TestUnit, 'steps'>, a: AnchorDef, level: number): UnitStep[] {
+/** The anchor's steps at one level: the family it plays there (fit.ts anchorFamily), its steps only. */
+export function anchorStepsAt(u: Pick<TestUnit, 'steps'> & { anchors?: readonly AnchorDef[] }, a: AnchorDef, level: number): UnitStep[] {
   const at = u.steps.filter((s) => s.level === level && a.families.includes(s.family));
-  const fam = [...a.families].reverse().find((f) => at.some((s) => s.family === f));
+  const fam = anchorFamily(u, a, level);
   return at.filter((s) => s.family === fam).sort((x, y) => x.load - y.load);
 }
 
@@ -42,7 +42,10 @@ export function pickAnchor(u: Pick<TestUnit, 'steps' | 'anchors'>, level: number
   if (!cands.length) return null;
   const takes: Record<string, number> = {};
   for (const a of cands) takes[a.id] = anchorUse(a, use).takes;
-  const r = rankAxes(cands, { use: takes, weak: Object.fromEntries(cands.map((a) => [a.id, 0])) }, { axisOf: (a) => a.id, then: (a) => [anchorUse(a, use).last], tie: (a) => hashOf(seed, a.id) });
+  // (equally little practised: the anchor on the unit's plain exercise first, then the seed)
+  const plain = plainFamily(u.steps, level);
+  const onPlain = (a: AnchorDef): number => (use.sizeOf && anchorStepsAt(u, a, level)[0]?.family !== plain ? 1 : 0);
+  const r = rankAxes(cands, { use: takes, weak: Object.fromEntries(cands.map((a) => [a.id, 0])) }, { axisOf: (a) => a.id, then: (a) => [anchorUse(a, use).last, onPlain(a)], tie: (a) => hashOf(seed, a.id) });
   return r[0]?.c ?? null;
 }
 
@@ -84,6 +87,16 @@ export interface ProbeChoice {
   anchor: AnchorDef;
   /** The confirmation had no other anchor at that level: the same anchor in a new key (logged). */
   sameAnchor?: true;
+}
+
+/** The very first check of a beginner's test: the shortest step of the level, whatever its anchor. */
+export function shortestProbe(u: Pick<TestUnit, 'steps' | 'anchors'>, level: number, use: UseData): ProbeChoice | null {
+  const sizeOf = use.sizeOf;
+  if (!sizeOf) return null;
+  const at = u.steps.filter((s) => s.level === level && u.anchors.some((a) => a.families.includes(s.family)));
+  const step = [...at].sort((a, b) => (sizeOf(a.id, level)?.sec ?? 1e9) - (sizeOf(b.id, level)?.sec ?? 1e9) || a.load - b.load)[0];
+  const anchor = step ? u.anchors.find((a) => a.families.includes(step.family)) : undefined;
+  return step && anchor ? { step, anchor } : null;
 }
 
 /** The probe for a unit at `level`: on `anchor` (the bracket's), or for a confirmation on another anchor. */

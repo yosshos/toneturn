@@ -7,8 +7,9 @@ import type { BadgeCtx, ItemView } from './badgeCtx';
 import { BADGE_COURSES } from './badgeCtx';
 import type { BadgeDef, BadgeFamily, BadgeValue, Crossing, FactArgs, Remains, RemainsUnit, SourceLink } from './badgeTypes';
 import type { CourseId } from './courses';
+import { COURSE_DEFS, INSTRUMENT_DEFS } from './registry';
 import type { ItemState } from './drills/types';
-import { catalog } from './drills/generate';
+import { catalog, keyName } from './drills/generate';
 import { guitarCatalog } from './drills/guitar';
 import { familyById, levelDrills } from './drills/plan';
 import { familyLevel } from './drills/ladder';
@@ -127,7 +128,13 @@ function indexOf(c: BadgeCtx): ItemIndex {
 }
 const NO_ITEMS: readonly ItemView[] = [];
 const itemsOf = (c: BadgeCtx, course?: string): readonly ItemView[] => (course ? (indexOf(c).byCourse.get(course) ?? NO_ITEMS) : c.items);
-const itemFact = (i: ItemView, bpm?: number): FactArgs => ({ item: i.family, key: i.key, ...(bpm ? { bpm } : {}) });
+/** The key as it is said ("B♭", "Cm"): the badge card showed its number, "Cadences · 0 · ♩60" (2026-12-25). None on the kit. */
+const onKit = (c: string | null): boolean => {
+  const inst = COURSE_DEFS[(c ?? '') as CourseId]?.modes[0].instrument;
+  return !!inst && INSTRUMENT_DEFS[inst].kind === 'kit';
+};
+const keyFact = (i: ItemView): { key?: string } => (!onKit(i.course) && i.key >= 0 ? { key: keyName(i.key, /:m(:|$)/.test(i.id)) } : {});
+const itemFact = (i: ItemView, bpm?: number): FactArgs => ({ item: i.family, ...keyFact(i), ...(bpm ? { bpm } : {}) });
 // A dated unit is a pure function of its item, so the first-clean and closed units are built once and shared by every def.
 const FIRST_CLEAN_UNIT = new WeakMap<ItemView, Dated | null>();
 const firstCleanUnit = (i: ItemView): Dated | null => {
@@ -516,7 +523,7 @@ const SPECS: Spec[] = [
       for (const l of LICKS) for (const inst of idsIn('inLickInstrument')) for (let k = 0; k < 12; k++) ids.set(lickItemId(l, inst, k), l);
       return single(minDated(c.items.filter((i) => ids.has(i.id) && isClean(i.st)).map((i) => {
         const u = firstCleanUnit(i);
-        return u ? { ...u, fact: { lick: ids.get(i.id)!.name.en, key: i.key } } : null;
+        return u ? { ...u, fact: { lick: ids.get(i.id)!.name.en, ...keyFact(i) } } : null;
       })));
     } }),
   S({ id: 'F13', slug: 'first-standard', family: 'F', courses: ALL, hidden: true, tiers: null, feed: 'never', source: 'repertoire', name: { en: 'First Standard', he: 'סטנדרט ראשון' }, fact: { en: '{tune} · {date}', he: '{tune} · {date}' },

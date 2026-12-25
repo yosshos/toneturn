@@ -25,6 +25,20 @@
 // The same day, `voicings` alone: the top voice's flag of the open voicings is on the top note. The voice-leading pass moved the notes and
 // left it on a middle one. Of 21,271 drills 6 changed (two kinds, three keys each), in `accent` alone.
 //
+// Re-recorded 2026-12-25, `scales`, `fingers` and `control` (piano): a chromatic scale's own tonic is named as the scale is (B♭ chromatic
+// starts on B♭, not A♯). Proved by switching that one line off: every digest is then the one pinned before.
+// Re-recorded 2026-12-24, the families with minor keys on every instrument (tests/minorNames.test.ts): the raised 6th and 7th are written
+// raised (G♯ in A minor on guitar and bass, B♯ in C♯ minor), and the diminished chord on that note is named with it (F♯°7 under G). With
+// `spell`, `sharps` and `title` taken off, every family's digest is the one pinned before.
+// Re-recorded 2026-12-25, 122 families (piano 48, guitar 31, bass 43; with the raised notes of minor keys of 2026-12-24), for three changes of the night, compared drill by drill over all 96,598
+// drills in every key: (1) the chords of a chart and the notes under them by the key's and the root's letters (tests/chartNames.test.ts):
+// names, titles and nothing else (whole tunes too, taken again the same night: names in 872 more drills; the secondary dominants of the cadences and Harris's colours, 554); (2) k-ctone's last chord (tests/chordFits.test.ts), 12 drills; (3) ♭9 and ♭13 on a dominant on its way
+// to a minor chord (tests/altTensions.test.ts), other notes in 192 drills of voicings-13 and -17 and k-cadlib-6, -9, -20 and -22, and the
+// other versions of a tension listed beside the chord (`or`) in the comping drills with plain dominants.
+// Re-recorded 2026-12-25 again, six families: g-ctone (the common-tone phrase sounds its chords, tests/chordFits.test.ts); k-dimcol,
+// k-istage, k-gospel, k-odd and b-soul (a bar's chords written with their lengths, "C / B♭/D C/E", tests/chordSpots.test.ts). In all
+// 96,598 drills no other chart, and no note outside g-ctone-5, moved.
+//
 // The second half checks the small replaced pieces against the straightforward versions they replaced (kept here as the
 // oracle, not in src): pcOptimum's numeric memo key, the guitar placement and drop-2 searches with early pruning.
 import { describe, expect, it } from 'vitest';

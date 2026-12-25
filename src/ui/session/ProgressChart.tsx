@@ -11,6 +11,8 @@ const localDay = (iso: string): string => {
 const pct = (v: number) => `${Math.round(v * 100)}%`;
 
 /** The width of a box, kept current (the chart draws in real pixels: the mockup's sizes, never a scaled picture). */
+/** The words in the middle of an empty chart. */
+const MID_TICK = { fontSize: 11.5 };
 export function useWidth(ref: RefObject<HTMLElement | null>, fallback = 340): number {
   const [w, setW] = useState(fallback);
   useLayoutEffect(() => {
@@ -64,7 +66,7 @@ export function ProgressChart({ frame, lang, stale }: { frame: Frame; lang: Lang
           <text className="tick" x={x} y={h - PB + 25} textAnchor="middle">
             {todayW}
           </text>
-          <text className="tick" x={x} y={ys(0.5) + 4} textAnchor="middle" style={{ fontSize: 11.5 }}>
+          <text className="tick" x={x} y={ys(0.5) + 4} textAnchor="middle" style={MID_TICK}>
             {he ? 'הקו שלך מתחיל היום' : 'Your line starts today'}
           </text>
         </svg>
@@ -83,7 +85,10 @@ export function ProgressChart({ frame, lang, stale }: { frame: Frame; lang: Lang
   };
   const numOf = (i: number) => (i < pts.length ? pts[i].i : frame.session);
   const last = pts[pts.length - 1];
-  const label = `${he ? 'מוכנות לפי סשן' : 'Readiness per session'}: ${pct(pts[0].ready)} → ${pct(last.ready)}, ${pts.length} ${he ? 'סשנים' : pts.length === 1 ? 'session' : 'sessions'}`;
+  // practised, no clean tempo yet (free time comes first): what the line waits for, never a 0 %
+  const riseLine = he ? 'הקו עולה מהטמפו הנקי הראשון' : 'The line rises with your first clean tempo';
+  const none = pts.every((p) => p.ready === 0);
+  const label = none ? `${riseLine}, ${pts.length} ${he ? 'סשנים' : pts.length === 1 ? 'session' : 'sessions'}` : `${he ? 'מוכנות לפי סשן' : 'Readiness per session'}: ${pct(pts[0].ready)} → ${pct(last.ready)}, ${pts.length} ${he ? 'סשנים' : pts.length === 1 ? 'session' : 'sessions'}`;
   return (
     <div ref={box} className="sf-plot">
       <svg className="sf-chart" viewBox={`0 0 ${w} ${h}`} width={w} height={h} direction="ltr" role="img" aria-label={label} data-sf-chart={frame.mode}>
@@ -111,13 +116,18 @@ export function ProgressChart({ frame, lang, stale }: { frame: Frame; lang: Lang
         <text className="tick cap" x={PL - 5} y={h - PB + 13} textAnchor="end">
           {axis}
         </text>
+        {none && (
+          <text className="tick" x={PL + (w - PL - PR) / 2} y={ys(0.5) - 8} textAnchor="middle" style={MID_TICK} data-sf-chart-wait="1">
+            {riseLine}
+          </text>
+        )}
         {pts.length > 1 && <polyline className="ln" points={pts.map((p, i) => `${xs(i).toFixed(1)},${ys(p.ready).toFixed(1)}`).join(' ')} />}
         {entry && <line className="slot" x1={xs(pts.length - 1)} y1={ys(last.ready)} x2={xs(n - 1)} y2={ys(last.ready)} strokeDasharray="2 3" />}
         {pts.map((p, i) => {
           const today = !entry && i === pts.length - 1;
           return (
             <circle key={i} className={`pt${today ? ' today' : ''}`} cx={xs(i)} cy={ys(p.ready)} r={today ? 5 : 4} data-sf-pt={i}>
-              <title>{[`${he ? 'סשן' : 'Session'} ${p.i}`, dayLabel(localDay(p.at), lang), pct(p.ready), p.minutes > 0 ? (he ? `${p.minutes} דק׳` : `${p.minutes} min`) : null].filter(Boolean).join(' · ')}</title>
+              <title>{[`${he ? 'סשן' : 'Session'} ${p.i}`, dayLabel(localDay(p.at), lang), p.ready > 0 ? pct(p.ready) : null, p.minutes > 0 ? (he ? `${p.minutes} דק׳` : `${p.minutes} min`) : null].filter(Boolean).join(' · ')}</title>
             </circle>
           );
         })}

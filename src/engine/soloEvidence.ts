@@ -16,7 +16,7 @@
 import type { Drill, TakeMetrics } from './drills/types';
 import { soloShadowOf, type Independence, type SoloShadow, type SoloTakeKind } from './drills/independence';
 import { levelOfDrill } from './drills/plan';
-import { subOf, subsOfArea, type PianoSubId } from './subAreas';
+import { subOf, subsOfArea, type SubId } from './subAreas';
 import { lhPartsOf } from './drills/lhParts';
 import { contentTier } from './contentTier';
 import { RBR_BY_ID } from './reharmRules';
@@ -56,9 +56,9 @@ export const isWrittenPiece = (drill: Pick<Drill, 'itemId'>): boolean => drill.i
 const hasLh = (drill: Drill) => drill.notes.some((n) => n.hand === 'L');
 const hasRh = (drill: Drill) => drill.notes.some((n) => n.hand === 'R') || drill.freeAbove !== undefined;
 /** The Solo piano sub-areas (the area's rows in SUB_AREAS: no list kept here). */
-const SOLO_SUBS: ReadonlySet<PianoSubId> = new Set(subsOfArea('solo'));
+const SOLO_SUBS: ReadonlySet<SubId> = new Set(subsOfArea('solo'));
 /** §10.2 item 6: the Solo sub-areas a realisation's LH files it under, home first (a mixed LH: LH harmony + Bass). */
-export function lhRecordSubs(drill: Drill): PianoSubId[] {
+export function lhRecordSubs(drill: Drill): SubId[] {
   const p = lhPartsOf(drill);
   return [...(p?.chord ? ['lhharmony' as const] : []), ...(p?.bass ? ['bass' as const] : [])].filter((s) => SOLO_SUBS.has(s));
 }

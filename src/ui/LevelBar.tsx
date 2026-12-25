@@ -26,7 +26,7 @@ import { AxisName, SubName } from './AxisName';
 import { NextStepName } from './NextStepName';
 import type { TrackNext } from '../engine/nextStep';
 import { Icon } from './icons';
-import { LevelName, PlacedLevel } from './LevelName';
+import { LevelName, PartialPlaced, PlacedLevel } from './LevelName';
 import { LevelText } from './LevelText';
 import { KeyNames, latinSep } from './keyNames';
 import { AheadLegend, AheadTag } from './AheadTag';
@@ -419,6 +419,11 @@ export function CourseBarCard({ view, lang, legend = true, next: step }: { view:
           {view.placed !== undefined ? (
             <>
               <PlacedLevel n={view.placed} lang={lang} />
+              {' · '}
+            </>
+          ) : view.partial ? (
+            <>
+              <PartialPlaced p={view.partial} lang={lang} />
               {' · '}
             </>
           ) : lv !== null && (

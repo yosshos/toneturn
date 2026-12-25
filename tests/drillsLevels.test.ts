@@ -34,6 +34,18 @@ describe('subMarks: the sub-area level and the level its marks count from', () =
       }
     }
   });
+  it('one source (reviewer 2, 2026-12-24): "Start here" names the level the "Now" tag marks, for every sub-area at every placement', () => {
+    for (const s of SUB_AREAS)
+      for (let gate = 0; gate <= 8; gate++) {
+        const m = subMarksOf(s.id, gate, null);
+        expect(m.start, `${s.id} at ${gate}`).toBe(m.now !== null && contentLevelsOf(s.id).includes(m.now) ? m.now : null);
+        if (contentLevelsOf(s.id).length && m.now !== null && gate < Math.max(...contentLevelsOf(s.id))) expect(m.start, `${s.id} at ${gate}`).not.toBeNull();
+        // (a test that placed Scales at 3 is never sent to Level 1)
+        if (m.start !== null) expect(m.start, `${s.id} at ${gate}`).toBeGreaterThanOrEqual(Math.min(gate, Math.max(...contentLevelsOf(s.id))));
+      }
+    expect(subMarksOf('scales', 3, null).start).toBe(4);
+    expect(subMarksOf('scales', 0, null).start).toBe(contentLevelsOf('scales')[0]);
+  });
   it('bands: below Now = review, at Now = now, past it = above', () => {
     expect(stepBand(3, 5)).toBe('review');
     expect(stepBand(5, 5)).toBe('now');

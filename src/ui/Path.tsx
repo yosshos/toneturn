@@ -27,7 +27,7 @@ import type { Progress, Settings } from '../storage/progress';
 import { namingFor, ratingsOf, dueReviews } from '../storage/progress';
 import { dayNumber, daysOf, daysRows, tickKey } from '../storage/testRows';
 import { localDayOf } from '../storage/coachRun';
-import { buildPath, nextIds, quickCheckLesson, quickCheckSeed, THEMES, withEarPlaced, type PathInput, type PathStep, type PathUnit, type PathView, type UnitStep } from '../engine/path';
+import { buildPath, nextIds, quickCheckLesson, quickCheckSeed, testOutLeft, THEMES, withEarPlaced, type PathInput, type PathStep, type PathUnit, type PathView, type UnitStep } from '../engine/path';
 import { difficultyTier, levelSections, type LadderSection } from '../engine/pathLadder';
 import { levelHint } from '../engine/levelLabel';
 import type { CourseId } from '../engine/courses';
@@ -849,7 +849,7 @@ export function PathView2({
                     );
                   })()}
                 </span>
-                {u.status === 'projected' ? (
+                {u.status === 'projected' && !testOutLeft(u) ? null : u.status === 'projected' ? (
                   <button className="btn small ghost test-out" onClick={() => onTestOut(u)}>
                     {tx.testOut}
                   </button>

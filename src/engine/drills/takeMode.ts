@@ -13,7 +13,7 @@
 
 import type { Drill, ItemState } from './types';
 import { candidateModes, modeEvidence, MODE_LOG, pickMode, type Mode, type ModeCtx, type ModesDef } from '../presentationMode';
-import { SUB_AREA, STEP_SUB, type PianoSubId } from '../subAreas';
+import { SUB_AREA, STEP_SUB, type SubId } from '../subAreas';
 import { isFromSymbols, stepClean, stepOfDrill, voicingClassOf, HARMONY_STEPS } from './symbolsView';
 import { onKit, onNeck } from './events';
 import { chartOnlyHidden, declaredModes, hiddenHeard } from './channel';
@@ -38,14 +38,14 @@ export function stepModesOf(d: Drill): Mode[] | null {
 }
 
 /** The drill's sub-area (piano steps only). */
-export function subOfDrill(d: Drill): PianoSubId | undefined {
+export function subOfDrill(d: Drill): SubId | undefined {
   const step = stepOfDrill(d);
   return step ? STEP_SUB[step] : undefined;
 }
 
 /** A sub-area's modes. Outside the piano table (guitar / bass / drums / voice have no registry row yet) the step's own
  *  list is the only data: it is the take's mode, nothing narrows it to the staff. */
-export const modesOfSub = (sub: PianoSubId | undefined, step?: readonly Mode[] | null): ModesDef => {
+export const modesOfSub = (sub: SubId | undefined, step?: readonly Mode[] | null): ModesDef => {
   if (sub) return SUB_AREA[sub].modes;
   const allow: Mode[] = step?.length ? [...step] : ['staff'];
   return { allow, home: allow[0], rotate: false };
@@ -59,7 +59,7 @@ export function gradedLevelOf(d: Drill): number | null {
   return l ? (contentTier(l.id) ?? l.level) : null;
 }
 
-const HARMONY_SUBS = new Set<PianoSubId>(['build', 'connect', 'comping', 'lhharmony', 'chordmelody']);
+const HARMONY_SUBS = new Set<SubId>(['build', 'connect', 'comping', 'lhharmony', 'chordmelody']);
 
 /** §3.2: the chord name / voicing type / scale name is taught and its teaching step clean. Harmony: one of the voicing
  *  class's teaching steps; elsewhere (Technique: the pattern's name): the item's own step clean in some key. */
@@ -79,7 +79,7 @@ export function symbolTaught(d: Drill, items: Readonly<Record<string, ItemState>
 export interface TakeModeRun {
   items: Readonly<Record<string, ItemState>>;
   /** The learner's working level per piano sub-area (the sub-area gates: reading, melodic, harmonic …). */
-  subW?: Partial<Record<PianoSubId, number>>;
+  subW?: Partial<Record<SubId, number>>;
   /** The take's tempo in the drill's note value (null: untimed). */
   bpm: number | null;
   session?: ModeCtx['session'];

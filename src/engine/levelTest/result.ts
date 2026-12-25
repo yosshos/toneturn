@@ -20,6 +20,18 @@ export interface AreaOutcome {
 /** Owner 2026-12-20: the area is the minimum of its placed units (never the median: a neglected sub-area holds it). */
 const lowest = (xs: number[]): number | null => (xs.length ? Math.min(...xs) : null);
 
+/**
+ * Is reading behind the other areas (the result's note, owner 2026-12-17)? Only when it is lower than most of the measured ones,
+ * and the note says which: 'all' or 'most'. It read the single best area, so one area at Level 8 called a reading level behind
+ * that was above five others (reviewer 2, 2026-12-24). An area not measured says nothing; a reading level not found yet (null)
+ * is under every area that has one above the first steps.
+ */
+export function readingBehind(reading: number | null, others: readonly number[]): 'all' | 'most' | null {
+  const higher = others.filter((t) => t > (reading ?? 0)).length;
+  if (!higher || higher * 2 <= others.length) return null;
+  return higher === others.length ? 'all' : 'most';
+}
+
 /** §6.1: the area levels of every area the results touch. `tracks`: the learner's lanes ([''] without tracks). */
 export function areaOutcomes(units: readonly TestUnit[], results: Readonly<Record<string, UnitResult>>, tracks: readonly string[]): AreaOutcome[] {
   const touched = [...new Set(units.filter((u) => results[u.key] && ['own', 'seed', 'agreed', 'passive', 'dedicated', 'passive-low', 'just'].includes(results[u.key].how)).map((u) => u.area))];

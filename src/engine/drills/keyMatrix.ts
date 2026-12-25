@@ -21,7 +21,9 @@ import type { CourseTracks, TrackRank } from '../trackRecord';
 import { stepInTracks } from '../tracks';
 import { BOUNDARY_DEFAULTS } from '../registry/owner';
 import { localDayOf } from '../localDay';
-import { belowPlaced, gatesSig, type SubGates } from '../practice/subGate';
+import { belowPlaced, gateOf, gatesSig, type SubGates } from '../practice/subGate';
+import { plannedKeys } from '../practice/plannedKeys';
+import { STEP_SUB, type SubId } from '../subAreas';
 import { hasEdgesInto } from '../offer/graph';
 import { stamping } from '../offer/gate';
 
@@ -50,6 +52,9 @@ export interface MatrixCell {
   /** Block H: the cell's style and its rank in the learner's track record (trackRecord.trackRank). */
   style?: StyleId;
   tier?: TrackRank;
+  /** The key is outside the set the learner's level plans this step in (practice/plannedKeys.ts): the cell stays on the key page (the
+   *  player may choose any key), the plan, the workout and the key of the week never choose it. */
+  outKey?: true;
 }
 
 /** Harmonic minor rows open at T2 (SPEC-DAILY-WORKOUT §1); melodic minor rows come later. */
@@ -156,6 +161,18 @@ const shapeKey = (fams: FamilyDef[], tier: number, opts: ShapeOpts): string => {
  * must run in the order they come, each once (a cell's step joins the parts its spec steps read just before it); the
  * generator itself reads nothing a step makes, so the steps may be listed first and run after.
  */
+/** Is a cell's key outside the set its step is planned in at the learner's level? Never without the piano's gates. */
+function outOfKeySet(rung: string, block: MatrixCell['block'], group: MatrixGroup, root: number, tier: number, opts: ShapeOpts): boolean {
+  if (!opts.gates) return false;
+  if (block === 'G') {
+    const lick = opts.licks?.find((l) => `lick-${l.id}` === rung);
+    return !plannedKeys(rung, group === 'minor', gateOf(opts.gates, 'vocabulary', tier), { sub: 'vocabulary', tier: lick?.level ?? 1 })?.includes(root);
+  }
+  const id = rung.slice(rung.indexOf(':') + 1);
+  const sub = STEP_SUB[id] as SubId | undefined;
+  const ks = sub ? plannedKeys(id, group === 'minor', gateOf(opts.gates, sub, tier)) : null;
+  return !!ks && !ks.includes(root);
+}
 function* shapeBuild(fams: FamilyDef[], tier: number, opts: ShapeOpts, key: string): Generator<() => void> {
   const groups = opts.groups ?? (tier >= MINOR_FROM_TIER ? ['major', 'minor'] : ['major']);
   const out: CellShape[] = [];
@@ -168,7 +185,7 @@ function* shapeBuild(fams: FamilyDef[], tier: number, opts: ShapeOpts, key: stri
       // hold several heavy items); the cell's step then joins the parts in spec order — cellDrills(level)
       let parts: CellDrill[][] = [];
       const specSteps = (level: LevelDef) => [() => void (parts = []), ...level.specs.flatMap((_, k) => [...specWarmSteps(level, k, 'fifths-up'), () => void (parts[k] = cellSpecDrills(level, k))])];
-      const cell = (level: LevelDef, rung: string, block: MatrixCell['block'], i: number, mode?: KeyMode): CellShape => ({ root, group, rung, block, i, level, ...(mode ? { mode } : {}), drills: parts.flat() });
+      const cell = (level: LevelDef, rung: string, block: MatrixCell['block'], i: number, mode?: KeyMode): CellShape => ({ root, group, rung, block, i, level, ...(mode ? { mode } : {}), ...(outOfKeySet(rung, block, group, root, tier, opts) ? { outKey: true as const } : {}), drills: parts.flat() });
       if (warm) {
         // (the session's warm-up scale is an easy one on purpose; as a cell of its own the placement floor holds for it too)
         const wid = warm.id.replace(`key-${root}-`, '');

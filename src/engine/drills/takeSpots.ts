@@ -25,7 +25,7 @@ import { pairSecondKeys } from './touch';
 import type { Drill, ExpNote, Hand, NoteResult, PlayedNote, TakeMetrics, WhyLine } from './types';
 import { lineFor, type LineParams } from '../diagnose/lines';
 import { isoLatin } from './isoLatin';
-import { CLUSTER_MS, MIN_PCS, classifyVoicing, degreeName, judgeSet, noteLine, setPcs, symbolOf, vchord, whyOf, type JudgedNote, type NoteClass, type VChord } from '../voicing';
+import { CLUSTER_MS, MIN_PCS, classifyVoicing, degreeName, heardSet, judgeSet, noteLine, setPcs, symbolOf, vchord, whyOf, type JudgedNote, type NoteClass, type VChord } from '../voicing';
 
 export type SpotKind = 'wrong' | 'missing' | 'extra' | 'early' | 'late' | 'hand' | 'hit';
 /** The voicing engine's class of a wrong / extra note (SPEC-VOICING-ENGINE §7.1), as the take review names it. */
@@ -159,7 +159,8 @@ export function takeSpots(drill: Drill, m: Pick<TakeMetrics, 'nps' | 'perNote' |
     const matchedOn: number[] = [];
     const used = new Set<number>();
     // a voicing goal: the column judged by the engine (the grade's judgeSet), its notes' classes for the spots
-    const s = setOf(c);
+    const s0 = setOf(c);
+    const s = s0 && heardSet(s0, at[k].map((j) => played[j].pitch));
     const vc = s?.chord ? vchord(s.chord.root, s.chord.iv) : undefined;
     const judged = s ? judgeSet(at[k].map((j) => played[j].pitch), { required: s.required, allowed: s.allowed, ...(s.melody ? { melody: s.melody } : {}), ...(vc ? { chord: vc } : {}) }) : null;
     const judgedOf = (j: number): JudgedNote | undefined => judged?.notes[at[k].indexOf(j)];
@@ -189,7 +190,8 @@ export function takeSpots(drill: Drill, m: Pick<TakeMetrics, 'nps' | 'perNote' |
     // 2. a voicing goal: the written note's pitch class in any octave (an inversion is right)
     for (const i of c.notes) {
       if (res[i] || exp[i].chordId === undefined || !sets.has(exp[i].chordId!)) continue;
-      const j = [...free].filter((x) => pcOf(played[x].pitch) === pcOf(exp[i].pitch)).sort((a, b) => Math.abs(played[a].pitch - exp[i].pitch) - Math.abs(played[b].pitch - exp[i].pitch))[0];
+      const as = s?.stands.get(pcOf(exp[i].pitch)) ?? pcOf(exp[i].pitch);
+      const j = [...free].filter((x) => pcOf(played[x].pitch) === as).sort((a, b) => Math.abs(played[a].pitch - exp[i].pitch) - Math.abs(played[b].pitch - exp[i].pitch))[0];
       if (j !== undefined) take(i, j);
     }
     // a played note the written voicing has (a doubled chord tone, its melody note) is neither wrong nor extra
@@ -267,7 +269,8 @@ export function takeSpots(drill: Drill, m: Pick<TakeMetrics, 'nps' | 'perNote' |
       if (inHit.has(j)) continue;
       const k = nearest(played[j].on);
       const c = cols[k];
-      const s = setOf(c);
+      const s1 = setOf(c);
+      const s = s1 && heardSet(s1, at[k].map((x) => played[x].pitch));
       if (!s || Math.abs(played[j].on - c.t) > hitWin(k)) continue;
       const js = [...at[k], j];
       const vc = s.chord ? vchord(s.chord.root, s.chord.iv) : undefined;
@@ -297,7 +300,7 @@ export function takeSpots(drill: Drill, m: Pick<TakeMetrics, 'nps' | 'perNote' |
   return out;
 }
 
-type ChordSet = { chordId: number; required: number[]; allowed: number[]; chord?: { root: number; iv: number[] }; melody?: number[] };
+type ChordSet = { chordId: number; required: number[]; allowed: number[]; chord?: { root: number; iv: number[] }; melody?: number[]; or?: [number, number[]][] };
 
 /**
  * The played notes to the onset columns, in order (owner 2026-12-06, B major contrary motion: "Bar 1: B is missing (+34
@@ -354,18 +357,20 @@ function alignPass(cols: readonly Col[], exp: readonly ExpNote[], played: readon
       }
     }
     for (const i of need) if (!done.has(i) && need.some((o) => o !== i && done.has(o) && exp[o].pitch === exp[i].pitch)) done.add(i);
-    // a voicing goal: the pitch class in any octave; a doubled chord tone it allows is no fault
+    // a voicing goal: the pitch class in any octave (another version of a written tension counts as it); a doubled chord tone
+    // it allows is no fault
+    const cid0 = need.map((i) => exp[i].chordId).find((x) => x !== undefined && sets.has(x));
+    const s = cid0 !== undefined ? heardSet(sets.get(cid0)!, played.slice(a, b).map((x) => x.pitch)) : undefined;
     for (const i of need) {
       const cid = exp[i].chordId;
       if (done.has(i) || cid === undefined || !sets.has(cid)) continue;
-      const j = [...free].find((x) => pcOf(played[x].pitch) === pcOf(exp[i].pitch));
+      const as = s?.stands.get(pcOf(exp[i].pitch)) ?? pcOf(exp[i].pitch);
+      const j = [...free].find((x) => pcOf(played[x].pitch) === as);
       if (j !== undefined) {
         free.delete(j);
         done.add(i);
       }
     }
-    const cid = need.map((i) => exp[i].chordId).find((x) => x !== undefined && sets.has(x));
-    const s = cid !== undefined ? sets.get(cid) : undefined;
     const sp = s ? setPcs(s) : null;
     if (sp) for (const j of [...free]) if (sp.required.includes(pcOf(played[j].pitch))) free.delete(j);
     // a near note in a written note's place: a wrong note (cheaper than a missing one and an extra)

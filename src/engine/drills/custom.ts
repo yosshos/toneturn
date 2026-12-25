@@ -18,6 +18,7 @@ import type { NoteEvent } from '../lesson';
 import { neckOf, profileOf, specInstrument, specOnNeck } from '../registry/owner';
 import { BOUNDARY_DEFAULTS } from '../registry/owner';
 import { withSig } from './exerciseSig';
+import { nameRaised } from './minorNames';
 
 type PatNote = CustomDrill['pattern'][number];
 export type NoteMarks = NonNullable<NonNullable<CustomDrill['marks']>[number]>;
@@ -506,7 +507,7 @@ function build(c: CustomDrill, key: number): Built {
  * own hands. A note with length 0 sounds together with the next note (a chord); rests only advance time.
  */
 export function customToDrill(c: CustomDrill, key: number): Drill {
-  return build(c, key).drill;
+  return nameRaised(build(c, key).drill);
 }
 
 // ───────────────────────────── validation (plain language, EN + HE) ─────────────────────────────

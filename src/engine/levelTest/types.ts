@@ -28,6 +28,11 @@ export interface UnitStep {
   load: number;
   /** The dimensions the step exercises (a dedicated passive take needs its dimension here). */
   dims?: readonly string[];
+  /** false: a take of it says something, but may not set the unit's level (owner 2026-12-24): a side style of the learner's track,
+   *  or one hand or a melody alone where the skill is of two hands or of chords. Never chosen as a probe. 'side': a side style that asks
+   *  for the skill, at a level where the track's core has no exercise: it serves there, but never sets a level alone (game.ts `side`).
+   *  Absent: it may. */
+  sets?: false | 'side';
 }
 
 /** A unit = (sub-area, track) (§2.1), as the registry gives it. */
@@ -95,6 +100,14 @@ export interface UseData {
   keyTakesOf?: (stepId: string, key: number) => number;
   /** Takes of a step over all its keys (read lazily). §3.5: the least practised step of the level is probed. */
   stepTakesOf?: (stepId: string) => number;
+  /** The size of a step's probe at a level (levelTest/fit.ts probeSize); absent (a course without drills): every step fits. */
+  sizeOf?: (stepId: string, level: number) => ProbeSize | null;
+}
+/** What a probe asks: its notes, their speed (a second) and its length (s). */
+export interface ProbeSize {
+  notes: number;
+  nps: number;
+  sec: number;
 }
 
 /** What the scope tests (§2.3). */

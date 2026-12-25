@@ -75,6 +75,9 @@ import { drawTable, drawVaryFor, inRange, majorPcs, majorSpell, MAJOR_INTS, pars
 import { familyOnNeck, isKitFamily, neckOf, profileOf } from '../registry/owner';
 import { withSig } from './exerciseSig';
 import { INTERVALS_FIRST_POOL } from '../intervalPool';
+import { nameRaised } from './minorNames';
+import { nameChart, nameChordTones } from './chartNames';
+import { leadingName } from '../improv/spelling';
 
 type T2 = { en: string; he: string };
 const t = (en: string, he: string): T2 => ({ en, he });
@@ -452,7 +455,7 @@ export const HANDS_T: Record<'R' | 'L' | 'RL', T2> = {
   L: t('LH', 'יד שמאל'),
   RL: t('HT', 'ידיים יחד'),
 };
-const SCALE_T: Record<ScaleType, T2> = {
+export const SCALE_T: Record<ScaleType, T2> = {
   major: t('major', "מז׳ור"),
   harmonic: t('harmonic minor', 'מינור הרמוני'),
   melodic: t('melodic minor', 'מינור מלודי'),
@@ -546,15 +549,21 @@ function goalOf(s: DrillSpec, evenness: boolean, more: Partial<DrillGoal> = {}):
 const bpmFor = (nps: number, perBeat: number): number => Math.max(40, Math.min(200, Math.round((nps * 60) / perBeat)));
 
 /** The chromatic scale's spelling (owner 2026-12-18): a black key is written with a sharp on the way up and a flat on
- *  the way down (the direction it was reached from; the first note by the next one), per hand. */
+ *  the way down (the direction it was reached from; the first note by the next one), per hand. The key note is always written
+ *  as the scale is named: B♭ chromatic starts on B♭, never on A♯ (2026-12-24). */
 const CHROM_UP: Record<number, string> = { 1: 'C♯', 3: 'D♯', 6: 'F♯', 8: 'G♯', 10: 'A♯' };
 const CHROM_DOWN: Record<number, string> = { 1: 'D♭', 3: 'E♭', 6: 'G♭', 8: 'A♭', 10: 'B♭' };
-export function spellChromatic(notes: ExpNote[]): void {
+export function spellChromatic(notes: ExpNote[], key: number): void {
+  const tonic = keyName(key, false);
   for (const h of ['R', 'L'] as Hand[]) {
     const xs = notes.filter((nt) => nt.hand === h).sort((a, b) => a.beat - b.beat);
     xs.forEach((nt, i) => {
       const pc = mod(nt.pitch, 12);
       if (!CHROM_UP[pc]) return;
+      if (pc === mod(key, 12)) {
+        nt.spell = tonic;
+        return;
+      }
       const ref = i > 0 ? xs[i - 1].pitch : xs[i + 1]?.pitch;
       const up = ref === undefined ? true : i > 0 ? nt.pitch > ref : ref > nt.pitch;
       nt.spell = up ? CHROM_UP[pc] : CHROM_DOWN[pc];
@@ -771,7 +780,7 @@ function genScale(s: DrillSpec, custom?: CustomScale): Drill {
   const hSig = !custom && (type === 'dom-dim' || type === 'dom5-dim') ? SIG[mod(s.key + HARRIS_SCALES[type].sig, 12)] : undefined;
   const d = finish(s, buf, ttl, goalOf(s, true), bpmFor(nps, perBeat), 4, custom?.keySig ?? hSig);
   if (custom?.spell) for (const nt of d.notes) nt.spell = custom.spell[mod(nt.pitch, 12)];
-  if (!custom && type === 'chromatic' && !octavesKind) spellChromatic(d.notes);
+  if (!custom && type === 'chromatic' && !octavesKind) spellChromatic(d.notes, s.key);
   return d;
 }
 
@@ -805,7 +814,7 @@ function arpChord(s: DrillSpec): { root: number; tones: number[]; name: T2 } {
       return {
         root: r,
         tones: CHORD.dim7,
-        name: t(`${keyName(r, true)}°7 (vii°7 of ${kn} minor)`, `${keyName(r, true)}°7 (vii°7 של ${kn} מינור)`),
+        name: t(`${leadingName(kn, keyName(r, true))}°7 (vii°7 of ${kn} minor)`, `${leadingName(kn, keyName(r, true))}°7 (vii°7 של ${kn} מינור)`),
       };
     }
     case 'arp-maj7':
@@ -1103,6 +1112,8 @@ interface ChordEv {
   chord?: { root: number; iv: number[] };
   /** The written melody pitches played with the chord (the engine's ctx.melody; setPcs makes them required). */
   melody?: number[];
+  /** The other versions of a written tension that count as it (chordSets[].or). */
+  or?: [number, number[]][];
 }
 function chordDrill(s: DrillSpec, evs: ChordEv[], ttl: T2, startBpm: number, more: Partial<DrillGoal> = {}, keySig?: string, meter = 4): Drill {
   const buf = new Buf();
@@ -1114,6 +1125,7 @@ function chordDrill(s: DrillSpec, evs: ChordEv[], ttl: T2, startBpm: number, mor
       required: [...new Set(e.required.map((p) => mod(p, 12)))].sort((a, b) => a - b),
       allowed: [...new Set(e.allowed.map((p) => mod(p, 12)))].sort((a, b) => a - b),
       ...(e.chord ? { chord: e.chord } : {}),
+      ...(e.or?.length ? { or: e.or } : {}),
       ...(e.melody?.length ? { melody: [...new Set(e.melody.map((p) => mod(p, 12)))].sort((a, b) => a - b) } : {}),
     });
   }
@@ -1126,7 +1138,7 @@ function chordDrill(s: DrillSpec, evs: ChordEv[], ttl: T2, startBpm: number, mor
 function genChart(s: DrillSpec): Drill {
   const d = chartDrillData(s.kind, s.key);
   if (!d) throw new Error(`Unknown chart drill: ${s.kind}`);
-  const evs: ChordEv[] = d.evs.map((e) => ({ beat: e.beat, dur: e.dur, notes: e.notes, required: e.required, allowed: e.allowed, ...(e.chord ? { chord: e.chord } : {}) }));
+  const evs: ChordEv[] = d.evs.map((e) => ({ beat: e.beat, dur: e.dur, notes: e.notes, required: e.required, allowed: e.allowed, ...(e.chord ? { chord: e.chord } : {}), ...(e.or?.length ? { or: e.or } : {}) }));
   const sp: DrillSpec = { ...s, hands: evs.some((e) => e.notes.some((n) => n.hand === 'R')) ? 'RL' : 'L', swing: s.swing ?? !chartIsStraight(s.kind) };
   // AUDIT-DEPTH-3 C5: the improvising right hand (voicings 17, accomp 16) is graded by rule cards — inside the changes,
   // a chord tone on every change, something played in most bars — not only shown against the chord-scales.
@@ -2348,7 +2360,7 @@ function genHarris(s: DrillSpec): Drill {
       // way down — not how Harris taught it.) Option 1: the minor 6th-diminished scale (Cm6 + B°7 = C D E♭ F G A♭ A B).
       // Item ids are unchanged (h1-linear, no option = the major scale), so saved progress stays valid.
       const minor6 = s.option === 1;
-      const dimN = `${keyName(key + 11)}°7`;
+      const dimN = `${leadingName(keyName(key, minor6), keyName(key + 11))}°7`;
       if ((s.option ?? 0) >= 2) {
         // Options 2 / 3: the dominant 7th-diminished (C7 + B°7: C D E F G A♭ B♭ B) and the 7♭5-diminished scale
         // (C7♭5 + B°7: C D E F G♭ A♭ B♭ B) — the dominant's tones on the beats, up and down.
@@ -2731,8 +2743,8 @@ function genHarris(s: DrillSpec): Drill {
         } else beat += 0;
       }
       const ttl = up
-        ? title([H(13, `${keyName(dimRoot)}°7: raise one note — four minor 6 chords`, `${keyName(dimRoot)}°7: מעלים צליל אחד — ארבעה אקורדי מינור 6`)], s)
-        : title([H(13, `${keyName(dimRoot)}°7: lower one note — a dominant, then home, in four keys`, `${keyName(dimRoot)}°7: מורידים צליל אחד — דומיננט ואז הביתה, בארבעה סולמות`)], s);
+        ? title([H(13, `${leadingName(keyName(key), keyName(dimRoot))}°7: raise one note — four minor 6 chords`, `${leadingName(keyName(key), keyName(dimRoot))}°7: מעלים צליל אחד — ארבעה אקורדי מינור 6`)], s)
+        : title([H(13, `${leadingName(keyName(key), keyName(dimRoot))}°7: lower one note — a dominant, then home, in four keys`, `${leadingName(keyName(key), keyName(dimRoot))}°7: מורידים צליל אחד — דומיננט ואז הביתה, בארבעה סולמות`)], s);
       return chordDrill(s, evs, ttl, 60, {}, SIG[key]);
     }
   }
@@ -5328,7 +5340,8 @@ function harrisPivot(s: DrillSpec): Drill {
     const root = pitchIn(key, 55);
     const up = pivotArp(root, q);
     push([...up, up[0], ...straightArp(root, q).slice(1).reverse(), root], 0, true);
-    const nm = `${kn}${ARP_SYM[q]}`;
+    // (a diminished 7th or m7♭5 stands a half step under the tonic of its signature: F♯°7 under G)
+    const nm = `${q === 'dim7' || q === 'm7b5' ? leadingName(keyName(key + 1), kn) : kn}${ARP_SYM[q]}`;
     return lineDrill(s, line, title([H(19, `${nm} pivot: the root on top, drop to the 3rd, climb — then down`, `פיבוט ${nm}: השורש למעלה, ירידה לטרצה, עלייה — ואז למטה`)], s), { chordTonesOnBeats: true }, SIG[mod(key + ARP_SIG[q], 12)]);
   }
   if (s.kind === 'h20-pivotrot') {
@@ -5423,7 +5436,7 @@ function sixDimDrill(s: DrillSpec): Drill {
   const dim = pcsAbove(key, [11, 2, 5, 8]);
   const chordAt = (k: number) => (mod(k, 2) === 0 ? home : dim);
   const h6 = minor ? `${keyName(key, true)}m6` : `${keyName(key)}6`;
-  const d7 = `${keyName(key + 11)}°7`;
+  const d7 = `${leadingName(keyName(key, minor), keyName(key + 11))}°7`;
   const sig = SIG[minor ? mod(key + 3, 12) : key];
   const op = s.option ?? 0;
   const N = (en: string, he: string) => t(`${h6} / ${d7}: ${en}`, `${h6} / ${d7}: ${he}`);
@@ -5552,7 +5565,7 @@ function sixDimDrill(s: DrillSpec): Drill {
         evs.push(evOf(beat + 2, 2, res));
         beat += 4;
       }
-      return chordDrill(s, evs, title([t(`${keyName(dRoot)}°7: raise one note a whole step — a dominant 7♭9, then its 6th chord, in four keys`, `${keyName(dRoot)}°7: מעלים צליל אחד בטון — דומיננט 7♭9 ואז אקורד השישית שלו, בארבעה סולמות`)], s), 60, {}, SIG[key]);
+      return chordDrill(s, evs, title([t(`${leadingName(keyName(key), keyName(dRoot))}°7: raise one note a whole step — a dominant 7♭9, then its 6th chord, in four keys`, `${leadingName(keyName(key), keyName(dRoot))}°7: מעלים צליל אחד בטון — דומיננט 7♭9 ואז אקורד השישית שלו, בארבעה סולמות`)], s), 60, {}, SIG[key]);
     }
     case 'sd-iivi': {
       // ii–V–I the 6th-diminished way. Major: Dm7 = F6 / E°7, G7 = Dm6 / C♯°7, C6 / B°7. Minor (op 1): Dø = Fm6 / E°7,
@@ -7166,7 +7179,7 @@ export function generate(spec: DrillSpec): Drill {
   // SPEC-LH-FOUNDATIONS Q8 (owner 2026-12-19): a from-symbols item's voicing instruction at its level, and its demand
   // SPEC-EXERCISE-GLYPHS: the exercise signature, last (it reads the finished drill's own fields and notes)
   // SPEC-FOCUS-NOTES: the key notes, on the finished notes
-  const d0 = withSig(withKeyNotes(unvalued(askedOf(withInstruction(capColours(withHarmony(generateNoIso(spec)), spec), INSTRUCTION[specCore(spec)]), spec))));
+  const d0 = withSig(withKeyNotes(unvalued(askedOf(withInstruction(nameChordTones(capColours(withHarmony(generateNoIso(spec)), spec)), INSTRUCTION[specCore(spec)]), spec))));
   return lfItem(spec) ? { ...d0, title: { en: d0.title.en, he: isoTokens(d0.title.he) } } : d0;
 }
 /**
@@ -7210,10 +7223,6 @@ function generateNoIso(spec: DrillSpec): Drill {
   // SPEC-LH-FOUNDATIONS v0.2 §12.3: the RH rung, once, over the source item's LH and chord timeline
   if (spec.rung) return rungOf(generate({ ...spec, rung: undefined, rungOp: undefined, hands: 'RL' }), spec);
   const d = generateRaw(spec);
-  // S7 (2026-11-25): harmonic / melodic minor's raised degrees are written as sharps or naturals (G♯ in A minor, not A♭)
-  const kh = spec.family === 'k-sharm' && /^hl-/.test(spec.kind);
-  const raised = spec.scale === 'harmonic' || (kh && spec.option === 7) ? [11] : spec.scale === 'melodic' || (kh && spec.option === 8) ? [9, 11] : [];
-  if (raised.length && !d.sharps && profileOf(spec.instrument).hands === 2) d.sharps = raised.map((x) => mod(spec.key + x, 12));
   // voice-leading sweep part 3 (owner 2026-12-07): the style generators' progressions move minimally (the shared pass)
   if (guideShellsOf(spec) && d.freeAbove === undefined) guideShells(d.notes, chordAtOf(d));
   const nine = NINE[`${spec.family}:${spec.kind}`];
@@ -7233,6 +7242,10 @@ function generateNoIso(spec: DrillSpec): Drill {
   // improv mode: only the comping LH is led, below the split (the free right hand above `freeAbove` is not graded)
   else if (lead && d.freeAbove !== undefined) leadNotes(d.notes, { ...lead, hands: ['L'], lhHi: d.freeAbove - 1 });
   if ((spec.family === 'k-read' || spec.family === 'k-classic' || LENGTH_KINDS.has(spec.kind)) && !d.goal.lengths && !neckOf(d.spec.instrument)) d.goal = { ...d.goal, lengths: true };
+  // the chords by the key's own letters (chartNames.ts), then the notes, which read them
+  nameChart(d);
+  // S7: a minor key's raised degrees are written raised (G♯ in A minor, not A♭), on every instrument
+  if (!isKitFamily(spec.family)) nameRaised(d);
   // SPEC-EAR-AND-READING §3.1: hear and continue (the key session's block R) — the first two segments heard, the rest by ear
   if (spec.ear === 'continue') return hearAndContinue({ ...d, spec: { ...d.spec, ear: 'continue' }, itemId: itemIdOf({ ...d.spec, ear: 'continue' }) });
   return d;
@@ -7547,6 +7560,8 @@ export interface LevelDef {
   nps?: [number, number];
   /** A fixed start → target tempo (♩) for every item (the pianist's ear: a calm call, no speed ladder to climb). */
   tempo?: [number, number];
+  /** Its place on the skill scale (0-8), where no rung, table or override gives one (contentTier.ts): a new family's levels. */
+  contentLevel?: number;
   /** SPEC-STYLE-FOCUS: the style this level belongs to (absent = the course's core). */
   style?: StyleId;
   /** SPEC-KEY-SESSION-2 §2: a stage of a rung in the key session (stages.ts) — the coach climbs a rung stage by stage. */

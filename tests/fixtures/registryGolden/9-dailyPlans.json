@@ -276,14 +276,14 @@
     "minutes": 3
    },
    {
-    "id": "da-form",
+    "id": "da-technique",
     "target": {
      "kind": "family",
-     "family": "d-fills",
+     "family": "d-first",
      "levels": [
-      "d-fills-1"
+      "d-first-1"
      ],
-     "axis": "form"
+     "axis": "technique"
     },
     "minutes": 3
    }
@@ -296,10 +296,9 @@
   "axes": [
    "grooves",
    "coord",
-   "form"
+   "technique"
   ],
   "waiting": [
-   "technique",
    "byear",
    "reading"
   ],
@@ -349,14 +348,14 @@
     "minutes": 3
    },
    {
-    "id": "da-form",
+    "id": "da-technique",
     "target": {
      "kind": "family",
-     "family": "d-fills",
+     "family": "d-first",
      "levels": [
-      "d-fills-1"
+      "d-first-1"
      ],
-     "axis": "form"
+     "axis": "technique"
     },
     "minutes": 3
    }
@@ -369,10 +368,9 @@
   "axes": [
    "grooves",
    "coord",
-   "form"
+   "technique"
   ],
   "waiting": [
-   "technique",
    "byear",
    "reading"
   ],
@@ -415,7 +413,7 @@
      ],
      "axis": "grooves"
     },
-    "minutes": 7
+    "minutes": 9
    },
    {
     "id": "da-coord",
@@ -427,19 +425,7 @@
      ],
      "axis": "coord"
     },
-    "minutes": 6
-   },
-   {
-    "id": "da-form",
-    "target": {
-     "kind": "family",
-     "family": "d-fills",
-     "levels": [
-      "d-fills-1"
-     ],
-     "axis": "form"
-    },
-    "minutes": 5
+    "minutes": 7
    },
    {
     "id": "da-technique",
@@ -451,7 +437,7 @@
      ],
      "axis": "technique"
     },
-    "minutes": 4
+    "minutes": 5
    },
    {
     "id": "da-byear",
@@ -463,15 +449,15 @@
      ],
      "axis": "byear"
     },
-    "minutes": 3
+    "minutes": 4
    },
    {
     "id": "da-reading",
     "target": {
      "kind": "family",
-     "family": "d-read",
+     "family": "d-notation",
      "levels": [
-      "d-read-1"
+      "d-notation-1"
      ],
      "axis": "reading"
     },
@@ -486,7 +472,6 @@
   "axes": [
    "grooves",
    "coord",
-   "form",
    "technique",
    "byear",
    "reading"
@@ -531,7 +516,7 @@
      ],
      "axis": "grooves"
     },
-    "minutes": 7
+    "minutes": 9
    },
    {
     "id": "da-coord",
@@ -543,19 +528,7 @@
      ],
      "axis": "coord"
     },
-    "minutes": 6
-   },
-   {
-    "id": "da-form",
-    "target": {
-     "kind": "family",
-     "family": "d-fills",
-     "levels": [
-      "d-fills-1"
-     ],
-     "axis": "form"
-    },
-    "minutes": 5
+    "minutes": 7
    },
    {
     "id": "da-technique",
@@ -567,7 +540,7 @@
      ],
      "axis": "technique"
     },
-    "minutes": 4
+    "minutes": 5
    },
    {
     "id": "da-byear",
@@ -579,15 +552,15 @@
      ],
      "axis": "byear"
     },
-    "minutes": 3
+    "minutes": 4
    },
    {
     "id": "da-reading",
     "target": {
      "kind": "family",
-     "family": "d-read",
+     "family": "d-notation",
      "levels": [
-      "d-read-1"
+      "d-notation-1"
      ],
      "axis": "reading"
     },
@@ -602,7 +575,6 @@
   "axes": [
    "grooves",
    "coord",
-   "form",
    "technique",
    "byear",
    "reading"
@@ -647,7 +619,7 @@
      ],
      "axis": "grooves"
     },
-    "minutes": 16
+    "minutes": 20
    },
    {
     "id": "da-coord",
@@ -659,19 +631,7 @@
      ],
      "axis": "coord"
     },
-    "minutes": 12
-   },
-   {
-    "id": "da-form",
-    "target": {
-     "kind": "family",
-     "family": "d-fills",
-     "levels": [
-      "d-fills-1"
-     ],
-     "axis": "form"
-    },
-    "minutes": 10
+    "minutes": 14
    },
    {
     "id": "da-technique",
@@ -683,7 +643,7 @@
      ],
      "axis": "technique"
     },
-    "minutes": 9
+    "minutes": 11
    },
    {
     "id": "da-byear",
@@ -695,19 +655,19 @@
      ],
      "axis": "byear"
     },
-    "minutes": 6
+    "minutes": 7
    },
    {
     "id": "da-reading",
     "target": {
      "kind": "family",
-     "family": "d-read",
+     "family": "d-notation",
      "levels": [
-      "d-read-1"
+      "d-notation-1"
      ],
      "axis": "reading"
     },
-    "minutes": 5
+    "minutes": 6
    }
   ],
   "pace": {
@@ -718,7 +678,6 @@
   "axes": [
    "grooves",
    "coord",
-   "form",
    "technique",
    "byear",
    "reading"
@@ -763,7 +722,7 @@
      ],
      "axis": "grooves"
     },
-    "minutes": 16
+    "minutes": 20
    },
    {
     "id": "da-coord",
@@ -775,19 +734,7 @@
      ],
      "axis": "coord"
     },
-    "minutes": 12
-   },
-   {
-    "id": "da-form",
-    "target": {
-     "kind": "family",
-     "family": "d-fills",
-     "levels": [
-      "d-fills-1"
-     ],
-     "axis": "form"
-    },
-    "minutes": 10
+    "minutes": 14
    },
    {
     "id": "da-technique",
@@ -799,7 +746,7 @@
      ],
      "axis": "technique"
     },
-    "minutes": 9
+    "minutes": 11
    },
    {
     "id": "da-byear",
@@ -811,19 +758,19 @@
      ],
      "axis": "byear"
     },
-    "minutes": 6
+    "minutes": 7
    },
    {
     "id": "da-reading",
     "target": {
      "kind": "family",
-     "family": "d-read",
+     "family": "d-notation",
      "levels": [
-      "d-read-1"
+      "d-notation-1"
      ],
      "axis": "reading"
     },
-    "minutes": 5
+    "minutes": 6
    }
   ],
   "pace": {
@@ -834,7 +781,6 @@
   "axes": [
    "grooves",
    "coord",
-   "form",
    "technique",
    "byear",
    "reading"
@@ -1049,7 +995,7 @@
      "axis": "time",
      "cells": [
       "major:0:b-swing-2",
-      "major:10:b-swing-2"
+      "major:7:b-swing-2"
      ],
      "reserve": [
       "major:0:b-legato-1"
@@ -1175,7 +1121,7 @@
      "axis": "time",
      "cells": [
       "major:0:b-swing-2",
-      "major:10:b-swing-2"
+      "major:7:b-swing-2"
      ],
      "reserve": [
       "major:0:b-legato-1"
@@ -1303,8 +1249,8 @@
      "axis": "time",
      "cells": [
       "major:0:b-swing-2",
-      "major:10:b-swing-2",
-      "major:11:b-swing-2"
+      "major:7:b-swing-2",
+      "major:5:b-swing-2"
      ]
     },
     "minutes": 12
@@ -1333,8 +1279,8 @@
      "axis": "byear",
      "cells": [
       "major:0:b-phrase-1",
-      "major:10:b-phrase-1",
-      "major:11:b-phrase-1"
+      "major:7:b-phrase-1",
+      "major:5:b-phrase-1"
      ]
     },
     "minutes": 7
@@ -1432,8 +1378,8 @@
      "axis": "time",
      "cells": [
       "major:0:b-swing-2",
-      "major:10:b-swing-2",
-      "major:11:b-swing-2"
+      "major:7:b-swing-2",
+      "major:5:b-swing-2"
      ]
     },
     "minutes": 12
@@ -1462,8 +1408,8 @@
      "axis": "byear",
      "cells": [
       "major:0:b-phrase-1",
-      "major:10:b-phrase-1",
-      "major:11:b-phrase-1"
+      "major:7:b-phrase-1",
+      "major:5:b-phrase-1"
      ]
     },
     "minutes": 7
@@ -1711,7 +1657,7 @@
      "axis": "time",
      "cells": [
       "major:0:b-swing-2",
-      "major:10:b-swing-2"
+      "major:7:b-swing-2"
      ],
      "reserve": [
       "major:0:b-legato-1"
@@ -1837,7 +1783,7 @@
      "axis": "time",
      "cells": [
       "major:0:b-swing-2",
-      "major:10:b-swing-2"
+      "major:7:b-swing-2"
      ],
      "reserve": [
       "major:0:b-legato-1"
@@ -1965,8 +1911,8 @@
      "axis": "time",
      "cells": [
       "major:0:b-swing-2",
-      "major:10:b-swing-2",
-      "major:11:b-swing-2"
+      "major:7:b-swing-2",
+      "major:5:b-swing-2"
      ]
     },
     "minutes": 12
@@ -1995,8 +1941,8 @@
      "axis": "byear",
      "cells": [
       "major:0:b-phrase-1",
-      "major:10:b-phrase-1",
-      "major:11:b-phrase-1"
+      "major:7:b-phrase-1",
+      "major:5:b-phrase-1"
      ]
     },
     "minutes": 7
@@ -2094,8 +2040,8 @@
      "axis": "time",
      "cells": [
       "major:0:b-swing-2",
-      "major:10:b-swing-2",
-      "major:11:b-swing-2"
+      "major:7:b-swing-2",
+      "major:5:b-swing-2"
      ]
     },
     "minutes": 12
@@ -2124,8 +2070,8 @@
      "axis": "byear",
      "cells": [
       "major:0:b-phrase-1",
-      "major:10:b-phrase-1",
-      "major:11:b-phrase-1"
+      "major:7:b-phrase-1",
+      "major:5:b-phrase-1"
      ]
     },
     "minutes": 7
@@ -2373,7 +2319,7 @@
      "axis": "time",
      "cells": [
       "major:0:b-swing-2",
-      "major:10:b-swing-2"
+      "major:7:b-swing-2"
      ],
      "reserve": [
       "major:0:b-legato-1"
@@ -2499,7 +2445,7 @@
      "axis": "time",
      "cells": [
       "major:0:b-swing-2",
-      "major:10:b-swing-2"
+      "major:7:b-swing-2"
      ],
      "reserve": [
       "major:0:b-legato-1"
@@ -2627,8 +2573,8 @@
      "axis": "time",
      "cells": [
       "major:0:b-swing-2",
-      "major:10:b-swing-2",
-      "major:11:b-swing-2"
+      "major:7:b-swing-2",
+      "major:5:b-swing-2"
      ]
     },
     "minutes": 12
@@ -2657,8 +2603,8 @@
      "axis": "byear",
      "cells": [
       "major:0:b-phrase-1",
-      "major:10:b-phrase-1",
-      "major:11:b-phrase-1"
+      "major:7:b-phrase-1",
+      "major:5:b-phrase-1"
      ]
     },
     "minutes": 7
@@ -2756,8 +2702,8 @@
      "axis": "time",
      "cells": [
       "major:0:b-swing-2",
-      "major:10:b-swing-2",
-      "major:11:b-swing-2"
+      "major:7:b-swing-2",
+      "major:5:b-swing-2"
      ]
     },
     "minutes": 12
@@ -2786,8 +2732,8 @@
      "axis": "byear",
      "cells": [
       "major:0:b-phrase-1",
-      "major:10:b-phrase-1",
-      "major:11:b-phrase-1"
+      "major:7:b-phrase-1",
+      "major:5:b-phrase-1"
      ]
     },
     "minutes": 7
@@ -3035,7 +2981,7 @@
      "axis": "time",
      "cells": [
       "major:0:b-swing-2",
-      "major:10:b-swing-2"
+      "major:7:b-swing-2"
      ],
      "reserve": [
       "major:0:b-legato-1"
@@ -3161,7 +3107,7 @@
      "axis": "time",
      "cells": [
       "major:0:b-swing-2",
-      "major:10:b-swing-2"
+      "major:7:b-swing-2"
      ],
      "reserve": [
       "major:0:b-legato-1"
@@ -3289,8 +3235,8 @@
      "axis": "time",
      "cells": [
       "major:0:b-swing-2",
-      "major:10:b-swing-2",
-      "major:11:b-swing-2"
+      "major:7:b-swing-2",
+      "major:5:b-swing-2"
      ]
     },
     "minutes": 12
@@ -3319,8 +3265,8 @@
      "axis": "byear",
      "cells": [
       "major:0:b-phrase-1",
-      "major:10:b-phrase-1",
-      "major:11:b-phrase-1"
+      "major:7:b-phrase-1",
+      "major:5:b-phrase-1"
      ]
     },
     "minutes": 7
@@ -3418,8 +3364,8 @@
      "axis": "time",
      "cells": [
       "major:0:b-swing-2",
-      "major:10:b-swing-2",
-      "major:11:b-swing-2"
+      "major:7:b-swing-2",
+      "major:5:b-swing-2"
      ]
     },
     "minutes": 12
@@ -3448,8 +3394,8 @@
      "axis": "byear",
      "cells": [
       "major:0:b-phrase-1",
-      "major:10:b-phrase-1",
-      "major:11:b-phrase-1"
+      "major:7:b-phrase-1",
+      "major:5:b-phrase-1"
      ]
     },
     "minutes": 7

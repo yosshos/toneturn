@@ -9,7 +9,7 @@ Owner concept (2026-11-10): the niche is sophisticated music. Simple songs are t
 - **List screen** (one phone screen, 390×844):
   - A **Next goal** card with a bar and "Next: <item>". Tapping it opens that item.
   - Four **tier tabs**: 1 Foundations, 2 Blues & progressions, 3 Standards, 4 Advanced. Each tab shows learned/total.
-  - The tier's items. Each row is labelled by **what it teaches** ("Three chords: I–IV–V", "Minor ii–V–i", "Rhythm changes, A section"), with the tune title underneath, and a mark: ✓ learned, a % when started, empty when new.
+  - The tier's items. Each row is titled by **the name the song is known by**, with what it teaches ("Three chords: I–IV–V", "Minor ii–V–i") small underneath (amended 2026-12-24, owner; it was the other way round), and a mark: ✓ learned, a % when started, empty when new.
   - Instrument courses (keys, guitar, bass) also get a link to the full public-domain songbook. This is the old Songs list: melody or chords, filtered by the chords you know. Its Back now returns to Repertoire.
 - **Item page**:
   - Tier and "Standard" kicker, what it teaches, and status ("Best 64% · learned at 80%").

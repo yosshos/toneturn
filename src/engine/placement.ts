@@ -10,6 +10,7 @@ import type { RhythmLevel } from './rhythm';
 import './topics'; // registers every TOPIC_GEN entry used through genTopic
 import { genTopic } from './topicKit';
 import { pc } from './pitch';
+import { localDayOf } from './localDay';
 import { transposeNamesQuestion } from './basics';
 import { SEVENTHS, type ProgressionId } from './jazz';
 
@@ -332,7 +333,7 @@ const touches = (e: RatingEvent, k: SkillId) => e.skill === k || (e.tags ?? []).
  * A skill since its last placement: the placed value, answers since, and how the last `window` answers compare
  * with what the rating expected at the time (replayed for this skill alone — an approximation for multi-skill items).
  */
-export function skillForm(events: RatingEvent[], skill: SkillId, window: number = RECAL.window): { placed: number | null; placedAt: string | null; since: number; n: number; right: number; gap: number } {
+export function skillForm(events: RatingEvent[], skill: SkillId, window: number = RECAL.window, /** Only answers after this count in the window (the rating still reads all of them). */ after = ''): { placed: number | null; placedAt: string | null; since: number; n: number; right: number; gap: number } {
   const mine = [...events].filter((e) => touches(e, skill)).sort((a, b) => a.at.localeCompare(b.at) || a.id.localeCompare(b.id));
   let cur: SkillRating | undefined;
   let placed: number | null = null;
@@ -350,7 +351,7 @@ export function skillForm(events: RatingEvent[], skill: SkillId, window: number 
     } else {
       since++;
       const s = e.score !== undefined ? Math.max(0, Math.min(1, e.score)) : e.correct ? 1 : 0;
-      last.push({ s, e: expected(cur?.r ?? START_RATING, e.difficulty) });
+      if (e.at > after) last.push({ s, e: expected(cur?.r ?? START_RATING, e.difficulty) });
       if (last.length > window) last.shift();
     }
     cur = rate(cur, e);
@@ -370,8 +371,35 @@ export interface Recalibration {
   demote: SkillId[];
 }
 
-/** What to re-plan after a session (§6.2). Pure; `now` for the age of placements; `snoozed` = skills declined recently. */
-export function recalibration(events: RatingEvent[], ratings: Ratings, now: Date, skills: SkillId[] = PLACEMENT_ORDER, snoozed: SkillId[] = []): Recalibration {
+/** The day the "above this unit" offer reads: the takes of the learner's last practice day, and whether his last answer to
+ *  "How was it?" was "Too hard". */
+export interface DayForm {
+  takes?: { day: string; n: number; clean: number } | null;
+  tooHard?: boolean;
+  /** The offer to test out was taken, or a test-out was finished, then (ISO): the next offer needs new answers after it (the
+   *  test's own right answers made the offer come back the moment it was passed, reviewer 2, 2026-12-24). */
+  offerAfter?: string;
+}
+/** Is the learner told that he is above the unit now? Never after "Too hard", nor after a practice day with under half clean
+ *  takes or under half right answers (the last practice day: the offer also shows the next morning). */
+export function mayPromote(events: readonly RatingEvent[], d: DayForm): boolean {
+  if (d.tooHard) return false;
+  if (d.takes && d.takes.n > 0 && d.takes.clean * 2 < d.takes.n) return false;
+  const mine = events.filter((e) => e.set === undefined);
+  const last = mine.reduce((m, e) => (e.at > m ? e.at : m), '');
+  if (!last) return true;
+  const day = localDayOf(last);
+  // (a newer day of playing with good takes decides on its own)
+  if (d.takes && d.takes.day > day) return true;
+  const today = mine.filter((e) => localDayOf(e.at) === day);
+  // (an answer's share of right, as skillForm reads it)
+  const right = today.reduce((n, e) => n + (e.score !== undefined ? Math.max(0, Math.min(1, e.score)) : e.correct ? 1 : 0), 0);
+  return right * 2 >= today.length;
+}
+
+/** What to re-plan after a session (§6.2). Pure; `now` for the age of placements; `snoozed` = skills declined recently; `day`: the
+ *  learner's last practice day (mayPromote). */
+export function recalibration(events: RatingEvent[], ratings: Ratings, now: Date, skills: SkillId[] = PLACEMENT_ORDER, snoozed: SkillId[] = [], day: DayForm = {}): Recalibration {
   const drifted: Recalibration['drifted'] = [];
   const promote: SkillId[] = [];
   const demote: SkillId[] = [];
@@ -380,9 +408,10 @@ export function recalibration(events: RatingEvent[], ratings: Ratings, now: Date
     const r = ratings[k]?.r;
     if (f.placed !== null && r !== undefined && f.since >= RECAL.minAnswers && Math.abs(r - f.placed) >= RECAL.placementDrift) drifted.push({ skill: k, placed: f.placed, now: r, drift: r - f.placed });
     if (snoozed.includes(k) || f.n < RECAL.window) continue;
-    if (f.gap >= RECAL.promoteGap && f.right >= RECAL.promoteRight) promote.push(k);
+    const p = day.offerAfter ? skillForm(events, k, RECAL.window, day.offerAfter) : f;
+    if (p.n >= RECAL.window && p.gap >= RECAL.promoteGap && p.right >= RECAL.promoteRight) promote.push(k);
     else if (f.gap <= RECAL.demoteGap && f.right <= RECAL.demoteRight) demote.push(k);
   }
   void now;
-  return { drifted, redrawProjected: drifted.length > 0, promote, demote };
+  return { drifted, redrawProjected: drifted.length > 0, promote: promote.length && mayPromote(events, day) ? promote : [], demote };
 }

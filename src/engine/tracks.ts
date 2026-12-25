@@ -13,8 +13,8 @@
 
 import { catalog } from './drills/generate';
 import { contentTier } from './contentTier';
-import { TRACK_COURSES, TRACK_OF_FAMILY, TRACK_OF_LEVEL, TRACK_OF_STYLE, styleOfFamily, trackOfLevel, trackOfTag, type TrackId, type TrackTag } from './styles';
-import { areaInTrack, scopeOf, STEP_SUB, subInTrack, subOf, SUB_SCOPE, type PianoSubId } from './subAreas';
+import { TRACK_COURSES, TRACK_OF_FAMILY, TRACK_OF_LEVEL, TRACK_OF_STYLE, styleOfFamily, styleOfLevel, trackOfLevel, trackOfTag, type StyleId, type TrackId, type TrackTag } from './styles';
+import { areaInTrack, scopeOf, STEP_SUB, subInTrack, subOf, SUB_SCOPE, type SubId } from './subAreas';
 import { tracksOf, type TrackSettings } from './trackRecord';
 
 // the course record and the weights live in trackRecord.ts, re-exported here
@@ -38,6 +38,26 @@ export function stepTrackTag(levelId: string): TrackTag | undefined {
   }
   return STEP_TAG.get(levelId);
 }
+/**
+ * Is the step the core of its track, not one of its side styles: a sub-tag (`jazz:latin`, `jazz:soul`…), or a style that is no
+ * track's own (pop, reggae: jazz material only as the on-ramp)? Four Latin montuno takes had set a jazz player's Comping at
+ * Level 8, with no swing comping asked (owner 2026-12-24): a side style never sets a level alone in the level test.
+ */
+export function trackCore(levelId: string): boolean {
+  if (stepTrackTag(levelId)?.includes(':')) return false;
+  if (!STEP_STYLE) {
+    STEP_STYLE = new Map();
+    for (const f of catalog()) for (const l of f.levels) STEP_STYLE.set(l.id, styleOfLevel(l, f));
+  }
+  const st = STEP_STYLE.get(levelId);
+  return !st || TRACK_OF_STYLE[st] !== undefined;
+}
+let STEP_STYLE: Map<string, StyleId | null> | null = null;
+/** Which side style stands in first where the core has no exercise (owner 2026-12-25: pop before Latin): 0 pop, 1 the others, 2 Latin. */
+export const sideRank = (levelId: string): number => {
+  const sub = stepTrackTag(levelId)?.split(':')[1];
+  return sub === undefined ? 0 : sub === 'latin' ? 2 : 1;
+};
 const familyTag = (fam: string): TrackTag | null => {
   const f = catalog().find((x) => x.id === fam);
   if (!f) return null;
@@ -53,7 +73,7 @@ const PREFIXES = ['read:', 'ear:'];
  * measure of a combination take) are shared (§2: Touch's measures are S; the Time cells are measures, not material);
  * `blk:` records (unseen improvisation blocks) are Improvisation, O-jazz; an `xfer:` record takes its family's tag.
  */
-export function itemTrackTag(exerciseId: string): { tag: TrackTag; sub: PianoSubId | undefined; level: number } | null {
+export function itemTrackTag(exerciseId: string): { tag: TrackTag; sub: SubId | undefined; level: number } | null {
   if (exerciseId.startsWith('cell:')) return { tag: 'shared', sub: undefined, level: 0 };
   if (exerciseId.startsWith('blk:')) return { tag: 'jazz', sub: 'lines', level: 0 };
   if (exerciseId.startsWith('xfer:')) {
@@ -162,14 +182,14 @@ export const soleTrack = (tracks: readonly TrackId[] | undefined): TrackId | nul
 /** The sub-area as the learner's tracks see it (SPEC-TRACKS §3): an O sub-area of a track the learner did not pick is not
  *  theirs (Comping and Improvisation for a classical-only learner, the Études parts for a jazz-only one). No tracks
  *  recorded = every sub-area. The sub-area counterpart of `stepInTracks`: one rule, every list asks it. */
-export const subInTracks = (sub: PianoSubId, tracks: readonly TrackId[] | undefined): boolean => !tracks?.length || tracks.some((t) => subInTrack(sub, t));
+export const subInTracks = (sub: SubId, tracks: readonly TrackId[] | undefined): boolean => !tracks?.length || tracks.some((t) => subInTrack(sub, t));
 /** The area counterpart (an area counts if one of the learner's tracks counts it, subAreas.ts areaInTrack). */
 export const areaInTracks = (area: string, tracks: readonly TrackId[] | undefined): boolean => !tracks?.length || tracks.some((t) => areaInTrack(area, t));
 let SUB_STEPS: Map<string, string[]> | null = null;
 /** Does the sub-area have anything to practise for the learner's tracks? A sub-area made of drill steps none of which is
  *  tagged for the learner's tracks (Chord melody, for a classical-only learner) has nothing: no list names it. A sub-area
  *  with no drill step at all (pieces, standards, memory: other content) is not judged here. */
-export function subHasStepsIn(sub: PianoSubId, tracks: readonly TrackId[] | undefined): boolean {
+export function subHasStepsIn(sub: SubId, tracks: readonly TrackId[] | undefined): boolean {
   if (!tracks?.length) return true;
   if (!SUB_STEPS) {
     SUB_STEPS = new Map();

@@ -8,6 +8,7 @@ import { countNoun } from '../plural';
 import type { FamilyDef, LevelDef } from './generate';
 import { itemTargetBpm, levelDone, specDrills } from './plan';
 import { coolingDown, itemStatus } from './itemStatus';
+import { playedTakes } from './played';
 import { itemStatusIn } from '../practice/passUnion';
 import { tpDec } from './tpairDrills';
 import { FACET_GROUPS, FAMILY_FACETS, keyFacet, type FacetGroup, type FacetRole } from './keyFacet';
@@ -22,7 +23,8 @@ import { styleOfLevel, type StyleId } from '../styles';
 import { trackRank, type CourseTracks, type TrackRank } from '../trackRecord';
 import { itemTrack, levelsInTracks, stepInTracks } from '../tracks';
 import type { TrackId } from '../styles';
-import { openUntil, topRungs, LATER_MINS, type RungRows, type TopRung } from './topLadder';
+import type { RungRows, TopRung } from './ladders';
+import { openUntil, topRungs, LATER_MINS } from './topLadder';
 import { classifyOption, rowAdmits } from './tonality';
 import { BASS_STD } from './bass';
 import { STD_LADDER } from './bassNiche2';
@@ -33,7 +35,7 @@ import { localDayOf } from '../localDay';
 import { daysBetween, weekStartOf } from '../streak';
 import { contentTier } from '../contentTier';
 import { belowPlaced, gateOf, rungLevelOf, rungSubOf, subWindow, type SubGates } from '../practice/subGate';
-import { STEP_SUB, type PianoSubId } from '../subAreas';
+import { STEP_SUB, type SubId } from '../subAreas';
 import { PIANO_SUB_RUNGS } from './subRungs';
 import { harmonyNeedsOf } from '../offer/needsEdges';
 import type { KeyLeadMap, KeyRoundMap } from '../practice/keyRound';
@@ -255,6 +257,7 @@ export function measure(drills: Drill[], items: Record<string, ItemState>, now: 
   let clean = 0;
   let tried = 0;
   let takes = 0;
+  let stage = 0;
   let m = 0;
   let best = 0;
   let acc = 0;
@@ -267,6 +270,8 @@ export function measure(drills: Drill[], items: Record<string, ItemState>, now: 
   for (const d of drills) {
     const st = items[d.itemId];
     if (cleanAt(st, d)) clean++;
+    // (takes in free time are practice too: the card's line counts them, the key's measure reads the takes at a tempo)
+    stage += st ? playedTakes(st) - (st.takes ?? 0) : 0;
     if (!st || !st.takes) continue;
     tried++;
     takes += st.takes;
@@ -280,7 +285,7 @@ export function measure(drills: Drill[], items: Record<string, ItemState>, now: 
   }
   const mastery = tried ? m / tried : 0;
   const status: KeyStatus = takes < MIN_TAKES ? 'untried' : mastery < WEAK_BELOW ? 'weak' : mastery >= STRONG_FROM ? 'strong' : 'ok';
-  return { total: drills.length, clean, tried, mastery, status, bestBpm: best, accuracy: accN ? acc / accN : null, evenness: cvN ? cv / cvN : null, takes, cleanTakes, activeMs, almost };
+  return { total: drills.length, clean, tried, mastery, status, bestBpm: best, accuracy: accN ? acc / accN : null, evenness: cvN ? cv / cvN : null, takes: takes + stage, cleanTakes, activeMs, almost };
 }
 
 /** The status a key card shows: a key with takes is never "untried" (owner rule 2026-11-29: never an empty state). */
@@ -710,7 +715,7 @@ export function rungHandTakes(l: LevelDef, items: Record<string, ItemState>): Ma
     for (const d of specDrills(l, k, 'fifths-up')) {
       const h = (d.spec as { hands?: string }).hands;
       const hand = h === 'R' || h === 'L' ? h : 'RL';
-      out.set(hand, (out.get(hand) ?? 0) + (items[d.itemId]?.takes ?? 0));
+      out.set(hand, (out.get(hand) ?? 0) + playedTakes(items[d.itemId]));
     }
   return out;
 }
@@ -807,7 +812,7 @@ export const isEarCallRung = (r: { block: string; ear?: string; fam?: string }):
  * read), -1 when it stays shut, or null when the tier rule applies.
  */
 export function pianoRungGate(r: LadderRung, tier: number, gates: SubGates | undefined, jazz: boolean, tracks?: CourseTracks): number | null {
-  const sub = STEP_SUB[r.id] as PianoSubId | undefined;
+  const sub = STEP_SUB[r.id] as SubId | undefined;
   // the by-ear call follows its sub-area's window like every rung (owner 2026-12-20); hear-and-continue keeps the tier rule
   if ((r.block === 'R' && !isEarCallRung(r)) || !sub) return null;
   const g = gateOf(gates, sub, tier, itemTrack(r.id));
@@ -827,7 +832,7 @@ export function pianoRungGate(r: LadderRung, tier: number, gates: SubGates | und
 
 /** B3 §3.3 the review floor: a piano rung whose level (an nps span: its top) lies below its sub-area's gate − 2. */
 export function belowReview(r: LadderRung, tier: number, gates: SubGates | undefined, tracks?: CourseTracks): boolean {
-  const sub = STEP_SUB[r.id] as PianoSubId | undefined;
+  const sub = STEP_SUB[r.id] as SubId | undefined;
   if (r.block === 'R' || !sub || (r.block === 'S' && !r.mode)) return false;
   const w = subWindow(sub, gateOf(gates, sub, tier, itemTrack(r.id)), tracks?.tracks);
   return !!w && Math.max(rungLevelOf(r), r.max ?? 0) < w.lo;

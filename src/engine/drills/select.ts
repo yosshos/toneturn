@@ -247,6 +247,8 @@ export interface BudgetCand extends SelectCand {
   group: string;
   /** The minutes it is expected to take now. */
   minutes: number;
+  /** Its key's place in the order of the key ladder: equal candidates of one exercise go in that order (never by the id's text). */
+  keyRank?: number;
   /** The sub-area the level-gap term groups by (one carrier per sub-area); absent: the group. */
   gapGroup?: string;
 }
@@ -262,7 +264,7 @@ export function pickBudget(cands: readonly BudgetCand[], minutes: number, today:
   const carriers = gapCarriers(open.map((c) => ({ id: c.id, levelGap: c.levelGap, group: c.gapGroup ?? c.group, minutes: c.minutes })), 0, { size: (c) => Math.max(0.5, c.minutes), budget: minutes });
   const ranked = open
     .map((c) => ({ c, n: needOf(c, today) + (c.bonus ?? 0) + (carriers.has(c.id) ? GAP_NEED * (c.levelGap ?? 0) : 0) + (confirms.has(c.id) ? UNCONFIRMED_NEED : 0) }))
-    .sort((a, b) => tier(b.c) - tier(a.c) || b.n - a.n || a.c.order - b.c.order || (a.c.id < b.c.id ? -1 : a.c.id > b.c.id ? 1 : 0))
+    .sort((a, b) => tier(b.c) - tier(a.c) || b.n - a.n || a.c.order - b.c.order || (a.c.keyRank ?? 0) - (b.c.keyRank ?? 0) || (a.c.id < b.c.id ? -1 : a.c.id > b.c.id ? 1 : 0))
     .map((x) => x.c);
   const groups = new Map<string, BudgetCand[]>();
   for (const c of ranked) (groups.get(c.group) ?? groups.set(c.group, []).get(c.group)!).push(c);

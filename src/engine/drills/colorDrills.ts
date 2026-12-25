@@ -213,7 +213,8 @@ function comp(s: DrillSpec, ccs: CC[], o: CompOpts): Drill {
   const evs = ccs.map((c) => {
     let rh: number[];
     if (c.rh) rh = c.rh.slice();
-    else if (c.top !== undefined && c.shape) rh = c.shape.map((x) => c.top! - (c.shape![c.shape!.length - 1] - x));
+    // (a shape hangs from the held note only where that note is its top degree: G7sus4 with F held is no Gm7)
+    else if (c.top !== undefined && c.shape && mod12(c.top - c.root) === mod12(c.shape[c.shape.length - 1])) rh = c.shape.map((x) => c.top! - (c.shape![c.shape!.length - 1] - x));
     else {
       const pcs = RHQ[c.q].map((x) => mod12(c.root + x));
       let cands = closeShapes(pcs, lo, hi);
@@ -906,11 +907,13 @@ function genGCtone(s: DrillSpec, tu: Tuning): Drill {
       /** Four notes (or three) under and including the held pitch, on one string set, one hand position. */
       const fitChord = (H: number, iv: number, q: CtQ): { s: number; f: number }[] | null => {
         if (s.kind === 'gct-free') return rootedHeld(tu, H, mod12(heldOf(key) - iv), q);
-        const shape = TENSION_RH[q] ?? RHQ[q].slice().sort((a, b) => a - b);
-        const top = shape[shape.length - 1];
-        const close = shape.map((x) => H - (top - x));
-        const pcs = [...new Set([...close.map(mod12), mod12(H)])];
-        const four = [close, ...closeShapes(pcs, H - 24, H).filter((v) => v[v.length - 1] === H && v.length === 4)].map((v) => v.slice().sort((a, b) => a - b));
+        // a tension's shape hangs from the held note where that note is its top degree (E♭9 under F); any other chord is its own
+        // four notes with the held one on top (Fmaj7, D♭maj7, B♭m6 and G7sus4 under F)
+        const rh = TENSION_RH[q];
+        const shape = rh && mod12(rh[rh.length - 1]) === mod12(iv) ? rh : CT_Q[q].ints;
+        const pcs = shape.map((x) => mod12(H - iv + x));
+        const hung = shape === rh ? [rh.map((x) => H - (rh[rh.length - 1] - x))] : [];
+        const four = [...hung, ...closeShapes(pcs, H - 24, H).filter((v) => v[v.length - 1] === H && v.length === 4)].map((v) => v.slice().sort((a, b) => a - b));
         const drops = four.map((v) => [v[2] - 12, v[0], v[1], v[3]].sort((a, b) => a - b));
         for (const v of [...four, ...drops]) {
           const f = fitOnSet(v, [4, 3, 2, 1], tu.id) ?? fitOnSet(v, [5, 4, 3, 2], tu.id);

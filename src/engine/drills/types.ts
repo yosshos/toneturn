@@ -606,6 +606,8 @@ export interface Drill {
   gap?: [number, number];
   /** The one-line notice of a click that isn't full, when the family says it better than the engine's (timeline.ts clickNotice). */
   clickNotice?: { en: string; he: string };
+  /** The first lesson: a keyboard with the note names stands under the staff (ui/KeysDiagram.tsx NamedKeys). Display only. */
+  keyNames?: true;
   /** Beats per bar (count-in = one bar). */
   meter: number;
   /** Key signature for the staff (major-key tonic name like 'Eb', or 'C' for none). */
@@ -810,7 +812,7 @@ export interface DrillGoal {
   /** `chord`: the symbol's root and intervals — the voicing engine checks contradictions against it (SPEC-VOICING-ENGINE Q6). */
   /** `melody`: the written melody pcs played with the chord (the engine's ctx.melody): part of the written demand (the
    *  engine's setPcs adds them to required and allowed) and the reference of the melody-clash check (Q6). */
-  chordSets?: { chordId: number; required: number[]; allowed: number[]; chord?: { root: number; iv: number[] }; melody?: number[]; /** Q8 exact level: the pc the chord's lowest note must be (rootless A the 3rd, B the 7th; typeInstruction.ts). */ bottom?: number; /** SPEC-LH-COMP-AXIS §3.3: the pc the chord's highest note must be (the 3rd on top, 1-7-10). */ top?: number }[];
+  chordSets?: { chordId: number; required: number[]; allowed: number[]; chord?: { root: number; iv: number[] }; melody?: number[]; /** A written tension (pc) and the other versions of it that count as it (♭9 ♮9 ♯9; ♭13 ♮13): voicing/judge.ts heardSet. */ or?: [number, number[]][]; /** Q8 exact level: the pc the chord's lowest note must be (rootless A the 3rd, B the 7th; typeInstruction.ts). */ bottom?: number; /** SPEC-LH-COMP-AXIS §3.3: the pc the chord's highest note must be (the 3rd on top, 1-7-10). */ top?: number }[];
   /**
    * Triad-pair voicings (tpairDrills.ts): per chordId the triad that must sit on top (its pitch classes = the three
    * highest notes played), and the lower triad's root and 5th as the two lowest notes, or the bass pitch class as the
@@ -1548,7 +1550,7 @@ export interface ItemState {
   /** The times of the rubato stage takes (free time, quarters: rubato.ts withStageTake), newest last, capped. They stay out
    *  of `takeLog` (its sessions drive the cold rule); the key round counts them as takes of a visit (practice/keyRound.ts),
    *  as the coach's visit does. */
-  stageLog?: { at: string }[];
+  stageLog?: { at: string; /** The take was clean (kept since 2026-12-24). */ c?: true }[];
   /** Owner rule 2026-12-18 (notesShown.ts): takes of a step played from chord symbols with Show notes on — practice only, kept here (when, verdict, tempo) and read by nothing that credits. */
   notesLog?: { at: string; v: string; bpm?: number }[];
   // ---- Owner Q42/Q44/Q46 (2026-12-06) the measuring take (warmUp.ts; absent on items not played since 0.192) ----

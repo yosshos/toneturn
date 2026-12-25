@@ -37,9 +37,17 @@ describe('game tiers', () => {
     expect(tierOfRating(1500)).toBe('ff');
   });
 
-  it('opens at the rating tier, one lower while provisional, never below cleared + 1', () => {
-    expect(tierInfo('rush-chord', R(1120, 20), undefined, 'ear').open).toBe('mf');
-    expect(tierInfo('rush-chord', R(1120, 3), undefined, 'ear').open).toBe('mp');
+  it('a game never played opens at its first stage, whatever the rating (owner 2026-12-24); the stages he may pick follow the rating', () => {
+    for (const r of [R(1120, 20), R(1500, 20), R(1120, 3), {}] as const) expect(tierInfo('rush-chord', r, undefined, 'ear').open).toBe('pp');
+    expect(tierInfo('rush-chord', R(1120, 20), undefined, 'ear').max).toBe('f');
+    // an advanced game's first stage is the one it opens at
+    expect(tierInfo('transcribe', R(1500, 20), undefined, 'ear').open).toBe('mp');
+  });
+
+  it('played: opens at the rating tier, one lower while provisional, never below cleared + 1', () => {
+    const once = { cleared: null, recent: {}, best: {}, runs: 1 };
+    expect(tierInfo('rush-chord', R(1120, 20), once, 'ear').open).toBe('mf');
+    expect(tierInfo('rush-chord', R(1120, 3), once, 'ear').open).toBe('mp');
     expect(tierInfo('rush-chord', {}, undefined, 'ear').open).toBe('pp');
     const st = { cleared: 'f' as const, recent: {}, best: {}, runs: 5 };
     expect(tierInfo('rush-chord', R(900, 20), st, 'ear').open).toBe('ff');
