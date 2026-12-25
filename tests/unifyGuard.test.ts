@@ -280,14 +280,16 @@ const CONCERNS: Concern[] = [
       'audio/mixer.ts': 'the mixer desk: its channels (piano & instruments, bass, drums, cues) are sound sources, not the learner\'s instrument',
       'engine/measure/readingRef.ts': 'generated measurements (tests/readingTier.test.ts writes it), one measured row per instrument with reading items; an instrument without one reads the piano\'s',
       'engine/measure/sim/realCatalogue.ts': 'simulation harness',
+      'audio/noteVoice.ts': 'the recorded voice a note of the app\'s own playing sounds on (a band\'s bass), whatever the learner plays',
+      'ui/LineIcon.tsx': 'drawings by icon name; four icons are pictures of instruments (a guitar, a bass clef, a drum, a piano)',
+      'partner/Depth.tsx': 'the partner page\'s own names of the instruments it counts content for (its Hebrew for the voice is another word), no learner on it',
     },
-    // engine/ and storage/ are empty since 2026-12-24 (W6, engine half); the ui half (2026-12-25) did the screens nobody else held. Left:
-    // the three big screens and the level test (next step), the pieces' files, icon drawings named after instruments (LineIcon), the partner
-    // page's own names (Depth) and, in recKeep, a band note's recorded voice, which is not the learner's instrument
+    // engine/ and storage/ are empty since 2026-12-24 (W6, engine half); the ui half (2026-12-25) did the small screens and the take. Left:
+    // App, Drills, the daily plan, the level test, and the pieces' files. Nothing here is another meaning of a word: 0 will mean 0
     debt: {
-      'partner/Depth.tsx': 1, 'ui/App.tsx': 86, 'ui/ClassicalLibrary.tsx': 1, 'ui/dailyPlan.ts': 4, 'ui/Drills.tsx': 67,
-      'ui/DrillTake.tsx': 25, 'ui/levelTestMigrate.ts': 2, 'ui/LevelTestSummary.tsx': 1, 'ui/levelTestUnits.ts': 7,
-      'ui/levelTestWrite.ts': 5, 'ui/LineIcon.tsx': 1, 'ui/pieceLinks.ts': 2, 'ui/Pieces.tsx': 2, 'ui/recKeep.ts': 4,
+      'ui/App.tsx': 86, 'ui/ClassicalLibrary.tsx': 1, 'ui/dailyPlan.ts': 4, 'ui/Drills.tsx': 67,
+      'ui/levelTestMigrate.ts': 2, 'ui/LevelTestSummary.tsx': 1, 'ui/levelTestUnits.ts': 7,
+      'ui/levelTestWrite.ts': 5, 'ui/pieceLinks.ts': 2, 'ui/Pieces.tsx': 2,
     },
   },
   {

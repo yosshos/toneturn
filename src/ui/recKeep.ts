@@ -12,6 +12,7 @@ import type { Drill, PlayedNote, TakeMetrics } from '../engine/drills/types';
 import type { CourseId } from '../engine/courses';
 import type { SungFrame } from '../engine/sing';
 import type { NoteEvent, PercKind } from '../engine/lesson';
+import { bassVoiced, callVelocity, voiceOf } from '../audio/noteVoice';
 import { segmentNotes } from '../engine/memory';
 import { drillBandHits, drillDrumHits, unisonLine } from '../engine/drills/bandTimeline';
 import { bandBass } from '../engine/drills/bassBand';
@@ -46,7 +47,7 @@ async function segAudio(seg: CaptureSegment, ms = 1500): Promise<Blob | null> {
 
 /** Band instrument bytes in a packed backing: 0 piano, 1 bass, 2.. a percussion kind. */
 export const PERC_KINDS: PercKind[] = ['click', 'accent', 'wood', 'kick', 'snare', 'snare-soft', 'hat', 'bell', 'ride', 'ride-bell', 'hat-foot', 'hat-open', 'rim', 'crash', 'tom-hi', 'tom-lo', 'brush-sweep', 'brush-tap'];
-export const instByte = (e: Pick<NoteEvent, 'inst' | 'perc'>) => (e.perc ? 2 + Math.max(0, PERC_KINDS.indexOf(e.perc)) : e.inst === 'bass' ? 1 : 0);
+export const instByte = (e: Pick<NoteEvent, 'inst' | 'perc'>) => (e.perc ? 2 + Math.max(0, PERC_KINDS.indexOf(e.perc)) : bassVoiced(e) ? 1 : 0);
 export const eventOfByte = (b: number): Pick<NoteEvent, 'inst' | 'perc'> => (b >= 2 ? { perc: PERC_KINDS[b - 2] ?? 'click' } : b === 1 ? { inst: 'bass' } : {});
 
 /** A hint for the next takes' kind (App sets 'level-test' while a level test runs). */
@@ -82,8 +83,8 @@ export function drillBand(drill: Drill, bpm: number): Uint8Array | undefined {
     for (const h of drillDrumHits(drill)) add(h.beat, 0.25, 36, h.d === 'h' ? 0.4 : h.d === 'r' ? 0.6 : h.d === 'crash' ? 0.7 : 0.85, { perc: PERC[h.d] });
     for (const h of drillBandHits(drill)) for (const m of h.notes) add(h.beat, h.len, m, h.vel, { inst: 'piano' });
     for (const n of bandBass(drill)) add(n.beat, n.len, n.midi, n.vel, { inst: 'bass' });
-    for (const n of unisonLine(drill)) add(n.beat, n.len, n.midi, n.vel, { inst: n.inst === 'bass' ? 'bass' : 'piano' });
-    for (const n of drill.listen?.notes ?? []) for (const m of n.midi) add(n.beat, n.dur, m, n.vel ?? (n.inst === 'bass' ? 0.85 : 0.5), n.perc ? { perc: n.perc } : { inst: n.inst === 'bass' ? 'bass' : 'piano' });
+    for (const n of unisonLine(drill)) add(n.beat, n.len, n.midi, n.vel, { inst: voiceOf(n) });
+    for (const n of drill.listen?.notes ?? []) for (const m of n.midi) add(n.beat, n.dur, m, n.vel ?? callVelocity(n), n.perc ? { perc: n.perc } : { inst: voiceOf(n) });
   } catch {
     /* no band */
   }

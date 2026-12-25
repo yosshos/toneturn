@@ -37,6 +37,8 @@ interface DefBase {
   readonly setup: InstrumentSetup | 'kit' | null;
   /** Its name on screen (a mode's own name is on the course row). */
   readonly name: T2;
+  /** What the microphone hears of it, inside a sentence ("hears only your guitar"; Hebrew with its article). */
+  readonly heardAs: T2;
   /** The one character it is written as in a phrase code (encore/assign.ts); like storedAs, it never changes. null = no phrases. */
   readonly wire: string | null;
   readonly profile: InstrumentProfile;
@@ -333,17 +335,17 @@ const BASS_PROFILE = {
 export const INSTRUMENT_DEFS = {
   piano: {
     setup: { title: { en: 'Play any key', he: 'נגנו על קליד כלשהו' }, hint: { en: 'A MIDI keyboard or the microphone hears it, and a chord answers you.', he: 'מקלדת MIDI או המיקרופון ישמעו אותו, ואקורד יענה לכם.' }, heard: { en: 'That was {n}. Here is its chord.', he: 'שמענו {n}. הנה האקורד שלו.' }, sim: 60, cal: { go: { en: 'Tap Start, then play one key on every click.', he: 'לחצו על ״להתחיל״, ואז נגנו על קליד אחד בכל קליק.' }, how: { en: 'Play one key on every click.', he: 'נגנו על קליד אחד בכל קליק.' } } }, inTuneInst: false, inNeckInstrument: false, inHeadInstrument: true, inDrillCreatorInst: true, inPartnerInstrument: true, kind: 'keyboard', storedAs: 'piano', variantOf: null, inLadderInst: true, inKeyInstrument: true, inLickInstrument: true, piece: 'piano', itemInput: 'keys',
-    name: { en: 'Piano', he: 'פסנתר' }, wire: 'p',
+    name: { en: 'Piano', he: 'פסנתר' }, heardAs: { en: 'piano', he: 'הפסנתר' }, wire: 'p',
     profile: PIANO_PROFILE,
   },
   organ: {
     setup: null, inTuneInst: false, inNeckInstrument: false, inHeadInstrument: false, inDrillCreatorInst: false, inPartnerInstrument: false, kind: 'keyboard', storedAs: 'piano', variantOf: 'piano', inLadderInst: false, inKeyInstrument: false, inLickInstrument: false, piece: null, itemInput: 'keys',
-    name: { en: 'Organ', he: 'עוגב' }, wire: null,
+    name: { en: 'Organ', he: 'עוגב' }, heardAs: { en: 'organ', he: 'העוגב' }, wire: null,
     profile: PIANO_PROFILE,
   },
   guitar: {
     setup: { title: { en: 'Pluck the low string', he: 'פרטו על המיתר הנמוך' }, hint: { en: 'The tuner shows it, and the band answers.', he: 'הטיונר יראה אותו, והלהקה תענה.' }, heard: { en: '{n} — the string comes through.', he: '{n} — המיתר נשמע טוב.' }, sim: 40, cal: { go: { en: 'Tap Start, then pluck one string on every click.', he: 'לחצו על ״להתחיל״, ואז פרטו על מיתר אחד בכל קליק.' }, how: { en: 'Pluck one string on every click.', he: 'פרטו על מיתר אחד בכל קליק.' } } }, inTuneInst: true, inNeckInstrument: true, inHeadInstrument: true, inDrillCreatorInst: true, inPartnerInstrument: true, kind: 'strings-on-neck', storedAs: 'guitar', variantOf: null, inLadderInst: true, inKeyInstrument: true, inLickInstrument: true, piece: 'guitar', itemInput: 'guitar',
-    name: { en: 'Guitar', he: 'גיטרה' }, wire: 'g',
+    name: { en: 'Guitar', he: 'גיטרה' }, heardAs: { en: 'guitar', he: 'הגיטרה' }, wire: 'g',
     profile: {
       hands: 1, voices: 'many', bassLine: false, touch: false, clef: { sign: 'G', octave: -1 },
       // a drop-2 voicing fits under a head up to G5 on the top four strings
@@ -359,17 +361,17 @@ export const INSTRUMENT_DEFS = {
   },
   bass: {
     setup: { title: { en: 'Pluck the low string', he: 'פרטו על המיתר הנמוך' }, hint: { en: 'The tuner shows it, and the band answers.', he: 'הטיונר יראה אותו, והלהקה תענה.' }, heard: { en: '{n} — the bass comes through.', he: '{n} — הבס נשמע טוב.' }, sim: 28, fft: MIC_BASS.low.fftSize, minHz: MIC_BASS.low.minHz, cal: { go: { en: 'Tap Start, then pluck one string on every click.', he: 'לחצו על ״להתחיל״, ואז פרטו על מיתר אחד בכל קליק.' }, how: { en: 'Pluck one string on every click.', he: 'פרטו על מיתר אחד בכל קליק.' } } }, inTuneInst: true, inNeckInstrument: true, inHeadInstrument: false, inDrillCreatorInst: true, inPartnerInstrument: true, kind: 'strings-on-neck', storedAs: 'bass', variantOf: null, inLadderInst: true, inKeyInstrument: true, inLickInstrument: true, piece: null, itemInput: 'guitar',
-    name: { en: 'Bass', he: 'בס' }, wire: 'b',
+    name: { en: 'Bass', he: 'בס' }, heardAs: { en: 'bass', he: 'הבס' }, wire: 'b',
     profile: BASS_PROFILE,
   },
   upright: {
     setup: null, inTuneInst: false, inNeckInstrument: false, inHeadInstrument: false, inDrillCreatorInst: false, inPartnerInstrument: false, kind: 'strings-on-neck', storedAs: 'bass', variantOf: 'bass', inLadderInst: false, inKeyInstrument: false, inLickInstrument: false, piece: null, itemInput: 'guitar',
-    name: { en: 'Double bass', he: 'קונטרבס' }, wire: null,
+    name: { en: 'Double bass', he: 'קונטרבס' }, heardAs: { en: 'double bass', he: 'הקונטרבס' }, wire: null,
     profile: BASS_PROFILE,
   },
   drums: {
     setup: 'kit', inTuneInst: false, inNeckInstrument: false, inHeadInstrument: false, inDrillCreatorInst: false, inPartnerInstrument: true, kind: 'kit', storedAs: 'drums', variantOf: null, inLadderInst: false, inKeyInstrument: false, inLickInstrument: false, piece: null, itemInput: 'drums',
-    name: { en: 'Drums', he: 'תופים' }, wire: null,
+    name: { en: 'Drums', he: 'תופים' }, heardAs: { en: 'drum kit', he: 'המערכת' }, wire: null,
     profile: {
       hands: 1, voices: 'many', bassLine: false, touch: false, clef: null, neck: null, range: null, speed: null, steadiness: null, mic: MIC_SHARED, keySession: null,
       families: { reading: 'd-read', tunes: null, first: ['d-strokes', 'd-time', 'd-rock'] },
@@ -378,7 +380,7 @@ export const INSTRUMENT_DEFS = {
   },
   voice: {
     setup: { title: { en: 'Sing any note', he: 'שירו צליל כלשהו' }, hint: { en: 'Hold it for a moment. Toni echoes it back.', he: 'החזיקו אותו רגע. טוני יחזיר לכם אותו.' }, heard: { en: '{n}. That is your note.', he: '{n}. זה הצליל שלכם.' }, sim: 57, cal: { go: { en: 'Tap Start, then clap on every click.', he: 'לחצו על ״להתחיל״, ואז מחאו כף בכל קליק.' }, how: { en: 'Clap on every click.', he: 'מחאו כף בכל קליק.' } } }, inTuneInst: false, inNeckInstrument: false, inHeadInstrument: false, inDrillCreatorInst: false, inPartnerInstrument: true, kind: 'voice', storedAs: null, variantOf: null, inLadderInst: false, inKeyInstrument: true, inLickInstrument: true, piece: null, itemInput: 'sung',
-    name: { en: 'Voice', he: 'קול' }, wire: 'v',
+    name: { en: 'Voice', he: 'קול' }, heardAs: { en: 'voice', he: 'הקול שלכם' }, wire: 'v',
     profile: {
       hands: 1, voices: 'one', bassLine: false, touch: false, clef: null, neck: null, range: { lick: [55, 72], line: [55, 72], phrase: null, solo: null, vocab: null, head: null, riff: null }, speed: { line: 3, ceiling: 8, ladder: null }, steadiness: null, mic: MIC_SHARED, keySession: null,
       families: { reading: null, tunes: null, first: [] },

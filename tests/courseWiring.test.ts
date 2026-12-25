@@ -47,7 +47,6 @@ import { isMixedSticking } from '../src/engine/fingering/drums';
 import { courseOfFamily, type ChannelCourse } from '../src/engine/snapshot';
 import { familyOwner, mustCourse } from '../src/engine/registry/owner';
 import { KNOWN_GAPS as REGISTRY_KNOWN_GAPS } from '../src/engine/registry';
-import { isBassDrill as uiIsBassDrill } from '../src/ui/DrillTake';
 import { decodePhraseRef, encodePhraseRef, submissionKey, type PhraseAssignment } from '../src/engine/encore/assign';
 import { drillCourseOf, type DrillInst } from '../src/ui/drillAreas';
 import { VOICE_FAMILIES } from '../src/engine/voiceFamilies';
@@ -225,9 +224,6 @@ const PROBES: Probe[] = [
   probe('engine/drills/guitarAnalyze.ts isBassDrill', ['engine/drills/guitarAnalyze.ts isBassDrill'],
     { ear: NOT_DRILLS, voice: NOT_DRILLS, keys: false, guitar: false, bass: true, drums: false },
     (fx) => both(fx, isBassDrill)),
-  probe('ui/DrillTake.tsx isBassDrill', ['ui/DrillTake.tsx isBassDrill'],
-    { ear: NOT_DRILLS, voice: NOT_DRILLS, keys: false, guitar: false, bass: true, drums: false },
-    (fx) => both(fx, uiIsBassDrill)),
   probe('engine/drills/notMeasured.ts notMeasuredLine', ['engine/drills/notMeasured.ts isBass'],
     { ear: NOT_DRILLS, voice: NOT_DRILLS, keys: 'piano line', guitar: 'guitar line', bass: 'bass line', drums: 'drum line' },
     (fx) => {
@@ -923,7 +919,6 @@ const PREFIX_SITES: Site[] = [
   { file: 'engine/pathMastery.ts', fn: 'strengthenGate', n: 0, status: 'needs-R1', why: 'module-private, falls back to piano; R1 step 3(e): engine/registry/owner.ts (familyPrefixIs / familyOnNeck / familyPrefixStored / specOnNeck / specStoredAs)' },
   { file: 'engine/snapshot.ts', fn: 'courseOfFamily', n: 0, status: 'runtime', why: 'R1 step 3: a legacy view in engine/registry/owner.ts (familyOwner)' },
   { file: 'engine/verifiedContent.ts', fn: 'itemIdVerified', n: 0, status: 'needs-R1', why: 'drum level-id format; answer depends on the verified list; R1 step 3: isKitFamily (engine/registry/owner.ts)' },
-  { file: 'ui/DrillTake.tsx', fn: 'isBassDrill', n: 0, status: 'runtime', why: 'R1 step 3(b): engine/registry/owner.ts (specOnNeck / specStoredAs / isKitFamily)' },
 ];
 const FALLBACK_SITES: Site[] = [
   { file: 'content/openers.ts', fn: 'themeGlyph', n: 1, status: 'not-course', why: 'keyed by Ear unit theme, not by course' },

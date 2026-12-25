@@ -151,12 +151,10 @@
    "ui/ClassicalLibrary.tsx": 1,
    "ui/dailyPlan.ts": 1,
    "ui/Drills.tsx": 34,
-   "ui/DrillTake.tsx": 7,
    "ui/levelTestUnits.ts": 3,
    "ui/Path.tsx": 2,
    "ui/pieceLinks.ts": 2,
-   "ui/Pieces.tsx": 9,
-   "ui/recKeep.ts": 4
+   "ui/Pieces.tsx": 9
   },
   "caseLabel": {
    "engine/activity.ts": 1,
