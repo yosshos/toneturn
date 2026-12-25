@@ -133,7 +133,7 @@ const onKit = (c: string | null): boolean => {
   const inst = COURSE_DEFS[(c ?? '') as CourseId]?.modes[0].instrument;
   return !!inst && INSTRUMENT_DEFS[inst].kind === 'kit';
 };
-const keyFact = (i: ItemView): { key?: string } => (!onKit(i.course) && i.key >= 0 ? { key: keyName(i.key, isMinor(i)) } : {});
+const keyFact = (i: ItemView): { key?: string } => (!onKit(i.course) && i.key >= 0 ? { key: keyName(i.key, /:m(:|$)/.test(i.id)) } : {});
 const itemFact = (i: ItemView, bpm?: number): FactArgs => ({ item: i.family, ...keyFact(i), ...(bpm ? { bpm } : {}) });
 // A dated unit is a pure function of its item, so the first-clean and closed units are built once and shared by every def.
 const FIRST_CLEAN_UNIT = new WeakMap<ItemView, Dated | null>();
