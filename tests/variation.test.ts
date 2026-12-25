@@ -9,7 +9,7 @@ import { exprCandidates, materialOf, withExpr, type ExprValue } from '../src/eng
 import { VARY_SHARE, varyNps } from '../src/engine/tempo/step';
 import { demoTimeline, DEMO_LEGATO, DEMO_STACCATO } from '../src/engine/demoTimeline';
 import { gradeAxes } from '../src/engine/drills/axisGrade';
-import { lickDrill, lickStepsFor, LICK_STEPS, nextLickStep, pickVariation, swingFirst, VARY_GAP, varyAcquired, varyFirst, varyHash, varyMark, varyNote, type VaryCtx } from '../src/engine/drills/variation';
+import { lickDrill, lickStepsFor, LICK_STEPS, nextLickStep, firstSwingAt, pickVariation, swingFirst, VARY_GAP, varyAcquired, varyFirst, varyHash, varyMark, varyNote, type VaryCtx } from '../src/engine/drills/variation';
 import type { Drill, DrillSpec, ItemState } from '../src/engine/drills/types';
 
 const gen = (s: Partial<DrillSpec>): Drill => generate({ key: 8, tempo: 60, ...s } as DrillSpec);
@@ -221,6 +221,13 @@ describe('the first swing (owner 2026-12-24): the triplet, as the band and the l
   });
   it('above the triplet\'s fastest tempo (160) a fast item still gets one: the light swing', () => {
     expect([swings(160), swings(161), swings(240)]).toEqual([['triplet'], ['light'], ['light']]);
+  });
+  it('a fast item whose variation starts at 160 or slower: the triplet is asked there, until it was met; above 160 the light one stays', () => {
+    const light = { kind: 'expr' as const, c: [{ axis: 'loud', value: 'p' }, { axis: 'swing', value: 'light' }] as ExprValue[] };
+    const at = (bpm: number, items: Record<string, ItemState> = {}) => (firstSwingAt(light, bpm, items) as typeof light).c.map((x) => x.value);
+    expect([at(110), at(160), at(161)]).toEqual([['p', 'triplet'], ['p', 'triplet'], ['p', 'light']]);
+    expect(at(110, played('triplet'))).toEqual(['p', 'light']);
+    expect(at(110, played('light'))).toEqual(['p', 'triplet']);
   });
   it('exact triplets under it are right, never "too heavy"; the values, their ids and their ranges are as they were', () => {
     const d = X(line, { axis: 'swing', value: 'triplet' });
