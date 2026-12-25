@@ -6059,7 +6059,7 @@ function SectionLevelTest({ autoBegin, lang, ds, lickBook, cal, items, onTake, o
     const p = loaded.current;
     const placedBefore = p && !whole && (scope?.kind ?? 'course') !== 'course' ? placedRecsOf(p.axisRows, course) : null;
     const before = placedBefore ? Object.fromEntries(run.areas.map((a) => [a.area, placedT(placedBefore[a.area])])) : undefined;
-    const keep = p ? keptLevels({ ...p, drillItems: items }, { course, runs: [run], setup: { byMic } }, new Date().toISOString(), inst === 'piano' ? (tracks?.[0] ?? 'classical') : undefined) : {};
+    const keep = p ? keptLevels({ ...p, drillItems: items }, { course, runs: [run], setup: { byMic } }, new Date().toISOString(), (lane || undefined) as TrackId | undefined) : {};
     setResult({ run, keep, takes: s.takes, xp: s.xp ?? 0, complete, bonus: whole && (!p || testBonusDue(p, course, new Date().toISOString())), ...(before ? { before } : {}) });
     if (complete) void written.then(() => saveTest(course, null, s.scope), () => undefined);
     else saveTest(course, s, s.scope);
