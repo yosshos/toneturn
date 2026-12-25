@@ -198,7 +198,7 @@ import { CrossCreditSummary } from './CrossCredit';
 import { summaryOf } from './crossCreditModel';
 import { atOf, itemShape, SITTING_GAP_MS, SKILL_ITEM, usedOf, type DayPlan, type OffLine, type PlanBlock, type TakeFact } from '../engine/dayCredit';
 import { progressStores, registerProgressStores, sourcesOf } from './courseProgress';
-import { hasTracks, shownTracks } from '../engine/tracks';
+import { formsInTracks, hasTracks, shownTracks } from '../engine/tracks';
 import { dayRowsOf, ledgerFromDays, trackChoiceOf, trackFilterChips, withTrackChoice, type TrackChoice } from '../engine/leadTrack';
 import { RepPicker, shortTitle } from './RepPicker';
 import { pickerOf, type PickSub, type WorkoutPick } from '../engine/workoutPick';
@@ -5756,7 +5756,8 @@ export function App() {
     } else if (tg.kind === 'family' && tg.levels) {
       // the new daily workout's dose: the family's levels the offer gate allowed (never above the current level)
       const f = familyById(tg.family as FamilyDef['id']);
-      const lv = f ? f.levels.filter((l) => tg.levels!.includes(l.id)) : [];
+      // (each step with the forms of the learner's tracks)
+      const lv = f ? f.levels.filter((l) => tg.levels!.includes(l.id)).map((l) => formsInTracks(l, planRecordOf(s, courseOfInstrument(inst ?? undefined))?.tracks)) : [];
       if (f && lv.length) {
         const g = { ...f, levels: lv } as FamilyDef;
         if (coachable(g, ds.keyOrder)) fam = g;

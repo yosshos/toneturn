@@ -271,6 +271,8 @@ export interface CoachState {
   /** §9.2b: the slowest counted miss per item this session (nps) — stepCtx drops the catch-up once one is at or under
    *  the reliable tempo (both coaches keep it). */
   missLow?: Record<string, number>;
+  /** CoachBackground.noJazz, kept with the run. */
+  noJazz?: true;
   /** Owner 2026-12-06 (variation.ts): the variation layer's memory — visits per item, variations had, the pending take. */
   vary?: VaryMemory;
   /** Owner 2026-12-24 (practice/handTurn.ts, the one rule of both coaches): the practice time of each hand per exercise this
@@ -491,6 +493,8 @@ export interface CoachBackground {
   allForms?: boolean;
   /** Jazz is the main style: 2 & 4 comes right after the full click. */
   jazz?: boolean;
+  /** The learner has no jazz track (owner 2026-12-25): the swing feel, the approach licks and the altered dominant are no variations of his. */
+  noJazz?: boolean;
   /** PM §15.2 class H (C23): a family run from the hub or the family page asks the one offer gate (its instrument). */
   gate?: HubInst;
   /** Owner 2026-12-05: rotate the keys in visits (the spiral's topic axis): a family run from the By topic hub. */
@@ -544,7 +548,8 @@ export function coachStart(fam0: FamilyDef, items: Record<string, ItemState>, or
   const c0 = coachStartCore(fam0, items, order, now, owed ? { ...bg, owed } : bg);
   const sub0 = bg.subW ? { ...c0, subW: bg.subW } : c0;
   const sub = bg.subGap && Object.keys(bg.subGap).length ? { ...sub0, subGap: bg.subGap } : sub0;
-  const c1 = owed && !c0.ks ? { ...sub, owed } : sub;
+  const mine: CoachState = bg.noJazz ? { ...sub, noJazz: true } : sub;
+  const c1 = owed && !c0.ks ? { ...mine, owed } : mine;
   // a workout's later block (a walk of cells) starts from the session's last timed verdicts of the blocks before it, so the
   // challenge's slump rule (I18) reads the session, not this block alone (challenge.ts chalSessionStart)
   // and its hazard clock and gap run on over the blocks (owner 2026-12-22: chalSessionStart)
@@ -2647,10 +2652,11 @@ function varyArm(fam0: FamilyDef, c0: CoachState, take: CoachTake, m: TakeMetric
   const baseSub = subOf(take.level.id);
   // time feel only against a baseline at this tempo (±15 %, VS §10.2: a new tempo needs a new baseline)
   const pb = c0.placeBase && Math.abs(take.bpm - c0.placeBase.bpm) / Math.max(1, c0.placeBase.bpm) <= TF.RETEMPO + 1e-9 ? c0.placeBase : undefined;
-  const xs = stageG ? [] : exprCandidates(pd, { W: subW, role, bpm: take.bpm, ...(baseSub ? { sub: baseSub } : {}), placeBase: !!pb });
+  const lick = stageG || c0.noJazz ? null : nextLickStep(pd, items, visit);
+  const xs = (stageG ? [] : exprCandidates(pd, { W: subW, role, bpm: take.bpm, ...(baseSub ? { sub: baseSub } : {}), placeBase: !!pb })).filter((x) => !(c0.noJazz && x.axis === 'swing'));
   // the count cap, the budget and the one-new rule are comboRoom's (K by the weakest credited area OF THE TAKE, VL §4.1)
   const linesW = c0.subW?.lines;
-  const axs = axesFor(pd, c0.subW?.hands ?? ctier, { acquired: strict, ...(baseSub ? { sub: baseSub } : {}), subLevel: subW });
+  const axs = axesFor(pd, c0.subW?.hands ?? ctier, { acquired: strict, ...(baseSub ? { sub: baseSub } : {}), subLevel: subW }).filter((x) => !(c0.noJazz && x.kind === 'colour'));
   // SPEC-VARIATION-STEPS §2.6: an owed step-down return is paid first. At this unit's first visit that arms a variation,
   // the full combination replaces the selector's pick once, at the tempo it left (never above this take); dropped, logged
   // 'owedGone', when it can no longer be played; a time-feel combination waits for the session's baseline
@@ -2660,7 +2666,7 @@ function varyArm(fam0: FamilyDef, c0: CoachState, take: CoachTake, m: TakeMetric
   if (ow?.v && ow.item === plainId) {
     const ov = ow.v as Variation;
     const marks = [...(ov.kind === 'expr' ? ov.c.map((x) => ({ x: exprMark(x) })) : ov.kind === 'axis' ? [{ a: axisVarMark(ov.v) }] : [{ l: varyMark(ov) }]), ...(ov.plus ?? []).map((a) => ({ a: axisVarMark(a) }))];
-    const open = marks.every((k) => ('x' in k ? xs.some((y) => exprMark(y) === k.x) : 'a' in k ? axs.some((b) => axisVarMark(b) === k.a) : !!nextLickStep(pd, items, visit) && varyMark({ kind: 'lick', step: nextLickStep(pd, items, visit)! }) === k.l));
+    const open = marks.every((k) => ('x' in k ? xs.some((y) => exprMark(y) === k.x) : 'a' in k ? axs.some((b) => axisVarMark(b) === k.a) : !!lick && varyMark({ kind: 'lick', step: lick }) === k.l));
     const waits = open && !pb && ov.kind === 'expr' && ov.c.some((x) => x.axis === 'place');
     if (!waits) {
       const sp = stepPay(c0.owed, oKey, open);
@@ -2672,7 +2678,7 @@ function varyArm(fam0: FamilyDef, c0: CoachState, take: CoachTake, m: TakeMetric
   // base item; a candidate the gate does not offer is dropped and the next one drawn
   const gateInst = c0.gate?.inst;
   const offered = gateInst ? (cv: Variation): boolean => { const b = variationDrill(pd, cv, take.level, take.spec, visit); return !!b && gateDrills([b.drill], 'coach.next', gateInst, items).length > 0; } : undefined;
-  let v = owedV ?? pickVariation({ itemId: plainId, hist: e.hist.slice(0, -1), had: mem.had, seed: sessionStartOf(c0), since: mem.since, expr: swingFirst(xs, items), exprRoom: (S, x) => comboRoom(S, x, li), exprWOf: subW, exprM: materialOf(pd, role), lick: stageG ? null : nextLickStep(pd, items, visit), axes: axs, use: axisUse(items), weak: axisWeak(items), ...(c0.subGap ? { gap: axisGaps(c0.subGap, xs, axs, baseSub ?? undefined, !stageG && !!nextLickStep(pd, items, visit)) } : {}), take: info, acquired, off, ...(offered ? { offered } : {}), ...stageCtx, ...(stageG && linesW !== undefined ? { linesW } : {}) });
+  let v = owedV ?? pickVariation({ itemId: plainId, hist: e.hist.slice(0, -1), had: mem.had, seed: sessionStartOf(c0), since: mem.since, expr: swingFirst(xs, items), exprRoom: (S, x) => comboRoom(S, x, li), exprWOf: subW, exprM: materialOf(pd, role), lick, axes: axs, use: axisUse(items), weak: axisWeak(items), ...(c0.subGap ? { gap: axisGaps(c0.subGap, xs, axs, baseSub ?? undefined, !!lick) } : {}), take: info, acquired, off, ...(offered ? { offered } : {}), ...stageCtx, ...(stageG && linesW !== undefined ? { linesW } : {}) });
   const built0 = v ? variationDrill(pd, v, take.level, take.spec, visit) : null;
   if (!v || !built0) return done;
   // a time-feel take carries the baseline it is read against (axisGrade gradePlace)

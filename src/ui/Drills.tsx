@@ -1533,7 +1533,7 @@ function DrillsScreen({ starts, testClean, tested = false, lang, settings, onSet
           key={view.coach ? `coach:${view.coach.id}:${view.rk ?? ''}:${view.today ? 'today' : ''}${view.openedAt ?? ''}` : 'run'}
           freshCoach={view.reopened && view.rk ? () => rebuildCoach(view.rk!) : undefined}
           coach={view.coach}
-          coachBg={view.coach ? { ...coachBackground(settings, ds, view.coach.id, techTier, starts, tested), ...subWOf(pianoGatesOf(settings, ds, items, starts)), ...(rate && rate.pace > 1 ? { pace: rate.pace } : {}), ...(view.ladder ? { noProbe: true, skilled: techTier >= 2 || keysAdvanced, minutes: dailyMinutesOf(settings) } : {}), ...(view.today ? { noProbe: true, walk: true, resumeAt: view.today.at, minutes: view.today.minutes } : {}), ...(view.block ? { noProbe: true, block: true, minutes: view.block.minutes, ...(view.block.walk ? { walk: true, resumeAt: 0 } : {}), ...(view.block.exact ? { exact: true } : {}), ...(view.block.assign ? { allForms: true } : {}) } : {}), ...(inJazz(settings, courseOfInstrument(ds.instrument)) ? { jazz: true } : {}), ...(ds.variations === false ? { noVary: true } : {}), ...((view.block ? !!view.block.gate : !view.ladder && !view.today) && ds.instrument !== 'drums' ? { gate: ds.instrument ?? 'piano' } : {}), ...(!view.ladder && !view.today && !view.block && view.rk?.startsWith('fam:') ? { spiral: true } : {}), ...(view.block?.walk && !view.block.exact ? { spiral: true } : {}), ...(view.startKey !== undefined ? { startKey: view.startKey } : {}), ...(view.startStep ? { startStep: view.startStep, startSpec: view.startSpec } : {}) } : undefined}
+          coachBg={view.coach ? { ...coachBackground(settings, ds, view.coach.id, techTier, starts, tested), ...subWOf(pianoGatesOf(settings, ds, items, starts)), ...(rate && rate.pace > 1 ? { pace: rate.pace } : {}), ...(view.ladder ? { noProbe: true, skilled: techTier >= 2 || keysAdvanced, minutes: dailyMinutesOf(settings) } : {}), ...(view.today ? { noProbe: true, walk: true, resumeAt: view.today.at, minutes: view.today.minutes } : {}), ...(view.block ? { noProbe: true, block: true, minutes: view.block.minutes, ...(view.block.walk ? { walk: true, resumeAt: 0 } : {}), ...(view.block.exact ? { exact: true } : {}), ...(view.block.assign ? { allForms: true } : {}) } : {}), ...(inJazz(settings, courseOfInstrument(ds.instrument)) ? { jazz: true } : hasTracks(courseOfInstrument(ds.instrument)) ? { noJazz: true } : {}), ...(ds.variations === false ? { noVary: true } : {}), ...((view.block ? !!view.block.gate : !view.ladder && !view.today) && ds.instrument !== 'drums' ? { gate: ds.instrument ?? 'piano' } : {}), ...(!view.ladder && !view.today && !view.block && view.rk?.startsWith('fam:') ? { spiral: true } : {}), ...(view.block?.walk && !view.block.exact ? { spiral: true } : {}), ...(view.startKey !== undefined ? { startKey: view.startKey } : {}), ...(view.startStep ? { startStep: view.startStep, startSpec: view.startSpec } : {}) } : undefined}
           onCoachStep={view.today && today ? (step) => setPlanAt(today.day, step) : undefined}
           jump={runJump}
           backTo={runBack ? { label: runBack.label, go: () => goBackRun(runBack) } : undefined}
@@ -5645,7 +5645,7 @@ function TechLevelTest({ onTestEnd, onTestActive, ...p }: LevelTestProps & { bas
 
 /** The level test's words (docs/mock-level-test.html W; SPEC-LEVEL-TEST-ADAPTIVE §6.3). Areas are English names in their
  *  own isolate; a unit's name is the registry's per language. */
-const LT_TX = {
+export const LT_TX = {
   en: {
     areaNote: 'This test places the area. The next level itself opens by practice.',
     intro: 'One take per check, at the level’s own tempo. A clean take goes up, a miss comes down, until your level is found. About 20 minutes a part; it stops and resumes any time.',
@@ -5696,7 +5696,8 @@ const LT_TX = {
     takes: (n: number) => (n === 1 ? 'One take' : `${n} takes`),
     xpNote: '4 a clean take, 2 almost, 1 otherwise',
     bonus: 'Test bonus',
-    placedArea: (n: number) => `Placed: Level\u00a0${n}`,
+    placedArea: (n: number) => (n <= 0 ? 'Placed: First steps' : `Placed: Level\u00a0${n}`),
+    placedSub: (n: number) => (n <= 0 ? 'First steps' : `Level\u00a0${n}`),
     areaStart: 'just starting',
     rep: 'Repertoire: measured by your pieces',
     practise: 'Start practicing',
@@ -5716,7 +5717,7 @@ const LT_TX = {
     lgOwnTake: 'The baseline from the other takes, then one or two takes of its own for what they cannot show (swing, contrast, pedal).',
     lgCapped: 'Not tested above what it builds on proved. When that rises, test it again with one tap.',
     // the level number never wraps away from its word (a no-break space): "Level\u00a04." stays on one line
-    readBehind: (r: number | null, all: boolean) => `${r === null ? 'is just starting' : `is behind: Level\u00a0${r}`}; ${all ? 'every other area' : 'most other areas'} came out higher.`,
+    readBehind: (r: number | null, all: boolean) => `${r === null || r <= 0 ? 'is just starting' : `is behind: Level\u00a0${r}`}; ${all ? 'every other area' : 'most other areas'} came out higher.`,
     lgAfter: 'Its exercises build on an area not proven yet; it joins when that area reaches its level.',
     lgStart: 'Its first level is still ahead; practice starts there.',
     lgPractice: 'One take cannot judge it; your practice measures it.',
@@ -5770,7 +5771,8 @@ const LT_TX = {
     takes: (n: number) => (n === 1 ? 'ניסיון אחד' : `${n} ניסיונות`),
     xpNote: '4 לניסיון נקי, 2 לכמעט, 1 לשאר',
     bonus: 'בונוס מבחן',
-    placedArea: (n: number) => `שיבוץ: רמה\u00a0${n}`,
+    placedArea: (n: number) => (n <= 0 ? 'שיבוץ: צעדים ראשונים' : `שיבוץ: רמה\u00a0${n}`),
+    placedSub: (n: number) => (n <= 0 ? 'צעדים ראשונים' : `רמה\u00a0${n}`),
     areaStart: 'בהתחלה',
     rep: 'נמדד לפי היצירות שלך',
     practise: 'לתרגל',
@@ -5789,7 +5791,7 @@ const LT_TX = {
     lgFromOther: 'נמדד בתוך הניסיונות של תתי־התחומים האחרים (זמן רק מניסיונות בלי צליל שגוי); בלי ניסיון נפרד.',
     lgOwnTake: 'הבסיס מהניסיונות האחרים, ועוד ניסיון אחד או שניים משלו למה שהם לא מראים (סווינג, ניגוד, פדל).',
     lgCapped: 'לא נבדק מעל מה שהוא בנוי עליו. כשזה עולה, אפשר לבדוק אותו שוב בנגיעה.',
-    readBehind: (r: number | null, all: boolean) => `${r === null ? 'רק מתחילה' : `מאחור: רמה\u00a0${r}`}; ${all ? 'כל שאר התחומים יצאו' : 'רוב התחומים האחרים יצאו'} גבוהים יותר.`,
+    readBehind: (r: number | null, all: boolean) => `${r === null || r <= 0 ? 'רק מתחילה' : `מאחור: רמה\u00a0${r}`}; ${all ? 'כל שאר התחומים יצאו' : 'רוב התחומים האחרים יצאו'} גבוהים יותר.`,
     lgAfter: 'התרגילים שלו בנויים על תחום שעוד לא הוכח; הוא נכנס כשהתחום הזה מגיע לרמה שלו.',
     lgStart: 'הרמה הראשונה שלו עוד לפניך; התרגול מתחיל שם.',
     lgPractice: 'ניסיון אחד לא מספיק כדי לשפוט אותו; התרגול שלך מודד אותו.',
@@ -6430,11 +6432,11 @@ function LevelTestResultView({ lang, course, units, run, takes, xp, bonus, compl
       right = <span className="lt2-stag">{tx.areaStart}</span>;
       rowMarks.add('start');
     } else if (u.how === 'agreed') {
-      right = <span className="lt2-plc agreed">{tx.lvl(u.level)}</span>;
+      right = <span className="lt2-plc agreed">{tx.placedSub(u.level)}</span>;
       rowMarks.add('agreed');
       plain = true;
     } else {
-      right = <span className="lt2-plc">{tx.lvl(u.level)}</span>;
+      right = <span className="lt2-plc">{tx.placedSub(u.level)}</span>;
       if (u.how === 'passive' || u.how === 'passive-low') {
         extra = <small className="w">{tx.fromOther}</small>;
         rowMarks.add('passive');

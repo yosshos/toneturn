@@ -338,6 +338,30 @@ export const TRACK_OF_LEVEL: Readonly<Record<string, TrackTag>> = Object.fromEnt
 ]);
 
 /**
+ * The jazz FORMS of steps whose tag is `shared` or `classical` (owner 2026-12-25: what is truly shared reaches a classical-only player, a
+ * jazz exercise never does). A step holds several forms, the same skill on several scales or chords; where only some of them are
+ * jazz, the step stays shared and these forms are left out of a classical-only player's plan (tracks.ts `formsInTracks`). Told by the form itself,
+ * so a new step that takes one of them is covered. A step ALL of whose forms are here is not touched: its tag says where it belongs.
+ * The jazz variations of a take (the swing feel, the approach licks, the altered colour of a dominant) are coach.ts `noJazz`.
+ */
+const JAZZ_SCALES = new Set(['blues', 'bebop', 'bebop-dom', 'six-dim', 'six-dim-m', 'dom-dim', 'dom5-dim']);
+export function isJazzForm(sp: { family?: string; kind: string; option?: number; scale?: string; swing?: boolean }): boolean {
+  if (sp.swing) return true;
+  // the scales families: blues, bebop and the Barry Harris scales
+  if (sp.kind === 'scale') return !!sp.scale && JAZZ_SCALES.has(sp.scale);
+  // the bebop dominant among the modes
+  if (sp.kind === 'mode') return sp.option === 7;
+  // the four Barry Harris diminished scales harmonized (harmLadder H_SCALES 9–12)
+  if (sp.family === 'k-sharm' && sp.kind.startsWith('hl-')) return ((sp.option ?? 0) % 100) >= 9;
+  // maj7, m7 and m7♭5 arpeggios (the dominant and the diminished 7th are both tracks')
+  if (sp.kind === 'arp-maj7' || sp.kind === 'arp-m7' || sp.kind === 'arp-hd7') return true;
+  // the stride left hand beside the waltz bass; a walking bass under a melody by ear; ii–Vs down by whole steps
+  if (sp.kind === 'kx-stride') return true;
+  if (sp.kind === 'two-part') return sp.option === 1;
+  return sp.kind === 'vl-cycle' && sp.option === 2;
+}
+
+/**
  * Pop material above the L0–2 on-ramp (§1, §8 T5): tagged by the §2 table for now (Comping and Solo · left hand are jazz),
  * each waiting for the owner's re-check — the first rungs of jazz Comping, or on-ramp material (`shared`).
  */

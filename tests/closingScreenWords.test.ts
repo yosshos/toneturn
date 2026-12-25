@@ -6,6 +6,7 @@ import { readFileSync } from 'fs';
 import { graphTitle } from '../src/engine/sessionReward';
 import { placeSeries, sparkLabel } from '../src/engine/placeSpark';
 import { LevelUpMoment } from '../src/ui/LevelUp';
+import { LT_TX } from '../src/ui/Drills';
 import type { LevelUp } from '../src/engine/progressModel';
 import type { Snapshot } from '../src/engine/snapshot';
 
@@ -26,6 +27,14 @@ describe('the words of the closing screen', () => {
     const src = readFileSync('src/ui/Workout.tsx', 'utf8');
     const chips = src.slice(src.indexOf('function FeedbackChips'), src.indexOf('export function WorkoutRunScreen'));
     expect(chips).toContain('scrollIntoView');
+  });
+});
+describe("the level test's result", () => {
+  it('Level 0 is "First steps", as on every other screen, never a zero', () => {
+    expect([LT_TX.en.placedArea(0), LT_TX.en.placedSub(0)]).toEqual(['Placed: First steps', 'First steps']);
+    expect([LT_TX.he.placedArea(0), LT_TX.he.placedSub(0)]).toEqual(['שיבוץ: צעדים ראשונים', 'צעדים ראשונים']);
+    for (const l of ['en', 'he'] as const) expect(LT_TX[l].readBehind(0, true)).not.toMatch(/0/);
+    expect(LT_TX.en.placedSub(4)).toBe('Level\u00a04');
   });
 });
 describe('the small line beside a place\'s title', () => {

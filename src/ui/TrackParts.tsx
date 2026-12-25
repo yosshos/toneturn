@@ -350,7 +350,9 @@ export function TrackNextCards({ view, lang, onOpenGap, onArea }: { view: TrackL
           const go = d ? start(c) : undefined;
           const lvTo = lw('level', lang, { n: c.to });
           const na = c.need.length;
-          const head = na === 1 ? (he ? `ל${lvTo}: עוד ${countNoun(1, 'תחומים', 'he')} ב${lvTo}` : `For Level ${c.to}: 1 more area at ${c.to}`) : c.all ? (he ? `ל${lvTo}: ${na} התחומים האלה ב${lvTo}` : `For Level ${c.to}: these ${countNoun(na, 'areas', 'en')} at ${c.to}`) : he ? `ל${lvTo}: עוד ${countNoun(na, 'תחומים', 'he')} ב${lvTo}` : `For Level ${c.to}: ${na} more areas at ${c.to}`;
+          // (Level 0 is "First steps", never a zero)
+          const enAt = c.to > 0 ? String(c.to) : lvTo;
+          const head = na === 1 ? (he ? `ל${lvTo}: עוד ${countNoun(1, 'תחומים', 'he')} ב${lvTo}` : `For ${lvTo}: 1 more area at ${enAt}`) : c.all ? (he ? `ל${lvTo}: ${na} התחומים האלה ב${lvTo}` : `For ${lvTo}: these ${countNoun(na, 'areas', 'en')} at ${enAt}`) : he ? `ל${lvTo}: עוד ${countNoun(na, 'תחומים', 'he')} ב${lvTo}` : `For ${lvTo}: ${na} more areas at ${enAt}`;
           return (
             <section className="k-card trk-nx" key={c.track} data-next-card={c.track} data-next-to={c.to}>
               <div className="trk-nx-h">
