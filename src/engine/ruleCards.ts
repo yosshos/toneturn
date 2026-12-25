@@ -736,7 +736,8 @@ const CARDS: CardDef[] = [
     id: 'lick-three',
     fam: 'vocab',
     name: { en: 'Three different licks', he: 'שלושה ליקים שונים' },
-    how: { en: 'At least three different licks of yours in the chorus, each over its chord.', he: 'לפחות שלושה ליקים שונים שלכם בסבב, כל אחד מעל האקורד שלו.' },
+    // (what the check knows, poolOf: a line of his own that was never saved is not found, and was called a miss, 2026-12-24)
+    how: { en: 'At least three different licks in the chorus, each over its chord. Only licks you saved count; with none saved, the app\'s licks.', he: 'לפחות שלושה ליקים שונים בסבב, כל אחד מעל האקורד שלו. נספרים רק ליקים ששמרתם; אם לא שמרתם, הליקים של האפליקציה.' },
     level: 4,
     diff: 1580,
     pass: 1,
