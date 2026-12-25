@@ -23,7 +23,7 @@ import type { VoiceRange } from '../engine/vocal';
 import { areasOf } from '../engine/areaMap';
 import { PLACEMENT_ORDER } from '../engine/placement';
 import type { SkillId } from '../engine/lesson';
-import type { PlacedRec } from '../engine/placedRec';
+import { placedT, type PlacedRec } from '../engine/placedRec';
 import { familyOfLevel, ownPlacedLevels, measuredFamilies, retestable, retestDue, testPlacement, type KnownFacts, type RetestArea, type Run, type Setup, type TestCourse } from '../engine/testPlacement';
 import { ORDER_BEFORE_STAGE10, shownToV2, VOICE_FAMILIES, voiceOrderV2, voiceStartNow } from '../engine/voiceFamilies';
 import { axisReaders, axisStoreRow, axisStoreRowId, mergeAxisRows, type AxisRow } from '../storage/axisRows';
@@ -240,6 +240,28 @@ export function retestAreasOf(p: Progress, course: CourseId, o: { byMic: boolean
       const { up, down } = earPracticeTier(ax.id as (typeof EAR_AXES)[number], { level: level[ax.id] ?? null, current: cur });
       out.push({ area: ax.id, placed: r.t, up, down });
     } else out.push({ area: ax.id, placed: r.t, up: level[ax.id] ?? null, down: null });
+  }
+  return out;
+}
+
+/**
+ * Owner 2026-12-25: the areas this test placed lower than Progress goes on showing, each with the level it shows: a level reached in
+ * practice never falls, and neither does a placed one the test could not lower (testPlacement.ts). The result says so in one line.
+ */
+export function keptLevels(p: Progress, r: Pick<LevelTestResult, 'course' | 'runs' | 'setup'>, at: string, track?: TrackId): Record<string, number> {
+  const before = placedRecsOf(p.axisRows, r.course);
+  const { records } = testPlacement(r.course, r.runs, r.setup, before, at);
+  const level: Partial<Record<string, number | null>> = {};
+  try {
+    const rd = axisReaders(p.axisRows);
+    for (const a of courseAreas(r.course, { items: p.drillItems ?? {}, vocalPassed: p.vocal?.passed ?? [], vocalTakes: p.vocal?.takes ?? [], axis: rd, earTrials: rd, earRounds: rd, ...(track ? { track } : {}) })) level[a.area] = a.level;
+  } catch {
+    /* no level source: the placed levels alone */
+  }
+  const out: Record<string, number> = {};
+  for (const run of r.runs) for (const a of run.areas) {
+    const shown = Math.max(level[a.area] ?? 0, placedT(records[a.area] ?? before[a.area]) ?? 0);
+    if (shown > (a.t ?? 0)) out[a.area] = shown;
   }
   return out;
 }

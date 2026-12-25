@@ -235,6 +235,7 @@ export const TRACK_OF_FAMILY: Readonly<Record<string, TrackTag>> = {
   'k-switch': 'shared',
   'k-pedal': 'shared',
   'k-rhythm': 'shared',
+  // (its steps so far are odd metres as jazz comping, each tagged in TRACK_OF_LEVEL: owner 2026-12-25)
   'k-odd': 'shared',
   // call-and-response phrases over a comp: chord tones, approaches, enclosures, bebop, ii–V, altered, solo, form (PHRASE_KINDS) = jazz lines
   'k-phrase': 'jazz',
@@ -290,16 +291,24 @@ export const TRACK_OF_LEVEL: Readonly<Record<string, TrackTag>> = Object.fromEnt
   // counts in both tracks as before (tracks.ts itemInTrack), only what is OFFERED follows the tag.
   ...each('scales', [12, 29, 30, 31, 34, 38, 39, 40], 'jazz'),
   ...each('k-modes', [3, 4], 'jazz'),
-  ...each('k-vocab', [1, 10], 'shared'),
+  // Owner 2026-12-25 (his answer to the shared-steps table): these steps are jazz whole — the swung time steps, the two gospel scales,
+  // odd metres as comping, a line over a walking bass, the shells and tenths of the left hand, the 6th chords with their shells, the 9 and
+  // 13. The 7th-chord arpeggios (arpeggios-7, -12), every mode and the sus step (k-sharm-73) stay everyone's. A pass earned on one of them
+  // counts as before: their sub-areas are shared at these levels. (k-vocab-1 and -10, k-sharm-65, 66, 71, 72 and 74 and voicings-3 are
+  // jazz by their family's row)
+  ...each('k-odd', [1, 2, 3, 4, 5, 6, 7], 'jazz'),
+  ...each('k-indep', [13], 'jazz'),
   ...each('k-sharm', [1, 2, 3, 4, 5, 6, 45, 46], 'shared'),
   // Owner 2026-12-23: the two Level 0 cadences (I–IV–V–I, major and minor) are everyone's first connected chords; from Level 2 the
   // functional cadences stay classical (the family's row)
   ...each('cadences', [1, 11], 'shared'),
-  ...each('k-gospel', [12], 'shared'),
-  // Harmony · building is S to L2 (§2); SPEC-LH-FOUNDATIONS H1–H3 (voicings-18, k-sharm-65, 66; tiers 1–2) are in it
-  ...each('voicings', [2, 3, 18], 'shared'),
-  // SPEC-HARMONY-ORDER §3.1: the new 6th-chord, sus and 9 / 13 steps (k-sharm-72 L1, -73 and -74 L2) are in it too
-  ...each('k-sharm', [7, 8, 65, 66, 71, 72, 73, 74], 'shared'),
+  ...each('k-gospel', [12], 'jazz'),
+  // Harmony · building is S to L2 (§2): the 7th chords in root position are both tracks'; the shells ii–V–I are jazz (the family's row)
+  // (owner 2026-12-25: voicings-18, rootless, is jazz too. It is Level 3, where Building is per track, so what a classical player earned
+  // on it before the change is frozen: MOVED_TAGS)
+  ...each('voicings', [2], 'shared'),
+  // SPEC-HARMONY-ORDER §3.1: the sus step (k-sharm-73) is in it; tenths, shells, 6th chords and the 9 / 13 are jazz (owner 2026-12-25)
+  ...each('k-sharm', [7, 8, 73], 'shared'),
   // Harmony · building from L3: plain triads and 7ths (major, the modes, harmonic and melodic minor) are both columns'
   // material; the Harris-scale, drop, shell, quartal, rootless and 9th steps stay jazz
   ...each('k-sharm', [9, 11, 13, 43, 44, 49, 51, 53], 'shared'),
@@ -353,8 +362,6 @@ export function isJazzForm(sp: { family?: string; kind: string; option?: number;
   if (sp.kind === 'mode') return sp.option === 7;
   // the four Barry Harris diminished scales harmonized (harmLadder H_SCALES 9–12)
   if (sp.family === 'k-sharm' && sp.kind.startsWith('hl-')) return ((sp.option ?? 0) % 100) >= 9;
-  // maj7, m7 and m7♭5 arpeggios (the dominant and the diminished 7th are both tracks')
-  if (sp.kind === 'arp-maj7' || sp.kind === 'arp-m7' || sp.kind === 'arp-hd7') return true;
   // the stride left hand beside the waltz bass; a walking bass under a melody by ear; ii–Vs down by whole steps
   if (sp.kind === 'kx-stride') return true;
   if (sp.kind === 'two-part') return sp.option === 1;
@@ -417,6 +424,13 @@ export const STYLE_CHART: Partial<Record<StyleId, 'swing' | 'pop' | 'rock' | 'bo
   reggae: 'pop',
   fingerstyle: 'ballad',
   flamenco: 'waltz',
+};
+/**
+ * Owner 2026-12-25 (as MOVED_LEVELS is for an area, areaMap.ts): the steps whose track changed where that decides what counts, with the tag
+ * they had (`was`) and until when. A pass earned before the change counts in the tracks of the old tag too; a later one by the new tag only.
+ */
+export const MOVED_TAGS: Readonly<Record<string, { was: TrackTag; until: number }>> = {
+  'voicings-18': { was: 'shared', until: Date.parse('2026-12-27T12:00:00Z') },
 };
 
 /** The band styles (band.ts BandStyle ids) of each style, for Improvise's default band and the taster's 8 bars. */

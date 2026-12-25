@@ -12,9 +12,8 @@
 //     2026-12-14: the entry and exit fit 390 × 844 without a scroll).
 //
 // Every state comes from the engine (practice/keyState.ts through keyGridView.ts, the key round, the coach's plan); the
-// learner is the one the course view read (progressView keyLearnerOf). In English the sub-area names are the chip names,
-// each in its own <bdi>; in Hebrew the round's chips and lines read the sub-areas' Hebrew names (owner 2026-12-14). Level
-// words only through LevelName.
+// learner is the one the course view read (progressView keyLearnerOf). The sub-area names are English in
+// every UI language (owner 2026-12-17, 12-22), each in its own <bdi>, never a list inside one. Level words only through LevelName.
 
 import { Fragment, useMemo, useState, type ReactNode } from 'react';
 import type { ItemState } from '../engine/drills/types';
@@ -28,6 +27,7 @@ import { keyRoundState, roundWindow, type KeyRoundState } from '../engine/practi
 import { keyLabel, type KeyRef } from '../engine/practice/keySets';
 import { oneCount } from '../engine/plural';
 import type { KeyLearner } from '../engine/practice/keyState';
+import { SubName } from './AxisName';
 import { SUB_AREA, SUB_AREAS, aheadOf, firstLevelOf, isPianoSub, subTrackFor, type PianoSubId } from '../engine/subAreas';
 import { progressStores, useCourseView } from './courseProgress';
 import type { CourseId } from '../engine/courses';
@@ -83,19 +83,16 @@ const subBdi = (sub: string, full = false) => {
     </>
   );
 };
-/** A sub-area in a chip or a line: Hebrew = its Hebrew name (plain text in the line), English = the chip name in its own
- *  isolate (owner 2026-12-14: no English sub-area names on the Hebrew key entry and exit). */
-const subWord = (sub: string, lang: Lang, full = false) => (lang === 'he' && isPianoSub(sub) ? <span data-axis={`sub:${sub}`}>{SUB_AREA[sub].name.he}</span> : subBdi(sub, full));
+/** A sub-area inside a line: in lower case in an English one, its name as it is in a Hebrew one. */
+const subInLine = (sub: string, lang: Lang) => (lang === 'he' ? <SubName sub={sub} lang={lang} /> : subBdi(sub));
 /** Keys as a list: each key its own isolate, the separators outside (Hebrew: "A, B ו־C"). */
 const keyList = (ks: readonly KeyRef[], lang: Lang = 'en') => <KeyNames names={ks.map(keyLabel)} lang={lang} />;
 /** A list read in the line's own language (owner review 2026-12-13, bidi): every English name or key is its own
  *  isolate; the commas and the Hebrew "ו־" sit between the isolates, never inside one. */
-/** (`hebrew`: every item a Hebrew word — the "ו" joins it directly, as Hebrew spells it; the maqaf only before a
- *  name or key in Latin letters) */
-function joinList(items: readonly ReactNode[], lang: Lang, hebrew = false): ReactNode {
+function joinList(items: readonly ReactNode[], lang: Lang): ReactNode {
   return items.map((x, i) => (
     <Fragment key={i}>
-      {i > 0 && (i === items.length - 1 ? (lang === 'he' ? (hebrew ? ' ו' : ' ו־') : items.length > 2 ? ', and ' : ' and ') : ', ')}
+      {i > 0 && (i === items.length - 1 ? (lang === 'he' ? ' ו־' : items.length > 2 ? ', and ' : ' and ') : ', ')}
       {x}
     </Fragment>
   ));
@@ -340,10 +337,9 @@ export function EntryStatusLine({ st, lang }: { st: EntryStatus; lang: Lang }) {
   const names = (xs: readonly string[]) => {
     const shown = xs.slice(0, 2);
     const more = xs.length - shown.length;
-    // (Hebrew: the sub-areas' Hebrew names, plain text in the line; English: each name its own isolate — the commas and
-    // "and" outside, never a list inside one isolate)
-    const one = (sub: string) => (lang === 'he' && isPianoSub(sub) ? <span data-axis={`sub:${sub}`}>{SUB_AREA[sub].name.he}</span> : subBdi(sub));
-    return joinList([...shown.map(one), ...(more > 0 ? [T(lang, `${more} more`, `עוד ${more}`)] : [])], lang, shown.every((x) => isPianoSub(x)));
+    // (each name its own isolate, the commas and "and" outside: never a list inside one)
+    const one = (sub: string) => subInLine(sub, lang);
+    return joinList([...shown.map(one), ...(more > 0 ? [T(lang, `${more} more`, `עוד ${more}`)] : [])], lang);
   };
   const parts: ReactNode[] = [];
   if (st.passed.length) parts.push(<>{names(st.passed)} {T(lang, 'passed', 'עבר')}</>);
@@ -462,7 +458,7 @@ export function KeyRoundBlock({ chips, keyRef, lang, minutes, filled, exit = fal
         <div className="bk-chips">
           {chips.chips.map((c) => (
             <span key={c.sub} className={`bk-chip ${st(c)}`} data-bk-chip={c.sub} data-bk-chip-state={st(c)}>
-              {subWord(c.sub, lang, true)}
+              {subBdi(c.sub, true)}
             </span>
           ))}
         </div>
@@ -480,11 +476,10 @@ export function KeyRoundBlock({ chips, keyRef, lang, minutes, filled, exit = fal
       {open && credit && credit.length > 0 && (
         <p className="bk-credit" data-bk-credit={credit.map((c) => c.sub).join(',')}>
           {keyWord(keyRef, lang)} {T(lang, 'counts for', 'נספר ל')}
-          <LevelName n={credit[0].level} lang={lang} /> {T(lang, 'in ', credit.every((c) => isPianoSub(c.sub)) ? 'ב' : 'ב־')}
+          <LevelName n={credit[0].level} lang={lang} /> {T(lang, 'in ', 'ב־')}
           {joinList(
-            credit.map((c) => subWord(c.sub, lang)),
+            credit.map((c) => subInLine(c.sub, lang)),
             lang,
-            lang === 'he' && credit.every((c) => isPianoSub(c.sub)),
           )}
         </p>
       )}

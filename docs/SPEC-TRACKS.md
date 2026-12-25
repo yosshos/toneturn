@@ -124,6 +124,13 @@ These are only an outline of likely tracks:
   - The classical left-hand ladder: waltz bass, broken chords, march bass.
   - Latin rungs where they are missing.
   - The pop-comping families re-checked (§1).
+  - **After the owner's answer of 2026-12-25** (which shared steps are jazz: shells, tenths, 6th chords, 9 / 13, swung time, odd metres as comping, the gospel scales, a line over a walking bass). What a classical-only player has left where it is thin:
+    - Building chords, Level 1: `k-first-10` only. Level 2: `voicings-2`, `k-sharm-43`, `-44`, `-73`. Level 3: `k-sharm-9` only (`voicings-18` is jazz; a pass from before the change still counts, styles.ts `MOVED_TAGS`).
+    - Odd meters, Level 6: `k-rhythm-4` only. Levels 7 and 8: none; the area skips the sub-area there (progressView.ts `subMinChecks`).
+    - Next, approved by the owner earlier and not built yet:
+      - The church modes are optional for a classical-only player: out of the supply, the key counts and the promotion rounds. A pass on one still counts.
+      - Whole-tone (`k-mmhm-21`) is shared at Level 8, as ABRSM Grade 8 asks it.
+    - Sus as a plain triad: the 4th over the root and 5th, falling to the 3rd, in every key. `k-sharm-73` has it only as a 7sus4 shell; it stays shared as it is until the plain form is written.
 - **T6:** resume SPEC-SOLO-PIANO on this model. The left-hand role is V, Comping is O-jazz, and the AUD §7 moves follow the table.
 
 ## 9. Owner questions (answered 2026-12-15)

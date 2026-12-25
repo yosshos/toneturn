@@ -17,7 +17,8 @@ import { micBlindFamily } from './testUnits';
 import { isPlacedHow, type UnitsRun } from './levelTest/write';
 import { VOICE_FAMILIES, voiceStartNow } from './voiceFamilies';
 import { VOICE_COVERAGE_ONLY, voiceAxisOf, voiceTierOf } from './voiceTier';
-import { isMeasured, isPrior, placedT, type PlacedRec } from './placedRec';
+import { isGone, isMeasured, isPrior, placedT, type PlacedRec } from './placedRec';
+import { firstLevelOf, SUB_AREA, type SubId } from './subAreas';
 import { courseStored, HUB_INSTRUMENTS, singsIn } from './registry/owner';
 import type { CourseWith } from './registry';
 import type { HubInst } from './registry';
@@ -167,13 +168,15 @@ export function ownPlacedLevels(runs: readonly Run[]): string[] {
 export interface AreaResult {
   t: number | null;
   steps: number;
+  /** The level without the cap of a sub-area asked and missed, where the cap lowered it. */
+  open?: number;
 }
 /** §4.3: per area, the lowest level over the sections that proved something; */
 export function areaResult(_course: CourseId, area: string, runs: readonly Run[], _setup: Setup): AreaResult | null {
   // SPEC-LEVEL-TEST-ADAPTIVE §6.1: the adaptive test's area level (its minimum over the area's units) is the result
   for (const r of runs) {
     const a = r.areas.find((x) => x.area === area);
-    if (a) return { t: a.t ?? (a.steps ? 0 : null), steps: a.steps };
+    if (a) return { t: a.t ?? (a.steps ? 0 : null), steps: a.steps, ...('open' in a && a.open !== undefined ? { open: a.open } : {}) };
   }
   return null;
 }
@@ -247,10 +250,18 @@ export function testPlacement(course: CourseId, runs: readonly Run[], setup: Set
   const lines: AreaLine[] = [];
   for (const ax of areasOf(course)) {
     if (ax.repertoire) continue;
-    const r = areaResult(course, ax.id, runs, setup);
-    if (r === null) continue;
+    const own = areaResult(course, ax.id, runs, setup);
+    if (own === null) continue;
     const before = prev[ax.id];
-    const rec = placedRecord(course, ax.id, r, before, at, intoAfter(course, ax.id, before, runs, setup), subsAfter(ax.id, before, runs), justAfter(ax.id, before, runs));
+    // (one found just starting by an earlier test, and not asked in this one, holds the area too: a test of another sub-area alone)
+    const caps = (justAfter(ax.id, before, runs) ?? []).filter((s) => !runs.some((x) => x.units.some((u) => u.sub === s))).map((s) => (s in SUB_AREA ? firstLevelOf(s as SubId) : null)).filter((x): x is number => x !== null).map((f) => Math.max(0, f - 1));
+    const got = own.t !== null && caps.length && Math.min(...caps) < own.t ? { ...own, t: Math.min(...caps), open: own.open ?? own.t } : own;
+    const test = runs.find((x) => x.areas.some((a) => a.area === ax.id))?.test;
+    const was = !before || isGone(before) ? undefined : test !== undefined && before.test === test ? before.was : before.t;
+    // the cap of a sub-area asked and missed lowers this test's own result only: never under the level shown before the test
+    const r = got.open !== undefined && got.t !== null && was !== undefined ? { ...got, t: Math.max(got.t, Math.min(was, got.open)) } : got;
+    const rec0 = placedRecord(course, ax.id, r, before, at, intoAfter(course, ax.id, before, runs, setup), subsAfter(ax.id, before, runs), justAfter(ax.id, before, runs));
+    const rec = rec0 === 'keep' || 'gone' in rec0 || test === undefined ? rec0 : { ...rec0, test, ...(was !== undefined ? { was } : {}), ...(got.open !== undefined && got.open > rec0.t ? { open: got.open } : {}) };
     if (rec === 'keep') {
       const t = placedT(before);
       const lower = isMeasured(before) && (r.t === null || (snapDown(course, ax.id, r.t) ?? -1) < before.t);

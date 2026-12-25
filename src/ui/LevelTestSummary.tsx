@@ -6,9 +6,10 @@
 import { countNoun } from '../engine/plural';
 import { useState, type ReactNode } from 'react';
 import type { CourseId } from '../engine/courses';
-import { LEVEL_WORDS, placedLabel, stageLabel } from '../engine/levelLabel';
+import { keptBeforeLabel, LEVEL_WORDS, placedLabel, stageLabel } from '../engine/levelLabel';
 import type { AreaLine } from '../engine/testPlacement';
 import { AxisName, SubName, subNameText } from './AxisName';
+import { BidiText } from './BidiText';
 import { STRINGS } from '../i18n/strings';
 import { Button } from './kit';
 import { testShortLine } from '../engine/levelTest/estimateText';
@@ -86,6 +87,7 @@ export function LevelTestSummary({
   lang,
   course,
   lines,
+  keep,
   confirm,
   families,
   lowerAreas,
@@ -96,6 +98,8 @@ export function LevelTestSummary({
   lang: Lang;
   course: CourseId;
   lines: AreaLine[];
+  /** The areas Progress goes on showing higher than this test placed them, with that level (levelTestWrite.ts keptLevels). */
+  keep?: Readonly<Record<string, number>>;
   confirm: { area: string; families: string[] }[];
   families: FamilyStartRow[];
   lowerAreas: ReadonlySet<string>;
@@ -117,6 +121,7 @@ export function LevelTestSummary({
               <AxisName course={course} axis={l.area} /> ·{' '}
               {l.kind === 'notPlaced' || l.t === null ? LEVEL_WORDS.notPlaced[lang] : placedLabel(l.t, lang)}
               {l.kind === 'kept' && <span className="field-hint"> · {tx.kept}</span>}
+              {(keep?.[l.area] ?? 0) > (l.t ?? 0) && <span className="field-hint" data-lt-kept={keep![l.area]}> · {keptBeforeLabel(keep![l.area], lang)}</span>}
             </li>
           ))}
         </ul>
@@ -304,7 +309,7 @@ export function TestResumeCard({ lang, course, st, units, onContinue, onLater }:
       {f.next && (
         <small>
           {tx.next}: <AxisName course={course} axis={f.next.area} />
-          {f.next.sub !== f.next.area ? <> · {f.next.name[lang]}</> : null}
+          {f.next.sub !== f.next.area ? <> · <BidiText text={f.next.name[lang]} /></> : null}
         </small>
       )}
       <small>{f.placed ? tx.left(f.placed, f.toGo) : tx.leftFirst(f.toGo)}</small>

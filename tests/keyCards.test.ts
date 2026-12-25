@@ -118,11 +118,11 @@ describe('the entry status line (p4) from the key\'s real state', () => {
     expect(st).toMatchObject({ required: true, level: 4, passed: ['scales'], notYet: ['arpeggios'] });
     expect(st.passed.map((s) => keyState(s, { pc: B_FLAT, minor: false }, l, 4))).toEqual(['req-passed']);
     expect(text(B_FLAT)).toBe('B♭ major is required for Level 4 · scales passed, arpeggios not yet');
-    expect(text(B_FLAT, 'he')).toBe('B♭ מז׳ור הוא חובה לרמה 4 · סולמות עבר, ארפג׳יו עוד לא');
+    expect(text(B_FLAT, 'he')).toBe('B♭ מז׳ור הוא חובה לרמה 4 · Scales עבר, Arpeggios עוד לא');
   });
   it('A♭ major: neither passed; E♭: scales fading; E: an extra key already done for Level 5; D♭: not needed', () => {
     expect(text(A_FLAT)).toBe('A♭ major is required for Level 4 · scales and arpeggios not yet');
-    expect(text(A_FLAT, 'he')).toBe('A♭ מז׳ור הוא חובה לרמה 4 · סולמות וארפג׳יו עוד לא');
+    expect(text(A_FLAT, 'he')).toBe('A♭ מז׳ור הוא חובה לרמה 4 · Scales ו־Arpeggios עוד לא');
     expect(text(E_FLAT)).toBe('E♭ major is required for Level 4 · arpeggios passed, scales fading');
     expect(text(E)).toBe('E major is an extra key for Level 4 · already done for Level 5');
     expect(text(1)).toBe('D♭ major is an extra key for Level 4 · not needed now, open any time');

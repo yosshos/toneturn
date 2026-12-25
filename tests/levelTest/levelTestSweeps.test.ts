@@ -93,6 +93,37 @@ describe('7d lt-reach', () => {
   });
 });
 
+describe('a level with no exercise this player can be given is no evidence (owner 2026-12-25)', () => {
+  const without = (key: string, order: number, empty: number[]): TestUnit => {
+    const u = fakeUnit(key, 'tech', order);
+    return { ...u, steps: u.steps.filter((s) => !empty.includes(s.level)) };
+  };
+  const run = (us: TestUnit[], ok: (unit: string, L: number) => boolean) => {
+    const ctx = ctxOf(us, []);
+    const { st, probes } = drive(openLevelTest({ kind: 'course' }, ctx, { seed: 's', catalogue: 'c' }), ctx, (u, L) => (ok(u, L) ? 'clean' : 'miss'));
+    return { res: resultsOf(st), probes, areas: areaOutcomes(us, resultsOf(st), ['']) };
+  };
+  it('the first level has none: everything else missed is "not checked", never "just starting", and holds no area', () => {
+    const { res, probes, areas } = run([without('a', 0, []), without('b', 1, [0])], (u, L) => u === 'a' && L <= 6);
+    expect(probes.filter((p) => p.unit === 'b').length).toBeGreaterThan(0);
+    expect(probes.some((p) => p.unit === 'b' && p.level === 0)).toBe(false);
+    expect(res.b).toMatchObject({ level: null, how: 'notMeasured' });
+    expect(areas[0].level['']).toBe(6);
+  });
+  it('the first level was asked and missed: just starting, as before', () => {
+    expect(run([without('b', 0, [])], () => false).res.b).toMatchObject({ level: null, how: 'just' });
+  });
+  it('one in the middle never holds the player under it: the search goes round it', () => {
+    for (let gap = 0; gap <= 8; gap++) for (let top = 0; top <= 8; top++) {
+      if (top === gap) continue;
+      const { res, probes } = run([without('b', 0, [gap])], (_u, L) => L <= top);
+      const at = `gap ${gap}, player ${top}`;
+      expect(probes.some((p) => p.level === gap), at).toBe(false);
+      expect(res.b.level, at).toBe(top);
+    }
+  });
+});
+
 describe('7e lt-tracks', () => {
   it('a classical-only learner gets no O-jazz unit; two tracks: S units once, V units per track', () => {
     const cl = testUnits('keys', { tracks: ['classical'] });

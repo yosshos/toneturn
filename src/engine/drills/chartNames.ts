@@ -140,25 +140,39 @@ export function nameChordTones(d: Drill): Drill {
   const unsigned = key.fifths === 0 && ![0, 9].includes(mod12(d.spec.key));
   const together = new Map<number, number[]>();
   for (const n of d.notes) (together.get(n.beat) ?? together.set(n.beat, []).get(n.beat)!).push(n.pitch);
+  // the chord on a beat, once for all the notes struck on it: every drill of the catalogue passes here (2026-12-25: a quarter of the
+  // time a key index takes, read note by note)
+  interface Here { h: NonNullable<ReturnType<typeof harmonyAt>>; voicing: boolean; printed: string | null }
+  const heard = new Map<number, Here | null>();
+  const hereAt = (beat: number): Here | null => {
+    const had = heard.get(beat);
+    if (had !== undefined) return had;
+    const h = harmonyAt(d.chords, beat);
+    let out: Here | null = null;
+    if (h && !symmetric(h.iv)) {
+      // (a voicing of this chord: its 3rd and 7th sound; a passing block under a melody is another chord)
+      const beside = together.get(beat) ?? [];
+      const sounds = (...xs: number[]): boolean => beside.some((p) => xs.includes(mod12(p - h.root)));
+      // the symbol of this chord: at its place, or in its bar (three chords of a bar may stand on its beats, not at its thirds)
+      const isHere = (sym: string): boolean => {
+        const c = parseChord(sym);
+        return !!c && mod12(c.root) === h.root;
+      };
+      const at = syms.find((c) => beat >= c.q - 1e-6 && beat < c.end - 1e-6 && isHere(c.sym)) ?? syms.find((c) => Math.floor(c.q / per + 1e-6) === Math.floor(beat / per + 1e-6) && isHere(c.sym));
+      out = { h, voicing: beside.length >= 3 && sounds(3, 4, 5) && sounds(9, 10, 11), printed: at ? std(at.sym) : null };
+    }
+    heard.set(beat, out);
+    return out;
+  };
   let changed = false;
   const notes = d.notes.map((n) => {
     if (n.spell) return n;
-    const h = harmonyAt(d.chords, n.beat);
-    if (!h || symmetric(h.iv)) return n;
+    const here = hereAt(n.beat);
+    if (!here) return n;
+    const { h, voicing, printed } = here;
     const x = mod12(n.pitch - h.root);
-    // (a voicing of this chord: its 3rd and 7th sound; a passing block under a melody is another chord)
-    const beside = together.get(n.beat) ?? [];
-    const sounds = (...xs: number[]): boolean => beside.some((p) => xs.includes(mod12(p - h.root)));
-    const voicing = beside.length >= 3 && sounds(3, 4, 5) && sounds(9, 10, 11);
     const inChord = h.iv.some((y) => mod12(y) === x);
     if (!inChord && !voicing) return n;
-    // the symbol of this chord: at its place, or in its bar (three chords of a bar may stand on its beats, not at its thirds)
-    const isHere = (sym: string): boolean => {
-      const c = parseChord(sym);
-      return !!c && mod12(c.root) === h.root;
-    };
-    const at = syms.find((c) => n.beat >= c.q - 1e-6 && n.beat < c.end - 1e-6 && isHere(c.sym)) ?? syms.find((c) => Math.floor(c.q / per + 1e-6) === Math.floor(n.beat / per + 1e-6) && isHere(c.sym));
-    const printed = at ? std(at.sym) : null;
     if (!printed && !unsigned && !numeral) return n;
     const sym = printed ?? (h.iv.some((y) => mod12(y) === 3) ? ({ 1: 'C♯', 6: 'F♯', 8: 'G♯' } as Record<number, string>)[h.root] : undefined) ?? chordRootOver(h.root, false, key);
     const k = `${key.fifths}|${key.minor}|${sym}|${h.iv.join(',')}|${inChord}|${x}`;

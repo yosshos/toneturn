@@ -7963,7 +7963,7 @@ export function buildCatalog(): FamilyDef[] {
           ar({ hands: 'RL', octaves: 2, motion: 'contrary' }),
         ], 'major', [AN[4], AN[7]]),
         // SPEC-HAND-BALANCE B1: each jazz 7th's left hand (appended: the right-hand items keep their places)
-        L('arpeggios', 7, 'maj7 / m7 / ø7 (jazz)', "maj7 / m7 / ø7 (ג'אז)", [ar({ kind: 'arp-maj7' }), ar({ kind: 'arp-m7' }), ar({ kind: 'arp-hd7' }), ar({ kind: 'arp-maj7', hands: 'L' }), ar({ kind: 'arp-m7', hands: 'L' }), ar({ kind: 'arp-hd7', hands: 'L' })], cyc4),
+        L('arpeggios', 7, 'maj7 / m7 / ø7', 'maj7 / m7 / ø7', [ar({ kind: 'arp-maj7' }), ar({ kind: 'arp-m7' }), ar({ kind: 'arp-hd7' }), ar({ kind: 'arp-maj7', hands: 'L' }), ar({ kind: 'arp-m7', hands: 'L' }), ar({ kind: 'arp-hd7', hands: 'L' })], cyc4),
         L('arpeggios', 8, 'Broken chords through the inversions', 'אקורדים שבורים דרך ההיפוכים', [
           ar({ kind: 'broken' }),
           ar({ kind: 'broken', option: 1 }),
@@ -7992,7 +7992,7 @@ export function buildCatalog(): FamilyDef[] {
           'minor',
           [AN[3], AN[5]],
         ),
-        L('arpeggios', 12, '3 octaves hands together; jazz 7ths hands together', '3 אוקטבות בידיים יחד; ספטאקורדי ג׳אז בידיים יחד', [
+        L('arpeggios', 12, '3 octaves hands together; maj7 / m7 / ø7 hands together', '3 אוקטבות בידיים יחד; maj7 / m7 / ø7 בידיים יחד', [
           ar({ hands: 'RL', octaves: 3 }),
           ar({ hands: 'RL', octaves: 3, minor: true }),
           ar({ kind: 'arp-maj7', hands: 'RL' }),

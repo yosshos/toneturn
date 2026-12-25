@@ -1385,12 +1385,15 @@ export function TakeTranscript({
 // ───────────────────────────── during the take ─────────────────────────────
 
 /** The live sheet's notes: the given ones (a call, a motif, a written passage: the app's own, never against the rules) and the heard ones. */
-export function liveNotes(src: Pick<TxSource, 'g' | 'meter' | 'written' | 'drill'>, given: readonly { beat: number; dur: number; midi: number }[], heard: readonly HeardNote[], roles?: readonly BarRole[]): CapturedNote[] {
+export function liveNotes(src: Pick<TxSource, 'g' | 'meter' | 'written' | 'drill'>, given: readonly { beat: number; dur: number; midi: number }[], heard: readonly HeardNote[], roles?: readonly BarRole[], left: readonly { beat: number; dur: number; midi: number }[] = []): CapturedNote[] {
   const giv = (b: number) => roles?.[Math.floor((b + 0.05) / src.meter)] === 'written';
+  // (a left hand written out stands on the sheet once: played as written it is not drawn over itself)
+  const asWritten = (n: HeardNote) => left.some((x) => x.midi === n.midi && Math.abs(x.beat - n.beat) < 0.5);
   return classed(src, [
     ...given.map((n) => ({ ...n, hand: 'R' as const })),
+    ...left.map((n) => ({ ...n, hand: 'L' as const })),
     // (a given bar shows its written notes, not a second copy of them as played)
-    ...heard.filter((n) => !giv(n.beat)).map((n) => ({ beat: n.beat, dur: n.dur ?? 0.5, midi: n.midi })),
+    ...heard.filter((n) => !giv(n.beat) && !asWritten(n)).map((n) => ({ beat: n.beat, dur: n.dur ?? 0.5, midi: n.midi })),
   ], [...(src.written ?? []), ...given.map((n) => ({ beat: n.beat, pitch: n.midi }))]);
 }
 
@@ -1411,6 +1414,7 @@ export function LiveLeadSheet({
   onColours,
   roles,
   given,
+  left,
   bass,
   held = false,
   landed,
@@ -1432,12 +1436,14 @@ export function LiveLeadSheet({
   /** A stage's take (ui/ImproTake.tsx): what each bar is, and the notes of the bars that are given. */
   roles?: readonly BarRole[];
   given?: readonly { beat: number; dur: number; midi: number }[];
+  /** The left hand's notes where the take writes them out (stageTask.ts givenLeft). */
+  left?: readonly { beat: number; dur: number; midi: number }[];
   /** The take has a left-hand part: a bass staff from its first beat, or none to its end (absent, and on a
    *  phone, which has no room for a second staff before it is played: as the notes come). */
   bass?: boolean;
 }) {
   const { g, meter, key, written, drill } = src;
-  const notes = useMemo(() => liveNotes({ g, meter, written, drill }, given ?? [], heard ?? [], roles), [g, heard, given, roles, meter, written, drill]);
+  const notes = useMemo(() => liveNotes({ g, meter, written, drill }, given ?? [], heard ?? [], roles, left), [g, heard, given, left, roles, meter, written, drill]);
   const t = useMemo(
     () =>
       transcriptOf({ ...g, feel: 'straight' }, notes, {

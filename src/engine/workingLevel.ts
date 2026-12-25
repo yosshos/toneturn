@@ -24,6 +24,8 @@ export interface PlacedArea {
   subs?: Readonly<Record<string, number>> | null;
   /** The sub-areas the test found just starting. */
   just?: readonly string[] | null;
+  /** The area's level without the cap of a just-starting sub-area (placedRec.ts `open`). */
+  open?: number | null;
 }
 
 /** The level the test places a sub-area at (null: no placement). `own`: its practice level. */
@@ -32,7 +34,8 @@ export function placedSubLevel(sub: string, p: PlacedArea | null | undefined, ow
   if (typeof x === 'number') return x;
   if (!p || p.t === null || p.just?.includes(sub)) return null;
   const named = !!p.subs && Object.keys(p.subs).length > 0;
-  return named && own !== null && own !== undefined ? null : Math.max(0, p.t - 1);
+  // (an area held down by a sub-area that is just starting: the ones not reached stand under the level it has without that one)
+  return named && own !== null && own !== undefined ? null : Math.max(0, Math.max(p.t, p.open ?? p.t) - 1);
 }
 
 /** The working level: the higher of the own level and the placement (null: neither). */

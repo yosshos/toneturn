@@ -43,17 +43,25 @@ export interface UnitGame {
    *  level alone (owner 2026-12-25): a clean there counts only over a clean of the nearest core level below, and a miss there does
    *  not end the climb before the nearest core level above was asked. */
   side?: readonly number[];
+  /** Indices of V with no exercise this player can be given (his setup, what it builds on, its size): never asked, so never clean and
+   *  never missed (owner 2026-12-25). The search takes the nearest level that has one. */
+  empty?: readonly number[];
 }
+const isEmpty = (g: Pick<UnitGame, 'empty'>, i: number): boolean => !!g.empty?.includes(i);
+/** The indices strictly between two that can be asked. */
+const openIn = (g: Pick<UnitGame, 'empty'>, low: number, high: number): number[] => Array.from({ length: Math.max(0, high - low - 1) }, (_, k) => low + 1 + k).filter((i) => !isEmpty(g, i));
+/** The one nearest to i, the lower ones first (`open`: ascending, never empty). */
+const nearest = (open: readonly number[], i: number): number => [...open].reverse().find((x) => x <= i) ?? open[0];
 const isSide = (g: Pick<UnitGame, 'side'>, i: number): boolean => !!g.side?.includes(i);
 /** The nearest core index below (above) i; −1 (n) when there is none. */
-const coreBelow = (g: Pick<UnitGame, 'side'>, i: number): number => {
+const coreBelow = (g: Pick<UnitGame, 'side' | 'empty'>, i: number): number => {
   let j = i - 1;
-  while (j >= 0 && isSide(g, j)) j--;
+  while (j >= 0 && (isSide(g, j) || isEmpty(g, j))) j--;
   return j;
 };
-const coreAbove = (g: Pick<UnitGame, 'side' | 'n'>, i: number): number => {
+const coreAbove = (g: Pick<UnitGame, 'side' | 'n' | 'empty'>, i: number): number => {
   let j = i + 1;
-  while (j < g.n && isSide(g, j)) j++;
+  while (j < g.n && (isSide(g, j) || isEmpty(g, j))) j++;
   return j;
 };
 const latestOf = (log: readonly GameEntry[], i: number): Outcome | undefined => [...log].reverse().find((e) => e.i === i)?.o;
@@ -65,9 +73,9 @@ const isCleanAt = (log: readonly GameEntry[], i: number): boolean => {
   return !!e && isClean(e.o);
 };
 
-export function newGame(n: number, start: number, o: { cap?: number; seeded?: boolean; confirmJump?: boolean; side?: readonly number[] } = {}): UnitGame {
+export function newGame(n: number, start: number, o: { cap?: number; seeded?: boolean; confirmJump?: boolean; side?: readonly number[]; empty?: readonly number[] } = {}): UnitGame {
   const cap = Math.max(0, Math.min(n - 1, o.cap ?? n - 1));
-  return { n, start: Math.max(0, Math.min(cap, start)), cap, seeded: !!o.seeded, log: [], confirmDone: false, ...(o.confirmJump ? { confirmJump: true as const } : {}), ...(o.side?.length ? { side: o.side } : {}) };
+  return { n, start: Math.max(0, Math.min(cap, start)), cap, seeded: !!o.seeded, log: [], confirmDone: false, ...(o.confirmJump ? { confirmJump: true as const } : {}), ...(o.side?.length ? { side: o.side } : {}), ...(o.empty?.length ? { empty: o.empty } : {}) };
 }
 
 /** The top bound when nothing above was missed: just above the cap. */
@@ -76,7 +84,7 @@ const topOf = (g: Pick<UnitGame, 'n' | 'cap'>): number => Math.min(g.n, g.cap + 
 /** §4.1: the bracket from the log. low = the highest index whose latest outcome is clean (−1 none); high = the lowest
  *  index above low whose latest outcome is almost or miss (the cap's top when none). A clean of a side style is void once the core
  *  level under it was missed, or where there is none. */
-export function bracketOf(g: Pick<UnitGame, 'n' | 'cap' | 'side'>, log: readonly GameEntry[]): { low: number; high: number } {
+export function bracketOf(g: Pick<UnitGame, 'n' | 'cap' | 'side' | 'empty'>, log: readonly GameEntry[]): { low: number; high: number } {
   const latest = new Map<number, Outcome>();
   for (const e of log) latest.set(e.i, e.o);
   let low = -1;
@@ -114,16 +122,17 @@ export const ownProbes = (g: UnitGame): number => g.log.filter((e) => !e.confirm
 
 /** §4.2: the next move of a unit. */
 export function nextMove(g: UnitGame): Next {
-  if (!g.log.length) return { kind: 'probe', i: g.start, why: 'start' };
-  const { low, high } = bracketOf(g, g.log);
   const top = topOf(g);
+  const { low, high } = bracketOf(g, g.log);
+  const open = openIn(g, low, high);
+  if (!g.log.length) return open.length ? { kind: 'probe', i: nearest(open, g.start), why: 'start' } : { kind: 'stop', placed: -1 };
   const capped = (low === g.cap && g.cap < g.n - 1 && high === top) || undefined;
-  // §4.4 seed rule: one clean at the seed stops the unit there
-  if (g.seeded && g.log.length === 1 && low >= 0 && !isSide(g, low)) return { kind: 'stop', placed: low, seedStop: true, ...(capped ? { capped } : {}) };
+  // §4.4 seed rule: one clean at the seed stops the unit there (not one under a seed that has no exercise)
+  if (g.seeded && g.log.length === 1 && low >= g.start && !isSide(g, low)) return { kind: 'stop', placed: low, seedStop: true, ...(capped ? { capped } : {}) };
   if (ownProbes(g) >= UNIT_TAKES_MAX && !g.log[g.log.length - 1].confirm) {
-    if (high - low > 1) return { kind: 'stop', placed: sidePlaced(g, low), budget: true, ...(capped ? { capped } : {}) };
+    if (open.length) return { kind: 'stop', placed: sidePlaced(g, low), budget: true, ...(capped ? { capped } : {}) };
   }
-  if (high - low <= 1) {
+  if (!open.length) {
     if (!g.confirmDone) {
       const latestAt = (i: number): Outcome | undefined => [...g.log].reverse().find((e) => e.i === i)?.o;
       if (high < top && latestAt(high) === 'almost') return { kind: 'confirm', i: high, dir: 'up' };
@@ -147,14 +156,14 @@ export function nextMove(g: UnitGame): Next {
   if (ownProbes(g) >= UNIT_TAKES_MAX) return { kind: 'stop', placed: sidePlaced(g, low), budget: true, ...(capped ? { capped } : {}) };
   const last = g.log[g.log.length - 1];
   if (isClean(last.o) && high === top && g.cap === g.n - 1) {
-    const i = Math.min(top - 1, low + runOf(g, true));
+    const i = nearest(open, Math.min(top - 1, low + runOf(g, true)));
     return { kind: 'probe', i, why: 'up-room' };
   }
   if (!isClean(last.o) && low === -1) {
-    const i = Math.max(0, high - runOf(g, false));
+    const i = nearest(open, Math.max(0, high - runOf(g, false)));
     return { kind: 'probe', i, why: 'down' };
   }
-  const i = Math.floor((low + high) / 2);
+  const i = nearest(open, Math.floor((low + high) / 2));
   return { kind: 'probe', i, why: i > (last?.i ?? -1) ? 'up' : 'down' };
 }
 
@@ -170,7 +179,7 @@ export const GAP_CONFIRMS = 2;
 /** confirmJump: the levels between the start and `low` never shown clean and not yet asked as a gap confirmation, lowest first. */
 function gapsOf(g: UnitGame, low: number): number[] {
   const out: number[] = [];
-  for (let j = g.start + 1; j < low; j++) if (!isCleanAt(g.log, j) && !g.log.some((e) => e.confirm && e.i === j)) out.push(j);
+  for (let j = g.start + 1; j < low; j++) if (!isEmpty(g, j) && !isCleanAt(g.log, j) && !g.log.some((e) => e.confirm && e.i === j)) out.push(j);
   return out;
 }
 /** The gap confirmations asked under `low` (a confirmation below the placement). */
@@ -194,6 +203,11 @@ function belowPlaced(g: UnitGame, low: number): number {
 export function recordOutcome(g: UnitGame, i: number, o: Outcome, confirm = false): UnitGame {
   return { ...g, log: [...g.log, { i, o, ...(confirm ? { confirm: true as const } : {}) }], confirmDone: g.confirmDone || confirm };
 }
+
+/** A level found to have no exercise for this player: out of the search, with no outcome. */
+export const skipLevel = (g: UnitGame, i: number): UnitGame => ({ ...g, empty: [...(g.empty ?? []), i] });
+/** A stop with nothing placed is a failure only when the first level itself was asked: "just starting", else not checked. */
+export const firstAsked = (g: Pick<UnitGame, 'log'>): boolean => g.log.some((e) => e.i === 0);
 
 /** §4.2 item 6: no other realisation exists → the confirmation is skipped and the unit marked borderline. */
 export const skipConfirm = (g: UnitGame): UnitGame => ({ ...g, confirmDone: true, borderline: true, ...(g.confirmJump && g.confirmDone ? { belowDone: true as const } : {}) });

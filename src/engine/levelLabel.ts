@@ -55,6 +55,8 @@ export const LEVEL_WORDS = {
   placedFirst: { en: 'Placed: First steps', he: 'שיבוץ: צעדים ראשונים' },
   notPlaced: { en: 'Not placed yet', he: 'עוד לא שובץ' },
   form: { en: 'Current form: Level {n}', he: 'הכושר הנוכחי: רמה {n}' },
+  /** A level test came out lower than what Progress goes on showing (levelTestWrite.ts keptLevels): every test's result says it. */
+  keptBefore: { en: 'What you reached before stays: Level\u00a0{n}.', he: 'מה שהושג קודם נשאר: רמה\u00a0{n}.' },
   reached: { en: 'You reached Level {n}', he: 'עליתם לרמה {n}' },
   ready: { en: 'Level {n} ready', he: 'רמה {n} מוכנה' },
   courseLevel: { en: 'course level', he: 'רמת הקורס' },
@@ -246,6 +248,7 @@ export const roundBackLabel = (n: number, retryIn: number | null | undefined, la
 /** "First steps" (0) or "Level n". */
 export const levelLabel = (n: number, lang: Lang): string => (n <= 0 ? LEVEL_WORDS.first[lang] : lw('level', lang, { n }));
 /** "Placed: Level n" / "Placed: First steps" (§6.16). */
+export const keptBeforeLabel = (n: number, lang: Lang): string => lw('keptBefore', lang, { n });
 export const placedLabel = (n: number, lang: Lang): string => (n <= 0 ? LEVEL_WORDS.placedFirst[lang] : lw('placed', lang, { n }));
 /** "Level n, placed by the test" (owner 2026-12-22: the hollow mark on an area's bar; never a level reached). */
 export const placedByLabel = (n: number, lang: Lang): string => (n <= 0 ? LEVEL_WORDS.placedByFirst[lang] : lw('placedBy', lang, { n }));

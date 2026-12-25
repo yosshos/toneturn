@@ -7,6 +7,7 @@ import { countNoun } from '../engine/plural';
 import { SUB_AREA, type PianoSubId } from '../engine/subAreas';
 import type { Lang } from '../engine/levelLabel';
 import { axisNameText } from './AxisName';
+import { BidiText } from './BidiText';
 
 /** An English area name in its own isolate (never a list inside one). */
 export function Area({ course, area }: { course: CourseId; area: string }) {
@@ -16,9 +17,10 @@ export function Area({ course, area }: { course: CourseId; area: string }) {
     </bdi>
   );
 }
-export const subWord = (sub: PianoSubId, lang: Lang) => {
-  const n = SUB_AREA[sub]?.name[lang] ?? sub;
-  return lang === 'he' ? n : n.charAt(0).toLowerCase() + n.slice(1);
+/** The sub-area's name inside a line: English in every language, in lower case in an English one; its own isolate in Hebrew. */
+export const subWord = (sub: PianoSubId, lang: Lang): string => {
+  const n = SUB_AREA[sub]?.name.en ?? sub;
+  return lang === 'he' ? (SUB_AREA[sub]?.name.he ?? n) : n.charAt(0).toLowerCase() + n.slice(1);
 };
 
 /** What is left in an area, in plain words (engine/nextStep.ts leftOf): the sub-area (none when it is named like its area:
@@ -44,7 +46,7 @@ export function NextStepName({ next, lang, left = true }: { next: TrackNext; lan
           <span className="trk-nw">
             <Area course={d.course} area={d.area} /> ·
           </span>{' '}
-          {w.what}
+          <BidiText text={w.what} />
         </>
       ) : (
         <Area course={d.course} area={d.area} />
