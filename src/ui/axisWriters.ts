@@ -17,7 +17,8 @@
 
 import { useEffect, useRef } from 'react';
 import { axisReaders } from '../storage/axisRows';
-import { earTrialRows, improvLogRow, roundRecordRow, subUpRow } from '../storage/axisRows';
+import { subUpRow } from '../storage/axisRows';
+import { writeTake } from '../engine/takes/write';
 import type { LevelUp } from '../engine/progressModel';
 import { addBlockRoundTake, blockEntry, openBlockRound, type BlockItem, type BlockTakeIn, type ImprovLogEntry } from '../engine/improvEvidence';
 import { earTrialsOfSession } from '../engine/earWriters';
@@ -71,7 +72,7 @@ export function registerFromProgress(p: Pick<Progress, 'axisRows'>): void {
 export async function writeEarTrials(s: Pick<SessionState, 'lesson' | 'records'>, sessionId: string): Promise<Progress | null> {
   const trials = earTrialsOfSession(s, { sessionId, deviceId: axisDeviceId(), now: Date.now() });
   if (!trials.length) return null;
-  return store.recordAxisRows(earTrialRows(trials));
+  return (await writeTake(store, { kind: 'ear-trials', trials })).progress;
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -88,14 +89,15 @@ export async function writeBlockTake(t: BlockTakeIn, now = Date.now()): Promise<
   const entry = blockEntry(t, r.improvLog(t.course), now);
   if (!entry) return null;
   const rec = t.rid ? r.roundRecords(t.course, 'improv').find((x) => x.id === t.rid) : undefined;
-  const rows = { ...improvLogRow(t.course, [entry]), ...(rec ? roundRecordRow(t.course, 'improv', [addBlockRoundTake(rec, entry)]) : {}) };
-  return { progress: await store.recordAxisRows(rows), entry };
+  const { progress } = await writeTake(store, { kind: 'improv', course: t.course, entry, ...(rec ? { round: addBlockRoundTake(rec, entry) } : {}) });
+  return { progress, entry };
 }
 
 /** §3.4 the announced round: its record is written when the check starts (the brief is the announcement). */
 export async function openImprovRound(course: CourseId, t: number, items: readonly BlockItem[], now = Date.now()): Promise<{ progress: Progress; rid: string }> {
   const rec = openBlockRound(course, t, items, axisDeviceId(), now);
-  return { progress: await store.recordAxisRows(roundRecordRow(course, 'improv', [rec])), rid: rec.id };
+  const { progress } = await writeTake(store, { kind: 'improv-round', course, round: rec });
+  return { progress, rid: rec.id };
 }
 
 // ---------------------------------------------------------------------------------------------------------------------

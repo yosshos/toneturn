@@ -15,6 +15,7 @@ import type { RatingEvent } from '../engine/rating';
 import type { Strings } from '../i18n/strings';
 import { namingFor, type Progress, type Settings } from '../storage/progress';
 import { piano, store } from './services';
+import { writeTake } from '../engine/takes/write';
 import { TrioArt } from './TrioArt';
 import { TierChips } from './TierChips';
 import { SetupSheet } from './SetupSheet';
@@ -282,14 +283,9 @@ function SoloRun({ t, settings, topics, level, tier, perMs, best, bestKey, resum
   useEffect(() => {
     if (left > 0 || over) return;
     clearSlot(TF_SOLO);
-    void store.recordTrueFalse(bestKey, score, events.current).then(async ({ progress, best: isBest }) => {
-      // A tiered run (GAMES_TIERS_PLAN): the tier's rule and the game's XP.
-      if (tier) {
-        const right = events.current.filter((e) => e.correct).length;
-        progress = await store.recordTierRun('truefalse', tier, score, { right, wrong: events.current.length - right }, String(seed));
-      }
+    void writeTake(store, { kind: 'truefalse', bestKey, score, events: events.current, tier, seed }).then(({ progress, kept }) => {
       onProgress(progress);
-      setOver({ best: isBest });
+      setOver({ best: !!kept });
       piano.cue('complete');
     });
   }, [left, over, bestKey, score, onProgress]);

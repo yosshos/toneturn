@@ -67,6 +67,7 @@ import { pc } from '../engine/pitch';
 import { BrowserPitchCapture } from '../speech/pitchCapture';
 import { namingFor, testResult, type LessonResult, type Progress, type Settings, type VocalTake } from '../storage/progress';
 import { piano, SIMULATED, store } from './services';
+import { writeTake } from '../engine/takes/write';
 import { harmonyGatePitches, isHoldGen, passCents, TIMED_KINDS } from '../engine/vocal';
 import { centsOctave, emitDetail, keyPc, sungDetailOf, type SungNoteDetail } from '../engine/takeDetail';
 import { noteDbHold } from '../engine/voiceDetail';
@@ -1354,7 +1355,7 @@ function VocalSession({
     const takes = Object.values(best.current).map((b) => b.take);
     const rangeItem = items.find((it) => it.kind === 'range');
     const rangeMap = rangeItem ? Object.fromEntries(itemTargets(rangeItem, range).map((m, k) => [String(m), rangeScores.current[k] ?? 0])) : undefined;
-    if (rated.length) onProgress(await store.recordVocal(r, takes, { passedLevel: passed && typeof level === 'number' ? level : null, rangeMap, level }));
+    if (rated.length) onProgress((await writeTake(store, { kind: 'sung', result: r, takes, level, passed, rangeMap })).progress);
     setSummary({ score: mean, passed, ...(meanOk && !passed ? { oneMore: true } : {}) });
     setPhase('summary');
     piano.cue(passed || level === 'warmup' ? 'complete' : 'correct');

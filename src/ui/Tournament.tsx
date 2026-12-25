@@ -25,6 +25,7 @@ import { localDay, namingFor, ratingsOf, type GhostRun, type Progress, type Sett
 import { displayNote, type PitchClass } from '../engine/pitch';
 import { withNote } from './bits';
 import { piano, store, tts } from './services';
+import { writeTake } from '../engine/takes/write';
 import { realClock } from '../game/adapters';
 import { PLAYER_COLORS } from '../engine/match';
 import { intlTag } from '../i18n/translate';
@@ -107,11 +108,8 @@ export function DailyScreen({
           const answers = v.results.map((r) => (r.answers[0].answer === null ? null : String(r.answers[0].answer)));
           const times = v.results.map((r) => r.answers[0].timeMs);
           if (!practice)
-            void store.recordDaily(day, points, text, { answers, times, ...(band !== 'soft' ? { band } : {}) }).then(async () => {
-              // The daily's XP (GAMES_TIERS_PLAN): right answers × the band's tier.
-              const right = v.results.filter((r) => r.answers[0].correct).length;
-              onProgress(await store.recordTierRun('daily', bandTiers(band)[0], points, { right, wrong: v.results.length - right }, `${day}-${band}`));
-            });
+            // The daily's XP (GAMES_TIERS_PLAN): right answers × the band's tier.
+            void writeTake(store, { kind: 'daily', day, band, tier: bandTiers(band)[0], points, text, answers, times, right: v.results.filter((r) => r.answers[0].correct).length, of: v.results.length }).then(({ progress }) => onProgress(progress));
         }}
         shareDay={day}
       />
@@ -353,9 +351,8 @@ export function GhostScreen({ t, settings, progress, onBack, onProgress }: { t: 
           clearSlot('ghost');
           const me = v.standings.find((s) => s.player === 0)!;
           const answers = v.results.map((r) => ({ answer: r.answers[0].answer, timeMs: r.answers[0].timeMs }));
-          void store.recordGhost(ghostKey(kind, rounds, tier), { seed: run.seed, points: me.points, answers, at: new Date().toISOString() }).then(async ({ progress: p, kept }) => {
-            const right = v.results.filter((r) => r.answers[0].correct).length;
-            p = await store.recordTierRun('ghost', tier, me.points, { right, wrong: v.results.length - right }, `${run.seed}-${run.key}-${Date.now().toString(36)}`);
+          const right = v.results.filter((r) => r.answers[0].correct).length;
+          void writeTake(store, { kind: 'ghost', key: ghostKey(kind, rounds, tier), run: { seed: run.seed, points: me.points, answers, at: new Date().toISOString() }, tier, play: run.key, right, of: v.results.length }).then(({ progress: p, kept }) => {
             onProgress(p);
             setNote(!run.ghost ? t.ghostSet : kept ? t.ghostBeaten : t.ghostNotBeaten);
           });

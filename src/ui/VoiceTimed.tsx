@@ -10,6 +10,7 @@ import { SessionFrame } from './session/SessionFrame';
 import { voiceSetFrame } from '../engine/sessionFrame/summary';
 import { LatencyCalibrate } from './LatencyCalibrate';
 import { piano, SIMULATED, store } from './services';
+import { writeTake } from '../engine/takes/write';
 import { noteLabel } from './Vocal';
 import { LaneNote, ltrLabel, PhraseStrip, SingLane } from './SingLane';
 import { SingFeed } from './singFeed';
@@ -211,7 +212,7 @@ export function TimedSession({ t, settings, range, level, items, onExit, onProgr
     };
     let rest: string | undefined;
     if (rated.length) {
-      const pr = await store.recordVocal(r, Object.values(best.current).map((b) => b.take), { passedLevel: passed ? level : null, level });
+      const { progress: pr } = await writeTake(store, { kind: 'sung', result: r, takes: Object.values(best.current).map((b) => b.take), level, passed });
       onProgress(pr);
       const ad = restAdvice(restTakes(pr.vocal?.takes ?? []), new Date());
       if (ad.suggest) rest = ad.tired ? L(VT.restTired) : fill(L(VT.restSuggest), { m: ad.minutes });

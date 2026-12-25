@@ -12,7 +12,7 @@ import { abandonRound, earSessionsOf, localDay, MAX_ITEMS, newRound, resumeRound
 import { earRoundMiss, type RoundMiss } from '../engine/roundMiss';
 import { earRoundLesson, roundAfter, ROUND_SESSION_PREFIX } from '../engine/earWriters';
 import { EAR_TABLE } from '../engine/progressView';
-import { axisReaders, earRoundRow } from '../storage/axisRows';
+import { axisReaders } from '../storage/axisRows';
 import type { LevelUp } from '../engine/progressModel';
 import type { InputMode, SessionState } from '../engine/session';
 import type { Strings } from '../i18n/strings';
@@ -20,6 +20,7 @@ import type { Progress, Settings } from '../storage/progress';
 import { axisDeviceId, writeAxisSession } from './axisWriters';
 import { LessonScreen } from './Lesson';
 import { store } from './services';
+import { writeTake } from '../engine/takes/write';
 
 /** How the round ended, for the shared round host's end card (RoundBrief.tsx RoundEndCard): a pass with its level-up
  *  records, a fail with what it measured against the target and the wait in practice sessions, or left (abandoned). */
@@ -39,6 +40,8 @@ export function EarRoundScreen({ t, settings, area, offer, playerName, onMode, o
   const done = useRef(false);
   const sessionId = useMemo(() => `${ROUND_SESSION_PREFIX}${area}-${offer.t ?? 0}-${Date.now().toString(36)}`, [area, offer.t]);
 
+  const persist = (r: EarRound) => writeTake(store, { kind: 'ear-round', area, round: r }).then(({ progress }) => (onProgress(progress), progress));
+
   // a resume reads this device's abandoned round from the store; it is written back at once as "resumed" so a crash
   // during the resumed run counts as leaving it again (a fail at the next housekeeping)
   useEffect(() => {
@@ -48,21 +51,20 @@ export function EarRoundScreen({ t, settings, area, offer, playerName, onMode, o
       const own = axisReaders(p.axisRows).rounds(area).find((r) => r.deviceId === me && r.status === 'abandoned' && r.t === offer.t);
       const r = own ? resumeRound(own, me) : null;
       if (!r) return onEnd(null);
-      onProgress(await store.recordAxisRows(earRoundRow(area, [{ ...r, status: 'abandoned' }])));
+      await persist({ ...r, status: 'abandoned' });
       setRound0(r);
     })();
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   // a new round is on record from its first moment (a crash before any answer is still an abandonment)
   useEffect(() => {
     if (offer.kind === 'resume' || !base) return;
-    void store.recordAxisRows(earRoundRow(area, [base])).then(onProgress);
+    void persist(base);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const lesson = useMemo(() => (round0 ? earRoundLesson({ table: EAR_TABLE, area, t: round0.t, seed: round0.startedAt + round0.answered, n: MAX_ITEMS - round0.answered }) : null), [round0, area]);
 
   /** The record as stored mid-run: a resumed run stays `abandoned` (status ranks keep the merge honest). */
   const stored = (r: EarRound): EarRound => (r.status === 'open' && r.resumed ? { ...r, status: 'abandoned' } : r);
-  const persist = (r: EarRound) => store.recordAxisRows(earRoundRow(area, [r])).then((p) => (onProgress(p), p));
 
   const finish = async () => {
     if (done.current || !round0) return;

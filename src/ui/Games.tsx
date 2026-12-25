@@ -15,6 +15,7 @@ import type { Strings } from '../i18n/strings';
 import { namingFor, type Progress, type Settings } from '../storage/progress';
 import { MicIcon, Note, PermissionPanel } from './bits';
 import { makeGameAdapters, piano, store } from './services';
+import { writeTake } from '../engine/takes/write';
 import { calibrationOffset } from '../engine/memory';
 import { TierChips } from './TierChips';
 import { InputCheck } from './InputCheck';
@@ -349,12 +350,7 @@ export function GameScreen({
         onOver: (m, kind, rounds) => {
           clearSlot(slotKey);
           const best = Math.max(...m.players.map((p) => p.best));
-          void (async () => {
-            let p = await store.recordGameBest(kind, best);
-            // Solo games rate the player's skill; shared-device games don't know who "you" are.
-            if (m.players.length === 1) p = await store.recordGameRounds(kind, seed, rounds, undefined, setup.tier);
-            onProgress(p);
-          })();
+          void writeTake(store, { kind: 'echo', game: kind, best, players: m.players.length, seed, rounds, tier: setup.tier }).then(({ progress }) => onProgress(progress));
         },
       },
       saved ? { match: saved.data.match, rounds: saved.data.rounds } : undefined,

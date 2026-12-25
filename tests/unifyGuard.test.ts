@@ -199,17 +199,17 @@ const CONCERNS: Concern[] = [
   {
     id: 'evidence',
     item: 'W5',
-    rule: 'a take is written through ONE writer (target: engine/credit.ts creditOf, today zero callers); no module writes a take store directly',
-    canonical: (f) => f === 'engine/credit.ts',
+    rule: 'a take is written through ONE writer (engine/takes/write.ts writeTake, held to the old rows by takeReplay.test.ts); no module writes a take store directly',
+    canonical: (f) => f === 'engine/takes/write.ts',
     detect: (_f, t) => count(/\bstore\.record\w*\(|\baddGameKeyTakes\(|\brecordRep\(|\brecordTake\(|\bbookImprovResult\(|\bphraseTake\(/, t),
     exempt: { 'engine/measure/sim/pieceSim.ts': 'simulation harness' },
     debt: {
       'engine/drills/rbrCycle.ts': 1, 'engine/earLevelTest.ts': 1, 'engine/encore/connect.ts': 1, 'engine/gameKeys.ts': 1,
       'engine/levelTest/run.ts': 1, 'engine/mySong.ts': 1, 'engine/piece/bps.ts': 3, 'engine/piece/coach.ts': 1,
-      'engine/piece/stages.ts': 1, 'storage/progress.ts': 1, 'ui/App.tsx': 49, /* the seventh: a sub-area's level-up marked as shown (§2.8a), no take in it */ 'ui/axisWriters.ts': 7, 'ui/ChartTake.tsx': 1,
-      'ui/dayCreditStore.ts': 2, 'ui/Drills.tsx': 1, 'ui/EarRound.tsx': 3, 'ui/Games.tsx': 2, 'ui/Lesson.tsx': 1,
-      'ui/MySong.tsx': 2, 'ui/Pieces.tsx': 1, 'ui/Tournament.tsx': 4, 'ui/TrueFalse.tsx': 2, 'ui/Vocal.tsx': 2,
-      'ui/VoiceLevelTest.tsx': 2, 'ui/VoiceTimed.tsx': 1,
+      'engine/piece/stages.ts': 1, 'storage/progress.ts': 1, 'ui/App.tsx': 49, /* the seventh: a sub-area's level-up marked as shown (§2.8a), no take in it */ 'ui/axisWriters.ts': 4 /* a session's end (rank, level-ups, their XP) and the day's credit: no take */, 'ui/ChartTake.tsx': 1,
+      'ui/dayCreditStore.ts': 2, 'ui/Drills.tsx': 1, 'ui/Lesson.tsx': 1,
+      'ui/MySong.tsx': 2, 'ui/Pieces.tsx': 1, 'ui/Vocal.tsx': 1 /* the level test's own row */,
+      'ui/VoiceLevelTest.tsx': 2,
     },
   },
   {
@@ -288,7 +288,6 @@ const CONCERNS: Concern[] = [
       'partner/Depth.tsx': 1, 'ui/App.tsx': 86, 'ui/ClassicalLibrary.tsx': 1, 'ui/dailyPlan.ts': 4, 'ui/Drills.tsx': 67,
       'ui/DrillTake.tsx': 25, 'ui/levelTestMigrate.ts': 2, 'ui/LevelTestSummary.tsx': 1, 'ui/levelTestUnits.ts': 7,
       'ui/levelTestWrite.ts': 5, 'ui/LineIcon.tsx': 1, 'ui/pieceLinks.ts': 2, 'ui/Pieces.tsx': 2, 'ui/recKeep.ts': 4,
-      'ui/TranscribeCoach.tsx': 4,
     },
   },
   {
@@ -372,7 +371,7 @@ describe('one engine per concern (AUDIT-UNIFY-FINAL)', () => {
     expect(fine.filter((t) => instrumentHits(t) > 0)).toEqual([]);
   });
   it('canonical modules exist', () => {
-    for (const f of ['engine/tempo/step.ts', 'engine/drills/analyze.ts', 'engine/drills/select.ts', 'engine/xp.ts', 'engine/credit.ts', 'storage/resume.ts', 'ui/DrillTake.tsx', 'ui/session/SessionFrame.tsx', 'engine/registry/index.ts', 'engine/drills/coachPhrases.ts', 'engine/drills/generate.ts', 'engine/progressView.ts']) {
+    for (const f of ['engine/tempo/step.ts', 'engine/drills/analyze.ts', 'engine/drills/select.ts', 'engine/xp.ts', 'engine/credit.ts', 'engine/takes/write.ts', 'storage/resume.ts', 'ui/DrillTake.tsx', 'ui/session/SessionFrame.tsx', 'engine/registry/index.ts', 'engine/drills/coachPhrases.ts', 'engine/drills/generate.ts', 'engine/progressView.ts']) {
       expect(FILES.some((x) => x.file === f), f).toBe(true);
     }
   });

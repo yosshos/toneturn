@@ -156,8 +156,7 @@
    "ui/Path.tsx": 2,
    "ui/pieceLinks.ts": 2,
    "ui/Pieces.tsx": 9,
-   "ui/recKeep.ts": 4,
-   "ui/TranscribeCoach.tsx": 3
+   "ui/recKeep.ts": 4
   },
   "caseLabel": {
    "engine/activity.ts": 1,
