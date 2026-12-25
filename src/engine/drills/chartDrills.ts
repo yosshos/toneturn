@@ -16,7 +16,7 @@
 
 import { CHART_TEMPLATES, IMPROV_LEVELS, parseChart, type ChartChordEv, type ChartStyle } from '../charts';
 import { pcsOfChord } from '../chordPcs';
-import { allowedPcs, vchord } from '../voicing';
+import { allowedPcs, colouredIv, sameTension, vchord, type VCtx } from '../voicing';
 import { roles, SHELL_ROOT_LO, strideChord, voiceAll, type Voiced } from '../voicing/build';
 import type { Hand } from './types';
 import { moved, nameInKey, refHome, transposeSymIn, type Home } from '../stdKey';
@@ -281,6 +281,8 @@ export interface ChartEv {
   allowed: number[];
   /** The chord symbol's root and intervals: the voicing engine judges contradictions against it (Q6). */
   chord?: { root: number; iv: number[] };
+  /** A written tension (pc) and the other versions of it that count as it (voicing/tensions.ts sameTension). */
+  or?: [number, number[]][];
 }
 export interface ChartDrillData {
   title: Bi;
@@ -338,6 +340,9 @@ function withHead(evs: ChartEv[], ref: string, tonic: Home, bars: number, meter:
   return true;
 }
 
+/** The voicings that add tensions the symbol does not write (voicing/buildChart.ts: the 9th and 13th slots). */
+const COLOURED: ReadonlySet<ChartVoicing> = new Set(['rootless', 'rootless-a', 'rootless-b', 'open', 'two-hand', 'quartal', 'upper', 'barron']);
+
 /** Build the events for a chart drill in key offset `key` (semitones from the chart as written). */
 export function chartDrillData(kind: string, key: number): ChartDrillData | null {
   const k = parseChartKind(kind);
@@ -361,13 +366,15 @@ export function chartDrillData(kind: string, key: number): ChartDrillData | null
   // SPEC-VOICING-ENGINE §11.1 (Q1, Q2 approved 2026-12-17): what a chord carries is the voicing engine's table in its
   // context (the next chord, the key) — chord tones and tensions, never the avoid note the whole chord-scale held
   const vOf = (c: ChartChordEv) => vchord(c.root, c.iv, c.bass);
-  const carried = (c: ChartChordEv) => {
-    const nx = chords[chords.indexOf(c) + 1];
-    return [...new Set([...pcsOfChord(c), ...allowedPcs(vOf(c), { ...(nx ? { next: vOf(nx) } : {}), key: { tonic: tonic.key, minor: !!tonic.minor }, style: 'jazz' })])];
+  const ctxOf = (c: ChartChordEv): VCtx => {
+    const i = chords.indexOf(c);
+    const [pv, nx] = [chords[i - 1], chords[i + 1]];
+    return { ...(pv ? { prev: vOf(pv) } : {}), ...(nx ? { next: vOf(nx) } : {}), key: { tonic: tonic.key, minor: !!tonic.minor }, style: 'jazz' };
   };
-  const push = (beat: number, dur: number, c: ChartChordEv, pitches: { pitch: number; hand: Hand }[], req?: number[]) => {
+  const carried = (c: ChartChordEv) => [...new Set([...pcsOfChord(c), ...allowedPcs(vOf(c), ctxOf(c))])];
+  const push = (beat: number, dur: number, c: ChartChordEv, pitches: { pitch: number; hand: Hand }[], req?: number[], or?: [number, number[]][]) => {
     if (!pitches.length) return;
-    evs.push({ beat, dur, notes: pitches.map((p, i) => ({ ...p, accent: i === pitches.length - 1 })), required: req ?? [...new Set(pitches.map((p) => mod(p.pitch)))], allowed: [...new Set([...carried(c), ...pitches.map((p) => mod(p.pitch))])], chord: { root: c.root, iv: c.iv } });
+    evs.push({ beat, dur, notes: pitches.map((p, i) => ({ ...p, accent: i === pitches.length - 1 })), required: req ?? [...new Set(pitches.map((p) => mod(p.pitch)))], allowed: [...new Set([...carried(c), ...pitches.map((p) => mod(p.pitch))])], chord: { root: c.root, iv: c.iv }, ...(or?.length ? { or } : {}) });
   };
   const lowRoot = (pc: number, lo = 36) => lo + mod(pc - lo);
 
@@ -432,7 +439,9 @@ export function chartDrillData(kind: string, key: number): ChartDrillData | null
     // Comping: hits per bar in the rhythm; every chord gets at least one hit; an anticipation sounds the next chord.
     const voiced = new Map<ChartChordEv, Voiced>();
     const rule = k.ref.startsWith('rte:') ? routeChart(k.ref.slice(4))?.route.form : undefined;
-    voiceAll(chords, k.voicing, prev, k.voicing === 'shell' ? { lo: SHELL_ROOT_LO, hi: 74, leapAt: leapAtOf(chords, ((s) => (s ? phraseStartBars(s) : null))(sectionBarsOfRef(k.ref))) } : undefined, rule).forEach((v, i) => voiced.set(chords[i], v));
+    // a voicing that adds tensions adds the ones of its place: ♭9 and ♭13 on a dominant on its way to a minor chord
+    const toVoice = COLOURED.has(k.voicing) ? chords.map((c) => ({ ...c, iv: colouredIv(vOf(c), ctxOf(c)) })) : chords;
+    voiceAll(toVoice, k.voicing, prev, k.voicing === 'shell' ? { lo: SHELL_ROOT_LO, hi: 74, leapAt: leapAtOf(chords, ((s) => (s ? phraseStartBars(s) : null))(sectionBarsOfRef(k.ref))) } : undefined, rule).forEach((v, i) => voiced.set(chords[i], v));
     const hits: { beat: number; c: ChartChordEv }[] = [];
     for (let bar = 0; bar < bars; bar++) {
       const inBar = chords.filter((c) => c.bar === bar);
@@ -451,7 +460,8 @@ export function chartDrillData(kind: string, key: number): ChartDrillData | null
       const next = hits[i + 1]?.beat ?? bars * meter;
       const v = voiced.get(h.c)!;
       const pitches = [...v.lh.map((p) => ({ pitch: p, hand: 'L' as Hand })), ...(k.mode !== 'comp' ? [] : v.rh.map((p) => ({ pitch: p, hand: 'R' as Hand })))];
-      push(h.beat, Math.max(0.5, Math.min(next - h.beat, k.rhythm === 'four' ? 0.9 : 4)), h.c, pitches);
+      const or = [...new Set(pitches.map((p) => mod(p.pitch)))].flatMap((p): [number, number[]][] => { const xs = sameTension(vOf(h.c), p, ctxOf(h.c)); return xs.length ? [[p, xs]] : []; });
+      push(h.beat, Math.max(0.5, Math.min(next - h.beat, k.rhythm === 'four' ? 0.9 : 4)), h.c, pitches, undefined, or);
     });
   }
   if (k.mode === 'head' && !withHead(evs, k.ref, tonic, bars, meter, carried, chordAt)) return null;

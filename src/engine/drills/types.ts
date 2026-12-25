@@ -812,7 +812,7 @@ export interface DrillGoal {
   /** `chord`: the symbol's root and intervals — the voicing engine checks contradictions against it (SPEC-VOICING-ENGINE Q6). */
   /** `melody`: the written melody pcs played with the chord (the engine's ctx.melody): part of the written demand (the
    *  engine's setPcs adds them to required and allowed) and the reference of the melody-clash check (Q6). */
-  chordSets?: { chordId: number; required: number[]; allowed: number[]; chord?: { root: number; iv: number[] }; melody?: number[]; /** Q8 exact level: the pc the chord's lowest note must be (rootless A the 3rd, B the 7th; typeInstruction.ts). */ bottom?: number; /** SPEC-LH-COMP-AXIS §3.3: the pc the chord's highest note must be (the 3rd on top, 1-7-10). */ top?: number }[];
+  chordSets?: { chordId: number; required: number[]; allowed: number[]; chord?: { root: number; iv: number[] }; melody?: number[]; /** A written tension (pc) and the other versions of it that count as it (♭9 ♮9 ♯9; ♭13 ♮13): voicing/judge.ts heardSet. */ or?: [number, number[]][]; /** Q8 exact level: the pc the chord's lowest note must be (rootless A the 3rd, B the 7th; typeInstruction.ts). */ bottom?: number; /** SPEC-LH-COMP-AXIS §3.3: the pc the chord's highest note must be (the 3rd on top, 1-7-10). */ top?: number }[];
   /**
    * Triad-pair voicings (tpairDrills.ts): per chordId the triad that must sit on top (its pitch classes = the three
    * highest notes played), and the lower triad's root and 5th as the two lowest notes, or the bass pitch class as the

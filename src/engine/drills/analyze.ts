@@ -1,7 +1,7 @@
 // Technique drills: one take → metrics + verdict (spec AI §6, research §5.2). Pure.
 // Thresholds are the research's starting numbers (⚙, not yet calibrated with the owner's playing).
 
-import { judgeSet, setPcs, vchord } from '../voicing';
+import { heardSet, judgeSet, setPcs, vchord } from '../voicing';
 import { tempoMark } from './isoLatin';
 import { absorbGraces, type GraceAbsorb } from './grace';
 import type { Drill, DrillCalibration, DynamicsGoal, ExpNote, Hand, NoteResult, PlayedNote, TakeMetrics, Verdict } from './types';
@@ -258,13 +258,14 @@ function align(drill: Drill, bpm: number, played: PlayedNote[]): Align {
     const prevT = ci > 0 ? chordList[ci - 1].t : -Infinity;
     const nextT = ci < chordList.length - 1 ? chordList[ci + 1].t : Infinity;
     const w = Math.min(beatMs / 2, (c.t - prevT) / 2, (nextT - c.t) / 2);
-    const set = sets.get(c.id)!;
-    // the set's demand with its written melody (the engine's setPcs: the melody notes are played, so required)
-    const required = new Set(setPcs(set).required);
     // A note the written line has on its own beside the chord (a melody note half a beat after it, no chord on it) is that
     // note's when it is nearer to it in time and the same pitch: the chord's window never takes it (it would read as missing).
     const own = (j: number) => lone.some((i) => exp[i].pitch === played[j].pitch && Math.abs(played[j].on - T[i]) < Math.abs(played[j].on - c.t) - EPS);
     const members = valid.filter((j) => !used.has(j) && Math.abs(played[j].on - c.t) <= w && !own(j));
+    // the set as the chord was answered (another version of a written tension counts as it), and its demand with its written
+    // melody (the engine's setPcs: the melody notes are played, so required)
+    const set = heardSet(sets.get(c.id)!, members.map((j) => played[j].pitch));
+    const required = new Set(setPcs(set).required);
     const pcs = new Set<number>();
     // the voicing engine's chord-set judge (SPEC-VOICING-ENGINE §7.2): a pc outside the set, or one that contradicts
     // another sounding version of its degree (♮9 with ♭9, 13 with ♭13: Q6) in the voicing or against the written
@@ -308,7 +309,7 @@ function align(drill: Drill, bpm: number, played: PlayedNote[]): Align {
       // the RH's note of that name (which scrambled the voice-leading measure).
       if (j === undefined)
         j = members
-          .filter((m) => !taken.has(m) && mod12(played[m].pitch) === mod12(e.pitch) && onSide(m, e))
+          .filter((m) => !taken.has(m) && mod12(played[m].pitch) === (set.stands.get(mod12(e.pitch)) ?? mod12(e.pitch)) && onSide(m, e))
           .sort((a, b) => Math.abs(played[a].pitch - e.pitch) - Math.abs(played[b].pitch - e.pitch))[0];
       if (j !== undefined) {
         taken.add(j);

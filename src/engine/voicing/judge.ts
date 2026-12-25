@@ -133,6 +133,25 @@ export interface WrittenSet {
   melody?: readonly number[];
 }
 
+/**
+ * The set as this chord answered it (2026-12-25): a written tension the player left out, with another version of it sounding (♭9 for the
+ * 9th of A7 before Cm7; `or`), is that other one. Only a tension: a 3rd or a 7th has no other version. `stands`: a written pc → the pc that stands
+ * for it.
+ */
+export function heardSet<S extends { required: readonly number[]; allowed: readonly number[]; or?: readonly (readonly [number, readonly number[]])[] }>(set: S, pitches: readonly number[]): S & { stands: ReadonlyMap<number, number> } {
+  const stands = new Map<number, number>();
+  if (set.or?.length) {
+    const have = new Set(pitches.map(mod12));
+    for (const [p, xs] of set.or) {
+      const x = have.has(p) ? undefined : xs.find((y) => have.has(y) && !set.required.includes(y));
+      if (x !== undefined) stands.set(p, x);
+    }
+  }
+  if (!stands.size) return { ...set, stands };
+  const to = (xs: readonly number[]): number[] => [...new Set(xs.map((p) => stands.get(p) ?? p))];
+  return { ...set, required: to(set.required), allowed: [...new Set([...set.allowed, ...stands.values()])], stands };
+}
+
 /** The set's demand with its melody (written items stay exact: the melody notes are required, and so allowed). */
 export function setPcs(set: Pick<WrittenSet, 'required' | 'allowed' | 'melody'>): { required: number[]; allowed: number[] } {
   const mel = (set.melody ?? []).map(mod12);
