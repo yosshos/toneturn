@@ -190,6 +190,17 @@ describe('two hands', () => {
     expect(ns.filter((n, i) => (h[i] === 'L') !== (n.dur === 1.9))).toEqual([]);
     expect(transcriptOf(g0, classifyNotes(g0, ns), { ...T, mode: 'open' }).piece.notes.some((n) => n.hand === 'L')).toBe(true);
   });
+  it('an open jam judges no voicing, and a take only with the colours on while it is played', () => {
+    const ns = classifyNotes(g0, all);
+    const of = (g: typeof g0, o: object) => transcriptOf(g, ns, { ...T, ...o } as never);
+    for (const o of [{ mode: 'open' }, { mode: 'live', live: true }, { mode: 'live', live: true, colours: true }]) {
+      const t = of({ ...g0, code: 'open' }, o);
+      expect([t.lh, t.voicings, t.lhBadBars]).toEqual(['voicings', [], []]);
+    }
+    expect(of(g0, { mode: 'live' }).voicings).toEqual([]);
+    expect(of(g0, { mode: 'live', colours: true }).voicings.map((v) => v.fits)).toEqual([true, false]);
+    expect(of(g0, { mode: 'graded' }).lhBadBars).toEqual([2]);
+  });
   it('a line alone, its double stops and block chords with nothing moving over them are the right hand', () => {
     const line2 = solo(1.9).filter((n) => n.dur !== 1.9);
     expect(new Set(inferHands(line2))).toEqual(new Set(['R']));
