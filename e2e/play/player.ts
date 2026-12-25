@@ -21,6 +21,12 @@ export interface Plan {
   /** Share of the onsets that go wrong in a broken take (default 0.2), in one or two places. */
   share?: number;
   seed?: number;
+  /** The mistakes of a broken take are in this hand only (a piece: 'R' / 'L'). */
+  hand?: 'R' | 'L';
+  /** Every key at this velocity (a loud take, a soft one). */
+  vel?: number;
+  /** Keys let go at this share of the written length (a dry, short take: 0.3). */
+  dry?: number;
 }
 /** Timing spread within a take, ms: 10th, 50th and 90th percentile over the takes. */
 const SPREAD: Record<'clean' | 'rough' | 'broken', [number, number, number]> = { clean: [11, 15.4, 23], rough: [15, 18.9, 28], broken: [17, 32, 100] };
@@ -340,7 +346,7 @@ export const sdOf = (x: number[]) => {
 };
 /** The notes a learner plays in this take: the written ones, and an improvised line where the take leaves it to the player. */
 function wanted(t: Take): { ev: Ev[]; improvised: boolean } {
-  const written = t.notes.map((n) => ({ beat: n.beat, dur: n.dur, pitch: n.pitch }));
+  const written = t.notes.map((n) => ({ beat: n.beat, dur: n.dur, pitch: n.pitch, hand: n.hand }));
   const d = drillOf(t.itemId);
   if (!d?.goal.improv?.spans?.length) return { ev: written, improvised: false };
   const rest = d.goal.playRest;
@@ -444,6 +450,8 @@ export async function playTake(plan: Plan, begun = false): Promise<Played> {
   // (`begun`: the take started on its first notes, they are played already)
   const beats = [...new Set(ev.map((e) => e.beat))].sort((x, y) => x - y).slice(begun ? 1 : 0);
   const wrongAt = mistakes(r, beats.length, plan);
+  // (a hand's slips only: onsets where that hand has no key are left right)
+  if (plan.hand) for (const i of [...wrongAt.keys()]) if (!ev.some((e) => e.beat === beats[i] && (e as { hand?: string }).hand === plan.hand)) wrongAt.delete(i);
   const hands = plan.how === 'slip' ? 'clean' : plan.how;
   const off = drift(r, beats.length, r.q(SPREAD[hands], true));
   // a stop: the notes from it come late and the delay is made up over the next three onsets
@@ -460,7 +468,8 @@ export async function playTake(plan: Plan, begun = false): Promise<Played> {
     const ns = ev.filter((e) => e.beat === beats[i]);
     const k = wrongAt.get(i);
     if (!k || k === 'stop') return ns;
-    const x = r.int(0, ns.length - 1);
+    const mine = plan.hand ? ns.map((n, j) => ((n as { hand?: string }).hand === plan.hand ? j : -1)).filter((j) => j >= 0) : [];
+    const x = mine.length ? mine[r.int(0, mine.length - 1)] : r.int(0, ns.length - 1);
     return k === 'missing' ? ns.filter((_, j) => j !== x) : ns.map((n, j) => (j === x ? { ...n, pitch: beside(r, n.pitch) } : n));
   };
   let late = 0;
@@ -498,8 +507,8 @@ export async function playTake(plan: Plan, begun = false): Promise<Played> {
         // held to the next onset of its line (a little short or over), or its written length when a rest follows
         const j = beats.findIndex((x, k) => k > i && x >= b + n.dur - 0.02);
         const written = at + n.dur * beatMs;
-        const end = (free ? at + 430 : j > 0 && beats[j] - (b + n.dur) < 0.13 ? on[j] : written) + r.q(RELEASE);
-        return { on: at, off: Math.max(at + 45, end), pitch: n.pitch, vel: vel() };
+        const end = plan.dry ? at + n.dur * beatMs * plan.dry : (free ? at + 430 : j > 0 && beats[j] - (b + n.dur) < 0.13 ? on[j] : written) + r.q(RELEASE);
+        return { on: at, off: Math.max(at + 45, end), pitch: n.pitch, vel: plan.vel ?? vel() };
       }),
     );
     // the same key again: it is let go before it goes down

@@ -59,9 +59,9 @@ describe('the frame\'s allow-list: the take line, the music, the result strip', 
       expect(pieces, c).not.toMatch(new RegExp(`className=\\{?["\`]${c} \\$\\{TF_KEEP`));
     }
   });
-  it('the tempo stepper shows on the paused float only, and the result is the kit strip in the take block\'s own place and height', () => {
+  it('the tempo stepper shows on the paused float only, and the result is the kit strip in the take block\'s own place, at least its height (it grows with a long verdict, item 5 of 12-25)', () => {
     expect(css).toMatch(/\.pc-practice\.pc-fit > \.pl-over:not\(\.pl-paused\) > \.pc-own \{ display: none; \}/);
-    expect(css).toMatch(/\.pc-fit > \.pc-res \{ position: absolute; inset-inline: 0; inset-block-end: 0; z-index: 5; height: var\(--take-h\); \}/);
+    expect(css).toMatch(/\.pc-fit > \.pc-res \{ position: absolute; inset-inline: 0; inset-block-end: 0; z-index: 5; min-height: var\(--take-h\); display: flex; flex-direction: column; \}/);
     expect(pieces).toMatch(/pc-res \$\{TF_KEEP\}[\s\S]{0,120}<ResultStrip/);
     expect(pieces).not.toMatch(/pc-coach-row/);
   });
