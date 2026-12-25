@@ -149,6 +149,14 @@
 // minutes. No other cause.
 // Re-recorded 2026-12-25: 102 of 1,270 cases, all keys. The Touch and Time doses offer the steps of the player's content level (fix 830bf27a5):
 // the `levels` of those two blocks, and no other field. The same plans, byte for byte, as the code of that fix by itself.
+// Re-recorded 2026-12-25 for one exercise in one key is one cell of a plan (keyMatrix.ts sharedMaterial, dailyAllocation.ts pickCells):
+// 79 of 1,270 cases, all `gen` (guitar 32, bass 47), and only the `cells` and `reserve` of their blocks (no minutes, no block moved).
+// 51 of them held one exercise twice (an exercise with no minor form of its own as its major and its minor cell, a keyless one in two
+// keys, a relative mode); the other 28 differ in a reserve only. With the cells' material left out the plans are the old ones, case for
+// case, so each of the 79 moved by this rule alone (a twin left out of a pick; a reserve shows one key of each exercise, so a twin
+// picked there did not show). Only those 79 were re-recorded. Not re-recorded: strip-merge 39f34ac10 already differs from this
+// fixture in 31 cases without this change (keys `adv` classical 6, guitar `tested` 17, `gen` 2, `adv` 6), a drift this change did not
+// make; the 2 `gen` ones are among the 79 and hold the new plan, the other 29 still differ (left to the owner of that drift).
 import { describe, expect, it } from 'vitest';
 import { appendFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';

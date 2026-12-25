@@ -369,6 +369,36 @@ export const cellKey = (c: Pick<MatrixCell, 'group' | 'root' | 'rung'>): string 
 /** The item ids of a cell (every spec of its level in its key). */
 export const cellItemIds = (c: Pick<MatrixCell, 'level'>): string[] => [...new Set(cellDrills(c.level).map((d) => d.itemId))];
 
+/** A cell's material: its item ids, sorted ('' = none). Kept per level (a level's drills are generated once). */
+const MATERIAL = new WeakMap<LevelDef, string>();
+const cellMaterial = (c: Pick<MatrixCell, 'level'>): string => {
+  let m = MATERIAL.get(c.level);
+  if (m === undefined) MATERIAL.set(c.level, (m = cellItemIds(c).sort().join('|')));
+  return m;
+};
+/**
+ * One exercise in one key is one cell of a plan (2026-12-25, the repeats simulation): an exercise with no minor form of its own
+ * stands in the matrix as its major cell and its minor cell with the very same items, a keyless one in every key, a relative
+ * major's mode as its minor's row. A plan that took two of them put one exercise in a block twice, and the block's rotation
+ * swapped it with itself. The cells that share their material with another cell, each with that material ('' items are never
+ * shared): a plan takes the first of them it picks and never a second (dailyAllocation.ts pickCells, the daily workout's
+ * blocks and their reserve; todayPlan.ts todayTechPlan, today's drills). Every cell stays in the matrix: the key pages show
+ * the exercise in each key it belongs to.
+ */
+export function sharedMaterial(cells: readonly Pick<MatrixCell, 'level' | 'group' | 'root' | 'rung'>[]): Map<string, string> {
+  const n = new Map<string, number>();
+  for (const c of cells) {
+    const m = cellMaterial(c);
+    if (m) n.set(m, (n.get(m) ?? 0) + 1);
+  }
+  const out = new Map<string, string>();
+  for (const c of cells) {
+    const m = cellMaterial(c);
+    if ((n.get(m) ?? 0) > 1) out.set(cellKey(c), m);
+  }
+  return out;
+}
+
 const needCmp = (a: MatrixCell, b: MatrixCell): number => a.need.s - b.need.s || a.need.share - b.need.share || a.need.last.localeCompare(b.need.last);
 
 /**
