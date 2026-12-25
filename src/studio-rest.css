@@ -891,13 +891,14 @@
 :root:root .lt-sheet .row .btn.primary { flex: 1; }
 
 /* Owner 2026-12-22 (level test, sight-reading): while a take runs the probe's chips and their legend step aside and the
-   score keeps two whole systems (ScoreView --sys2-h), so the next line is always in view before it is reached. */
+   score keeps two whole systems (ScoreView --sys2-h), so the next line is always in view before it is reached. Not after it: the
+   result shows the systems that fit (TakeStaff --res-h), and two kept there pushed Clear marks and the legend under the strip. */
 :root:root .drill-run.lt2[data-lt-taking] > .lt2-chips,
 :root:root .drill-run.lt2[data-lt-taking] > .lt2-why, /* (read before the take; gone with it, so its result moves nothing) */
 :root:root .drill-run.lt2[data-lt-taking] > .lt2-pclg {
   display: none;
 }
-:root:root .drill-run.lt2[data-lt-taking] .score-view[data-score] {
+:root:root .drill-run.lt2[data-lt-taking] .score-view[data-score]:not([data-review='1'] > *) {
   min-height: min(var(--sys2-h, var(--sys-h, 150px)), 62vh);
 }
 /* (a wide screen: the probe's score is drawn to fit the room the chrome leaves — ScoreView fits two systems into its

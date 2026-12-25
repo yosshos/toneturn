@@ -21,7 +21,7 @@ import { closedIndexOf, hasEdgesInto, pickMatches } from '../offer/graph';
 import { SUB_SPEC_ROWS } from '../offer/subSpecs';
 import { styleOfLevel, type StyleId } from '../styles';
 import { trackRank, type CourseTracks, type TrackRank } from '../trackRecord';
-import { itemTrack, levelsInTracks, stepInTracks } from '../tracks';
+import { formOutOfTracks, formsInTracks, itemTrack, levelsInTracks, stepInTracks } from '../tracks';
 import type { TrackId } from '../styles';
 import type { RungRows, TopRung } from './ladders';
 import { openUntil, topRungs, LATER_MINS } from './topLadder';
@@ -152,7 +152,12 @@ export function narrowKeyIndex(idx: KeyIndex | null, tracks: readonly TrackId[] 
     pages[root] = { major: {}, minor: {}, mmhm: {}, symmetric: {} };
     for (const g of Object.keys(idx.pages[root]) as FacetGroup[]) {
       for (const [role, es] of Object.entries(idx.pages[root][g]) as [FacetRole, KeyEntry[] | undefined][]) {
-        const own = (es ?? []).filter((e) => stepInTracks(e.level.id, tracks, kept));
+        const own = (es ?? [])
+          .filter((e) => stepInTracks(e.level.id, tracks, kept))
+          .flatMap((e) => {
+            const drills = e.drills.filter((d) => !formOutOfTracks(d.spec, e.level.specs, tracks));
+            return drills.length === e.drills.length ? [e] : drills.length ? [{ ...e, level: formsInTracks(e.level, tracks), drills }] : [];
+          });
         if (own.length) pages[root][g][role] = own;
       }
     }
@@ -889,7 +894,7 @@ export function openKeyRungs(fams: FamilyDef[], root: number, group: 'major' | '
     if (!l) return null;
     // the rung's pick, then the row filter (only options whose tonality fits the row; mode views keep their pick)
     const tr = tierOf(r);
-    const specs0 = (pick ? l.specs.filter(pick) : l.specs).filter((sp) => !r || ((!r.pickAt || r.pickAt(sp, tr)) && rowAdmitsSpec(r, sp, group)));
+    const specs0 = (pick ? l.specs.filter(pick) : l.specs).filter((sp) => (!r || ((!r.pickAt || r.pickAt(sp, tr)) && rowAdmitsSpec(r, sp, group))) && !formOutOfTracks(sp, l.specs, opts.tracks?.tracks));
     // block R: the same exercise heard first and continued by ear (its own item ids); the bass standards: each option's
     // offset from its lead sheet, so the chart sounds in the row's key (the minor tunes from the row's minor tonic)
     const stdOf = (x: LevelDef['specs'][number]) => { const o = (x as { option?: number }).option ?? 0; return fam === 'b-std' ? STD_LADDER[o % STD_LADDER.length].key : BASS_STD[o % BASS_STD.length].key; };

@@ -1,6 +1,9 @@
 // Technique drills (spec AI): the hub (today's items, families, the technique map), a family's levels with the
 // 12-key heat map, the run loop with the tempo ladder, drills settings, calibration and the drill creator.
 
+import { RunGuard, WaitingScreen } from './ErrorBoundary';
+import { HeldBack } from './HeldBack';
+import { areaHold } from '../engine/areaHold';
 import { handsServed, lineOnly } from '../engine/drills/handsServed';
 import { subGapShares } from '../engine/practice/subGate';
 import { activeSteps } from '../engine/practice/planStep';
@@ -19,7 +22,6 @@ import { holdTaking, useMenuAway, useTakeFrame } from './takeFrame';
 import { useWide } from './pageRoom';
 import type { Starts } from '../storage/testRows';
 import { legacyStarts, startsMirror } from '../storage/drillStarts';
-import { reportError } from '../cloud/errlog';
 import { areasOf, channelOfArea } from '../engine/areaMap';
 import { isOwn } from '../engine/drills/ownFingering';
 import { pianoTouch } from '../engine/drills/touch';
@@ -220,7 +222,7 @@ import { drillPaceOf } from '../engine/mastery/rateEvents';
 import { areaOf as itemAreaOf } from '../engine/snapshot';
 import { SoloChorusEditor } from './SoloChorus';
 import { PART_NAME, songDrill } from '../engine/drills/songDrills';
-import { Component, Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { theoryForDrill } from './TheoryHelp';
 import { useLessonLink } from './LessonLink';
 import { drillTakeMs } from './takeClock';
@@ -1531,7 +1533,7 @@ function DrillsScreen({ starts, testClean, tested = false, lang, settings, onSet
           key={view.coach ? `coach:${view.coach.id}:${view.rk ?? ''}:${view.today ? 'today' : ''}${view.openedAt ?? ''}` : 'run'}
           freshCoach={view.reopened && view.rk ? () => rebuildCoach(view.rk!) : undefined}
           coach={view.coach}
-          coachBg={view.coach ? { ...coachBackground(settings, ds, view.coach.id, techTier, starts, tested), ...subWOf(pianoGatesOf(settings, ds, items, starts)), ...(rate && rate.pace > 1 ? { pace: rate.pace } : {}), ...(view.ladder ? { noProbe: true, skilled: techTier >= 2 || keysAdvanced, minutes: dailyMinutesOf(settings) } : {}), ...(view.today ? { noProbe: true, walk: true, resumeAt: view.today.at, minutes: view.today.minutes } : {}), ...(view.block ? { noProbe: true, block: true, minutes: view.block.minutes, ...(view.block.walk ? { walk: true, resumeAt: 0 } : {}), ...(view.block.exact ? { exact: true } : {}), ...(view.block.assign ? { allForms: true } : {}) } : {}), ...(inJazz(settings, courseOfInstrument(ds.instrument)) ? { jazz: true } : {}), ...(ds.variations === false ? { noVary: true } : {}), ...((view.block ? !!view.block.gate : !view.ladder && !view.today) && ds.instrument !== 'drums' ? { gate: ds.instrument ?? 'piano' } : {}), ...(!view.ladder && !view.today && !view.block && view.rk?.startsWith('fam:') ? { spiral: true } : {}), ...(view.block?.walk && !view.block.exact ? { spiral: true } : {}), ...(view.startKey !== undefined ? { startKey: view.startKey } : {}), ...(view.startStep ? { startStep: view.startStep, startSpec: view.startSpec } : {}) } : undefined}
+          coachBg={view.coach ? { ...coachBackground(settings, ds, view.coach.id, techTier, starts, tested), ...subWOf(pianoGatesOf(settings, ds, items, starts)), ...(rate && rate.pace > 1 ? { pace: rate.pace } : {}), ...(view.ladder ? { noProbe: true, skilled: techTier >= 2 || keysAdvanced, minutes: dailyMinutesOf(settings) } : {}), ...(view.today ? { noProbe: true, walk: true, resumeAt: view.today.at, minutes: view.today.minutes } : {}), ...(view.block ? { noProbe: true, block: true, minutes: view.block.minutes, ...(view.block.walk ? { walk: true, resumeAt: 0 } : {}), ...(view.block.exact ? { exact: true } : {}), ...(view.block.assign ? { allForms: true } : {}) } : {}), ...(inJazz(settings, courseOfInstrument(ds.instrument)) ? { jazz: true } : hasTracks(courseOfInstrument(ds.instrument)) ? { noJazz: true } : {}), ...(ds.variations === false ? { noVary: true } : {}), ...((view.block ? !!view.block.gate : !view.ladder && !view.today) && ds.instrument !== 'drums' ? { gate: ds.instrument ?? 'piano' } : {}), ...(!view.ladder && !view.today && !view.block && view.rk?.startsWith('fam:') ? { spiral: true } : {}), ...(view.block?.walk && !view.block.exact ? { spiral: true } : {}), ...(view.startKey !== undefined ? { startKey: view.startKey } : {}), ...(view.startStep ? { startStep: view.startStep, startSpec: view.startSpec } : {}) } : undefined}
           onCoachStep={view.today && today ? (step) => setPlanAt(today.day, step) : undefined}
           jump={runJump}
           backTo={runBack ? { label: runBack.label, go: () => goBackRun(runBack) } : undefined}
@@ -1852,20 +1854,6 @@ function reopenRun(): View | null {
   const o = loadOpenRun();
   const v = o && !o.session ? loadCoachRun(o.key) : null;
   return o && v ? { k: 'run', queue: [], i: 0, from: typeof o.backKey === 'number' ? { k: 'keypage', root: o.backKey } : { k: 'hub' }, coach: v.fam, ...(o.ladder ? { ladder: true } : {}), ...(o.today ? { today: { at: 0, minutes: 0 } } : {}), rk: o.key, reopened: true, ...(o.back ? { back: o.back } : {}), ...(typeof o.startKey === 'number' ? { startKey: o.startKey } : {}), ...(o.startStep ? { startStep: o.startStep, startSpec: o.startSpec } : {}) } : null;
-}
-/** A run screen that throws (never expected — a safety net) goes back instead of leaving the screen blank. */
-class RunGuard extends Component<{ children: ReactNode; onError: () => void }, { failed: boolean }> {
-  state = { failed: false };
-  static getDerivedStateFromError() {
-    return { failed: true };
-  }
-  componentDidCatch(error: unknown) {
-    reportError(error, 'boundary');
-    this.props.onError();
-  }
-  render() {
-    return this.state.failed ? null : this.props.children;
-  }
 }
 /** The local day ('YYYY-MM-DD'). */
 const localDayOf = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -5657,7 +5645,7 @@ function TechLevelTest({ onTestEnd, onTestActive, ...p }: LevelTestProps & { bas
 
 /** The level test's words (docs/mock-level-test.html W; SPEC-LEVEL-TEST-ADAPTIVE §6.3). Areas are English names in their
  *  own isolate; a unit's name is the registry's per language. */
-const LT_TX = {
+export const LT_TX = {
   en: {
     areaNote: 'This test places the area. The next level itself opens by practice.',
     intro: 'One take per check, at the level’s own tempo. A clean take goes up, a miss comes down, until your level is found. About 20 minutes a part; it stops and resumes any time.',
@@ -5667,7 +5655,7 @@ const LT_TX = {
     skip: 'Skip the test',
     tooHard: TOO_HARD.en,
     lvl: (n: number) => `Level\u00a0${n}`,
-    prog: (d: number, g: number, m: number) => `${d === 1 ? 'One sub-area' : countNoun(d, 'sub-areas', 'en')} done · ${g} to go · ${m} min left`,
+    prog: (d: number, g: number, m: number) => `${d === 1 ? 'One sub-area' : countNoun(d, 'sub-areas', 'en')} done\u00a0· ${g} to go\u00a0· ${m} min left`,
     progFirst: (n: number, m: number) => `${n === 1 ? 'One sub-area' : countNoun(n, 'sub-areas', 'en')} · ${testHeaderLine('en', { minutes: m, parts: 1 })}`,
     tempo: (n: number) => `· Level\u00a0${n} tempo`,
     major: 'major',
@@ -5708,7 +5696,8 @@ const LT_TX = {
     takes: (n: number) => (n === 1 ? 'One take' : `${n} takes`),
     xpNote: '4 a clean take, 2 almost, 1 otherwise',
     bonus: 'Test bonus',
-    placedArea: (n: number) => `Placed: Level\u00a0${n}`,
+    placedArea: (n: number) => (n <= 0 ? 'Placed: First steps' : `Placed: Level\u00a0${n}`),
+    placedSub: (n: number) => (n <= 0 ? 'First steps' : `Level\u00a0${n}`),
     areaStart: 'just starting',
     rep: 'Repertoire: measured by your pieces',
     practise: 'Start practicing',
@@ -5728,7 +5717,7 @@ const LT_TX = {
     lgOwnTake: 'The baseline from the other takes, then one or two takes of its own for what they cannot show (swing, contrast, pedal).',
     lgCapped: 'Not tested above what it builds on proved. When that rises, test it again with one tap.',
     // the level number never wraps away from its word (a no-break space): "Level\u00a04." stays on one line
-    readBehind: (r: number | null, all: boolean) => `${r === null ? 'is just starting' : `is behind: Level\u00a0${r}`}; ${all ? 'every other area' : 'most other areas'} came out higher.`,
+    readBehind: (r: number | null, all: boolean) => `${r === null || r <= 0 ? 'is just starting' : `is behind: Level\u00a0${r}`}; ${all ? 'every other area' : 'most other areas'} came out higher.`,
     lgAfter: 'Its exercises build on an area not proven yet; it joins when that area reaches its level.',
     lgStart: 'Its first level is still ahead; practice starts there.',
     lgPractice: 'One take cannot judge it; your practice measures it.',
@@ -5742,7 +5731,7 @@ const LT_TX = {
     skip: 'לדלג על המבחן',
     tooHard: TOO_HARD.he,
     lvl: (n: number) => `רמה\u00a0${n}`,
-    prog: (d: number, g: number, m: number) => `${d === 1 ? 'תת־תחום אחד נעשה' : `${d} תת־תחומים נעשו`} · עוד ${g} · עוד ${m} דק׳`,
+    prog: (d: number, g: number, m: number) => `${d === 1 ? 'תת־תחום אחד נעשה' : `${d} תת־תחומים נעשו`}\u00a0· עוד ${g}\u00a0· עוד ${m} דק׳`,
     progFirst: (n: number, m: number) => `${n === 1 ? 'תת־תחום אחד' : `${n} תת־תחומים`} · ${testHeaderLine('he', { minutes: m, parts: 1 })}`,
     tempo: (n: number) => `· קצב של רמה\u00a0${n}`,
     major: 'מז׳ור',
@@ -5782,7 +5771,8 @@ const LT_TX = {
     takes: (n: number) => (n === 1 ? 'ניסיון אחד' : `${n} ניסיונות`),
     xpNote: '4 לניסיון נקי, 2 לכמעט, 1 לשאר',
     bonus: 'בונוס מבחן',
-    placedArea: (n: number) => `שיבוץ: רמה\u00a0${n}`,
+    placedArea: (n: number) => (n <= 0 ? 'שיבוץ: צעדים ראשונים' : `שיבוץ: רמה\u00a0${n}`),
+    placedSub: (n: number) => (n <= 0 ? 'צעדים ראשונים' : `רמה\u00a0${n}`),
     areaStart: 'בהתחלה',
     rep: 'נמדד לפי היצירות שלך',
     practise: 'לתרגל',
@@ -5801,7 +5791,7 @@ const LT_TX = {
     lgFromOther: 'נמדד בתוך הניסיונות של תתי־התחומים האחרים (זמן רק מניסיונות בלי צליל שגוי); בלי ניסיון נפרד.',
     lgOwnTake: 'הבסיס מהניסיונות האחרים, ועוד ניסיון אחד או שניים משלו למה שהם לא מראים (סווינג, ניגוד, פדל).',
     lgCapped: 'לא נבדק מעל מה שהוא בנוי עליו. כשזה עולה, אפשר לבדוק אותו שוב בנגיעה.',
-    readBehind: (r: number | null, all: boolean) => `${r === null ? 'רק מתחילה' : `מאחור: רמה\u00a0${r}`}; ${all ? 'כל שאר התחומים יצאו' : 'רוב התחומים האחרים יצאו'} גבוהים יותר.`,
+    readBehind: (r: number | null, all: boolean) => `${r === null || r <= 0 ? 'רק מתחילה' : `מאחור: רמה\u00a0${r}`}; ${all ? 'כל שאר התחומים יצאו' : 'רוב התחומים האחרים יצאו'} גבוהים יותר.`,
     lgAfter: 'התרגילים שלו בנויים על תחום שעוד לא הוכח; הוא נכנס כשהתחום הזה מגיע לרמה שלו.',
     lgStart: 'הרמה הראשונה שלו עוד לפניך; התרגול מתחיל שם.',
     lgPractice: 'ניסיון אחד לא מספיק כדי לשפוט אותו; התרגול שלך מודד אותו.',
@@ -6247,7 +6237,7 @@ function SectionLevelTest({ autoBegin, lang, ds, lickBook, cal, items, onTake, o
       </div>
     );
   }
-  if (!probe || !unit || !drill) return null;
+  if (!probe || !unit || !drill) return <WaitingScreen onHome={onDone} />;
   // what is played, by its own name ("C phrygian", "B♭ chromatic"), never the key read as major (playedKey.ts)
   const played = inst === 'drums' ? null : playedKey(drill);
   const keyTxt = played?.key ?? null;
@@ -6442,11 +6432,11 @@ function LevelTestResultView({ lang, course, units, run, takes, xp, bonus, compl
       right = <span className="lt2-stag">{tx.areaStart}</span>;
       rowMarks.add('start');
     } else if (u.how === 'agreed') {
-      right = <span className="lt2-plc agreed">{tx.lvl(u.level)}</span>;
+      right = <span className="lt2-plc agreed">{tx.placedSub(u.level)}</span>;
       rowMarks.add('agreed');
       plain = true;
     } else {
-      right = <span className="lt2-plc">{tx.lvl(u.level)}</span>;
+      right = <span className="lt2-plc">{tx.placedSub(u.level)}</span>;
       if (u.how === 'passive' || u.how === 'passive-low') {
         extra = <small className="w">{tx.fromOther}</small>;
         rowMarks.add('passive');
@@ -6495,6 +6485,7 @@ function LevelTestResultView({ lang, course, units, run, takes, xp, bonus, compl
           {before && a.t !== null && (before[a.area] ?? null) !== null && before[a.area] !== a.t && <span className="lt2-chg">{tx.was(before[a.area]!)}</span>}
         </div>
         {w?.extra && <p className="lt2-wmark">{w.extra}</p>}
+        <HeldBack hold={areaHold(a.t, (byArea.get(a.area) ?? []).filter((u) => u.how !== 'just').map((u) => ({ id: u.key, level: isPlacedHow(u.how) ? u.level : null })))} name={nameOf} lang={lang === 'he' ? 'he' : 'en'} className="lt2-wmark" />
         {rows}
         {rm}
       </div>

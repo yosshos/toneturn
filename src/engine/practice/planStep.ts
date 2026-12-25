@@ -121,7 +121,7 @@ export type StepForm = 'basic' | 'full';
  * level or above; with no open level below, every exercise but the simplest one (`load`: its notes, both hands counted
  * twice), in its basic form. Harder: everything under the unit's top open level; with one level only, the full form.
  */
-export function heldBy(cands: readonly StepCand[], steps: Readonly<Record<string, -1 | 1>>, load: (id: string) => number, /** The top level of the unit's window now (a lick placed by its row carries a level past it). */ cap: (unit: string) => number = () => Infinity): { held: Set<string>; form: Map<string, StepForm> } {
+export function heldForStep(cands: readonly StepCand[], steps: Readonly<Record<string, -1 | 1>>, load: (id: string) => number, /** The top level of the unit's window now (a lick placed by its row carries a level past it). */ cap: (unit: string) => number = () => Infinity): { held: Set<string>; form: Map<string, StepForm> } {
   const out = new Set<string>();
   const form = new Map<string, StepForm>();
   for (const [u, d] of Object.entries(steps)) {

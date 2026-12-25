@@ -1,5 +1,5 @@
 import { test } from '@playwright/test';
-import { goTo, jazzLearner, open, replan } from './kit';
+import { goTo, jazzLearner, open, replan, savedBlocks } from './kit';
 
 // A workout running over midnight (reviewer 3, 2026-12-25: the page went blank around midnight and stayed blank after a reload). The
 // page's clock is moved, its rate is real: it starts at 23:58, a block changes before 00:00 and one after it; then two reloads, the
@@ -38,24 +38,27 @@ test('a workout over midnight, then a reload', async ({ page }) => {
     await run.shot(when.replace(/\W+/g, '-'));
     if (s.main < 40) run.fault(`${when}: the page is blank`);
   };
+  // a reload builds the whole app again (many seconds from the dev server): the page has a minute to come, and it says how long it took
+  const reload = async (when: string) => {
+    const t = Date.now();
+    await page.reload();
+    const came = await page.waitForFunction(() => (document.querySelector('main') as HTMLElement | null)?.innerText.trim().length! > 40, null, { timeout: 60_000 }).then(() => true, () => false);
+    run.log(`${when}: ${came ? `the page came after ${((Date.now() - t) / 1000).toFixed(1)} s` : 'nothing after 60 s'}`);
+    await look(when);
+  };
   await jazzLearner(page, { minutes: 15 });
   await goTo(page, '#/home');
   await page.locator('.wk-start').first().waitFor({ timeout: 90_000 });
   await page.locator('.wk-start').first().click();
   await page.waitForTimeout(1200);
-  const cell = (id: string, root = 0) => ({ kind: 'rung', rung: id, group: 'major', cells: [`major:${root}:${id}`] });
-  await replan(page, [
-    { id: 'da-technique', target: { ...cell('scales-9'), axis: 'technique' }, minutes: 1 },
-    { id: 'da-harmony', target: { ...cell('voicings-1'), axis: 'harmony' }, minutes: 1 },
-    { id: 'da-improv', target: { ...cell('k-istage-1'), axis: 'improv' }, minutes: 2 },
-    { id: 'da-reading', target: { kind: 'family', family: 'k-read', sight: true, axis: 'reading' }, minutes: 3 },
-  ] as never);
+  // the app's own plan, its first blocks a minute long: the block changes before midnight and again after it
+  const plan = await savedBlocks(page);
+  await replan(page, plan.map((b, i) => ({ ...b, minutes: i < 2 ? 1 : 4 })));
   await look('started');
   await run.drive({ plan: () => ({ how: 'clean' }), ms: 230_000 });
   await look('after midnight');
-  await page.reload();
-  await page.waitForTimeout(4000);
-  await look('reloaded');
+  await reload('reloaded');
+  await reload('reloaded again');
   await goTo(page, '#/home');
   await look('today');
   await page.locator('.wk-start, [data-wk-continue]').first().click({ timeout: 5000 }).catch(() => {});
