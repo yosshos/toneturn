@@ -1,0 +1,533 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`one take writer > a session of every kind of take stores what the screens stored, after each take 1`] = `
+[
+  [
+    "string",
+    {
+      "activeCourse": "string",
+      "courses": [
+        "string",
+      ],
+      "firstUseAt": "null",
+      "inputLang": "string",
+      "mode": "string",
+      "naming": "string",
+      "outputLang": "string",
+      "progressEpoch": "string",
+      "reducedMotion": "null",
+      "reminderHour": "number",
+      "seenVersion": "null",
+      "tapLatencyMs": "number",
+      "timedScoring": "null",
+      "uiLang": "string",
+      "version": "number",
+      "voiceConsent": "boolean",
+      "voiceGender": "string",
+      "voices": {
+        "en": "null",
+        "he": "null",
+      },
+    },
+  ],
+  [
+    "string",
+    {
+      "applied": [
+        "string",
+      ],
+      "axisRows": {
+        "ax:ear:log:round:intervals": {
+          "kind": "string",
+          "rounds": [
+            {
+              "abandonCount": "number",
+              "answered": "number",
+              "area": "string",
+              "closedAt": "null",
+              "deviceId": "string",
+              "id": "string",
+              "llr": "number",
+              "localDay": "string",
+              "offerableDays": "number",
+              "resumed": "boolean",
+              "retry": "boolean",
+              "score": "number",
+              "shown": "boolean",
+              "startedAt": "number",
+              "status": "string",
+              "t": "number",
+              "warm": "boolean",
+            },
+          ],
+        },
+        "ax:ear:log:trial:intervals:#": {
+          "kind": "string",
+          "trials": [
+            {
+              "aided": "boolean",
+              "area": "string",
+              "at": "number",
+              "cold": "boolean",
+              "ex": "string",
+              "id": "string",
+              "k": "number",
+              "s": "number",
+              "t": "number",
+              "twoChoice": "boolean",
+              "v": "number",
+            },
+          ],
+        },
+        "ax:guitar:log:improv": {
+          "kind": "string",
+          "log": [
+            {
+              "at": "number",
+              "cards": [],
+              "cardsPass": "boolean",
+              "clean": "boolean",
+              "fresh": "boolean",
+              "key": "number",
+              "level": "number",
+              "lineKey": "string",
+              "novel": "boolean",
+              "score": "number",
+              "takeId": "string",
+              "tier": "number",
+            },
+          ],
+        },
+        "ax:keys:log:improv": {
+          "kind": "string",
+          "log": [
+            {
+              "at": "number",
+              "cards": [],
+              "cardsPass": "boolean",
+              "clean": "boolean",
+              "fresh": "boolean",
+              "key": "number",
+              "level": "number",
+              "lineKey": "string",
+              "novel": "boolean",
+              "score": "number",
+              "takeId": "string",
+              "tier": "number",
+            },
+          ],
+        },
+        "ax:keys:log:round:improv": {
+          "kind": "string",
+          "recs": [
+            {
+              "area": "string",
+              "course": "string",
+              "deviceId": "string",
+              "id": "string",
+              "items": [
+                "string",
+              ],
+              "kind": "string",
+              "retry": "boolean",
+              "shown": "boolean",
+              "startedAt": "number",
+              "status": "string",
+              "t": "number",
+              "takes": [
+                {
+                  "at": "number",
+                  "exerciseId": "string",
+                  "key": "number",
+                  "tier": "number",
+                  "verdict": "string",
+                },
+              ],
+              "v": "number",
+            },
+          ],
+        },
+      },
+      "badgeFacts": {
+        "rangeNotes": {
+          "at": "string",
+          "v": "number",
+        },
+        "vocal:#": {
+          "at": "string",
+          "v": "number",
+        },
+      },
+      "counts": {
+        "lessons": "number",
+      },
+      "daily": {
+        "<day>": {
+          "answers": [
+            "string",
+          ],
+          "band": "string",
+          "points": "number",
+          "text": "string",
+          "times": [
+            "number",
+          ],
+        },
+      },
+      "firstRow": {
+        "voice": {
+          "at": "string",
+          "id": "string",
+        },
+      },
+      "gameTiers": {
+        "daily": {
+          "at": "string",
+          "best": {
+            "f": "number",
+            "pp": "number",
+          },
+          "cleared": "null",
+          "recent": {
+            "f": [
+              "number",
+            ],
+            "pp": [
+              "number",
+            ],
+          },
+          "runs": "number",
+        },
+        "ghost": {
+          "at": "string",
+          "best": {
+            "mf": "number",
+            "pp": "number",
+          },
+          "cleared": "null",
+          "recent": {
+            "mf": [
+              "number",
+            ],
+            "pp": [
+              "number",
+            ],
+          },
+          "runs": "number",
+        },
+        "melody": {
+          "at": "string",
+          "best": {
+            "p": "number",
+          },
+          "cleared": "null",
+          "recent": {
+            "p": [
+              "number",
+            ],
+          },
+          "runs": "number",
+        },
+        "truefalse": {
+          "at": "string",
+          "best": {
+            "mp": "number",
+          },
+          "cleared": "null",
+          "recent": {
+            "mp": [
+              "number",
+            ],
+          },
+          "runs": "number",
+        },
+      },
+      "games": {
+        "melody": "number",
+        "rhythm": "number",
+      },
+      "ghosts": {
+        "mixed:#": {
+          "answers": [
+            {
+              "answer": "null",
+              "timeMs": "null",
+            },
+            {
+              "answer": "number",
+              "timeMs": "number",
+            },
+            {
+              "answer": "string",
+              "timeMs": "number",
+            },
+          ],
+          "at": "string",
+          "points": "number",
+          "seed": "number",
+        },
+        "mixed:#:mf": {
+          "answers": [
+            {
+              "answer": "null",
+              "timeMs": "null",
+            },
+            {
+              "answer": "number",
+              "timeMs": "number",
+            },
+            {
+              "answer": "string",
+              "timeMs": "number",
+            },
+          ],
+          "at": "string",
+          "points": "number",
+          "seed": "number",
+        },
+      },
+      "history": [
+        {
+          "completedAt": "string",
+          "course": "string",
+          "firstTry": "number",
+          "items": [
+            {
+              "correct": "boolean",
+              "difficulty": "number",
+              "id": "string",
+              "score": "number",
+              "skill": "string",
+              "tag": "string",
+            },
+          ],
+          "lessonId": "string",
+          "lessonVersion": "number",
+          "missed": [],
+          "sessionId": "string",
+          "total": "number",
+          "xp": "number",
+        },
+        {
+          "completedAt": "string",
+          "course": "string",
+          "firstTry": "number",
+          "lessonId": "string",
+          "lessonVersion": "number",
+          "missed": [],
+          "sessionId": "string",
+          "total": "number",
+          "xp": "number",
+        },
+      ],
+      "lessons": {
+        "game-daily": {
+          "best": "number",
+          "completions": "number",
+          "lastAt": "string",
+        },
+        "game-ghost": {
+          "best": "number",
+          "completions": "number",
+          "lastAt": "string",
+        },
+        "game-melody": {
+          "best": "number",
+          "completions": "number",
+          "lastAt": "string",
+        },
+        "game-truefalse": {
+          "best": "number",
+          "completions": "number",
+          "lastAt": "string",
+        },
+        "vocal-f-#": {
+          "best": "number",
+          "completions": "number",
+          "lastAt": "string",
+        },
+        "vocal-warmup": {
+          "best": "number",
+          "completions": "number",
+          "lastAt": "string",
+        },
+      },
+      "peaks": {
+        "intervals": {
+          "at": "string",
+          "r": "number",
+        },
+        "overall": {
+          "at": "string",
+          "r": "number",
+        },
+      },
+      "puzzles": {},
+      "ratingBase": {
+        "n": "number",
+        "ratings": {},
+        "upTo": "null",
+      },
+      "ratingEvents": [
+        {
+          "at": "string",
+          "correct": "boolean",
+          "difficulty": "number",
+          "id": "string",
+          "score": "number",
+          "skill": "string",
+          "src": "string",
+        },
+        {
+          "at": "string",
+          "correct": "boolean",
+          "difficulty": "number",
+          "id": "string",
+          "skill": "string",
+          "src": "string",
+        },
+      ],
+      "records": {
+        "run": {
+          "at": "string",
+          "n": "number",
+        },
+        "runCur": "number",
+      },
+      "resultAreas": {
+        "#-#": {
+          "pitch": "number",
+        },
+      },
+      "resultDays": {
+        "<day>": {
+          "at": "string",
+          "id": "string",
+          "ms": "number",
+          "n": "number",
+        },
+      },
+      "review": [],
+      "snapshots": [
+        {
+          "ratings": {
+            "intervals": "number",
+            "rhythm": "number",
+            "sequences": "number",
+            "timing": "number",
+          },
+          "week": "string",
+        },
+      ],
+      "stats": {
+        "days": [
+          "string",
+        ],
+        "goodSessions": "number",
+        "xpByDay": {
+          "<day>": "number",
+        },
+      },
+      "statsDays": {
+        "<day>": {
+          "byArea": {
+            "memory": [
+              "number",
+            ],
+            "pitch": [
+              "number",
+            ],
+            "time": [
+              "number",
+            ],
+          },
+          "bySkill": {
+            "intervals": [
+              "number",
+            ],
+            "rhythm": [
+              "number",
+            ],
+            "sequences": [
+              "number",
+            ],
+            "timing": [
+              "number",
+            ],
+            "vocal": [
+              "number",
+            ],
+          },
+          "bySkillR": {
+            "intervals": "number",
+            "rhythm": "number",
+            "sequences": "number",
+            "timing": "number",
+            "vocal": "number",
+          },
+          "correct": "number",
+          "items": "number",
+          "ms": "number",
+          "o": "number",
+          "sessions": "number",
+          "xp": "number",
+        },
+      },
+      "statsHours": {
+        "n": [
+          "number",
+        ],
+        "ok": [
+          "number",
+        ],
+      },
+      "tfBest": {
+        "#": "number",
+        "mp": "number",
+      },
+      "tierRuns": [
+        {
+          "at": "string",
+          "course": "string",
+          "game": "string",
+          "pass": "boolean",
+          "tier": "string",
+        },
+      ],
+      "version": "number",
+      "vocal": {
+        "best": {
+          "a": "number",
+          "b": "number",
+          "c": "number",
+          "r": "number",
+        },
+        "passed": [
+          "number",
+        ],
+        "rangeMap": {
+          "#": "number",
+        },
+        "takes": [
+          {
+            "agc": "boolean",
+            "at": "string",
+            "item": "string",
+            "level": "number",
+            "m": {
+              "hit": "number",
+            },
+            "score": "number",
+          },
+        ],
+      },
+      "weekGains": {
+        "<day>": {
+          "rating": "number",
+        },
+      },
+      "xp": "number",
+    },
+  ],
+]
+`;
