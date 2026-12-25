@@ -6,6 +6,8 @@
 // should move smoothly: on average at most `tol` semitones a voice from the chord before (voiceLead.ts tolerance idea);
 // a jumpier change makes the take "almost". Timed takes: one chord a bar on the click; rubato: each chord when ready.
 
+import { spreadRoom, type LevelLimits } from '../verdict/levelLimits';
+import { spreadSay } from '../verdict/say';
 import { holds, vchord, readChord } from '../voicing';
 import type { Drill, NoteResult, PlayedNote, TakeMetrics, Verdict } from './types';
 import { expTimeMs, npsOf, tempoBand, thresholds } from './analyze';
@@ -114,7 +116,7 @@ function voicingsOf(drill: Drill, bpm: number, played: PlayedNote[], rubato: boo
 }
 
 /** One take of the free held-note item. */
-export function analyzeHeldChoiceTake(drill: Drill, bpm: number, played: PlayedNote[], opts: { rubato?: boolean } = {}): TakeMetrics {
+export function analyzeHeldChoiceTake(drill: Drill, bpm: number, played: PlayedNote[], opts: { rubato?: boolean; room?: LevelLimits } = {}): TakeMetrics {
   const g = drill.goal.ct!;
   const rubato = !!opts.rubato;
   const { voicings, onsets, extra, added } = voicingsOf(drill, bpm, played, rubato);
@@ -127,7 +129,8 @@ export function analyzeHeldChoiceTake(drill: Drill, bpm: number, played: PlayedN
   const devs = onsets.map((o, k) => (o !== null && !rubato ? o - T[k] : null));
   const dv = devs.filter((d): d is number => d !== null);
   const nps = npsOf(drill, bpm);
-  const th = thresholds(tempoBand(nps));
+  const every = thresholds(tempoBand(nps));
+  const th = opts.room ? { ...every, sd: Math.max(every.sd, spreadRoom(opts.room, 1000 / Math.max(0.1, nps), 60000 / bpm)), hands: Math.max(every.hands, opts.room.hands) } : every;
   const timingSD = !rubato && dv.length >= 3 ? sd(dv) : null;
   const jumpy = steps.filter((s) => s.kind === 'ok' && s.motion !== null && s.motion > g.tol);
   const bad = steps.findIndex((s) => s.kind !== 'ok');
@@ -141,7 +144,7 @@ export function analyzeHeldChoiceTake(drill: Drill, bpm: number, played: PlayedN
           ? { en: `Eight chords, ${heldName} on top`, he: `שמונה אקורדים, ${heldName} למעלה` }
           : extra > 0
             ? { en: `${extra} extra note${extra === 1 ? '' : 's'}`, he: `${extra} צלילים מיותרים` }
-            : { en: `Timing spread ${Math.round(timingSD ?? 0)} ms`, he: `פיזור תזמון ${Math.round(timingSD ?? 0)} ms` };
+            : spreadSay(timingSD ?? 0);
   // owner rule 2026-12-11: what it should have been (engine/diagnose/missWhy.ts)
   const whyAim =
     verdict === 'clean'

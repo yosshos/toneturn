@@ -1,5 +1,7 @@
 // YIN monophonic pitch detector over a PCM frame. Pure; runs in tests on synthetic fixtures.
 
+import { INSTRUMENT_DEFS, type MicProfile } from './registry';
+
 export interface PitchFrame {
   hz: number | null; // null when unvoiced / low confidence
   confidence: number; // 1 - aperiodicity, 0..1
@@ -46,10 +48,14 @@ export function spectralCentroid(specDb: Float32Array, sampleRate: number, fftSi
   return den > 1e-9 ? num / den : null;
 }
 
-/** Bass capture settings (BASS_AUDIT A1): floor 28 Hz (22 Hz on a 5- / 6-string), a 4096-sample window. */
-export function bassPitchOpts(lowB = false): { minHz: number; fftSize: number } {
-  return { minHz: lowB ? 22 : 28, fftSize: 4096 };
+/** The capture of an instrument under the shared one's reach (registry `mic.low`; the basses, BASS_AUDIT A1): its lowest pitch,
+ *  lower still when `lowest` (its lowest open string, MIDI) needs it, and the frame. null = the shared capture hears it. */
+export function lowPitchOpts(mic: MicProfile, lowest: number | null = null): { minHz: number; fftSize: number } | null {
+  const l = mic.low;
+  return l && { minHz: lowest !== null && lowest < l.string ? l.stringHz : l.minHz, fftSize: l.fftSize };
 }
+/** The bass's, for the screens that still name it (W6, the ui half reads `lowPitchOpts`). */
+export const bassPitchOpts = (lowB = false): { minHz: number; fftSize: number } => lowPitchOpts(INSTRUMENT_DEFS.bass.profile.mic, lowB ? 0 : null)!;
 
 /**
  * @param threshold absolute YIN threshold (0.1–0.2 typical)

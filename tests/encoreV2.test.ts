@@ -3,6 +3,7 @@
 // instrument, and the wiring (drills, events, key mastery, the courses' rows).
 import { afterEach, describe, expect, it } from 'vitest';
 import { audioNotes, cleanUp, firstSound, gateOf, noiseFloor, polyphony, tuningOffset, UNCLEAR, type AFrame, type AudioNote } from '../src/engine/encore/audio';
+import { INSTRUMENT_DEFS } from '../src/engine/registry';
 import { movedShape, neckStats, resetInstrumentCtx, setInstrumentCtx, singerRange, voiceOctave, voiceStats } from '../src/engine/encore/placement';
 import { forInstrument, keyOrder, keysInRange, keysNeeded, phraseDrill, phraseNeck, phrasePitches, phraseRank, promotion, shiftTo } from '../src/engine/encore/phrase';
 import { neckCost, phraseDifficulty, physicalCost, voiceCost, type DNote } from '../src/engine/encore/difficulty';
@@ -303,19 +304,20 @@ describe('voice: the singer\'s range (§7.4)', () => {
 
 // ───────────────────────────── physical cost per instrument (§10.3) ─────────────────────────────
 
+const NECK = { guitar: INSTRUMENT_DEFS.guitar.profile.neck, bass: INSTRUMENT_DEFS.bass.profile.neck };
 const dn = (xs: [number, number, number, number?, number?][]): DNote[] => xs.map(([midi, beat, dur, string, fret]) => ({ midi, beat, dur, hand: 'R', ...(string ? { string, fret } : {}) }));
 
 describe('physical cost per instrument (§10.3)', () => {
   it('guitar: a line in one position costs little; shifts and string skips cost more', () => {
     const inPos = dn([[57, 0, 0.5, 4, 7], [60, 0.5, 0.5, 3, 5], [62, 1, 0.5, 3, 7], [64, 1.5, 0.5, 2, 5], [65, 2, 0.5, 2, 6], [67, 2.5, 0.5, 1, 3 + 0]]);
     const jumpy = dn([[57, 0, 0.5, 6, 17], [60, 0.5, 0.5, 3, 5], [62, 1, 0.5, 5, 17], [64, 1.5, 0.5, 2, 5], [65, 2, 0.5, 4, 15], [67, 2.5, 0.5, 1, 3]]);
-    expect(neckCost(inPos, 4, 'guitar')).toBeLessThan(40);
-    expect(neckCost(jumpy, 4, 'guitar')).toBeGreaterThan(neckCost(inPos, 4, 'guitar') + 60);
-    expect(neckCost(jumpy, 4, 'guitar')).toBeLessThanOrEqual(250);
+    expect(neckCost(inPos, 4, NECK.guitar)).toBeLessThan(40);
+    expect(neckCost(jumpy, 4, NECK.guitar)).toBeGreaterThan(neckCost(inPos, 4, NECK.guitar) + 60);
+    expect(neckCost(jumpy, 4, NECK.guitar)).toBeLessThanOrEqual(250);
   });
   it('bass: the same stretch costs more than on guitar (wider frets)', () => {
     const stretch = dn([[40, 0, 1, 3, 2], [45, 1, 1, 3, 7], [41, 2, 1, 3, 3], [46, 3, 1, 3, 8]]);
-    expect(neckCost(stretch, 4, 'bass')).toBeGreaterThan(neckCost(stretch, 4, 'guitar'));
+    expect(neckCost(stretch, 4, NECK.bass)).toBeGreaterThan(neckCost(stretch, 4, NECK.guitar));
   });
   it('voice: the top of the range, long breaths and leaps cost more; the middle little', () => {
     const r = { low: 55, high: 71 };

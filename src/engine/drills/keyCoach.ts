@@ -61,6 +61,7 @@ export function missDrop(nps: number, per = 1): number {
   return ((mark ?? gridBelow(cur)) * per) / 60;
 }
 import { CROSS_RHYTHM_BRIEF, CROSS_RHYTHM_FROM_TIER, hasTripletOnsets, hasUnevenOnsets, isCrossRhythm } from './crossRhythm';
+import { profileOf } from '../registry/owner';
 
 type Order = DrillSettings['keyOrder'];
 
@@ -1143,6 +1144,17 @@ function keySelect(fam: FamilyDef, c: CoachState, items: Record<string, ItemStat
     const l = fam.levels[speedOf(v)];
     return l.specs.some((_, k) => (items[stageDrill(l, k).itemId]?.cleanBpm ?? 0) > 0);
   });
+  // the set's least needed element: never the scale, the lead, a must or a short visit
+  const leastNeeded = (keep: readonly string[]): string | undefined =>
+    set
+      .filter((id) => id !== lead0 && !keep.includes(id) && inf(fam.levels[visitSteps(fam, Number(id))[0]]).rung !== c.ks!.lead && !cands.find((x) => x.id === id)?.must)
+      .map((id) => ({ id, n: needOf(cands.find((x) => x.id === id)!, today) + (cands.find((x) => x.id === id)!.bonus ?? 0) }))
+      .sort((a, b) => a.n - b.n)[0]?.id;
+  // (a lead rotated in from outside the set takes a place in it: a 15-minute session had held a third element, 2026-12-25)
+  if (set.length > Math.max(slots, r.set.length)) {
+    const out = leastNeeded([]);
+    if (out) set = set.filter((id) => id !== out);
+  }
   // §10.2 the round's quota: owed sub-areas past the set's own come in as short visits, right after the lead
   const short = roundShort(fam, c, set, cands, today);
   // BYKEY-AUDIT G2: the key-free groups (Touch, Time) are owed a light visit per round window: one short visit at most
@@ -1151,12 +1163,8 @@ function keySelect(fam: FamilyDef, c: CoachState, items: Record<string, ItemStat
   // (the light visit takes the place of the set's least needed element — never the scale, the lead or a must — so the
   // session keeps its length and the round's own short visits keep theirs)
   if (light.length && set.length > 2) {
-    const lead = c.ks!.lead;
-    const drop = set
-      .filter((id) => id !== lead0 && !short.includes(id) && inf(fam.levels[visitSteps(fam, Number(id))[0]]).rung !== lead && !cands.find((x) => x.id === id)?.must)
-      .map((id) => ({ id, n: needOf(cands.find((x) => x.id === id)!, today) + (cands.find((x) => x.id === id)!.bonus ?? 0) }))
-      .sort((a, b) => a.n - b.n)[0];
-    if (drop) set = set.filter((id) => id !== drop.id);
+    const out = leastNeeded(short);
+    if (out) set = set.filter((id) => id !== out);
   }
   if (short.length) {
     const at = Math.min(set.length, (lead0 && set[0] === lead0 ? 1 : 0) + 1);
@@ -2107,7 +2115,7 @@ function ksAfterCore(fam: FamilyDef, c0: CoachState, take: CoachTake, m: TakeMet
     if (ks.bpm > MIN_BPM && !t2) return false;
     const run = ks.chal?.run;
     const due = stepDue(run, s.rung, { module: 'keySession', atFloor: ks.bpm <= MIN_BPM, open: !!ks.step, never: take.coldCheck ? 'cold' : take.warm ? 'warm' : null, rest: !!mg?.rest, mat: d.itemId });
-    const hands = handsServed(d) === 'RL' && (d.spec.instrument ?? 'piano') === 'piano';
+    const hands = handsServed(d) === 'RL' && profileOf(d.spec.instrument).hands === 2;
     const fr = frustration('item', { misses: runNotClean(run, s.rung), atFloor: true, step: due, steps: ks.steps?.[s.rung] ?? 0, hands });
     if (!fr.ease && !fr.leave) {
       // (T2 above the floor, not due: the tempo rule's own drop goes on)
@@ -2236,7 +2244,7 @@ function ksAfterCore(fam: FamilyDef, c0: CoachState, take: CoachTake, m: TakeMet
         const fd = stageDrill(first, 0);
         const start = soft ? notchUnder(probeNps) : Math.min(FRESH_NPS, ks.scaleComfort > 0 && s.what !== 'scale' ? notchUnder(ks.scaleComfort) : Infinity, notchUnder(probeNps));
         setComfort(c, s.rung, comfortKey(fd), start, true);
-        if (s.what === 'scale' && (fd.spec.hands === 'R') && (fd.spec.instrument ?? 'piano') === 'piano') {
+        if (s.what === 'scale' && (fd.spec.hands === 'R') && profileOf(fd.spec.instrument).hands === 2) {
           // the right hand alone once, at the probe's tempo
           enter(fam, c, firstIdx, items, 0, { nps: probeNps });
           ks.probe = true;

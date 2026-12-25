@@ -12,7 +12,7 @@
 //     here: Level 1 steps" over a card marked Now for Level 4.)
 
 import { contentLevelsOf, subWindow } from './subGate';
-import type { PianoSubId } from '../subAreas';
+import type { SubId } from '../subAreas';
 
 export interface SubMarks {
   level: number | null;
@@ -21,7 +21,7 @@ export interface SubMarks {
   start: number | null;
 }
 
-export function subMarksOf(sub: PianoSubId, gate: number, level: number | null): SubMarks {
+export function subMarksOf(sub: SubId, gate: number, level: number | null): SubMarks {
   const w = subWindow(sub, gate);
   let now = w ? w.hi : null;
   const levels = contentLevelsOf(sub);

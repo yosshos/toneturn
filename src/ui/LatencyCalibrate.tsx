@@ -397,7 +397,7 @@ export function LatencyGateCard({ lang, src, onSaved, onSkip, hold = false, host
   const { state, beat, countIn, res, run, tap } = useLatencyRun(src, (ms) => onSaved(ms));
   const stateCb = useRef(onState);
   stateCb.current = onState;
-  useEffect(() => stateCb.current?.(state), [state]);
+  useEffect(() => void stateCb.current?.(state), [state]);
   const g = G[lang];
   const root = useRef<HTMLDivElement | null>(null);
   // waiting for a start: not while the clicks run, and not once done (a host that keeps the card shows Done; a key press then starts nothing)

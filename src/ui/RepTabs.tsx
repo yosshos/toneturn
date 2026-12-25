@@ -4,7 +4,7 @@
 import { useEffect } from 'react';
 import type { CourseId } from '../engine/courses';
 import { COURSE_NAV } from './courseRows';
-import { Segmented } from './kit';
+import { Segmented, Tap } from './kit';
 import type { TrackId } from '../engine/styles';
 import { soleTrack } from '../engine/tracks';
 
@@ -19,9 +19,9 @@ export function RepTabs({ lang, on, classicalFirst, onPick, tracks, onAdd }: { l
    *  "Add the other track" link (owner 2026-12-19, AUDIT-FIRSTRUN S5). */ tracks?: readonly TrackId[]; onAdd?: () => void }) {
   if (soleTrack(tracks)) {
     return (
-      <button type="button" className="link rep-add-track" onClick={onAdd} data-rep-add-track="1">
+      <Tap className="link rep-add-track" onClick={onAdd} data-rep-add-track="1">
         {lang === 'he' ? 'להוסיף את המסלול השני' : 'Add the other track'}
-      </button>
+      </Tap>
     );
   }
   const order: RepTab[] = classicalFirst ? ['classical', 'jazz'] : ['jazz', 'classical'];

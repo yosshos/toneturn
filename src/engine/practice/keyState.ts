@@ -42,7 +42,7 @@ import { fsrsDue, fsrsInit, fsrsReview } from '../fsrs';
 import { localDayOf } from '../localDay';
 import { COLD_GAP_MS } from '../measure/sessionsAdapter';
 import type { AxisRankCore } from '../axisRank';
-import { familySubs, firstLevelOf, STEP_SUB, SUB_AREA, SUB_AREAS, subOf, isSole, trackIdOf, type TrackLike, type PianoAreaId, type PianoSubId } from '../subAreas';
+import { courseOfSub, familySubs, firstLevelOf, isSole, STEP_SUB, SUB_AREA, SUB_COURSE, subAreasOf, subOf, trackIdOf, type SubId, type TrackLike } from '../subAreas';
 import { itemInTrack, stepInTracks } from '../tracks';
 import { areasOf } from '../areaMap';
 import type { CourseId } from '../courses';
@@ -83,6 +83,8 @@ export interface KeyLearner {
   micOnly?: boolean;
   /** SPEC-TRACKS T2: the track the keys are read for (its required keys; `passes` already hold only its records). */
   track?: TrackLike;
+  /** The course the records are of (absent: the sub-area screens' course, subAreas.ts SUB_COURSE). */
+  course?: CourseId;
 }
 
 export type KeyState = 'req-passed' | 'req-not-yet' | 'req-fading' | 'opt-passed' | 'opt-not-yet';
@@ -98,7 +100,7 @@ export interface StepInfo {
   id: string;
   /** In `contentAt`: the exercise id at that level (the step, or its rung `<levelId>#r<t>`). */
   ex?: string;
-  sub: PianoSubId;
+  sub: SubId;
   tier: number;
   forms: FormId[];
   keys: number[];
@@ -137,7 +139,7 @@ export function stepInfo(exerciseId: string): StepInfo | null {
  *  (SPEC-TRACKS §3), only the items that count in it (tracks.ts itemInTrack: a V cell's own tags and `shared`); for a
  *  learner's only track (subAreas.ts SoleTrack), only the steps they are offered (tracks.ts stepInTracks). */
 const CONTENT = new Map<string, StepInfo[]>();
-export function contentAt(sub: PianoSubId, level: number, track?: TrackLike): StepInfo[] {
+export function contentAt(sub: SubId, level: number, track?: TrackLike): StepInfo[] {
   const tag = `${sub}@${level}@${track ?? ''}`;
   let xs = CONTENT.get(tag);
   if (!xs) {
@@ -146,7 +148,7 @@ export function contentAt(sub: PianoSubId, level: number, track?: TrackLike): St
       const s = stepInfo(id);
       if (!s) continue;
       if (s.tier === level) xs.push({ ...s, ex: id });
-      if (rungTiersOf('keys', id, s.tier).includes(level)) xs.push({ ...s, ex: `${id}#r${level}`, tier: level, newAt: undefined });
+      if (rungTiersOf(courseOfSub(sub)!, id, s.tier).includes(level)) xs.push({ ...s, ex: `${id}#r${level}`, tier: level, newAt: undefined });
     }
     const t = trackIdOf(track);
     if (t) xs = xs.filter((s) => itemInTrack(s.ex!, t) && (!isSole(track) || stepInTracks(s.id, [t])));
@@ -157,17 +159,17 @@ export function contentAt(sub: PianoSubId, level: number, track?: TrackLike): St
 
 /** The keys of K_sub(L) that the sub-area's level-L content offers (SPEC §4.2 per form; Q15: no content = none). */
 const REQUIRED = new Map<string, KeyRef[]>();
-export function requiredKeys(sub: PianoSubId, level: number, track?: TrackLike): KeyRef[] {
+export function requiredKeys(sub: SubId, level: number, track?: TrackLike): KeyRef[] {
   const tag = `${sub}@${level}@${track ?? ''}`;
   let r = REQUIRED.get(tag);
   if (!r) REQUIRED.set(tag, (r = requiredKeysOf(sub, level, track)));
   return r;
 }
-function requiredKeysOf(sub: PianoSubId, level: number, track?: TrackLike): KeyRef[] {
+function requiredKeysOf(sub: SubId, level: number, track?: TrackLike): KeyRef[] {
   const out = new Map<string, KeyRef>();
   // B3b: a fresh sub-area (reading, by ear) requires only keys its MEASURED content offers — the steps whose takes can be
   // fresh attempts (readingRow's families); a key no measured step offers is never required (Q15: no content = none)
-  const feed = SUB_AREA[sub].fresh ? (sub === 'reading' ? READ_FAMILIES : D4_EAR_FAMILIES) : null;
+  const feed = SUB_AREA[sub].fresh ? (SUB_AREA[sub].area === 'reading' ? READ_FAMILIES : D4_EAR_FAMILIES) : null;
   for (const s of contentAt(sub, level, track))
     for (const f of feed && !feed.has(s.id.replace(/-\d+$/, '')) ? [] : s.forms) {
       const set = new Set(keySet(sub, level, f, s.newAt === level ? s.newAt : undefined));
@@ -182,7 +184,7 @@ function requiredKeysOf(sub: PianoSubId, level: number, track?: TrackLike): KeyR
 const NEEDS = new Map<string, readonly OneHand[]>();
 const NO_HANDS: readonly OneHand[] = [];
 const EACH: readonly OneHand[] = ['L', 'R'];
-export function keyNeedsHands(sub: PianoSubId, key: KeyRef, level: number, track?: TrackLike): readonly OneHand[] {
+export function keyNeedsHands(sub: SubId, key: KeyRef, level: number, track?: TrackLike): readonly OneHand[] {
   const tag = `${sub}@${level}@${keyId(key)}@${track ?? ''}`;
   let r = NEEDS.get(tag);
   if (!r) {
@@ -209,8 +211,8 @@ interface Rec {
   hands: readonly PassHand[];
 }
 /** The counted records by sub-area, built once per records array (the rows call the gate many times per view). */
-const BY_SUB = new WeakMap<readonly PassLike[], Map<PianoSubId, Rec[]>>();
-function recsOf(passes: readonly PassLike[], sub: PianoSubId): Rec[] {
+const BY_SUB = new WeakMap<readonly PassLike[], Map<SubId, Rec[]>>();
+function recsOf(passes: readonly PassLike[], sub: SubId): Rec[] {
   let m = BY_SUB.get(passes);
   if (!m) {
     m = new Map();
@@ -232,7 +234,7 @@ const recCovers = (r: Rec, key: KeyRef, level: number): boolean => r.tier >= lev
 const recHas = (r: Rec, need: OneHand): boolean => r.hands.some((h) => handCovers(h, need));
 
 /** The earliest record covering this key at level ≥ L for any hand and for each hand on its own (ms; null = not yet). */
-function keyHandAts(sub: PianoSubId, key: KeyRef, level: number, passes: readonly PassLike[]): { any: number | null; L: number | null; R: number | null } {
+function keyHandAts(sub: SubId, key: KeyRef, level: number, passes: readonly PassLike[]): { any: number | null; L: number | null; R: number | null } {
   const o: { any: number | null; L: number | null; R: number | null } = { any: null, L: null, R: null };
   for (const r of recsOf(passes, sub)) {
     if (!recCovers(r, key, level)) continue;
@@ -244,7 +246,7 @@ function keyHandAts(sub: PianoSubId, key: KeyRef, level: number, passes: readonl
 
 /** When the sub-area was passed in this key at level ≥ L (ms), or null: the earliest record, or — for a key that needs
  *  each hand (`keyNeedsHands`) — when its second hand was covered. */
-export function keyPassedAt(sub: PianoSubId, key: KeyRef, level: number, passes: readonly PassLike[], track?: TrackLike): number | null {
+export function keyPassedAt(sub: SubId, key: KeyRef, level: number, passes: readonly PassLike[], track?: TrackLike): number | null {
   const a = keyHandAts(sub, key, level, passes);
   const need = keyNeedsHands(sub, key, level, track);
   if (!need.length) return a.any;
@@ -260,7 +262,7 @@ export function keyPassedAt(sub: PianoSubId, key: KeyRef, level: number, passes:
  * The hands a key still misses at level L (per-hand tracking): [] when it is passed or needs no hand on its own; the one
  * hand still missing (`['L']`) when the other is covered; both when the key needs each hand and neither is covered yet.
  */
-export function keyHandsLeft(sub: PianoSubId, key: KeyRef, level: number, passes: readonly PassLike[], track?: TrackLike): OneHand[] {
+export function keyHandsLeft(sub: SubId, key: KeyRef, level: number, passes: readonly PassLike[], track?: TrackLike): OneHand[] {
   const need = keyNeedsHands(sub, key, level, track);
   if (!need.length) return [];
   const a = keyHandAts(sub, key, level, passes);
@@ -268,13 +270,13 @@ export function keyHandsLeft(sub: PianoSubId, key: KeyRef, level: number, passes
 }
 
 /** The one hand a key still misses (the other covered), or null: what the gap line and the bar's cell name. */
-export function keyMissingHand(sub: PianoSubId, key: KeyRef, level: number, passes: readonly PassLike[], track?: TrackLike): OneHand | null {
+export function keyMissingHand(sub: SubId, key: KeyRef, level: number, passes: readonly PassLike[], track?: TrackLike): OneHand | null {
   const left = keyHandsLeft(sub, key, level, passes, track);
   return left.length === 1 ? left[0] : null;
 }
 
 /** The latest record in this key at level ≥ L (ms): the round's staleness (§4.3 `lastPass(key)`). */
-function keyLastAt(sub: PianoSubId, key: KeyRef, level: number, l: KeyLearner): number | null {
+function keyLastAt(sub: SubId, key: KeyRef, level: number, l: KeyLearner): number | null {
   let at: number | null = null;
   for (const r of recsOf(l.passes, sub)) if (recCovers(r, key, level) && (at === null || r.at > at)) at = r.at;
   for (const e of cellsOf(sub, key, level, l)) for (const x of e.passAts) if (at === null || x > at) at = x;
@@ -283,15 +285,15 @@ function keyLastAt(sub: PianoSubId, key: KeyRef, level: number, l: KeyLearner): 
 
 /** G-R19 (SPEC-REHARM v2 §11.2): the sub-areas a microphone cannot measure (graded on MIDI only). One input-aware predicate
  *  inside the one gate, for every area: such a sub-area is "not measured" for a mic-only learner and never required. */
-export const MIC_UNMEASURED: ReadonlySet<PianoSubId> = new Set<PianoSubId>(['reharm']);
-export const subMeasurable = (sub: PianoSubId, micOnly?: boolean): boolean => !(micOnly && MIC_UNMEASURED.has(sub));
+export const MIC_UNMEASURED: ReadonlySet<SubId> = new Set<SubId>(['reharm']);
+export const subMeasurable = (sub: SubId, micOnly?: boolean): boolean => !(micOnly && MIC_UNMEASURED.has(sub));
 
 /** The key-based sub-areas of an area that a promotion to L can need (gating, first level ≤ L). */
-export const keySubsOf = (area: PianoAreaId | string, level: number, track?: TrackLike): PianoSubId[] =>
-  SUB_AREAS.filter((s) => s.area === area && s.keyKind === 'key' && (firstLevelOf(s.id, track) ?? 99) <= level).map((s) => s.id);
+export const keySubsOf = (area: string, level: number, track?: TrackLike, course: CourseId = SUB_COURSE): SubId[] =>
+  subAreasOf(course).filter((s) => s.area === area && s.keyKind === 'key' && (firstLevelOf(s.id, track) ?? 99) <= level).map((s) => s.id);
 
 export interface SubCoverage {
-  sub: PianoSubId;
+  sub: SubId;
   required: KeyRef[];
   passed: KeyRef[];
   missing: KeyRef[];
@@ -311,9 +313,9 @@ export interface Coverage {
 /** Q13 + D1: one pass in every required key of every key-based gating sub-area of the area with content at L (that the
  *  learner's input can measure, G-R19). With a track (SPEC-TRACKS §3): that track's gating sub-areas and content; the
  *  caller passes the records that count in the track (progressView filters them once). */
-export function keyCoverage(area: PianoAreaId | string, level: number, passes: readonly PassLike[], track?: TrackLike, o: { micOnly?: boolean } = {}): Coverage {
+export function keyCoverage(area: string, level: number, passes: readonly PassLike[], track?: TrackLike, o: { micOnly?: boolean; course?: CourseId } = {}): Coverage {
   const subs: SubCoverage[] = [];
-  for (const sub of keySubsOf(area, level, track)) {
+  for (const sub of keySubsOf(area, level, track, o.course)) {
     if (!subMeasurable(sub, o.micOnly)) continue;
     const required = requiredKeys(sub, level, track);
     if (!required.length) continue;
@@ -359,7 +361,7 @@ export function hasKeySets(course: CourseId): boolean {
 export function keyGatedReady(o: { course: CourseId; area: string; ready: AxisRankCore; hw: number | null; readyAt(t: number): number | null; passes: readonly PassLike[]; track?: TrackLike; micOnly?: boolean }): { ready: AxisRankCore; readyAt(t: number): number | null; blocked: Coverage | null } {
   if (!hasKeySets(o.course) || o.ready.rank === null) return { ready: o.ready, readyAt: o.readyAt, blocked: null };
   const memo = new Map<number, Coverage>();
-  const cov = (t: number): Coverage => memo.get(t) ?? memo.set(t, keyCoverage(o.area, t, o.passes, o.track, { micOnly: o.micOnly })).get(t)!;
+  const cov = (t: number): Coverage => memo.get(t) ?? memo.set(t, keyCoverage(o.area, t, o.passes, o.track, { micOnly: o.micOnly, course: o.course })).get(t)!;
   const readyAt = (t: number): number | null => {
     const r = o.readyAt(t);
     if (r === null || (o.hw !== null && t <= o.hw)) return r;
@@ -384,8 +386,8 @@ export function keyGatedReady(o: { course: CourseId; area: string; ready: AxisRa
 
 // ------------------------------------------------------------------------------------------------ key state
 
-const EV_BY_SUB = new WeakMap<readonly KeyEvidence[], Map<PianoSubId, KeyEvidence[]>>();
-function cellsOf(sub: PianoSubId, key: KeyRef, level: number, l: KeyLearner): KeyEvidence[] {
+const EV_BY_SUB = new WeakMap<readonly KeyEvidence[], Map<SubId, KeyEvidence[]>>();
+function cellsOf(sub: SubId, key: KeyRef, level: number, l: KeyLearner): KeyEvidence[] {
   const ev = l.evidence;
   if (!ev?.length) return [];
   let m = EV_BY_SUB.get(ev);
@@ -401,7 +403,7 @@ function cellsOf(sub: PianoSubId, key: KeyRef, level: number, l: KeyLearner): Ke
 }
 
 /** The review state of a passed key: due (FSRS over the sessions that held a pass) or its last cold take failed. */
-export function keyFading(sub: PianoSubId, key: KeyRef, level: number, l: KeyLearner): boolean {
+export function keyFading(sub: SubId, key: KeyRef, level: number, l: KeyLearner): boolean {
   const cells = cellsOf(sub, key, level, l);
   if (!cells.length) return false;
   const cold = cells.flatMap((c) => c.cold).sort((a, b) => a.at - b.at);
@@ -421,7 +423,7 @@ export function keyFading(sub: PianoSubId, key: KeyRef, level: number, l: KeyLea
  * Required = the key is in K_sub(L) and L's content offers it (requiredKeys). Passed = a pass of the sub-area's level-L
  * (or higher) items in that key, any route. A key-free sub-area has no required keys.
  */
-export function keyState(sub: PianoSubId, key: KeyRef, learner: KeyLearner, level: number): KeyState {
+export function keyState(sub: SubId, key: KeyRef, learner: KeyLearner, level: number): KeyState {
   const req = requiredKeys(sub, level, learner.track).some((k) => keyId(k) === keyId(key));
   const passed = keyPassedAt(sub, key, level, learner.passes, learner.track) !== null;
   if (!req) return passed ? 'opt-passed' : 'opt-not-yet';
@@ -430,7 +432,7 @@ export function keyState(sub: PianoSubId, key: KeyRef, learner: KeyLearner, leve
 }
 
 /** All 24 keys of a sub-area with their states (the key grid's data, chunk B8), majors then minors, C upward. */
-export function keyGrid(sub: PianoSubId, learner: KeyLearner, level: number): { key: KeyRef; state: KeyState }[] {
+export function keyGrid(sub: SubId, learner: KeyLearner, level: number): { key: KeyRef; state: KeyState }[] {
   const out: { key: KeyRef; state: KeyState }[] = [];
   for (const minor of [false, true]) for (let pc = 0; pc < 12; pc++) out.push({ key: { pc, minor }, state: keyState(sub, { pc, minor }, learner, level) });
   return out;
@@ -438,7 +440,7 @@ export function keyGrid(sub: PianoSubId, learner: KeyLearner, level: number): { 
 
 /** The weakest required sub-area state of a key across sub-areas (the key page header, §4.4). */
 const REQ = new Set<KeyState>(['req-passed', 'req-not-yet', 'req-fading']);
-export function keyStateOver(subs: readonly PianoSubId[], key: KeyRef, learner: KeyLearner, level: number): KeyState {
+export function keyStateOver(subs: readonly SubId[], key: KeyRef, learner: KeyLearner, level: number): KeyState {
   const order: KeyState[] = ['req-not-yet', 'req-fading', 'req-passed', 'opt-passed', 'opt-not-yet'];
   const xs = subs.map((s) => keyState(s, key, learner, level));
   const req = xs.filter((x) => REQ.has(x));
@@ -453,7 +455,7 @@ export function keyStateOver(subs: readonly PianoSubId[], key: KeyRef, learner: 
  * COVERED required keys, stalest first (oldest last pass). With `rand` (0 ≤ x < 1) they are drawn without replacement
  * with weight 1 + days since the last pass (a forgetting signal); without it, deterministically by staleness.
  */
-export function roundKeys(sub: PianoSubId, level: number, learner: KeyLearner, rand?: () => number): KeyRef[] {
+export function roundKeys(sub: SubId, level: number, learner: KeyLearner, rand?: () => number): KeyRef[] {
   const req = requiredKeys(sub, level, learner.track);
   const n = roundKeyCount(req.length);
   const covered = req.map((k) => ({ k, last: keyLastAt(sub, k, level, learner) })).filter((x) => x.last !== null) as { k: KeyRef; last: number }[];
@@ -491,7 +493,7 @@ export interface KeysLeft {
   /** The level the lines are about (the learner's next level). */
   level: number;
   /** `hand`: the left keys whose other hand is covered, by key id → the hand still missing (per-hand tracking). */
-  subs: { sub: PianoSubId; left: KeyRef[]; fading: KeyRef[]; hand?: Record<string, OneHand> }[];
+  subs: { sub: SubId; left: KeyRef[]; fading: KeyRef[]; hand?: Record<string, OneHand> }[];
   /** Total required keys left and fading over the sub-areas. */
   left: number;
   fading: number;
@@ -499,8 +501,8 @@ export interface KeysLeft {
 
 /** §4.5 "Level N ready: 2 required keys left in scales (F♯, A♭), 1 fading in lines (E♭)" — the data, for the sub-areas
  *  of the area the readiness gate reads at N (D1: every gating sub-area with content at N). */
-export function keysLeft(area: PianoAreaId | string, level: number, learner: KeyLearner, track?: TrackLike): KeysLeft {
-  const cov = keyCoverage(area, level, learner.passes, track, { micOnly: learner.micOnly });
+export function keysLeft(area: string, level: number, learner: KeyLearner, track?: TrackLike): KeysLeft {
+  const cov = keyCoverage(area, level, learner.passes, track, { micOnly: learner.micOnly, course: learner.course });
   const subs = cov.subs
     .map((s) => ({ sub: s.sub, left: s.missing, fading: s.passed.filter((k) => keyFading(s.sub, k, level, learner)), ...(s.hand ? { hand: s.hand } : {}) }))
     .filter((s) => s.left.length || s.fading.length);
@@ -510,10 +512,10 @@ export function keysLeft(area: PianoAreaId | string, level: number, learner: Key
 /** §4.5–§4.6 "Already done for Level N+1: E major, D♭ major": the keys of K_sub(N+1) with a pass of a level-(N+1) (or
  *  higher) item, per key-based sub-area of the area; `extra` = the key is not required for Level N. Level-N items never
  *  count here (their content differs). */
-export function alreadyDoneNext(area: PianoAreaId | string, level: number, passes: readonly PassLike[], track?: TrackLike): { sub: PianoSubId; keys: { key: KeyRef; extra: boolean }[] }[] {
+export function alreadyDoneNext(area: string, level: number, passes: readonly PassLike[], track?: TrackLike, course?: CourseId): { sub: SubId; keys: { key: KeyRef; extra: boolean }[] }[] {
   const next = level + 1;
-  const out: { sub: PianoSubId; keys: { key: KeyRef; extra: boolean }[] }[] = [];
-  for (const sub of keySubsOf(area, next, track)) {
+  const out: { sub: SubId; keys: { key: KeyRef; extra: boolean }[] }[] = [];
+  for (const sub of keySubsOf(area, next, track, course)) {
     const now = new Set(requiredKeys(sub, level, track).map(keyId));
     const keys = requiredKeys(sub, next, track)
       .filter((k) => keyPassedAt(sub, k, next, passes, track) !== null)

@@ -12,7 +12,7 @@ import '../../encore.css';
 import type { ItemState } from '../../engine/drills/types';
 import type { Settings } from '../../storage/progress';
 import type { CustomDrill } from '../../engine/drills/types';
-import type { Lick, LickBook, LickInstrument } from '../../engine/licks';
+import { LICK_Q, phraseNames, phraseRoot, type Lick, type LickBook, type LickInstrument } from '../../engine/licks';
 import { saveSlot, loadSlot, clearSlot } from '../../storage/resume';
 import { piano } from '../services';
 import { DrillScore, drillSettingsOf } from '../Drills';
@@ -24,7 +24,7 @@ import { candidates, boundaries, clampSpan, snapHandleInfo, spanBars, MAX_BARS }
 import { isGhost, splitHands, wrongNoteFix, type QuantMode } from '../../engine/encore/quantise';
 import { badge, whyLine, xpPreview, gradeOf } from '../../engine/encore/difficulty';
 import { StageName } from '../StageName';
-import { barSpanBeats, phraseBars, phraseFingers, phraseNames, phrasePitches, phraseRoot, setOwnFinger, bestTempo, daysPractised, finalHand, forInstrument, handsOf, keyOrder, keysInRange, keysNeeded, makePhrase, nextKey, overCeiling, passedKeys, phraseDrill, phraseMap, phraseNeck, phraseRank, phraseRungs, planOf, promotion, RANK_NAME, roundToLadder, twoHands, type Hand } from '../../engine/encore/phrase';
+import { barSpanBeats, phraseBars, phraseFingers, phrasePitches, setOwnFinger, bestTempo, daysPractised, finalHand, forInstrument, handsOf, keyOrder, keysInRange, keysNeeded, makePhrase, nextKey, overCeiling, passedKeys, phraseDrill, phraseMap, phraseNeck, phraseRank, phraseRungs, planOf, promotion, RANK_NAME, roundToLadder, twoHands, type Hand } from '../../engine/encore/phrase';
 import { setInstrumentCtx, singerRange } from '../../engine/encore/placement';
 import { lickInstrumentOf } from '../lickShared';
 import { bassTuningOf } from '../../storage/progress';
@@ -704,7 +704,7 @@ function TrimInner({ lang, head, take, from, to, step, settings, onSave }: { lan
     const out: string[] = [];
     let b = Math.floor(s.from / m + 1e-6) * m;
     for (const c of chords) {
-      out[Math.floor(b / m)] = phraseRoot(c, s.key, s.minor) + ({ maj7: 'maj7', m7: 'm7', '7': '7', hd7: 'm7♭5', m6: 'm6', '6': '6', '7b9': '7♭9', alt: '7alt', dim7: 'dim7', blues7: '7' } as Record<string, string>)[c[1]];
+      out[Math.floor(b / m)] = phraseRoot(c, s.key, s.minor) + (LICK_Q[c[1]]?.sym ?? '').replace('b', '♭');
       b += c[2];
     }
     return out;

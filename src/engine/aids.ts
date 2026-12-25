@@ -172,7 +172,9 @@ export function spellMidi(midi: number, key: PitchClass | null): { letter: strin
 export function spellIn(midi: number, key: PitchClass | null, sharps?: readonly number[]): { letter: string; acc: -1 | 0 | 1; octave: number } {
   const s = spellMidi(midi, key);
   const pc = ((midi % 12) + 12) % 12;
-  if (!sharps?.includes(pc) || s.acc !== -1) return s;
+  // (a raised degree on C or F, where the key has the C♯ or F♯ above it: the B♯ of C♯ minor, the E♯ of F♯ minor)
+  const raisedWhite = s.acc === 0 && (s.letter === 'C' || s.letter === 'F') && spellMidi(midi + 1, key).acc === 1;
+  if (!sharps?.includes(pc) || !(s.acc === -1 || raisedWhite)) return s;
   const L = 'CDEFGAB';
   const below = L[(L.indexOf(s.letter) + 6) % 7];
   return { letter: below, acc: 1, octave: below === 'B' ? s.octave - 1 : s.octave };

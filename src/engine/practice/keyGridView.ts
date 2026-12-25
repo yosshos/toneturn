@@ -16,7 +16,7 @@
 import { keyPassedAt, keyState, requiredKeys, type KeyLearner, type KeyState } from './keyState';
 import { keyId, type KeyRef } from './keySets';
 import { areaName as axisName } from '../areaMap';
-import { SUB_AREA, SUB_AREAS, isPianoSub, type PianoSubId } from '../subAreas';
+import { isPianoSub, SUB_AREA, subOrder, type SubId } from '../subAreas';
 import type { KeyRoundState } from './keyRound';
 
 /** The grid's order (the mockup's): C at the top-left, round the circle of fifths. */
@@ -31,7 +31,7 @@ export interface GridTile {
 }
 
 /** The 12 tiles of one mode for a sub-area working towards Level L (§4.5). */
-export function keyGridTiles(sub: PianoSubId, learner: KeyLearner, level: number, minor: boolean): GridTile[] {
+export function keyGridTiles(sub: SubId, learner: KeyLearner, level: number, minor: boolean): GridTile[] {
   return GRID_ORDER.map((pc) => ({ key: { pc, minor }, state: keyState(sub, { pc, minor }, learner, level) }));
 }
 
@@ -48,7 +48,7 @@ export const MARK_OF: Readonly<Record<KeyState, KeyMarkKind>> = { 'req-passed': 
 /** The narrow skill-map area's English name from the one axes table (tests/drillsName: the container says Drills). */
 const TECH = axisName('keys', 'technique');
 /** The sub-area's chip name (English in every language, as the mockup: "Technique · scales", "Comping"). */
-const CHIP: Partial<Record<PianoSubId, string>> = {
+const CHIP: Partial<Record<SubId, string>> = {
   scales: `${TECH} · scales`,
   arpeggios: `${TECH} · arpeggios`,
   fingers: `${TECH} · fingers`,
@@ -81,9 +81,9 @@ export interface EntryStatus {
   level: number;
   required: boolean;
   /** Required sub-areas at `level`, by state. */
-  passed: PianoSubId[];
-  fading: PianoSubId[];
-  notYet: PianoSubId[];
+  passed: SubId[];
+  fading: SubId[];
+  notYet: SubId[];
   /** Not required anywhere: a pass of a level-(level+1) item in this key (§4.6 "already done for Level N+1"). */
   nextDone: boolean;
   /** Not required anywhere, passed at its level in some sub-area (§4.5 "Extra key · XP"). */
@@ -95,8 +95,8 @@ export interface EntryStatus {
  * Required when the key is in a sub-area's required set at its level; the line names the first such level and the
  * sub-areas required there.
  */
-export function keyEntryStatus(key: KeyRef, subs: readonly { sub: PianoSubId; level: number }[], learner: KeyLearner): EntryStatus | null {
-  const xs = [...subs].sort((a, b) => SUB_AREAS.findIndex((s) => s.id === a.sub) - SUB_AREAS.findIndex((s) => s.id === b.sub)).map((s) => ({ ...s, state: keyState(s.sub, key, learner, s.level) }));
+export function keyEntryStatus(key: KeyRef, subs: readonly { sub: SubId; level: number }[], learner: KeyLearner): EntryStatus | null {
+  const xs = [...subs].sort((a, b) => subOrder(a.sub) - subOrder(b.sub)).map((s) => ({ ...s, state: keyState(s.sub, key, learner, s.level) }));
   if (!xs.length) return null;
   const req = xs.filter((x) => !isOptional(x.state));
   if (req.length) {
@@ -122,7 +122,7 @@ export interface RoundChips {
 /** §3.8 the round's chips: visited in the round = done; still owed and in today's plan = today; the rest waiting. */
 export function roundChips(round: Pick<KeyRoundState, 'open' | 'visited' | 'sessions' | 'fresh'>, today: readonly string[]): RoundChips {
   const order = (s: string) => {
-    const i = SUB_AREAS.findIndex((x) => x.id === s);
+    const i = subOrder(s);
     return i < 0 ? 99 : i;
   };
   const chips = [...round.open]
@@ -140,8 +140,8 @@ export function roundFilled(before: Pick<KeyRoundState, 'due'>, after: Pick<KeyR
  * EXIT "counts for Level N+1" (§3.8 / §4.6): the sub-areas where this key is not required for their Level N but is for
  * N+1, and a level-(N+1) item passed in it since `since` (ms). `subs` = the session's sub-areas with their level N.
  */
-export function nextLevelCredit(key: KeyRef, subs: readonly { sub: PianoSubId; level: number }[], learner: KeyLearner, since: number): { sub: PianoSubId; level: number }[] {
-  const out: { sub: PianoSubId; level: number }[] = [];
+export function nextLevelCredit(key: KeyRef, subs: readonly { sub: SubId; level: number }[], learner: KeyLearner, since: number): { sub: SubId; level: number }[] {
+  const out: { sub: SubId; level: number }[] = [];
   for (const { sub, level } of subs) {
     if (level >= 8) continue;
     const id = keyId(key);

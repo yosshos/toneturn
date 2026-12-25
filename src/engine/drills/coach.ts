@@ -24,6 +24,7 @@ import { line, nextTail, PHRASES, RESULT_WORDS, retryLine, RUN_LINES, tempoText,
 import { axesFor, axisGaps, axisUse, axisVarMark, axisWeak, conById, sessionSlotOf } from './variationAxes';
 import { itemTier } from './tiers';
 import { CLICK_SHORT, clickLadder, clickSay, clickThinnable, exprCandidates, exprMark, exprName, materialOf, parseExpr, plainOfExpr, withClick, type ThinClick } from './expr';
+import { storedCourse } from '../registry/owner';
 export type { ThinClick } from './expr';
 import { stepLine } from '../stepLine';
 import { MAELZEL, STEP_MAX, VARY_SHARE } from '../tempo/step';
@@ -31,10 +32,10 @@ import { comboRho, comboRoom, comboStart, loadIn, masteredValues, slowFloor } fr
 import { arcStartRec, noteArcStart } from '../tempo/arc';
 import { TF } from './placement';
 import { keyFacet } from './keyFacet';
-import { subOf, type PianoSubId } from '../subAreas';
+import { subOf, type SubId } from '../subAreas';
 import { runKeys } from '../practice/plannedKeys';
 import { contentTier } from '../contentTier';
-import { nextLickStep, pickVariation, varyAcquired, variationDrill, varyEligible, varyFirst, varyLong, varyMark, varyMemory, varyName, varyNote, varyPhrase, pickStepDown, type Variation, type VaryMemory, type VaryPending } from './variation';
+import { nextLickStep, pickVariation, varyAcquired, variationDrill, varyEligible, varyFirst, varyLong, varyMark, varyMemory, varyName, varyNote, varyPhrase, pickStepDown, firstSwingAt, swingFirst, type Variation, type VaryMemory, type VaryPending } from './variation';
 import { itemStatusIn } from '../practice/passUnion';
 import { classH, easyLevels, gateDrills, gateLevel, hubLearner, levelHome, rowGroups, specRowOf, specVerdict, type ClassHPick, type HubInst } from './offerLevel';
 import { edgeMet, edgesInto, hasEdgesInto, isRows13, type PrereqEdge } from '../offer/graph';
@@ -54,7 +55,7 @@ import { exerciseOver, handServed, LIMIT_BACK, handShares, noteHandTake, opening
 import { baseLevel, eachHand, handOf, inEachHand, isTwin, otherHand, practisedMs, twinOf } from './eachHand';
 import { handsServed } from './handsServed';
 import { drillInst } from './tierBounds';
-import { isDrumDrill } from './events';
+import { onKit } from './events';
 import { twoHandsOn } from '../registry';
 import { drillKnobs } from '../mastery/learnerRate';
 import { countNoun } from '../plural';
@@ -91,10 +92,10 @@ export interface CoachState {
   /** The learner's working level per piano sub-area (SPEC-VARIATION-LOAD: the expression axes open, and the count cap
    *  follows the weakest credited area). Injected by the caller from the skill map; absent: the item's tier stands in
    *  for every sub-area (the seam until the level rules R3/R4 land). */
-  subW?: Partial<Record<PianoSubId, number>>;
+  subW?: Partial<Record<SubId, number>>;
   /** The level-gap term per piano sub-area (practice/subGate.ts subGapShares; owner 2026-12-17 late): the variation
    *  selector weighs the axis whose sub-area lags the learner's other areas (variation/rank.ts). */
-  subGap?: Partial<Record<PianoSubId, number>>;
+  subGap?: Partial<Record<SubId, number>>;
   /** SPEC-VARIATION-STEPS §2.6: the step-down returns still owed per unit (paid at its first visit next session). */
   owed?: StepOwed;
   /** VS §10.2 (owner 2026-12-14, time feel a general axis): this session's on-beat baseline, from the learner's last plain
@@ -502,9 +503,9 @@ export interface CoachBackground {
   /** SPEC-VARIATION-LOAD §2 (owner 2026-12-14): the learner's working level per piano sub-area (the sub-area's own level,
    *  else its area's level − 1 or the placement: subGatesFrom). Each axis opens by its own sub-area's level; the count
    *  cap follows the weakest of the take's. Absent (another instrument, a test): the item's tier stands in. */
-  subW?: Partial<Record<PianoSubId, number>>;
+  subW?: Partial<Record<SubId, number>>;
   /** The level-gap term per piano sub-area (practice/subGate.ts subGapShares): see CoachState.subGap. */
-  subGap?: Partial<Record<PianoSubId, number>>;
+  subGap?: Partial<Record<SubId, number>>;
 }
 
 /** The first level of the family with a hands-together item: where a player past the basics starts. */
@@ -971,8 +972,7 @@ function spiralNext(fam0: FamilyDef, c0: CoachState, c: CoachState, take: CoachT
   c.over = false;
 }
 
-const courseOfInst = (inst: HubInst): OfferCtx['course'] => (inst === 'piano' ? 'keys' : inst);
-const ctxOfCoach = (inst: HubInst, selector: 'coach.start' | 'coach.next'): OfferCtx => ({ selector, mode: 'plan', course: courseOfInst(inst), day: '' });
+const ctxOfCoach = (inst: HubInst, selector: 'coach.start' | 'coach.next'): OfferCtx => ({ selector, mode: 'plan', course: storedCourse(inst), day: '' });
 
 /** Class H: is any spec of the level allowed (each on its own row)? */
 function coachAllows(fam: FamilyDef, level: LevelDef, items: Record<string, ItemState>, inst: HubInst, selector: 'coach.start' | 'coach.next'): boolean {
@@ -1255,7 +1255,7 @@ function toStep(fam: FamilyDef, c: CoachState, step: number, items: Record<strin
 
 const dotted = (d: T2): T2 => ({ en: /[.!?]$/.test(d.en) ? d.en : `${d.en}.`, he: /[.!?]$/.test(d.he) ? d.he : `${d.he}.` });
 /** The hands that work in a take. Only a keyboard exercise has a form for each hand (registry twoHandsOn): the others use both, whatever their spec says. */
-export const workHands = (d: Drill): Hands => (twoHandsOn(drillInst(d)) && !isDrumDrill(d) && !d.sung ? handsServed(d) : 'RL');
+export const workHands = (d: Drill): Hands => (twoHandsOn(drillInst(d)) && !onKit(d) && !d.sung ? handsServed(d) : 'RL');
 /** The exercise a take's time belongs to: the key session's rung, else the step (in any key). */
 const handExOf = (c: CoachState, take: Pick<CoachTake, 'level' | 'stageInfo' | 'kind' | 'variation'>): string =>
   take.stageInfo?.rung ?? (take.kind === 'main' && !take.variation ? take.level.id : take.variation ? (c.steps[c.step] ?? take.level.id) : take.level.id);
@@ -2640,8 +2640,8 @@ function varyArm(fam0: FamilyDef, c0: CoachState, take: CoachTake, m: TakeMetric
   const straight = take.nps ?? (take.bpm * notesPerBeat(take.drill)) / 60;
   const role = keyFacet(pd)?.role;
   const tierW = itemTier(pd);
-  const subW = (sub: PianoSubId) => c0.subW?.[sub] ?? tierW;
-  const W: Partial<Record<PianoSubId, number>> = { dynamics: subW('dynamics'), articulation: subW('articulation'), balance: subW('balance'), pedal: subW('pedal'), pulse: subW('pulse'), subdivision: subW('subdivision') };
+  const subW = (sub: SubId) => c0.subW?.[sub] ?? tierW;
+  const W: Partial<Record<SubId, number>> = { dynamics: subW('dynamics'), articulation: subW('articulation'), balance: subW('balance'), pedal: subW('pedal'), pulse: subW('pulse'), subdivision: subW('subdivision') };
   const li = loadIn(pd, { W, mastered: masteredValues(items, now, parseExpr, plainOfExpr), cleanNps: straight, targetNps: (itemTargetBpm(pd) * notesPerBeat(pd)) / 60, role });
   // the base's sub-area: the pair table's sub-area × axis cells (VL §18.3) and the hand split's row
   const baseSub = subOf(take.level.id);
@@ -2672,11 +2672,11 @@ function varyArm(fam0: FamilyDef, c0: CoachState, take: CoachTake, m: TakeMetric
   // base item; a candidate the gate does not offer is dropped and the next one drawn
   const gateInst = c0.gate?.inst;
   const offered = gateInst ? (cv: Variation): boolean => { const b = variationDrill(pd, cv, take.level, take.spec, visit); return !!b && gateDrills([b.drill], 'coach.next', gateInst, items).length > 0; } : undefined;
-  const v = owedV ?? pickVariation({ itemId: plainId, hist: e.hist.slice(0, -1), had: mem.had, seed: sessionStartOf(c0), since: mem.since, expr: xs, exprRoom: (S, x) => comboRoom(S, x, li), exprWOf: subW, exprM: materialOf(pd, role), lick: stageG ? null : nextLickStep(pd, items, visit), axes: axs, use: axisUse(items), weak: axisWeak(items), ...(c0.subGap ? { gap: axisGaps(c0.subGap, xs, axs, baseSub ?? undefined, !stageG && !!nextLickStep(pd, items, visit)) } : {}), take: info, acquired, off, ...(offered ? { offered } : {}), ...stageCtx, ...(stageG && linesW !== undefined ? { linesW } : {}) });
+  let v = owedV ?? pickVariation({ itemId: plainId, hist: e.hist.slice(0, -1), had: mem.had, seed: sessionStartOf(c0), since: mem.since, expr: swingFirst(xs, items), exprRoom: (S, x) => comboRoom(S, x, li), exprWOf: subW, exprM: materialOf(pd, role), lick: stageG ? null : nextLickStep(pd, items, visit), axes: axs, use: axisUse(items), weak: axisWeak(items), ...(c0.subGap ? { gap: axisGaps(c0.subGap, xs, axs, baseSub ?? undefined, !stageG && !!nextLickStep(pd, items, visit)) } : {}), take: info, acquired, off, ...(offered ? { offered } : {}), ...stageCtx, ...(stageG && linesW !== undefined ? { linesW } : {}) });
   const built0 = v ? variationDrill(pd, v, take.level, take.spec, visit) : null;
   if (!v || !built0) return done;
   // a time-feel take carries the baseline it is read against (axisGrade gradePlace)
-  const built = pb && v.kind === 'expr' && v.c.some((x) => x.axis === 'place') ? { ...built0, drill: { ...built0.drill, goal: { ...built0.drill.goal, placeBase: pb.b } } } : built0;
+  let built = pb && v.kind === 'expr' && v.c.some((x) => x.axis === 'place') ? { ...built0, drill: { ...built0.drill, goal: { ...built0.drill.goal, placeBase: pb.b } } } : built0;
   if (stageG && v.kind === 'axis') noteConstraints(mem, v);
   const per = take.play ? (v.kind !== 'lick' ? take.play.per : Math.max(1, Math.round(notesPerBeat(built.drill)))) : undefined;
   let nps0: number;
@@ -2703,6 +2703,12 @@ function varyArm(fam0: FamilyDef, c0: CoachState, take: CoachTake, m: TakeMetric
     }
   } else nps0 = varyFirst(built.drill, v, straight, items);
   const tp = varyTempo(built.drill, nps0, per);
+  // (the first swing met is the triplet's wherever it covers this take's own tempo: a fast exercise offers the light one, and starts slower)
+  const vs = owedV ? v : firstSwingAt(v, tp.bpm, items);
+  if (vs !== v) {
+    const b = variationDrill(pd, vs, take.level, take.spec, visit);
+    if (b) [v, built] = [vs, { ...b, drill: { ...b.drill, goal: { ...b.drill.goal, ...(built.drill.goal.placeBase !== undefined ? { placeBase: built.drill.goal.placeBase } : {}) } } }];
+  }
   const mark = varyMark(v);
   e.hist[e.hist.length - 1] = mark;
   mem.had[v.kind] = (mem.had[v.kind] ?? 0) + 1;

@@ -9,6 +9,7 @@ import type { Drill, ExpNote, NoteResult } from '../drills/types';
 import { FSI, PDI } from '../drills/isoLatin';
 import { MODE_NAMES, MODE_STEPS, type ModeId } from '../modes';
 import { pcsAbove } from '../chordPcs';
+import { HARRIS_SCALE_IDS, HARRIS_SCALES, harrisInts, type HarrisScaleId } from '../harrisEngine';
 import { vchord } from '../voicing/chord';
 import { countNoun } from '../plural';
 import { errorsAllowed } from './bar';
@@ -25,24 +26,32 @@ export interface KeyTag {
   of?: T2;
   /** Its degree there ("♯9"). */
   deg?: string;
+  /** The other kinds the same note is of: it counts in each (keyFault). */
+  also?: KeyTag[];
 }
 
 // ───────────────────────────── the plain version ─────────────────────────────
 
 /** Scales the app names that engine/modes.ts has no id for (Harris's two dominant scales, the bebop Dorian). */
 type ScaleKey = ModeId | 'dom-dim' | 'dom5-dim' | 'bebop-dorian';
-const STEPS: Record<ScaleKey, readonly number[]> = { ...MODE_STEPS, 'dom-dim': [0, 2, 4, 5, 7, 8, 10, 11], 'dom5-dim': [0, 2, 4, 5, 6, 8, 10, 11], 'bebop-dorian': [0, 2, 3, 4, 5, 7, 9, 10] };
+const STEPS: Record<ScaleKey, readonly number[]> = { ...MODE_STEPS, 'dom-dim': harrisInts('dom-dim'), 'dom5-dim': harrisInts('dom5-dim'), 'bebop-dorian': [0, 2, 3, 4, 5, 7, 9, 10] };
 /** Compared with another plain scale than their family's: an added-note scale with the scale the note was added to, and a
  *  Locrian variant with Locrian. */
-const PLAIN_OF: Partial<Record<ScaleKey, ScaleKey>> = {
-  'minor-sixth-dim': 'melodic-minor', 'bebop-dorian': 'dorian', 'locrian-sharp2': 'locrian', 'locrian-nat6': 'locrian',
+const PLAIN_OF: Partial<Record<ScaleKey, ScaleKey | readonly ScaleKey[]>> = {
+  // Two scales stand beside a Harris one, and a drill does not know which: it tells what separates it from either (owner 2026-12-24: who
+  // forgets the A♭ of C 6th-diminished did not play the exercise). The minor: from melodic minor the A♭, from harmonic minor the A.
+  // The 7♭5: from Mixolydian the G♭, the A♭ and the B, from Lydian dominant the F too.
+  'minor-sixth-dim': ['melodic-minor', 'harmonic-minor'], 'dom5-dim': ['mixolydian', 'lydian-dominant'], 'bebop-dorian': 'dorian', 'locrian-sharp2': 'locrian', 'locrian-nat6': 'locrian',
 };
 /** Asked for as they are: they have no telling note (the plain scales, a part of one, every key). */
 const PLAIN: ReadonlySet<ScaleKey> = new Set<ScaleKey>(['ionian', 'aeolian', 'chromatic', 'major-pentatonic', 'minor-pentatonic', 'hirajoshi']);
 
-/** The plain scale a mode is heard against: the parallel major or natural minor; a dominant mode, Mixolydian (owner). */
-export function plainOf(m: ScaleKey): ScaleKey {
-  if (PLAIN_OF[m]) return PLAIN_OF[m]!;
+/** The plain scales a mode is heard against: the parallel major or natural minor; a dominant mode, Mixolydian (owner). */
+function plainsOf(m: ScaleKey): readonly ScaleKey[] {
+  const own = PLAIN_OF[m];
+  return own ? (typeof own === 'string' ? [own] : own) : [plainOf(m)];
+}
+function plainOf(m: ScaleKey): ScaleKey {
   const s = STEPS[m];
   const dominant = s.includes(4) && s.includes(10);
   if (m === 'mixolydian') return 'ionian';
@@ -53,14 +62,14 @@ const telling = new Map<ScaleKey, number[]>();
 export function tellingInts(m: ScaleKey): number[] {
   let t = telling.get(m);
   if (!t) {
-    const plain = new Set(STEPS[plainOf(m)].map(mod12));
-    t = PLAIN.has(m) ? [] : [...new Set(STEPS[m].map(mod12))].filter((x) => !plain.has(x));
+    const plains = plainsOf(m).map((p) => new Set(STEPS[p].map(mod12)));
+    t = PLAIN.has(m) ? [] : [...new Set(STEPS[m].map(mod12))].filter((x) => plains.some((p) => !p.has(x)));
     telling.set(m, t);
   }
   return t;
 }
 /** The plain notes a mode's telling notes stand instead of (Lydian: the natural 4), as intervals over its root. */
-export const replacedInts = (m: ScaleKey): number[] => (tellingInts(m).length ? [...new Set(STEPS[plainOf(m)].map(mod12))].filter((x) => !STEPS[m].map(mod12).includes(x)) : []);
+export const replacedInts = (m: ScaleKey): number[] => (tellingInts(m).length ? [...new Set(plainsOf(m).flatMap((p) => STEPS[p].map(mod12)))].filter((x) => !STEPS[m].map(mod12).includes(x)) : []);
 
 // ───────────────────────────── what the task names ─────────────────────────────
 
@@ -86,6 +95,21 @@ export interface NamedScale {
 export interface AskedScale extends NamedScale {
   from: number;
   to: number;
+  /** The scale's notes stand on the beats; what is between them only leads into one (Barry's chromatic scale: the approach to A is an A♭
+   *  too, and not the scale's). */
+  beats?: true;
+}
+const HARRIS_KEY: Record<HarrisScaleId, ScaleKey> = { 'six-dim': 'sixth-dim', 'six-dim-m': 'minor-sixth-dim', 'dom-dim': 'dom-dim', 'dom5-dim': 'dom5-dim' };
+/** One of the four Harris scales asked for over a stretch of an exercise (all of it: no beats given). */
+export const harrisAsk = (root: number, id: HarrisScaleId, from = 0, to = 1e6): AskedScale => ({ root: mod12(root), mode: HARRIS_KEY[id], from, to });
+/** The Harris scale each chord of an exercise moves on, by its chord and the diminished between (Dm6 and C♯°7: D minor 6th-diminished).
+ *  A pair that makes none (G7 and A♭°7) asks for none. */
+export function harrisAsks(bars: readonly { home: readonly number[]; dim: readonly number[]; from: number; to: number }[]): AskedScale[] {
+  const same = (a: readonly number[], b: readonly number[]) => a.length === b.length && a.every((x) => b.includes(x));
+  return bars.flatMap((b) => {
+    for (const id of HARRIS_SCALE_IDS) for (let r = 0; r < 12; r++) if (same(pcsAbove(r, HARRIS_SCALES[id].chord), b.home) && same(pcsAbove(r, HARRIS_SCALES[id].dim), b.dim)) return [harrisAsk(r, id, b.from, b.to)];
+    return [];
+  });
 }
 /** The one scale or mode a task names, on the root it names (else the exercise's own key); null: none, or more than one. */
 export function scaleNamed(title: string, key: number): NamedScale | null {
@@ -207,7 +231,7 @@ const DETECT: Record<Exclude<Ask, 'improv'>, Detector> = {
       if (!pcs.size) continue;
       const root = d.notes.find((n) => n.beat >= a.from - EPS && n.beat < a.to - EPS && mod12(n.pitch) === mod12(a.root) && n.spell)?.spell ?? titleRoot(d.title.en, a.root);
       const of = scaleOf(root, a.mode);
-      d.notes.forEach((n, i) => n.beat >= a.from - EPS && n.beat < a.to - EPS && pcs.has(mod12(n.pitch)) && tag(i, { k: 'scale', of }));
+      d.notes.forEach((n, i) => n.beat >= a.from - EPS && n.beat < a.to - EPS && pcs.has(mod12(n.pitch)) && (!a.beats || Math.abs(n.beat - Math.round(n.beat)) < EPS) && tag(i, { k: 'scale', of }));
     }
   },
   // a key change: the new key's notes the old one has not, from the change on
@@ -274,7 +298,13 @@ const VOICE_BACK: T2[] = [
 export function withKeyNotes(d: Drill): Drill {
   const asks = asksOf(d.spec.family, d.spec.kind).filter((a): a is Exclude<Ask, 'improv'> => a !== 'improv');
   const tags = new Map<number, KeyTag>();
-  for (const a of asks) DETECT[a](d, (i, t) => void (tags.has(i) || tags.set(i, t)));
+  // (a note's first kind names it; another kind it is of too stands beside it)
+  for (const a of asks)
+    DETECT[a](d, (i, t) => {
+      const was = tags.get(i);
+      if (!was) tags.set(i, t);
+      else if (was.k !== t.k && !was.also?.some((x) => x.k === t.k)) tags.set(i, { ...was, also: [...(was.also ?? []), t] });
+    });
   if (!tags.size && !d.notes.some((n) => n.keyNote)) return d;
   return { ...d, notes: d.notes.map((n, i) => {
     const { keyNote: _old, ...rest } = n;
@@ -290,7 +320,7 @@ export function withKeyNotes(d: Drill): Drill {
 export interface KeyFault {
   of: number;
   missed: number;
-  /** For verdictOf: 1 when more were missed than the same 95 % allows. */
+  /** For verdictOf: 1 when more of one kind were missed than the same 95 % of that kind allows. */
   faults: 0 | 1;
   /** What was missed and where (present with a fault). */
   line?: T2;
@@ -323,16 +353,33 @@ const upside = (n: Pick<ExpNote, 'keyNote' | 'chordId'>, o: Pick<KeyRead, 'pairs
 export function keyFault(per: readonly Pick<NoteResult, 'exp' | 'played' | 'ok' | 'err'>[], o: KeyRead): KeyFault {
   const mine = per.flatMap((r, i) => (r.exp.keyNote ? [i] : []));
   if (!mine.length) return NO_KEY;
-  const lost = mine.filter((i) => {
+  const isLost = (i: number, t: KeyTag): boolean => {
     const r = per[i];
-    if (r.exp.keyNote!.k === 'grace') return !!o.graces?.includes(i);
-    if (upside(r.exp, o)) return true;
+    if (t.k === 'grace') return !!o.graces?.includes(i);
+    if (t.k === 'pair' && upside(r.exp, o)) return true;
     // (another octave is right wherever the exercise takes it as right; a tone the voicing may leave out is still missed here; the
     // right note at the wrong moment is an error of the take and of its time, not a missed note)
     return r.err === 'corrected' || !r.played || mod12(r.played.pitch) !== mod12(r.exp.pitch);
-  });
-  const faults = keyBar(mine.length, lost.length);
-  return { of: mine.length, missed: lost.length, faults, ...(faults ? { line: keyLine(per[lost[0]].exp, lost.length, mine.length, o, per[lost[0]].err === 'corrected'), at: lost } : {}) };
+  };
+  // owner 2026-12-24: each kind of key note is judged by itself (a missed borrowed voice never uses what the scale's own notes allow); a
+  // note of two kinds counts in both. The kind missed first is the one named
+  const kinds = new Map<KeyTag['k'], { of: number; lost: { i: number; t: KeyTag }[] }>();
+  for (const i of mine)
+    for (const t of [per[i].exp.keyNote!, ...(per[i].exp.keyNote!.also ?? [])]) {
+      const g = kinds.get(t.k) ?? { of: 0, lost: [] };
+      kinds.set(t.k, g);
+      g.of++;
+      if (isLost(i, t)) g.lost.push({ i, t });
+    }
+  const over = [...kinds.values()].filter((g) => keyBar(g.of, g.lost.length)).sort((a, b) => a.lost[0].i - b.lost[0].i);
+  const missed = new Set([...kinds.values()].flatMap((g) => g.lost.map((x) => x.i))).size;
+  if (!over.length) return { of: mine.length, missed, faults: 0 };
+  const { i: first, t } = over[0].lost[0];
+  return {
+    of: mine.length, missed, faults: 1,
+    line: keyLine({ ...per[first].exp, keyNote: t }, over[0].lost.length, over[0].of, o, per[first].err === 'corrected'),
+    at: [...new Set(over.flatMap((g) => g.lost.map((x) => x.i)))].sort((a, b) => a - b),
+  };
 }
 /** THE words: the first key note missed, whose it is and where ("B♭ of F major missed, bar 3"; more than one: "2 of 7"). */
 export function keyLine(n: Pick<ExpNote, 'pitch' | 'beat' | 'keyNote' | 'spell' | 'chordId'>, missed: number, of: number, o: KeyRead, corrected = false): T2 {
@@ -398,8 +445,14 @@ export function modesNamed(d: Drill): ModeSpan[] {
   const cts = d.goal.improv.spans[0] ? pcsAbove(d.goal.improv.spans[0].root, d.goal.improv.spans[0].iv) : [];
   return modeSpans([{ at: 0, beats: d.beats, root: m.root, mode: m.mode as ModeId, cts }], { meter: d.meter || 4, modal: isModalTask(d.spec.kind) });
 }
-/** The telling pitch classes of a mode on a root. */
-export const tellingPcs = (mode: ModeId, root: number): number[] => pcsAbove(root, tellingInts(mode));
+/** What tells a mode in an improvisation, where one of its telling notes is enough: only against the first plain scale beside it. The A of
+ *  C minor 6th-diminished is told in a written exercise, but it is Cm6's own note: here the A♭ is what must sound. */
+const heardInts = (m: ModeId): number[] => {
+  const plain = new Set(STEPS[plainsOf(m)[0]].map(mod12));
+  return tellingInts(m).filter((x) => !plain.has(x));
+};
+/** The telling pitch classes of a mode on a root, in an improvisation. */
+export const tellingPcs = (mode: ModeId, root: number): number[] => pcsAbove(root, heardInts(mode));
 
 /** Owner 2026-12-23: over one long chord the telling note is asked once in every 8 bars; what is left over is asked for on its own
  *  from 4 bars, and joins the 8 before it under that. */
@@ -508,7 +561,7 @@ export function modeFault(notes: readonly LineNote[], spans: readonly ModeSpan[]
   // the telling note never sounded: the bars it was asked in
   const mine = same.filter((x) => !x.h.plain.length).map((x) => x.s);
   const at = sorted(mine.flatMap((x) => Array.from({ length: Math.max(1, barOf(x.at + x.beats - 1e-3) - barOf(x.at) + 1) }, (_, k) => barOf(x.at) + k)));
-  const t = tellingInts(f.mode).slice(0, 2).map((x) => said(x, modeDeg(f.mode, x)));
+  const t = heardInts(f.mode).slice(0, 2).map((x) => said(x, modeDeg(f.mode, x)));
   const [m, b] = [scaleNameOf(f.mode), barList(at)];
   const long = f.beats > REST_BARS * meter + EPS;
   return {

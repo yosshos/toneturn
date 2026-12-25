@@ -138,9 +138,11 @@ export function latinRuns(text: string): { s: string; ltr: boolean }[] {
   const re = /[„“"«‚‘(]?[A-Za-zÀ-ɏ](?:[^֐-׿]*[A-Za-zÀ-ɏ0-9.!?)])?[”"»’)]?/g;
   let at = 0;
   for (const m of text.matchAll(re)) {
+    // (a bracket the Hebrew opened, "(חלק A)", closes in the Hebrew: inside the run it stood on the wrong side)
+    const run = m[0].endsWith(')') && m[0].split(')').length > m[0].split('(').length ? m[0].slice(0, -1) : m[0];
     if (m.index! > at) out.push({ s: text.slice(at, m.index), ltr: false });
-    out.push({ s: m[0], ltr: true });
-    at = m.index! + m[0].length;
+    out.push({ s: run, ltr: true });
+    at = m.index! + run.length;
   }
   if (at < text.length) out.push({ s: text.slice(at), ltr: false });
   return out;

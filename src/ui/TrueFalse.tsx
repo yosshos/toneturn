@@ -87,7 +87,7 @@ function Statement({ fact, n, nm, lang }: { fact: Fact; n: number; nm: Naming; l
 
 /** Why it was true or a bluff (after a wrong answer, and after each duel round). */
 function Why({ fact, t, lang }: { fact: Fact; t: Strings; lang: 'he' | 'en' }) {
-  if (fact.trio) return <p className="tf-why" dir="ltr">{fact.truth ? t.tfWasTrue : `${t.tfWasFalse}: ${fact.trio.trio.intervalLeft} · ${fact.trio.trio.intervalRight}`}</p>;
+  if (fact.trio) return <p className="tf-why">{fact.truth ? t.tfWasTrue : <>{t.tfWasFalse}: <bdi dir="ltr">{`${fact.trio.trio.intervalLeft} · ${fact.trio.trio.intervalRight}`}</bdi></>}</p>;
   return (
     <p className="tf-why">
       <b>{fact.truth ? t.tfWasTrue : t.tfWasBluff}</b> — {lang === 'he' ? <IsoMix text={fact.why.he} /> : fact.why.en}

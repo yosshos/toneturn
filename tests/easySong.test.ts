@@ -70,8 +70,10 @@ describe('the easy song of a beginner\'s workout', () => {
 
 describe('a song is called by its name', () => {
   it('the row: the name as the title, what it teaches small under it', () => {
+    // (the one list row, layout A: `name` is the title, `hint` the small line under it)
     const src = readFileSync('src/ui/Repertoire.tsx', 'utf8');
-    expect(src).toMatch(/<b>[\s\S]{0,200}<TitleText text=\{x\.title\[lang\]\} \/>\s*<\/b>\s*<small>\s*<TitleText text=\{x\.teaches\[lang\]\} \/>/);
+    expect(src).toMatch(/name=\{\s*<span dir="auto">\s*<TitleText text=\{x\.title\[lang\]\} \/>/);
+    expect(src).toMatch(/hint=\{[\s\S]{0,120}\.\.\.teaches\]/);
     expect(readFileSync('src/ui/TodayCards.tsx', 'utf8')).not.toMatch(/next\.teaches/);
   });
 });

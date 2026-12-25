@@ -71,6 +71,7 @@ export const LEVEL_WORDS = {
   stagesClosed: { en: '{n} stages closed', he: '{n} שלבים נסגרו' },
   stagesInProgress: { en: '{a} of {b} stages in progress', he: '{a} מתוך {b} שלבים בעבודה' },
   stagesNotStarted: { en: '{n} stages · not started yet', he: '{n} שלבים · עוד לא התחלתם' },
+  notStarted: { en: 'Not started yet', he: 'עוד לא התחלתם' },
   noStages: { en: 'No stages in this course yet', he: 'עוד אין שלבים בקורס הזה' },
   stages: { en: 'Stages {a}–{b}', he: 'שלבים {a}–{b}' },
   round: { en: 'Round {n}', he: 'סיבוב {n}' },

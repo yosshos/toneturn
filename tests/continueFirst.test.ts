@@ -1,7 +1,6 @@
-// Owner 2026-12-13 (as "Continue"), 2026-12-18, 2026-12-20 ("My pieces": in progress first, then learned): on every repertoire entry
-// (Repertoire, My pieces, the library) it is the FIRST block under the header — above the Repertoire bar, the "Toward
-// Level N" shelf and the recommendations — one source (Pieces.tsx MyPiecesList over myPieceCards), compact cards, up to
-// MY_PIECES_MAX then "All N", absent when the learner has begun no piece.
+// Owner 2026-12-13 (as "Continue"), 2026-12-18, 2026-12-20, 2026-12-24: what is in progress stands first on every repertoire entry. On
+// Repertoire's two tabs it is the strip under the head (RepFrame.tsx, the one frame of both), beside the level; on the Pieces screen
+// the MyPiecesList block. One source: Pieces.tsx useMyPieceRows over myPieceCards.
 import { createElement as h } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { readFileSync } from 'node:fs';
@@ -22,26 +21,22 @@ describe('My pieces renders before the shelf on each entry', () => {
     expect(at(s, /<MyPiecesList /, main)).toBeGreaterThan(main);
     expect(s).not.toMatch(/<RepertoireBar|<RepShelfTop/);
   });
-  it('Repertoire (Repertoire.tsx, owner 2026-12-20): the search, then the level card, then MyPiecesList', () => {
-    const s = src('src/ui/Repertoire.tsx');
-    const head = s.indexOf('{p.tabs}');
-    const c = at(s, /<MyPiecesList\b/, head);
-    const lv = at(s, /<RepLevels/, head);
-    expect(at(s, /className="lb-search"/, head)).toBeLessThan(lv);
-    expect(lv).toBeLessThan(c);
-    expect(c).toBeLessThan(at(s, /className="rep-goal"/, head));
-    // the old "Toward Level N" shelf and bar are gone from Repertoire
-    expect(s).not.toMatch(/<RepertoireBar|<RepShelfTop|PieceNeedLine/);
-  });
-  it('the library (ClassicalLibrary.tsx): the My pieces block leads the main column, before the shelf', () => {
-    const s = src('src/ui/ClassicalLibrary.tsx');
-    // the next-needs block (with its picks) replaced the old shelf (Études sub-area, 2026-12-19); My pieces still leads
-    expect(s).toMatch(/const main = \(\s*<>\s*\{levelsEl\}\s*\{mineCard\}\s*\{filterBar\}[\s\S]*?\{body\}/);
-    expect(s).not.toMatch(/needBlock|PieceNeedLine|libraryNeeds/);
-    expect(s).not.toMatch(/shelfEl/);
-    expect(s).toMatch(/const mineCard = [^\n]*<MyPiecesList /);
-    // one source: no second list of its own
-    expect(s).not.toMatch(/lb-continue/);
+  it('both Repertoire tabs are the one frame (owner 2026-12-24): head, strip, the row that chooses the list, the list', () => {
+    const f = src('src/ui/RepFrame.tsx');
+    const ret = f.lastIndexOf('return (\n    <main') >= 0 ? f.lastIndexOf('return (\n    <main') : f.lastIndexOf('<main');
+    const order = [/\{head\}/, /\{strip\}/, /\{chips\}/, /\{p\.children\}/].map((re) => at(f, re, ret));
+    expect(order.every((x) => x > 0)).toBe(true);
+    expect([...order].sort((a, b) => a - b)).toEqual(order);
+    for (const file of ['src/ui/Repertoire.tsx', 'src/ui/ClassicalLibrary.tsx']) {
+      const s = src(file);
+      expect(s, file).toMatch(/<RepFrame\b/);
+      expect(s, file).toMatch(/<RepCols\b/);
+      expect(s, file).toMatch(/useMyPieceRows\(/);
+      // no layer of the old screens beside it: no block over the list, no folding groups, no level card but the one a tap opens
+      expect(s, file).not.toMatch(/<MyPiecesList|FoldGroup|className="rep-goal"|lb-strip|lb-wide|lb-side|RepShelfCard|libraryFillsView/);
+      expect(s.match(/<RepLevels\b/g)?.length, file).toBe(1);
+      expect(s, file).toMatch(/sheet === 'level'[\s\S]{0,260}<RepLevels/);
+    }
   });
 });
 

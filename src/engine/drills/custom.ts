@@ -15,9 +15,10 @@ import type { CustomDrill, Drill, DrillGoal, DrillSpec, ExpNote, Hand, KeyOrder,
 import { SCALE_INTERVALS, keyName, keysInOrder, mod, rhBase, scaleTypeOf } from './generate';
 import { noteAt, tuningById, type Tuning } from '../fretboard';
 import type { NoteEvent } from '../lesson';
-import { specOnNeck, specStoredAs } from '../registry/owner';
+import { neckOf, profileOf, specInstrument, specOnNeck } from '../registry/owner';
 import { BOUNDARY_DEFAULTS } from '../registry/owner';
 import { withSig } from './exerciseSig';
+import { nameRaised } from './minorNames';
 
 type PatNote = CustomDrill['pattern'][number];
 export type NoteMarks = NonNullable<NonNullable<CustomDrill['marks']>[number]>;
@@ -168,7 +169,7 @@ export function rowEvents(row: RichNote[]): { evs: Ev[]; len: number } {
 
 /** How the hands play: the explicit mode, or (v1) mixed-hand pattern / one hand / octaves. */
 export function handsModeOf(c: CustomDrill): HandsMode | 'mixed' {
-  if (isGuitarCustom(c)) return 'R';
+  if (customOnNeck(c)) return 'R';
   if (c.handsMode) return c.handsMode;
   if (new Set(c.pattern.map((p) => p.hand)).size > 1) return 'mixed';
   return c.hands === 'RL' ? 'octaves' : c.hands;
@@ -201,17 +202,19 @@ export function customKeys(c: Pick<CustomDrill, 'keys' | 'minor'>, order: KeyOrd
   return all.filter((k) => set.has(k));
 }
 /** Whether the drill goes into Today / the daily workout / the path (default yes) for this instrument. */
-export function customIncluded(c: CustomDrill, where: 'today' | 'workout' | 'path', instrument: 'piano' | 'guitar' | 'bass' = BOUNDARY_DEFAULTS.instrumentDefault): boolean {
+export function customIncluded(c: CustomDrill, where: 'today' | 'workout' | 'path', instrument: string = BOUNDARY_DEFAULTS.instrumentDefault): boolean {
   if ((c.instrument ?? 'piano') !== instrument) return false;
   return where === 'today' ? c.inToday !== false : where === 'workout' ? c.inWorkout !== false : c.inPath !== false;
 }
 /** The goal tempo the ladder should climb toward (null = no cap). */
 export const customGoalBpm = (c: CustomDrill): number | null => (c.goalBpm && c.goalBpm > 0 ? c.goalBpm : null);
 
-// ───────────────────────────── guitar / bass ─────────────────────────────
+// ───────────────────────────── on a neck (guitar, bass) ─────────────────────────────
 
-export const isGuitarCustom = (c: Pick<CustomDrill, 'instrument'>): boolean => c.instrument === 'guitar' || c.instrument === 'bass';
-export const tuningOfCustom = (c: Pick<CustomDrill, 'instrument' | 'tuning'>): Tuning => tuningById(c.tuning ?? (c.instrument === 'bass' ? 'bass' : 'standard'));
+export const customOnNeck = (c: Pick<CustomDrill, 'instrument'>): boolean => !!neckOf(c.instrument);
+/** The name the drill creator still uses (W6, the ui half deletes it). */
+export { customOnNeck as isGuitarCustom };
+export const tuningOfCustom = (c: Pick<CustomDrill, 'instrument' | 'tuning'>): Tuning => tuningById(c.tuning ?? neckOf(c.instrument)?.tuning);
 export const rootStringOf = (c: Pick<CustomDrill, 'instrument' | 'tuning' | 'rootString'>): number => {
   const n = tuningOfCustom(c).open.length;
   return c.rootString && c.rootString >= 1 && c.rootString <= n ? c.rootString : n;
@@ -360,7 +363,7 @@ function build(c: CustomDrill, key: number): Built {
   const sc = creatorScaleOf(c);
   const ints = scaleInts(sc);
   const mode = handsModeOf(c);
-  const guitar = isGuitarCustom(c);
+  const guitar = customOnNeck(c);
   const tonicR = guitar ? guitarTonic(c, k) : rhBase(k);
   const shifts = shiftsOf(c, ints.length);
   type Voice = { hand: Hand; tonic: number; mirror: boolean };
@@ -504,7 +507,7 @@ function build(c: CustomDrill, key: number): Built {
  * own hands. A note with length 0 sounds together with the next note (a chord); rests only advance time.
  */
 export function customToDrill(c: CustomDrill, key: number): Drill {
-  return build(c, key).drill;
+  return nameRaised(build(c, key).drill);
 }
 
 // ───────────────────────────── validation (plain language, EN + HE) ─────────────────────────────
@@ -554,7 +557,7 @@ export function customProblems(c: CustomDrill): T2[] {
   if (c.goalBpm !== undefined && !(c.goalBpm >= 20 && c.goalBpm <= 300)) err.push(t2('The goal tempo must be 20–300.', 'טמפו היעד חייב להיות 20–300.'));
   if (c.goalBpm !== undefined && c.startBpm !== undefined && c.goalBpm < c.startBpm) err.push(t2('The goal tempo is below the start tempo.', 'טמפו היעד נמוך מטמפו ההתחלה.'));
   if (c.grade && c.grade.evenness === false && c.grade.hands === false && !(c.grade.dynamics && c.dynamics)) err.push(t2('Grade at least one thing (evenness, hands or dynamics).', 'בחרו לפחות דבר אחד לבדיקה (אחידות, ידיים או דינמיקה).'));
-  if (isGuitarCustom(c)) {
+  if (customOnNeck(c)) {
     const n = tuningOfCustom(c).open.length;
     if (c.rootString !== undefined && !(Number.isInteger(c.rootString) && c.rootString >= 1 && c.rootString <= n)) err.push(t2('Choose the string the tonic is on.', 'בחרו את המיתר של הטוניקה.'));
     if (c.strings !== undefined && (!c.strings.length || c.strings.some((s) => !Number.isInteger(s) || s < 1 || s > n))) err.push(t2('Choose at least one string.', 'בחרו לפחות מיתר אחד.'));
@@ -568,7 +571,7 @@ export function customProblems(c: CustomDrill): T2[] {
       err.push(t2(`Doesn’t fit on the neck in ${kn}: some notes are out of reach — try another root string, more strings or fewer octaves.`, `לא נכנס על הצוואר ב־${kn}: חלק מהתווים מחוץ להישג יד — נסו מיתר טוניקה אחר, יותר מיתרים או פחות אוקטבות.`));
       break;
     }
-    if (!isGuitarCustom(c) && b.drill.notes.some((n) => n.pitch < 21 || n.pitch > 108)) {
+    if (!customOnNeck(c) && b.drill.notes.some((n) => n.pitch < 21 || n.pitch > 108)) {
       err.push(t2(`Goes off the keyboard in ${kn}: shorten the sequence or use fewer octaves.`, `יוצא מהמקלדת ב־${kn}: קצרו את הסקוונצה או הפחיתו אוקטבות.`));
       break;
     }
@@ -901,7 +904,7 @@ export function customFromDrill(d: Drill, id: string, createdAt: string, name?: 
     let lh: RichNote[] | null = [];
     let instrument: CustomDrill['instrument'];
     if (guitar) {
-      instrument = specStoredAs(d.spec, 'bass') ? 'bass' : 'guitar';
+      instrument = specInstrument(d.spec) as CustomDrill['instrument'];
       const low = Math.min(...d.notes.map((n) => n.pitch));
       const tonic = low - mod(low - k, 12);
       rh = rowOf('R', tonic);
@@ -993,7 +996,7 @@ export function presetDrill(p: Preset, id: string, createdAt: string, instrument
     pattern: s.pattern,
     ...(s.marks ? { marks: s.marks } : {}),
   };
-  if (instrument !== 'piano') {
+  if (profileOf(instrument).hands === 1) {
     c.instrument = instrument;
     c.handsMode = 'R';
   }

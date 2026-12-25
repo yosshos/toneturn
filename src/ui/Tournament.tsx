@@ -193,7 +193,7 @@ export function DailyBoardCard({ t, board, signedIn, error, lang }: { t: Strings
             <span className="squares" dir="ltr">
               {f.squares}
             </span>
-            <span className="pbest" dir="ltr">
+            <span className="pbest">
               {f.points.toLocaleString(intlTag(lang))} <small>{t.points}</small>
             </span>
           </li>

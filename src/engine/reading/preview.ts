@@ -13,6 +13,7 @@
 import type { Drill, ExpNote } from '../drills/types';
 import { drillKeyPc } from '../notation/drillPiece';
 import { fifthsOfKey } from '../notation/linePiece';
+import { profileOf, singsOn } from '../registry/owner';
 
 export type LookStage = 'a' | 'b' | 'c';
 
@@ -108,13 +109,15 @@ const PIANO: LookWeights = { together: 0.3, chord2: 0.15, chord3: 0.3, onsetEach
  * specs; until then they read the piano's terms that apply to one line (no hands term: one staff), so a quick study on
  * the bass or the drums keeps a clock from this engine instead of its old fixed seconds.
  */
-export const LOOK_WEIGHTS: Readonly<Record<string, LookWeights>> = {
-  piano: PIANO,
-  guitar: { ...PIANO, together: 0 },
-  bass: { ...PIANO, together: 0 },
-  drums: { ...PIANO, together: 0, keyAccEach: 0, accEach: 0 },
-  voice: { ...PIANO, together: 0, chord2: 0, chord3: 0 },
-};
+export function lookWeightsOf(inst: string): LookWeights {
+  const { hands, range } = profileOf(inst);
+  return {
+    ...PIANO,
+    ...(hands === 1 ? { together: 0 } : {}),
+    ...(range ? {} : { keyAccEach: 0, accEach: 0 }), // a kit: no key, no accidentals
+    ...(singsOn(inst) ? { chord2: 0, chord3: 0 } : {}),
+  };
+}
 
 /** The density factor D (1 = one plain line). */
 export function densityOf(f: PreviewFacts, w: LookWeights = PIANO): number {
@@ -146,7 +149,7 @@ const round5 = (x: number): number => Math.round(x / 5) * 5;
 /** Seconds of look for a passage (null = the flow is untimed). */
 export function lookSeconds(facts: PreviewFacts, o: { level: number; stage: LookStage; instrument?: string | null; timed?: boolean }): number | null {
   if (o.timed === false) return null;
-  const w = (o.instrument && LOOK_WEIGHTS[o.instrument]) || PIANO;
+  const w = o.instrument ? lookWeightsOf(o.instrument) : PIANO;
   const raw = LOOK.stageF[o.stage] * (LOOK.B + facts.bars * LOOK.perBar(o.level) * densityOf(facts, w));
   return Math.max(LOOK.min[o.stage], Math.min(LOOK.max[o.stage], round5(raw)));
 }

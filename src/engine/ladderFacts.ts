@@ -3,25 +3,23 @@
 
 import type { CourseId } from './courses';
 import { catalog, type LevelDef } from './drills/generate';
-import { guitarCatalog } from './drills/guitar';
 import { styleOfLevel } from './styles';
 import { type StyleFocus } from './styleFocus';
 import { pathStyleRank } from './trackRecord';
 import { guitarAddOnsOf } from './drills/guitarMeta';
-import { drumFamilies } from './drills/drums';
-import { kitHiddenLevels } from './drumAcoustic';
-import { hiddenBassLevels, pianoMicHiddenLevels, type DrumMic, levelDrills, levelStars, shownFamilies, targetBpmOf } from './drills/plan';
+import { families, hiddenLevels, levelDrills, levelStars, shownFamilies, targetBpmOf, type DrumMic } from './drills/plan';
 import { itemPassIn } from './practice/passUnion';
 import { gateDrills, instOfFamily } from './drills/offerLevel';
 import type { Drill, DrillSettings, FamilyId, ItemState } from './drills/types';
 import { ladderStepById, stepCatalogue, stepStars, VOCAL_PROGRAMS, type PathFacts } from './path';
 import { voiceStartNow } from './voiceFamilies';
 import { inChannel, STEP_CHANNEL, stepChannelOf, type StepChannel } from './stepChannel';
-import { courseStored } from './registry/owner';
+import { courseStored, singsIn } from './registry/owner';
 import { closeBelowPlaced } from './placedClosure';
 import { subOf } from './subAreas';
 import { contentTier } from './contentTier';
 import { difficultyTier } from './pathLadder';
+import { allFamilies } from './drills/catalogue';
 
 let DIFFS: Map<string, number> | null = null;
 /** A technique level's path rating (its placement by difficulty, levelPlacement.ts / path.ts). */
@@ -38,7 +36,7 @@ let LEVELS: Map<string, LevelDef> | null = null;
 export function techLevel(id: string): LevelDef | undefined {
   if (!LEVELS) {
     LEVELS = new Map();
-    for (const f of [...catalog(), ...guitarCatalog()]) for (const lv of f.levels) LEVELS.set(lv.id, lv);
+    for (const f of allFamilies()) for (const lv of f.levels) LEVELS.set(lv.id, lv);
   }
   return LEVELS.get(id);
 }
@@ -59,7 +57,7 @@ export function pathGuitarAddOns(ds: Pick<DrillSettings, 'guitarAddOns' | 'guita
  * (ladderHiddenFor), the rest stay open in Practice.
  */
 export function ladderFamiliesFor(course: CourseId, _ds: DrillSettings, bassTuning?: string, drumMic?: DrumMic): string[] {
-  if (course === 'voice') return VOCAL_PROGRAMS.map((p) => p.id);
+  if (singsIn(course)) return VOCAL_PROGRAMS.map((p) => p.id);
   const instrument = courseStored(course);
   if (!instrument) return [];
   // The upright track only for an upright / fretless bass (BASS_AUDIT B16); its families otherwise stay in Drills.
@@ -94,8 +92,7 @@ export function styleHiddenLevels(course: CourseId, focus: StyleFocus): string[]
 function styleHiddenUncached(course: CourseId, focus: StyleFocus): string[] {
   const inst = courseStored(course);
   if (!inst) return [];
-  const fams = inst === 'piano' ? catalog() : guitarCatalog().filter((f) => f.instruments.includes(inst));
-  return fams.flatMap((f) => f.levels.filter((l) => pathStyleRank(focus, styleOfLevel(l, f), course) < 0).map((l) => l.id));
+  return families(inst).flatMap((f) => f.levels.filter((l) => pathStyleRank(focus, styleOfLevel(l, f), course) < 0).map((l) => l.id));
 }
 
 /**
@@ -106,9 +103,8 @@ function styleHiddenUncached(course: CourseId, focus: StyleFocus): string[] {
  */
 export function ladderHiddenFor(course: CourseId, bassTuning?: string, drumMic?: DrumMic, pianoMicOnly?: boolean, _ds?: unknown, focus?: StyleFocus): string[] {
   const byStyle = focus ? styleHiddenLevels(course, focus) : [];
-  if (course === 'drums') return [...kitHiddenLevels(drumFamilies(), drumMic), ...byStyle];
-  if (course === 'keys') return [...(pianoMicOnly ? pianoMicHiddenLevels() : []), ...byStyle];
-  return [...(course === 'bass' ? hiddenBassLevels(bassTuning) : []), ...byStyle];
+  const inst = courseStored(course);
+  return [...(inst ? hiddenLevels(inst, { bassTuning, drumMic, pianoMicOnly }) : []), ...byStyle];
 }
 
 /**
@@ -179,7 +175,7 @@ export function withLadderFacts(
   const set = (id: string, stars: number) => {
     if (stars > (steps[id]?.stars ?? 0)) steps[id] = { stars, at: steps[id]?.at ?? opts.at, times: Math.max(1, steps[id]?.times ?? 0), firstAt: steps[id]?.firstAt ?? opts.at };
   };
-  for (const fam of [...catalog(), ...guitarCatalog()]) {
+  for (const fam of allFamilies()) {
     if (!opts.families.includes(fam.id)) continue;
     const start = opts.start[fam.id as FamilyId] ?? 1;
     // SPEC-LEVEL-TEST §6.1: levels the playing test proved are Placed (hollow; practice confirms them): below the start

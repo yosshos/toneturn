@@ -263,7 +263,8 @@ export function allNavEntries(ctx: NavCtx): NavEntry[] {
 /** The route an id opens in a course (the voice's Drills are the vocal programs; Lessons is 'learned'). */
 export const navRoute = (id: NavId, course: CourseId): string => (id === 'drills' ? COURSE_NAV[course].drills : id);
 /** Whether a menu entry is the screen on show. */
-export const isHere = (e: NavEntry, route: string, course: CourseId): boolean => route === e.id || route === navRoute(e.id, course);
+// (the classical library is Repertoire's Classical tab: the same place in the menu)
+export const isHere = (e: NavEntry, route: string, course: CourseId): boolean => route === e.id || route === navRoute(e.id, course) || (e.id === 'repertoire' && route === 'classical');
 
 /** Screens inside Practice that no menu lists by name (a place's own pages, the engine screens). */
 const PRACTICE_ROUTES = ['games', 'songs', 'repertoire', 'pieces', 'classical', 'charts', 'mysong', 'drills', 'improv', 'encore', 'challenges', 'transcribe', 'transcribe-coach', 'learned', 'exams', 'puzzle', 'vocal', 'singalong'];

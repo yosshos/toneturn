@@ -19,11 +19,12 @@
 //               written, is held to it with E4's band and creep. The same limits, no second grader.
 // Microphone takes have no velocity or release: only the timing measures (drift, swing) run on them.
 
+import { topLeads } from '../verdict/topVoice';
 import type { Drill, DrillCalibration, Dyn, ExpNote, Hand, NoteResult, PlayedNote, TouchLine, TouchMark, TouchReport, VelDiag } from './types';
-import { MT, barsLabel, handTag, ratioText, type L } from '../../i18n/measureText';
+import { MT, barsLabel, changeAim, changedBy, handTag, ratioText, steadyShare, type L } from '../../i18n/measureText';
 import { analyzePedal, transitions, type PedalEvent } from './pedal';
 import { analyzeMicTouch, type EnvFrame } from './micTouch';
-import { specOnNeck } from '../registry/owner';
+import { profileOf, specOnNeck } from '../registry/owner';
 import { velPct } from './velMap';
 
 export interface TouchFactor {
@@ -35,6 +36,8 @@ export interface TouchFactor {
 }
 export interface TouchOpts {
   mic?: boolean;
+  /** Levels 0-3: a chord's notes may be this far apart (verdict/levelLimits.ts). */
+  chordMs?: number;
   /** The take's CC64 events (any MIDI take). */
   pedal?: PedalEvent[];
   /** An untimed / free-time take: no tempo or swing measures. */
@@ -178,9 +181,10 @@ function half(os: On[], a: number, b: number, dir: 1 | -1, span: number, turnOff
   const need = 0.5 * span;
   // owner 2026-12-11: every shape line names what was measured (the change in velocity, its steadiness) and its aim
   const M = (x: L, en: string, he: string): L => ({ en: `${x.en}: ${en}`, he: `${x.he}: ${he}` });
-  const needAim: L = { en: `change ${Math.round(need)}+`, he: `שינוי ${Math.round(need)}+` };
+  const needAim: L = changeAim(need, dir);
   if (!f) return { fit: null, line: { id, ok: false, text: T(dir > 0 ? MT.crescNone : MT.dimNone), why: dir > 0 ? MT.whySmall : MT.whyDimEarly, aim: needAim }, sev: 2, tag: `${id}-none`, mark: null };
   const signed = dir * f.range;
+  const got = changedBy(signed, dir);
   // the biggest step between neighbours (a terraced "crescendo" climbs in jumps)
   let jump = 0;
   let jumpAt = -1;
@@ -204,7 +208,7 @@ function half(os: On[], a: number, b: number, dir: 1 | -1, span: number, turnOff
   const sevShape = Math.max((1 - f.r2) / 0.2, signed > 0 ? need / signed : 3, jump / (0.2 * span));
   // first half's peak (cresc) / trough (dim-cresc) turning early: only for the half that leads to the turn
   if (signed <= 0.15 * span && f.r2 < 0.5)
-    return { fit: f, line: { id, ok: false, text: T(M(dir > 0 ? MT.crescNone : MT.dimNone, `change ${Math.round(signed)}`, `שינוי ${Math.round(signed)}`)), why: dir > 0 ? MT.whySmall : MT.whyDimEarly, aim: needAim }, sev: Math.max(2, sevShape), tag: `${id}-none`, mark: null };
+    return { fit: f, line: { id, ok: false, text: T(M(dir > 0 ? MT.crescNone : MT.dimNone, got.en, got.he)), why: dir > 0 ? MT.whySmall : MT.whyDimEarly, aim: needAim }, sev: Math.max(2, sevShape), tag: `${id}-none`, mark: null };
   if (jump > 0.2 * span)
     return { fit: f, line: { id, ok: false, text: T(M(dir > 0 ? MT.crescJump(a + jumpAt + 1) : MT.dimJump(a + jumpAt + 1), `step ${Math.round(jump)}`, `קפיצה ${Math.round(jump)}`)), why: MT.whyJump, aim: { en: `steps under ${Math.round(0.2 * span)}`, he: `קפיצות מתחת ל־${Math.round(0.2 * span)}` } }, sev: Math.max(1.2, sevShape), tag: `${id}-jump`, mark: mk(jumpAt, 'jump') };
   if (turnOff < -allowed)
@@ -212,8 +216,8 @@ function half(os: On[], a: number, b: number, dir: 1 | -1, span: number, turnOff
   if (dir > 0 && flat && b > a + 4) return { fit: f, line: { id, ok: false, text: T(M(MT.crescFlat, `${Math.round(f2?.range ?? 0)} in the 2nd half`, `${Math.round(f2?.range ?? 0)} בחצי השני`)), why: MT.whyFlat, aim: { en: 'rising to the top', he: 'עולה עד השיא' } }, sev: Math.max(1.2, sevShape), tag: 'cresc-flat', mark: null };
   if (dir < 0 && lastShare > 0.5 && n >= 6) return { fit: f, line: { id, ok: false, text: T(M(MT.dimLate, `${Math.round(lastShare * 100)}% in the last quarter`, `${Math.round(lastShare * 100)}% ברבע האחרון`)), why: MT.whyDimLate, aim: { en: 'spread evenly', he: 'פרוס באופן שווה' } }, sev: Math.max(1.2, sevShape), tag: 'dim-late', mark: mk(n - 1 - q, 'jump') };
   if (dir < 0 && firstShare > 0.5 && n >= 6) return { fit: f, line: { id, ok: false, text: T(M(MT.dimEarly, `${Math.round(firstShare * 100)}% in the first quarter`, `${Math.round(firstShare * 100)}% ברבע הראשון`)), why: MT.whyDimEarly, aim: { en: 'spread evenly', he: 'פרוס באופן שווה' } }, sev: Math.max(1.2, sevShape), tag: 'dim-early', mark: null };
-  if (signed < need) return { fit: f, line: { id, ok: false, text: T(M(dir > 0 ? MT.crescSmall : MT.dimSmall, `change ${Math.round(signed)}`, `שינוי ${Math.round(signed)}`)), why: MT.whySmall, aim: needAim }, sev: Math.max(1.05, sevShape), tag: `${id}-small`, mark: null };
-  if (f.r2 < 0.8) return { fit: f, line: { id, ok: false, text: T(M(dir > 0 ? MT.crescUneven : MT.dimUneven, `R² ${f.r2.toFixed(2)}`, `R² ${f.r2.toFixed(2)}`)), why: dir > 0 ? MT.whyUneven : MT.whyDimUneven, aim: { en: 'R² 0.80+', he: 'R² 0.80+' } }, sev: Math.max(1.05, sevShape), tag: `${id}-uneven`, mark: null };
+  if (signed < need) return { fit: f, line: { id, ok: false, text: T(M(dir > 0 ? MT.crescSmall : MT.dimSmall, got.en, got.he)), why: MT.whySmall, aim: needAim }, sev: Math.max(1.05, sevShape), tag: `${id}-small`, mark: null };
+  if (f.r2 < 0.8) return { fit: f, line: { id, ok: false, text: T(M(dir > 0 ? MT.crescUneven : MT.dimUneven, `${steadyShare(f.r2)} steady`, `יציב ב־${steadyShare(f.r2)}`)), why: dir > 0 ? MT.whyUneven : MT.whyDimUneven, aim: { en: '80% steady or more', he: 'יציב ב־80% ומעלה' } }, sev: Math.max(1.05, sevShape), tag: `${id}-uneven`, mark: null };
   return { fit: f, line: { id, ok: true, text: T(dir > 0 ? MT.crescOk : MT.dimOk) }, sev: sevShape, tag: null, mark: null };
 }
 
@@ -469,6 +473,16 @@ export function afterCrossing(prev: ExpNote, n: ExpNote): boolean {
   // thumb under after 3 / 4 going out; a 3 / 4 crossing over the thumb coming back
   return (n.finger === 1 && (prev.finger === 3 || prev.finger === 4) && goingOut) || (prev.finger === 1 && (n.finger === 3 || n.finger === 4) && !goingOut);
 }
+/** Late after the crossings (2026-12-25): a pattern, not chance. How much later than the note before it each note after a crossing comes
+ *  (`cross`), against the same step everywhere else (`rest`: the player's own unsteadiness): on average LATE_CROSS_MS more, and two
+ *  and a half standard errors out. (Two steps of 20 ms, as before, came by chance in 4 to 43 % of the takes of a player of 8 to 20 ms.) */
+const LATE_CROSS_MS = 20;
+export function lateAfterCrossing(cross: readonly number[], rest: readonly number[]): boolean {
+  if (cross.length < 2 || rest.length < 6) return false;
+  const more = mean([...cross]) - mean([...rest]);
+  const sd = Math.sqrt(rest.reduce((s, x) => s + (x - mean([...rest])) ** 2, 0) / (rest.length - 1));
+  return more >= LATE_CROSS_MS && more >= 2.5 * sd * Math.sqrt(1 / cross.length + 1 / rest.length);
+}
 function fingersOf(drill: Drill, per: NoteResult[], span: number, add: Adder): TouchReport['fingers'] {
   // an expression combination (expr.ts): a level asked is an even take; a shape, an accent or a balance is shaped
   const xs = drill.goal.expr;
@@ -483,6 +497,7 @@ function fingersOf(drill: Drill, per: NoteResult[], span: number, add: Adder): T
   let late: { h: Hand; pc: number; ms: number } | null = null;
   const bumps: number[] = [];
   const lateCross: number[] = [];
+  const [stepCross, stepRest]: [number[], number[]] = [[], []];
   for (const h of hs) {
     const plain = drill.notes.map((n, i) => ({ n, i, r: per[i] })).filter((x) => x.n.hand === h && soloInHand(drill.notes, x.n) && !x.n.accent && x.r?.played && x.r.ok);
     if (plain.length < 8) continue;
@@ -510,11 +525,16 @@ function fingersOf(drill: Drill, per: NoteResult[], span: number, add: Adder): T
     }
     // right after the crossing points: a bump (louder than both neighbours) or a late note
     plain.forEach((x, k) => {
-      if (k === 0 || k === plain.length - 1 || !afterCrossing(plain[k - 1].n, x.n)) return;
+      if (k === 0) return;
+      const pd = plain[k - 1].r.dev;
+      const step = x.r.dev !== null && pd !== null ? x.r.dev - pd : null;
+      const crossed = afterCrossing(plain[k - 1].n, x.n);
+      // (the step right after a late one only comes back: it says nothing of the player's own unsteadiness)
+      if (step !== null && (crossed || k < 2 || !afterCrossing(plain[k - 2].n, plain[k - 1].n))) (crossed ? stepCross : stepRest).push(step);
+      if (k === plain.length - 1 || !crossed) return;
       const nb = (plain[k - 1].r.played!.vel + plain[k + 1].r.played!.vel) / 2;
       if (!shaped && x.r.played!.vel >= 1.12 * nb && x.r.played!.vel - nb >= 6) bumps.push(x.i);
-      const pd = plain[k - 1].r.dev;
-      if (x.r.dev !== null && pd !== null && x.r.dev - pd >= 20) lateCross.push(x.i);
+      if (step !== null && step >= LATE_CROSS_MS) lateCross.push(x.i);
     });
   }
   if (soft) {
@@ -525,7 +545,7 @@ function fingersOf(drill: Drill, per: NoteResult[], span: number, add: Adder): T
   } else if (out.length && !shaped) add({ id: 'finger', ok: true, text: MT.notesEven }, 0, null, []);
   if (late) add({ id: 'late-finger', ok: false, text: MT.noteLate(both ? late.h : null, pcName(late.pc, key), late.ms), why: MT.whyLate, aim: { en: 'under 15 ms', he: 'מתחת ל־15 ms' } }, 0.9, `late-note:${late.h}${late.pc}`, []);
   if (bumps.length >= 2) add({ id: 'thumb', ok: false, text: MT.crossBump(bumps.length), why: MT.whyThumb, aim: { en: 'at most 1', he: 'לכל היותר 1' } }, even ? 1.2 : 0.9, 'thumb', bumps.map((i) => ({ i, mark: 'thumb' as TouchMark })));
-  if (lateCross.length >= 2) add({ id: 'late-finger', ok: false, text: MT.crossLate(lateCross.length), why: MT.whyThumb, aim: { en: 'at most 1', he: 'לכל היותר 1' } }, 0.9, 'cross-late', lateCross.map((i) => ({ i, mark: 'thumb' as TouchMark })));
+  if (lateCross.length >= 2 && lateAfterCrossing(stepCross, stepRest)) add({ id: 'late-finger', ok: false, text: MT.crossLate(lateCross.length), why: MT.whyThumb, aim: { en: 'at most 1', he: 'לכל היותר 1' } }, 0.9, 'cross-late', lateCross.map((i) => ({ i, mark: 'thumb' as TouchMark })));
   return out.length ? out : undefined;
 }
 
@@ -814,7 +834,7 @@ function pedalOf(drill: Drill, bpm: number, events: PedalEvent[], add: Adder, ex
 
 /** ms a chord's notes may spread before it counts as rolled. */
 export const ROLL_MS = 30;
-function chordsOf(drill: Drill, per: NoteResult[], span: number, add: Adder, velOk: boolean): { report: TouchReport['chords']; median: number | null; sevRoll: number | null } {
+function chordsOf(drill: Drill, per: NoteResult[], span: number, add: Adder, velOk: boolean, chordMs = 0): { report: TouchReport['chords']; median: number | null; sevRoll: number | null } {
   const groups = new Map<string, number[]>();
   drill.notes.forEach((n, i) => {
     if (n.chordId === undefined || !per[i]?.played) return;
@@ -827,10 +847,10 @@ function chordsOf(drill: Drill, per: NoteResult[], span: number, add: Adder, vel
     const ons = g.map((i) => per[i].played!.on);
     return Math.max(...ons) - Math.min(...ons);
   });
-  const rolledIdx = gs.filter((_, k) => spreads[k] > ROLL_MS);
+  const rolledIdx = gs.filter((_, k) => spreads[k] > Math.max(ROLL_MS, chordMs));
   const md = med(spreads);
   const share = rolledIdx.length / gs.length;
-  const sevRoll = Math.max(md / 25, share / 0.2);
+  const sevRoll = Math.max(md / Math.max(25, chordMs), share / 0.2);
   const marks = rolledIdx.map((g) => ({ i: Math.min(...g), mark: 'roll' as TouchMark }));
   // G11: octaves (two notes an octave apart in one hand) are named as octaves — the outer fingers down as one
   const octave = (g: number[]) => g.length === 2 && Math.abs(drill.notes[g[0]].pitch - drill.notes[g[1]].pitch) === 12;
@@ -1258,7 +1278,8 @@ export function analyzeTouch(drill: Drill, bpm: number, per: NoteResult[], cal: 
     report.fingers = fingersOf(drill, per, span, add);
     // second round: accents in place (G9), sudden marks (G12), the model take (G14), melody over accompaniment
     // (a variation take's accents are its `accent` axis, graded once by axisGrade.ts)
-    if (g.dynamics !== 'voicing' && !g.expr?.length) {
+    // (nor a drill whose flags say which voice leads: verdict/topVoice.ts)
+    if (g.dynamics !== 'voicing' && !g.expr?.length && !topLeads(drill)) {
       const a = accentsOf(drill, perM, spanM, add, dynMarks);
       if (a) report.accents = a;
     }
@@ -1270,7 +1291,7 @@ export function analyzeTouch(drill: Drill, bpm: number, per: NoteResult[], cal: 
     }
   }
   // G10 (trills, repeated notes) and G11 (leaps): timing by any input, velocity parts by MIDI only
-  if (pianoTouch(drill, opts.mic) || (opts.mic && !drill.sung && drill.spec.instrument !== 'guitar' && drill.spec.instrument !== 'bass')) {
+  if (pianoTouch(drill, opts.mic) || (opts.mic && !drill.sung && !profileOf(drill.spec.instrument).neck)) {
     const t = trillOf(drill, per, span, add, velOk);
     if (t) report.trill = t;
     const lp = leapsOf(drill, per, add);
@@ -1285,7 +1306,7 @@ export function analyzeTouch(drill: Drill, bpm: number, per: NoteResult[], cal: 
       report.mic = mt.report;
     }
   }
-  const ch = pianoTouch(drill, opts.mic) ? chordsOf(drill, per, span, add, velOk) : { report: undefined, median: null, sevRoll: null };
+  const ch = pianoTouch(drill, opts.mic) ? chordsOf(drill, per, span, add, velOk, opts.chordMs) : { report: undefined, median: null, sevRoll: null };
   if (ch.report) report.chords = ch.report;
   if (ch.sevRoll !== null) factors.push({ sev: ch.sevRoll, en: lines.find((l) => l.id === 'roll')!.text.en, he: lines.find((l) => l.id === 'roll')!.text.he });
   if (releaseOk) {
@@ -1325,7 +1346,7 @@ export function analyzeTouch(drill: Drill, bpm: number, per: NoteResult[], cal: 
     report.swing = { ratio, target: band.target, lo: band.lo, hi: band.hi };
     const out = ratio < band.lo ? band.lo - ratio : ratio > band.hi ? ratio - band.hi : 0;
     if (out > 0) add({ id: 'swing', ok: false, text: ratio < band.lo ? MT.swingStraight(ratioText(ratio)) : MT.swingHeavy(ratioText(ratio)), why: MT.whySwing(ratioText(band.target)), aim: { en: `${ratioText(band.lo)}–${ratioText(band.hi)}`, he: `${ratioText(band.lo)}–${ratioText(band.hi)}` } }, 1 + out / 0.05, ratio < band.lo ? 'swing-straight' : 'swing-heavy', []);
-    else if (sd > 0.06) add({ id: 'swing', ok: false, text: { en: `${MT.swingUneven.en} (SD ${sd.toFixed(2)})`, he: `${MT.swingUneven.he} (סטיית תקן ${sd.toFixed(2)})` }, why: MT.whySwingUneven, aim: { en: 'SD under 0.06', he: 'סטיית תקן מתחת ל־0.06' } }, sd / 0.06, 'swing-uneven', []);
+    else if (sd > 0.06) add({ id: 'swing', ok: false, text: MT.swingUneven, why: MT.whySwingUneven, aim: { en: 'the same long and short in every pair', he: 'אותו ארוך וקצר בכל זוג' } }, sd / 0.06, 'swing-uneven', []);
     else add({ id: 'swing', ok: true, text: MT.swingOk(ratioText(ratio)) }, 0, null, []);
   }
   if (control.length) report.control = mean(control);

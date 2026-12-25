@@ -13,6 +13,8 @@ Owner decisions of 2026-12-23 (all five rules approved). Before: Pause then Resu
 
 Never: a stored pass, a level or a learned piece lowered; a note not yet due graded as missed; an id or a pass threshold changed.
 
+6. **A player who simply stops** (2026-12-24): two bars in a row with notes due and no key played, and at least 4 seconds (GUESS), end the take as his own Pause does. Bars of written rest and a call he listens to do not count. Practice on a keyboard only; never in a check, in free time or in an improvisation. A piece's own screen does not have it yet.
+
 ## 2. How the part is judged
 One pure module, `src/engine/stoppedTake.ts`; one hook in the take components, `src/ui/useStops.ts`; one way out for a screen, the `stops` prop (required by the type).
 

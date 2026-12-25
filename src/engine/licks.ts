@@ -17,31 +17,47 @@ import { parseChart } from './charts';
 import { qualityOfIntervals } from './lickDetect';
 import { tuningById } from './fretboard';
 import { fromLeitner, fsrsInit, fsrsReview, nextInterval, type FsrsCard } from './fsrs';
-import { BOUNDARY_DEFAULTS } from './registry/owner';
+import { BOUNDARY_DEFAULTS, familyStored, instField, neckOf, profileOf, singsOn, soundOf } from './registry/owner';
 import type { IdsIn } from './registry';
 import { withSig } from './drills/exerciseSig';
+import type { ModeId } from './modes';
+import { chordRootOver, fifthsOfSig, noteOver, type TakeKey } from './improv/spelling';
+import { pcsAbove } from './chordPcs';
 
 export type LickInstrument = IdsIn<'inLickInstrument'>;
 export type LickContext = 'major-251' | 'minor-251' | 'dominant' | 'altered' | 'blues' | 'barry' | 'enclosure' | 'guide' | 'lines' | 'style';
 type T2 = { en: string; he: string };
 
-/** Chord qualities a lick can sit on: chord tones, the chord scale (passing tones included), and tensions allowed on a beat. */
-export const LICK_Q: Record<string, { ct: number[]; sc: number[]; tens: number[]; sym: string }> = {
-  maj7: { ct: [0, 4, 7, 11], sc: [0, 2, 4, 5, 7, 9, 11], tens: [2, 9], sym: 'maj7' },
-  '6': { ct: [0, 4, 7, 9], sc: [0, 2, 4, 5, 7, 9, 11], tens: [2, 11], sym: '6' },
-  m7: { ct: [0, 3, 7, 10], sc: [0, 2, 3, 5, 7, 9, 10], tens: [2, 5, 9], sym: 'm7' },
-  m6: { ct: [0, 3, 7, 9], sc: [0, 2, 3, 5, 7, 9, 11], tens: [2, 11], sym: 'm6' },
+/** Chord qualities a lick can sit on: chord tones, the chord scale (passing tones included), and tensions allowed on a beat; the
+ *  family (minor-ish, major-ish, dominant-ish, half-diminished, diminished) and the mode its notes are named in (improv/spelling.ts). */
+export const LICK_Q: Record<string, { ct: number[]; sc: number[]; tens: number[]; sym: string; fam: 'm' | 'M' | '7' | 'hd' | 'd'; mode: ModeId }> = {
+  // The triads as they are (coordinator 2026-12-24: a phrase over a plain Am is not over Am7). A sus or augmented chord keeps the
+  // family the lick finder reads it in on a chart (lickDetect.qualityOfIntervals).
+  maj: { ct: [0, 4, 7], sc: [0, 2, 4, 5, 7, 9, 11], tens: [2, 9, 11], sym: '', fam: 'M', mode: 'ionian' },
+  m: { ct: [0, 3, 7], sc: [0, 2, 3, 5, 7, 9, 10], tens: [2, 5, 9, 10], sym: 'm', fam: 'm', mode: 'dorian' },
+  dim: { ct: [0, 3, 6], sc: [0, 1, 3, 5, 6, 8, 10], tens: [5, 8, 10], sym: 'dim', fam: 'hd', mode: 'locrian' },
+  aug: { ct: [0, 4, 8], sc: [0, 2, 4, 6, 8, 10], tens: [2, 6, 10], sym: '+', fam: 'M', mode: 'whole-tone' },
+  sus4: { ct: [0, 5, 7], sc: [0, 2, 4, 5, 7, 9, 10], tens: [2, 9, 10], sym: 'sus4', fam: 'M', mode: 'mixolydian' },
+  sus2: { ct: [0, 2, 7], sc: [0, 2, 4, 5, 7, 9, 11], tens: [4, 9, 11], sym: 'sus2', fam: 'M', mode: 'ionian' },
+  '7sus4': { ct: [0, 5, 7, 10], sc: [0, 2, 4, 5, 7, 9, 10], tens: [2, 9], sym: '7sus4', fam: 'M', mode: 'mixolydian' },
+  mM7: { ct: [0, 3, 7, 11], sc: [0, 2, 3, 5, 7, 9, 11], tens: [2, 9], sym: 'm(maj7)', fam: 'm', mode: 'melodic-minor' },
+  maj7: { ct: [0, 4, 7, 11], sc: [0, 2, 4, 5, 7, 9, 11], tens: [2, 9], sym: 'maj7', fam: 'M', mode: 'ionian' },
+  '6': { ct: [0, 4, 7, 9], sc: [0, 2, 4, 5, 7, 9, 11], tens: [2, 11], sym: '6', fam: 'M', mode: 'ionian' },
+  m7: { ct: [0, 3, 7, 10], sc: [0, 2, 3, 5, 7, 9, 10], tens: [2, 5, 9], sym: 'm7', fam: 'm', mode: 'dorian' },
+  m6: { ct: [0, 3, 7, 9], sc: [0, 2, 3, 5, 7, 9, 11], tens: [2, 11], sym: 'm6', fam: 'm', mode: 'melodic-minor' },
   // The dominant bebop scale: mixolydian + the major 7th as a passing tone.
-  '7': { ct: [0, 4, 7, 10], sc: [0, 2, 4, 5, 7, 9, 10, 11], tens: [2, 9], sym: '7' },
+  '7': { ct: [0, 4, 7, 10], sc: [0, 2, 4, 5, 7, 9, 10, 11], tens: [2, 9], sym: '7', fam: '7', mode: 'mixolydian' },
   // V7♭9 in minor: the 5th mode of harmonic minor (+ the ♯9 / ♭3 colour).
-  '7b9': { ct: [0, 4, 7, 10], sc: [0, 1, 3, 4, 5, 7, 8, 10], tens: [1, 3, 8], sym: '7b9' },
+  '7b9': { ct: [0, 4, 7, 10], sc: [0, 1, 3, 4, 5, 7, 8, 10], tens: [1, 3, 8], sym: '7b9', fam: '7', mode: 'phrygian-dominant' },
   // The altered scale: 3 and ♭7 are the chord, every alteration a tension.
-  alt: { ct: [0, 4, 10], sc: [0, 1, 3, 4, 6, 8, 10], tens: [1, 3, 6, 8], sym: '7alt' },
-  hd7: { ct: [0, 3, 6, 10], sc: [0, 2, 3, 5, 6, 8, 10], tens: [2, 5, 8], sym: 'm7b5' },
-  dim7: { ct: [0, 3, 6, 9], sc: [0, 2, 3, 5, 6, 8, 9, 11], tens: [2, 5, 8, 11], sym: 'dim7' },
+  alt: { ct: [0, 4, 10], sc: [0, 1, 3, 4, 6, 8, 10], tens: [1, 3, 6, 8], sym: '7alt', fam: '7', mode: 'altered' },
+  hd7: { ct: [0, 3, 6, 10], sc: [0, 2, 3, 5, 6, 8, 10], tens: [2, 5, 8], sym: 'm7b5', fam: 'hd', mode: 'locrian-sharp2' },
+  dim7: { ct: [0, 3, 6, 9], sc: [0, 2, 3, 5, 6, 8, 9, 11], tens: [2, 5, 8, 11], sym: 'dim7', fam: 'd', mode: 'whole-half' },
   // A blues dominant: the blue notes ♭3 and ♭5 are part of the language.
-  blues7: { ct: [0, 4, 7, 10], sc: [0, 2, 3, 4, 5, 6, 7, 9, 10], tens: [2, 3, 9], sym: '7' },
+  blues7: { ct: [0, 4, 7, 10], sc: [0, 2, 3, 4, 5, 6, 7, 9, 10], tens: [2, 3, 9], sym: '7', fam: '7', mode: 'mixolydian' },
 };
+/** A quality's family (an unknown one: dominant). */
+export const chordFam = (q: string): string => LICK_Q[q]?.fam ?? '7';
 
 /** One chord of a lick: root in semitones above the key's tonic, quality, length in beats. */
 export type LickChord = [root: number, q: string, beats: number];
@@ -436,10 +452,10 @@ export function lickProblems(l: Lick): string[] {
 
 /** Playable window (sounding MIDI) and its centre per instrument; the voice uses the player's range. */
 export function windowOf(inst: LickInstrument, range?: { low: number; high: number } | null): [number, number] {
-  if (inst === 'guitar') return [43, 79];
-  if (inst === 'bass') return [28, 60];
-  if (inst === 'voice') return range && range.high - range.low >= 7 ? [range.low, range.high] : [55, 72];
-  return [55, 86];
+  const p = profileOf(inst);
+  if (singsOn(inst) && range && range.high - range.low >= 7) return [range.low, range.high];
+  const [lo, hi] = (p.range ?? profileOf(BOUNDARY_DEFAULTS.instrumentDefault).range!).lick;
+  return [lo, hi];
 }
 
 /** The lick's pitches in a key, placed in the instrument's register (the octave whose middle sits nearest the window's). */
@@ -499,15 +515,36 @@ export function placeOnNeck(pitches: number[], open: number[]): { string: number
   });
 }
 
-const flatKey = (k: number) => [1, 3, 5, 8, 10].includes(mod(k));
-const ROOT_SHARP = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 const ROOT_FLAT = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'];
-/** A chord symbol the chart parser reads ("Dm7", "Bbmaj7", "G7alt"). */
-export const chordSym = (c: LickChord, key: number): string => (flatKey(key) || [5].includes(mod(key)) ? ROOT_FLAT : ROOT_SHARP)[mod(c[0] + key)] + LICK_Q[c[1]].sym;
+/** The key signature a phrase is written in ("Gb"): its key's, or its relative major's. */
+export const sigOf = (key: number, minor: boolean): string => ROOT_FLAT[mod(minor ? key + 3 : key)];
+/** A phrase's key for its names (improv/spelling.ts). */
+export const phraseKeyOf = (key: number, minor = false): TakeKey => ({ fifths: fifthsOfSig(sigOf(key, minor)), minor });
+/** A chord's root by name in the phrase's key ("G♯"). */
+export const phraseRoot = (c: LickChord, key: number, minor = false): string => chordRootOver(c[0] + key, ['dim7', 'hd7', 'dim'].includes(c[1]), phraseKeyOf(key, minor));
+/**
+ * The written names of a phrase's notes in a key, both hands, worked out each time it is shown or exported (never stored): by its own
+ * chords and key, as an improvisation take's (improv/spelling.ts). Null without chords: the key signature names them. A library lick says
+ * its mode by its chords (`minor`: isMinorLick), an Encore phrase by its own field.
+ */
+export function phraseNames(l: Lick, key: number, minor = !!l.minor): { rh: string[]; lh: string[] } | null {
+  if (!l.chords.length) return null;
+  const tk = phraseKeyOf(key, minor);
+  const of = ([semi, beat]: LickNote): string => {
+    const c = l.chords[chordAt(l.chords, beat)];
+    const q = LICK_Q[c[1]];
+    const root = mod(c[0] + key);
+    return noteOver(60 + mod(semi + key), q ? { root, cts: pcsAbove(root, q.ct), pcs: pcsAbove(root, q.sc), sym: phraseRoot(c, key, minor) + q.sym, mode: q.mode } : null, tk);
+  };
+  return { rh: l.notes.map(of), lh: (l.lh ?? []).map(of) };
+}
+/** A chord symbol the chart parser reads ("Dm7", "Bbmaj7", "G7alt"), its root as its notes are named. */
+const chordSym = (c: LickChord, key: number, minor: boolean): string => phraseRoot(c, key, minor).replace('♯', '#').replace('♭', 'b') + LICK_Q[c[1]].sym;
 export const isMinorLick = (l: Lick) => (l.minor !== undefined || !l.chords.length ? !!l.minor : null) ?? (LICK_Q[l.chords[l.chords.length - 1][1]].ct.includes(3) && !LICK_Q[l.chords[l.chords.length - 1][1]].ct.includes(4));
 
 /** Chord names per bar (two chords in a bar are joined with a space), for the chart above the staff and the band. */
 export function lickChart(l: Lick, key: number): string[] {
+  const minor = isMinorLick(l);
   const bars: string[][] = [];
   let beat = 0;
   for (const c of l.chords) {
@@ -517,7 +554,7 @@ export function lickChart(l: Lick, key: number): string[] {
       const bar = Math.floor(beat / 4 + 1e-6);
       const inBar = Math.min(left, (bar + 1) * 4 - beat);
       (bars[bar] ??= []);
-      if (first) bars[bar].push(chordSym(c, key));
+      if (first) bars[bar].push(chordSym(c, key, minor));
       else if (!bars[bar].length) bars[bar].push('%');
       first = false;
       beat += inBar;
@@ -546,23 +583,28 @@ export function lickTarget(l: Lick): number {
 /** The band's tempo when the lick is used over a band (Use it, improvise with it). */
 export const lickBand = (l: Lick): number => lickBandBpm(lickStart(l), lickTarget(l));
 
-export const lickItemId = (l: Lick, inst: LickInstrument, key: number) => (l.src && inst === 'piano' ? l.src.item.replace('{k}', String(mod(key))) : `lick:${l.id}:${inst}:${mod(key)}`);
+/** A line of a technique family on the instrument the family is written for: there it is the family's own drill and item. */
+export const familyLine = (l: Lick, inst: string): boolean => !!l.src && familyStored(String((l.src.spec as { family?: string }).family)) === inst;
+
+export const lickItemId = (l: Lick, inst: LickInstrument, key: number) => (l.src && familyLine(l, inst) ? l.src.item.replace('{k}', String(mod(key))) : `lick:${l.id}:${inst}:${mod(key)}`);
 
 /** The lick as a drill in a key on an instrument: the take, the ladder, the ✓/✗ marks and the chart all come from the drills engine. */
 export function lickDrill(l: Lick, key: number, inst: LickInstrument = BOUNDARY_DEFAULTS.instrumentDefault, o: { range?: { low: number; high: number } | null; tuning?: string; band?: boolean } = {}): Drill {
   const k = mod(key);
-  // a line of a technique family: on the piano, the family's own drill (one progress with its level)
-  if (l.src && inst === 'piano') {
+  // a line of a technique family: on its own instrument, the family's own drill (one progress with its level)
+  if (l.src && familyLine(l, inst)) {
     const d = generate({ ...(l.src.spec as unknown as DrillSpec), key: k });
     return o.band ? { ...d, band: { style: 'swing' as const, bass: true } } : d;
   }
   const ps = lickPitches(l, k, inst, o.range);
-  const guitar = inst === 'guitar' || inst === 'bass';
-  const tu = guitar ? tuningById(o.tuning ?? (inst === 'bass' ? 'bass' : 'standard')) : null;
+  const on = neckOf(inst);
+  const tu = on ? tuningById(o.tuning ?? on.tuning) : null;
   const neck = tu ? placeOnNeck(ps, tu.open) : null;
+  const minor = isMinorLick(l);
+  const names = phraseNames(l, k, minor);
   const notes: ExpNote[] = l.notes.map((n, i) => {
     const c = l.chords[chordAt(l.chords, n[1])];
-    const e: ExpNote = { pitch: ps[i], beat: n[1], dur: n[2], hand: 'R', chordTone: LICK_Q[c[1]]?.ct.includes(mod(n[0] - c[0])) };
+    const e: ExpNote = { ...(names ? { spell: names.rh[i] } : {}), pitch: ps[i], beat: n[1], dur: n[2], hand: 'R', chordTone: LICK_Q[c[1]]?.ct.includes(mod(n[0] - c[0])) };
     if (neck) {
       e.string = neck[i].string;
       e.fret = neck[i].fret;
@@ -573,12 +615,11 @@ export function lickDrill(l: Lick, key: number, inst: LickInstrument = BOUNDARY_
     }
     return e;
   });
-  const minor = isMinorLick(l);
   const kn = keyName(k, minor) + (minor ? 'm' : '');
   const goal: DrillGoal = { evenness: false, hands: false };
-  const sig = ROOT_FLAT[minor ? mod(k + 3) : k];
+  const sig = sigOf(k, minor);
   return withSig({
-    spec: { family: 'licks', kind: `lick:${l.id}`, key: k, hands: 'R', swing: !l.straight, ...(guitar ? { instrument: inst as 'guitar' | 'bass', tuning: tu!.id } : {}) },
+    spec: { family: 'licks', kind: `lick:${l.id}`, key: k, hands: 'R', swing: !l.straight, ...(tu ? { ...instField(inst as 'guitar' | 'bass'), tuning: tu.id } : {}) },
     itemId: lickItemId(l, inst, k),
     title: { en: `${l.name.en} · ${kn}`, he: `${l.name.he} · ${kn}` },
     notes,
@@ -588,7 +629,7 @@ export function lickDrill(l: Lick, key: number, inst: LickInstrument = BOUNDARY_
     goal,
     startBpm: lickStart(l),
     chart: lickChart(l, k),
-    ...(inst === 'voice' ? { sung: true } : {}),
+    ...(singsOn(inst) ? { sung: true } : {}),
     ...(o.band ? { band: { style: lickBandStyle(l), bass: true } } : {}),
   });
 }
@@ -651,7 +692,7 @@ export function nextLickKey(l: Lick, inst: LickInstrument, items: Record<string,
 export function lickSound(d: Drill, bpm: number, rate = 1): { events: { midi: number; start: number; duration: number; velocity: number; inst?: 'bass' }[]; length: number } {
   const beatS = 60 / Math.max(20, bpm * rate);
   const sw = (b: number) => (d.spec.swing && Math.abs(b - Math.floor(b) - 0.5) < 1e-6 ? Math.floor(b) + 2 / 3 : b);
-  const events = d.notes.map((n) => ({ midi: n.pitch, start: 0.05 + sw(n.beat) * beatS, duration: Math.max(0.12, n.dur * beatS * 0.92), velocity: 0.75, ...(d.spec.instrument === 'bass' ? { inst: 'bass' as const } : {}) }));
+  const events = d.notes.map((n) => ({ midi: n.pitch, start: 0.05 + sw(n.beat) * beatS, duration: Math.max(0.12, n.dur * beatS * 0.92), velocity: 0.75, ...soundOf(d.spec.instrument) }));
   return { events, length: 0.05 + d.beats * beatS + 0.4 };
 }
 
@@ -749,12 +790,13 @@ export function bookAfterTake(book: LickBook | undefined, lickId: string, known:
   return b;
 }
 
-/** A phrase (transcription coach) as the player's own lick: semitones above its key's tonic, chords if it has them. */
-export function lickFromPhrase(id: string, name: T2, key: number, notes: { midi: number; beat: number; dur: number }[], chords: LickChord[] | null, ctx?: LickContext | 'free'): Lick {
+/** A phrase (transcription coach) as the player's own lick: semitones above its key's tonic, chords if it has them (else the tonic
+ *  chord of its key, major or minor). */
+export function lickFromPhrase(id: string, name: T2, key: number, notes: { midi: number; beat: number; dur: number }[], chords: LickChord[] | null, ctx?: LickContext | 'free', minor = false): Lick {
   const first = notes[0]?.midi ?? 60;
   const tonic = first - mod(first - key) + (mod(first - key) > 6 ? 12 : 0);
   const beats = Math.ceil(Math.max(...notes.map((n) => n.beat + n.dur)) / 4 - 1e-6) * 4;
-  const ch: LickChord[] = chords?.length ? chords : [[0, 'maj7', Math.max(4, beats)]];
+  const ch: LickChord[] = chords?.length ? chords : [[0, minor ? 'm' : 'maj7', Math.max(4, beats)]];
   // Encore (§13.4): the detected context when given; the old default otherwise.
   const c: LickContext | 'free' = ctx ?? 'major-251';
   return { id, ctx: c, level: 3, name, own: true, chords: ch, notes: notes.map((n) => [n.midi - tonic, n.beat, n.dur] as LickNote) };

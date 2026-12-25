@@ -812,7 +812,7 @@ export interface DrillGoal {
   /** `chord`: the symbol's root and intervals — the voicing engine checks contradictions against it (SPEC-VOICING-ENGINE Q6). */
   /** `melody`: the written melody pcs played with the chord (the engine's ctx.melody): part of the written demand (the
    *  engine's setPcs adds them to required and allowed) and the reference of the melody-clash check (Q6). */
-  chordSets?: { chordId: number; required: number[]; allowed: number[]; chord?: { root: number; iv: number[] }; melody?: number[]; /** Q8 exact level: the pc the chord's lowest note must be (rootless A the 3rd, B the 7th; typeInstruction.ts). */ bottom?: number; /** SPEC-LH-COMP-AXIS §3.3: the pc the chord's highest note must be (the 3rd on top, 1-7-10). */ top?: number }[];
+  chordSets?: { chordId: number; required: number[]; allowed: number[]; chord?: { root: number; iv: number[] }; melody?: number[]; /** A written tension (pc) and the other versions of it that count as it (♭9 ♮9 ♯9; ♭13 ♮13): voicing/judge.ts heardSet. */ or?: [number, number[]][]; /** Q8 exact level: the pc the chord's lowest note must be (rootless A the 3rd, B the 7th; typeInstruction.ts). */ bottom?: number; /** SPEC-LH-COMP-AXIS §3.3: the pc the chord's highest note must be (the 3rd on top, 1-7-10). */ top?: number }[];
   /**
    * Triad-pair voicings (tpairDrills.ts): per chordId the triad that must sit on top (its pitch classes = the three
    * highest notes played), and the lower triad's root and 5th as the two lowest notes, or the bass pitch class as the
@@ -1244,10 +1244,20 @@ export interface TakeMetrics {
    *  both and is one error (`errors.n` is the count). */
   wrong: number;
   missing: number;
+  /** Played in free time: no moment was asked, so no note is early or late, whatever tempo the take is handed on with. */
+  free?: true;
   timingMean: number | null;
   timingSD: number | null;
+  /** The spread of all the notes, where the take ran loose as a whole (verdict/say.ts spreadOf: the one number said and shown). */
+  spread?: number;
   /** ZOOMOUT-B: graded on a route whose timing calibration was skipped ("timing may be off"): early / late not judged. */
   latUncal?: boolean;
+  /** On such a route: every note right and only its time wavered. It counts by its notes: no tempo penalty (tempo/step.ts). */
+  timeAlone?: true;
+  /** Said after a clean take, and counted nowhere (verdict/topVoice.ts). */
+  advice?: { en: string; he: string };
+  /** An improvisation with rest bars: it played in them, or left its own bars empty (goal.playRest), so the tempo is not the matter. */
+  playRestMiss?: true;
   /** Owner 2026-12-13 (latency.ts steadyOffset): the take sat at a steady offset from the click (a sound delay, not
    *  rushing) and was judged with it removed: `timingMean`, `perNote[].dev` and the marks are the corrected ones; the raw
    *  mean is timingMean + ms. */
@@ -1372,6 +1382,8 @@ export interface TakeMetrics {
   /** The onset SD limit (ms) this take was graded against (tier / band / slow-tempo rules): the marks' window reads it
    *  (noteMarks markWin), so the staff and the verdict judge the time by the same number. */
   sdLim?: number;
+  /** Levels 0-3: the wider limit the take was graded on instead (verdict/levelLimits.ts; read through sdLimOf). */
+  sdRoom?: number;
   /** A timing factor (onset SD, one onset far off, IOI evenness, hands together) missed its limit (severity > 1). */
   timingFail?: true;
   /** Owner 2026-12-06 (L-143): the take ran steadily ahead of the click (− ms over the take) or fell behind it (+ ms);

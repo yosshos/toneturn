@@ -8,11 +8,11 @@ import { notesPerBeat } from '../drills/analyze';
 import { drillInst, type TierInst } from '../drills/tierBounds';
 import { achieved, slipped, type Achieved } from '../drills/achievement';
 import { cleanAt, decayOf, reachedOf, workHistory } from '../drills/reached';
-import { isDrumDrill, isGuitarDrill } from '../drills/events';
+import { onKit, onNeck } from '../drills/events';
 import { benchNps, FRESH_NPS, kindOrOwn, relatedCleanNps } from '../drills/stages';
 import { BOUNDARY_DEFAULTS } from '../registry/owner';
 import { levelOfDrill } from '../drills/plan';
-import { subOf, type PianoSubId } from '../subAreas';
+import { subOf, type SubId } from '../subAreas';
 import { ARC_UNITS, arcMaterialOf, arcMove, arcTrough, snapUpMark, TROUGH_MAX_SHARE, type ArcMaterial } from './arc';
 import { complexityOf } from './complexity';
 import { isEchoCall } from '../drills/echoFree';
@@ -54,7 +54,7 @@ export interface StartLearner {
 }
 /** The learner's level for a drill from the per-sub-area working levels (coach.ts CoachBackground.subW, the piano
  *  sub-area gates): the level of the drill's step's sub-area; undefined when unknown (another instrument, no gates). */
-export function learnerAt(subW: Partial<Record<PianoSubId, number>> | undefined, d: Drill): StartLearner | undefined {
+export function learnerAt(subW: Partial<Record<SubId, number>> | undefined, d: Drill): StartLearner | undefined {
   if (!subW) return undefined;
   const l = levelOfDrill(d);
   const sub = l ? subOf(l.id) : undefined;
@@ -85,7 +85,7 @@ export function lineWork(d: Drill): boolean {
   let ok = LINE.get(d);
   if (ok === undefined) {
     const g = d.goal;
-    ok = !isGuitarDrill(d) && !isDrumDrill(d) && !d.untimed && !d.rubatoOnly && !d.listen && !d.sung && !d.write && !d.phrase && !d.switches?.length && d.freeAbove === undefined && !g.improv && !g.free && !g.freeComp && !g.vl && !g.ct && !g.rbr && !g.stage && d.spec.family !== 'k-read' && d.spec.kind !== 'reading' && d.spec.family !== 'control' && d.notes.length > 4;
+    ok = !onNeck(d) && !onKit(d) && !d.untimed && !d.rubatoOnly && !d.listen && !d.sung && !d.write && !d.phrase && !d.switches?.length && d.freeAbove === undefined && !g.improv && !g.free && !g.freeComp && !g.vl && !g.ct && !g.rbr && !g.stage && d.spec.family !== 'k-read' && d.spec.kind !== 'reading' && d.spec.family !== 'control' && d.notes.length > 4;
     if (ok) {
       const at = (h: 'R' | 'L') => d.notes.filter((n) => n.hand === h).map((n) => Math.round(n.beat * 1e3));
       const R = at('R');

@@ -34,7 +34,7 @@ import { isEarCallRung, keyLadderPicks, rungNeed, stageKeyLevel, type KeyLadderO
 import { closerStage, type CloserKind } from '../improv/closer';
 import { STAGES } from '../improv/stageLadder';
 import { gateOf, isKeyBasedSub, subGapShares, subWindow } from '../practice/subGate';
-import type { PianoSubId } from '../subAreas';
+import type { SubId } from '../subAreas';
 import { keyRoundState, roundKeyOf, sessionStartsOf, takeTimes } from '../practice/keyRound';
 
 import { freshPick, type FreshKind } from '../practice/freshSlot';
@@ -43,7 +43,7 @@ import type { FacetGroup } from './keyFacet';
 
 import type { PhraseId, T2 } from './coachPhrases';
 
-import { drillInst, PIANO_DIPLOMA_NPS, PIANO_GRADE_NPS, type TierInst } from './tierBounds';
+import { drillInst, ladderSpeed, PIANO_GRADE_NPS, type TierInst } from './tierBounds';
 
 import { stretchSwitches } from './switchMeasure';
 
@@ -54,7 +54,7 @@ import { reachedOf } from './reached';
 import { MAELZEL, stepCap } from '../tempo/step';
 import { levelProbeNps } from '../tempo/start';
 
-import { BOUNDARY_DEFAULTS } from '../registry/owner';
+import { BOUNDARY_DEFAULTS, profileOf } from '../registry/owner';
 
 import { aliasComfort, OPTION_COMFORT_FAMILIES, OPTION_COMFORT_KINDS, optionComfort, rawComfortOfId } from '../practice/materialAlias';
 
@@ -201,27 +201,7 @@ export const COMBO_R: readonly number[] = COMBO_NPS.map((f, i) => Math.round((f 
 
 /** The speed stage's target: the next grade's exam speed (one level up; L8 the diploma speed, beyond Level 8). Piano. */
 
-export const SPEED_NPS: number[] = [...PIANO_GRADE_NPS.slice(1), PIANO_DIPLOMA_NPS];
-
-/** Guitar (RESEARCH-TOP-TIERS §2.2): ABRSM Guitar 2019 scale speeds in quavers; T0 and T2 blends and T8 (G8 × 1.2) are [E]. */
-
-export const GUITAR_BENCH_NPS = [1.3, 1.6, 2.0, 2.67, 3.2, 3.73, 4.2, 4.8, 5.8];
-
-/** Guitar speed targets: the next bench; T8 × 1.1. */
-
-export const GUITAR_SPEED_NPS = [1.6, 2.0, 2.67, 3.2, 3.73, 4.2, 4.8, 5.8, 6.4];
-
-/** Bass (§2.3): RSL Bass 2018 tempo steps (T2 a blend of G2 / G3 [E]; T8 diploma ♩120 8ths [E]). */
-
-export const BASS_BENCH_NPS = [1.17, 1.17, 1.4, 2.67, 2.67, 3.33, 3.33, 3.33, 4.0];
-
-/** Bass speed targets: the next RSL step; T8 × 1.1. */
-
-export const BASS_SPEED_NPS = [1.33, 1.5, 2.67, 3.33, 3.33, 4.0, 4.0, 4.0, 4.4];
-
-const BENCH_BY: Record<TierInst, number[]> = { piano: BENCH_NPS, guitar: GUITAR_BENCH_NPS, bass: BASS_BENCH_NPS };
-
-const SPEED_BY: Record<TierInst, number[]> = { piano: SPEED_NPS, guitar: GUITAR_SPEED_NPS, bass: BASS_SPEED_NPS };
+export const SPEED_NPS: number[] = [...ladderSpeed(BOUNDARY_DEFAULTS.instrumentDefault).faster];
 
 /** A fresh player's pulse: quarters at ♩60. */
 
@@ -239,9 +219,9 @@ export const MAX_JUMP = 1.1;
 
 const clampTier = (t: number) => Math.max(0, Math.min(8, Math.round(t)));
 
-export const benchNps = (tier: number, inst: TierInst = BOUNDARY_DEFAULTS.instrumentDefault) => BENCH_BY[inst][clampTier(tier)];
+export const benchNps = (tier: number, inst: TierInst = BOUNDARY_DEFAULTS.instrumentDefault) => ladderSpeed(inst).bench[clampTier(tier)];
 
-export const speedNps = (tier: number, inst: TierInst = BOUNDARY_DEFAULTS.instrumentDefault) => SPEED_BY[inst][clampTier(tier)];
+export const speedNps = (tier: number, inst: TierInst = BOUNDARY_DEFAULTS.instrumentDefault) => ladderSpeed(inst).faster[clampTier(tier)];
 
 export const probeNps = (tier: number, inst: TierInst = BOUNDARY_DEFAULTS.instrumentDefault) => levelProbeNps(benchNps(tier, inst), PROBE_NPS);
 
@@ -478,7 +458,7 @@ export function stretchTarget(level: LevelDef, drill: Drill, items: Record<strin
 
   if (best < own - 1e-6) return own;
 
-  const top = SPEED_BY[drillInst(drill)];
+  const top = ladderSpeed(drillInst(drill)).faster;
 
   return r2(Math.max(own, Math.min(top[top.length - 1], best * MAX_JUMP)));
 
@@ -510,7 +490,7 @@ export const STRETCH_MAX = 1.25;
 
 export function nextStretch(target: number, drill: Drill): number {
 
-  const tiers = SPEED_BY[drillInst(drill)];
+  const tiers = ladderSpeed(drillInst(drill)).faster;
 
   const top = tiers[tiers.length - 1];
 
@@ -934,7 +914,7 @@ function pianoHarm(lvl: LevelDef, tier: number): Rung | null {
 
 /** Guitar / bass (§2.3): positions in place of hands — one position, two joined, 3 per string, the whole neck, speed. */
 
-function frettedScale(inst: 'guitar' | 'bass', fams: FamilyDef[], root: number, minor: boolean, tier: number): Rung | null {
+function frettedScale(inst: TierInst, fams: FamilyDef[], root: number, minor: boolean, tier: number): Rung | null {
 
   const spec = (fam: string, id: string, pick?: (sp: SpecTemplate) => boolean): SpecTemplate | null => {
 
@@ -952,50 +932,22 @@ function frettedScale(inst: 'guitar' | 'bass', fams: FamilyDef[], root: number, 
 
   const title = minor ? T(`${name} harmonic minor scale`, `סולם ${name} מינור הרמוני`) : T(`${name} major scale`, `סולם ${name} מז׳ור`);
 
-  const parts: [string, SpecTemplate | null, T2, T2, PhraseId[]][] =
-
-    inst === 'guitar'
-
-      ? minor
-
-        ? [
-
-            ['G-1', spec('g-scales', 'g-scales-13', opt(7)), T('Box', 'מצב'), T('One position: the box.', 'מצב אחד: התיבה.'), ['position']],
-
-            ['G-2', spec('g-scales', 'g-scales-17'), T('Positions', 'מצבים'), T('The scale in all five positions.', 'הסולם בכל חמשת המצבים.'), ['positions']],
-
-          ]
-
-        : [
-
-            ['G-1', spec('g-scales', 'g-scales-4'), T('Box', 'מצב'), T('One position: the box.', 'מצב אחד: התיבה.'), ['position']],
-
-            ['G-2', spec('g-scales', 'g-scales-8'), T('Joined', 'מחוברים'), T('Positions joined: one scale across the shapes.', 'מצבים מחוברים: סולם אחד לאורך הצורות.'), ['positions']],
-
-            ['G-3', spec('g-scales', 'g-scales-6'), T('3 per string', '3 במיתר'), T('Three notes per string.', 'שלושה צלילים במיתר.'), ['nps3']],
-
-            ['G-4', spec('g-scales', 'g-scales-9'), T('Neck', 'צוואר'), T('Three notes per string across the whole neck.', 'שלושה צלילים במיתר לאורך כל הצוואר.'), ['neck']],
-
-          ]
-
-      : minor
-
-        ? [
-
-            ['G-1', spec('b-scale', 'b-scale-7', opt(6)), T('Position', 'מצב'), T('One position.', 'מצב אחד.'), ['position']],
-
-            ['G-2', spec('b-scale', 'b-scale-12', opt(1)), T('2 oct', '2 אוק׳'), T('Two octaves, shifting position.', 'שתי אוקטבות, עם החלפת מצב.'), ['oct2']],
-
-          ]
-
-        : [
-
-            ['G-1', spec('b-scale', 'b-scale-2'), T('Position', 'מצב'), T('One position.', 'מצב אחד.'), ['position']],
-
-            ['G-2', spec('b-fret', 'b-fret-5'), T('2 oct', '2 אוק׳'), T('Two octaves, shifting position.', 'שתי אוקטבות, עם החלפת מצב.'), ['oct2']],
-
-          ];
-
+  // the forms of the scale on a neck, as content: `spec` finds a form only in the instrument's own catalogue (`fams`)
+  const parts: [string, SpecTemplate | null, T2, T2, PhraseId[]][] = minor
+    ? [
+        ['G-1', spec('g-scales', 'g-scales-13', opt(7)), T('Box', 'מצב'), T('One position: the box.', 'מצב אחד: התיבה.'), ['position']],
+        ['G-2', spec('g-scales', 'g-scales-17'), T('Positions', 'מצבים'), T('The scale in all five positions.', 'הסולם בכל חמשת המצבים.'), ['positions']],
+        ['G-1', spec('b-scale', 'b-scale-7', opt(6)), T('Position', 'מצב'), T('One position.', 'מצב אחד.'), ['position']],
+        ['G-2', spec('b-scale', 'b-scale-12', opt(1)), T('2 oct', '2 אוק׳'), T('Two octaves, shifting position.', 'שתי אוקטבות, עם החלפת מצב.'), ['oct2']],
+      ]
+    : [
+        ['G-1', spec('g-scales', 'g-scales-4'), T('Box', 'מצב'), T('One position: the box.', 'מצב אחד: התיבה.'), ['position']],
+        ['G-2', spec('g-scales', 'g-scales-8'), T('Joined', 'מחוברים'), T('Positions joined: one scale across the shapes.', 'מצבים מחוברים: סולם אחד לאורך הצורות.'), ['positions']],
+        ['G-3', spec('g-scales', 'g-scales-6'), T('3 per string', '3 במיתר'), T('Three notes per string.', 'שלושה צלילים במיתר.'), ['nps3']],
+        ['G-4', spec('g-scales', 'g-scales-9'), T('Neck', 'צוואר'), T('Three notes per string across the whole neck.', 'שלושה צלילים במיתר לאורך כל הצוואר.'), ['neck']],
+        ['G-1', spec('b-scale', 'b-scale-2'), T('Position', 'מצב'), T('One position.', 'מצב אחד.'), ['position']],
+        ['G-2', spec('b-fret', 'b-fret-5'), T('2 oct', '2 אוק׳'), T('Two octaves, shifting position.', 'שתי אוקטבות, עם החלפת מצב.'), ['oct2']],
+      ];
   const ok = parts.filter((p): p is [string, SpecTemplate, T2, T2, PhraseId[]] => !!p[1]);
 
   if (!ok.length) return null;
@@ -1016,7 +968,7 @@ function frettedScale(inst: 'guitar' | 'bass', fams: FamilyDef[], root: number, 
 
 /** Guitar / bass harmonised rungs: broken in position over one octave (guitar 3rds and arpeggios), two, together, speed. */
 
-function frettedHarm(inst: 'guitar' | 'bass', lvl: LevelDef, fams: FamilyDef[], tier: number): Rung | null {
+function frettedHarm(inst: TierInst, lvl: LevelDef, fams: FamilyDef[], tier: number): Rung | null {
 
   const b = lvl.specs[0] as SpecTemplate;
 
@@ -1030,7 +982,8 @@ function frettedHarm(inst: 'guitar' | 'bass', lvl: LevelDef, fams: FamilyDef[], 
 
   const st: StageDef[] = [];
 
-  if (inst === 'guitar' && h) {
+  // an instrument that sounds chords grows them: broken, two octaves, double stops; one note at a time: in position
+  if (profileOf(inst).voices === 'many' && h) {
 
     st.push({ code: 'B-1', specs: [s({ octaves: 1 })], kind: 'coord', name: T('1 oct', 'אוק׳'), long: T('one octave', 'אוקטבה אחת'), brief: T(`${h.name.en}, broken in position, one octave.`, `${h.name.he}, שבורות במצב, אוקטבה אחת.`), say: ['oct1'] });
 
@@ -1156,11 +1109,13 @@ export function keySessionLadder(fams: FamilyDef[], root: number, group: FacetGr
 
   const now = opts.now ?? Date.now();
 
-  const scaleArea = inst === 'piano' ? 'scales' : 'blk:A';
+  const { hands, keySession } = profileOf(inst);
+  const bySubArea = !!keySession?.bySubArea;
+  const scaleArea = bySubArea ? 'scales' : 'blk:A';
 
   // the stage strip's tier: the Scales gate on the piano (the scale's speed stage is the learner's level in scales)
 
-  const st = inst === 'piano' ? gateOf(opts.gates, 'scales', t) : t;
+  const st = bySubArea ? gateOf(opts.gates, 'scales', t) : t;
 
   const levels: LevelDef[] = [];
 
@@ -1176,7 +1131,7 @@ export function keySessionLadder(fams: FamilyDef[], root: number, group: FacetGr
 
   // 0: the scale
 
-  const scale = inst === 'piano' ? pianoScale(root, minor, st) : frettedScale(inst, fams, root, minor, st);
+  const scale = hands === 2 ? pianoScale(root, minor, st) : frettedScale(inst, fams, root, minor, st);
 
   if (scale) push(scale, SHARE.scale, scaleArea);
 
@@ -1188,7 +1143,7 @@ export function keySessionLadder(fams: FamilyDef[], root: number, group: FacetGr
 
   const spine = p.chosenR.filter((x) => x.rung.block === 'S' && !x.rung.mode);
 
-  const harmOf = (lvl: LevelDef) => (inst === 'piano' ? pianoHarm(lvl, st) : frettedHarm(inst, lvl, fams, st));
+  const harmOf = (lvl: LevelDef) => (hands === 2 ? pianoHarm(lvl, st) : frettedHarm(inst, lvl, fams, st));
 
   const staged = spine.map((x) => ({ x, r: harmOf(x.lvl) })).filter((y): y is { x: (typeof spine)[number]; r: Rung } => !!y.r);
 
@@ -1308,7 +1263,7 @@ export function keySessionLadder(fams: FamilyDef[], root: number, group: FacetGr
 
   // after the set, in a session of 20 minutes or more)
 
-  const fresh = inst === 'piano' ? freshPick({ root, minor, tier: t, gates: opts.gates, items }) : null;
+  const fresh = bySubArea ? freshPick({ root, minor, tier: t, gates: opts.gates, items }) : null;
 
   if (fresh) {
 
@@ -1360,7 +1315,7 @@ export function keySessionLadder(fams: FamilyDef[], root: number, group: FacetGr
     // the level-gap term (owner 2026-12-17 late): each visit carries its sub-area's share (the set caps it)
     const gaps = subGapShares(opts.gates);
     for (const l of levels) {
-      const g = l.stage?.area && !l.stage.fresh && !l.stage.closer && !l.stage.closing ? gaps[l.stage.area as PianoSubId] : undefined;
+      const g = l.stage?.area && !l.stage.fresh && !l.stage.closer && !l.stage.closing ? gaps[l.stage.area as SubId] : undefined;
       if (g) l.stage = { ...l.stage!, levelGap: g };
     }
   }

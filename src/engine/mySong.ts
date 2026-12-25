@@ -18,6 +18,7 @@ import { segmentNotes } from './memory';
 import { passesScore, verdictOfScore } from './drills/analyze';
 import { phraseDifficulty, phraseStars, type Phrase, type PhraseResult } from './transcribe';
 import { analyseChords, chordCoverage, gradeChordsAlong, type ChordTrack, type SongKey } from './chordTrack';
+import { courseProfile, singsIn } from './registry/owner';
 
 type T2 = { en: string; he: string };
 
@@ -239,14 +240,14 @@ export const sectionChordsOk = (a: SongAnalysis, s: Section) => chordsOk(a) && c
 /** What a course can honestly measure on this recording, and the sentence that says so on screen. */
 export function measurePlan(a: SongAnalysis, course: CourseId): MeasurePlan {
   const b = beatsOk(a);
-  if (course === 'ear' || course === 'voice') {
+  const p = courseProfile(course);
+  if (!p || singsIn(course)) {
     const t = melodyOk(a) || (!!a.melody && a.melody.notes.length >= 6);
     return t
       ? { timing: false, pitch: 'melody', transcribe: true, none: false, why: melodyOk(a) ? { en: 'Phrases of the melody, compared note by note.', he: 'משפטים מהמנגינה, בהשוואה צליל אחר צליל.' } : { en: 'The melody came out only in part: some notes may be missing or wrong.', he: 'המנגינה יצאה רק בחלקה: ייתכן שחסרים צלילים או שיש שגויים.' } }
       : { timing: false, pitch: null, transcribe: false, none: true, why: { en: 'No clear melody in this recording: listen and loop only — not measured.', he: 'אין מנגינה ברורה בהקלטה: רק להאזין ולחזור — בלי מדידה.' } };
   }
-  const chordsCourse = course === 'keys' || course === 'guitar';
-  const pitch = course === 'drums' ? null : course === 'bass' ? (bassOk(a) ? 'bass' : null) : chordsCourse && chordsOk(a) ? 'chords' : melodyOk(a) ? 'melody' : null;
+  const pitch = !p.range ? null : p.bassLine ? (bassOk(a) ? 'bass' : null) : p.voices === 'many' && chordsOk(a) ? 'chords' : melodyOk(a) ? 'melody' : null;
   if (b && pitch)
     return {
       timing: true,
@@ -255,7 +256,7 @@ export function measurePlan(a: SongAnalysis, course: CourseId): MeasurePlan {
       none: false,
       why:
         pitch === 'chords'
-          ? course === 'guitar'
+          ? p.neck
             ? { en: 'Measured: your timing against the beat, and whether your strums match the song’s chords (where they came out clearly).', he: 'נמדד: התזמון שלכם מול הפעמה, והאם הפריטות תואמות את האקורדים של השיר (איפה שהם חולצו בבירור).' }
             : { en: 'Measured: your timing against the beat, and chord tones on the beats (where the chords came out clearly).', he: 'נמדד: התזמון שלכם מול הפעמה, וצלילי אקורד על הפעמות (איפה שהאקורדים חולצו בבירור).' }
           : pitch === 'bass'
@@ -268,7 +269,7 @@ export function measurePlan(a: SongAnalysis, course: CourseId): MeasurePlan {
       pitch: null,
       transcribe: false,
       none: false,
-      why: course === 'drums' ? { en: 'Measured: your timing against the beat of the recording.', he: 'נמדד: התזמון שלכם מול הפעמה של ההקלטה.' } : course === 'bass' ? { en: 'Timing only: the bass line could not be taken out reliably, so notes are not checked.', he: 'רק תזמון: קו הבס לא חולץ באמינות, ולכן הצלילים לא נבדקים.' } : { en: 'Timing only: the melody could not be taken out reliably, so notes are not checked.', he: 'רק תזמון: המנגינה לא חולצה באמינות, ולכן הצלילים לא נבדקים.' },
+      why: !p.range ? { en: 'Measured: your timing against the beat of the recording.', he: 'נמדד: התזמון שלכם מול הפעמה של ההקלטה.' } : p.bassLine ? { en: 'Timing only: the bass line could not be taken out reliably, so notes are not checked.', he: 'רק תזמון: קו הבס לא חולץ באמינות, ולכן הצלילים לא נבדקים.' } : { en: 'Timing only: the melody could not be taken out reliably, so notes are not checked.', he: 'רק תזמון: המנגינה לא חולצה באמינות, ולכן הצלילים לא נבדקים.' },
     };
   if (pitch) return { timing: false, pitch, transcribe: false, none: false, why: pitch === 'chords' ? { en: 'No steady beat found: only whether you play the song’s chords is measured.', he: 'לא נמצאה פעמה יציבה: נמדד רק אם אתם מנגנים את האקורדים של השיר.' } : { en: 'No steady beat found: only the notes are measured, each near its place.', he: 'לא נמצאה פעמה יציבה: נמדדים רק הצלילים, כל אחד קרוב למקומו.' } };
   return { timing: false, pitch: null, transcribe: false, none: true, why: { en: 'No steady beat and no clear line: listen and loop only — not measured.', he: 'אין פעמה יציבה ואין קו ברור: רק להאזין ולחזור — בלי מדידה.' } };

@@ -8,8 +8,9 @@
 // Thresholds marked ⚙ are research starting points (research doc §5), to calibrate with real takes.
 
 import type { Drill, DrillCalibration, ExpNote, PlayedNote, TakeMetrics, TakeRules, Verdict } from './types';
-import { analyzeTake, bassThresholds, expTimeMs, median, npsOf, tempoBand } from './analyze';
+import { analyzeTake, expTimeMs, steadinessLimits, median, npsOf, tempoBand } from './analyze';
 import { recount, withErr } from '../verdict/take';
+import { inCall, isAnswer } from './callAnswer';
 import { meanChroma, ringCheck } from '../chroma';
 import { recognizeFromChroma } from '../chordRecognize';
 import { chordSymbol as chordLabel } from '../chordFinder'; // a candidate's chord symbol (C, Am7, G/B): the one chord label
@@ -18,9 +19,10 @@ const PC_SHARP = ['C', 'C♯', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 
 import { barDrift, centsOff, doubleStopMatch, swingWalk, crossingPenalty, fillLandings, ghostGapDb, ioiDrift, kickLock, lengthClass, lengthMatch, loudSdDb, oddEvenAsym, overlapMs, pocketShare, releaseAccuracy, releaseTime, ringThrough, ruleCheck, shiftGap, WALK_VARIETY, slapClass, subBias, swingRatio, zoneShift } from './bassAnalyze';
 import { tuningById } from '../fretboard';
 import { drillDrumHits } from './bandTimeline';
-import { bassPitchOpts } from '../yin';
+import { lowPitchOpts } from '../yin';
 import { GT } from '../../i18n/guitarText';
-import { specStoredAs } from '../registry/owner';
+import { specProfile } from '../registry/owner';
+import { playsBassLine } from './events';
 import { judgeSet, vchord, type JudgedNote, type VChord } from '../voicing';
 import { parseChord } from '../charts';
 import { chordAt } from './takeSpots';
@@ -60,23 +62,26 @@ const sd = (xs: number[]): number => {
 
 // ───────────────────────────── onsets from frames ─────────────────────────────
 
-/** A bass drill (the bass course, the old g-bass starter, or any drill for the bass): bass capture + bass rules. */
-export const isBassDrill = (drill: Drill): boolean => specStoredAs(drill.spec, 'bass');
+/** The name the screens still use (W6, the ui half deletes it): the bass capture and rules. */
+export { playsBassLine as isBassDrill };
 
 /**
- * Microphone settings for a drill (BASS_AUDIT A1): bass → minHz 28 (22 when the tuning has a low B), a 4096-sample
- * analyser and the spectral centroid (plucking zone / slap advice); guitar → null (the 2048 / 70 Hz default).
- * `tuning` = the player's bass tuning id when the drill has none.
+ * Microphone settings for a drill (BASS_AUDIT A1; registry: mic.low): an instrument under the shared capture's reach gets
+ * its own lowest pitch (lower with a string under it), a longer frame and the spectral centroid (plucking zone / slap
+ * advice); the others null (the 2048 / 70 Hz default). `tuning` = the player's tuning id when the drill has none.
  */
 export function captureOptsFor(drill: Drill, tuning?: string): { minHz: number; fftSize: number; centroid: boolean } | null {
-  if (!isBassDrill(drill)) return null;
-  const tu = tuningById(drill.spec.tuning ?? tuning ?? 'bass');
-  const lowB = tu.instrument === 'bass' && Math.min(...tu.open) < 28;
-  return { ...bassPitchOpts(lowB), centroid: true };
+  const p = specProfile({ ...drill.spec, tuning: drill.spec.tuning ?? tuning });
+  if (!p.mic.low) return null;
+  const tu = tuningById(drill.spec.tuning ?? tuning ?? p.neck?.tuning);
+  return { ...lowPitchOpts(p.mic, Math.min(...tu.open))!, centroid: true };
 }
 
-/** detectOnsets options for a drill: bass reads the pitch 40–120 ms after the onset (low E needs ~48 ms, low B ~65). */
-export const onsetOptsFor = (drill: Drill): { pitchFrom: number; pitchTo: number } => (isBassDrill(drill) ? { pitchFrom: 40, pitchTo: 120 } : { pitchFrom: 20, pitchTo: 80 });
+/** detectOnsets options for a drill: when after the onset its pitch is read (registry: mic.pitchFrom / pitchTo; the bass later). */
+export const onsetOptsFor = (drill: Drill): { pitchFrom: number; pitchTo: number } => {
+  const { pitchFrom, pitchTo } = specProfile(drill.spec).mic;
+  return { pitchFrom, pitchTo };
+};
 
 /**
  * Untimed note finding (B10, N3): the note answered from mic frames since the prompt (or since the last answer). The
@@ -157,6 +162,13 @@ export function detectOnsets(frames: GFrame[], opts: { ratio?: number; floor?: n
     n.off = fall ? fall.t : null;
   }
   return out;
+}
+/** What a guitar or bass played by microphone: its onsets, without the call's own (callAnswer.ts), and the frames they are judged on.
+ *  The onsets are read from the whole sound: cut at the call's end, its ring looked like a new attack. */
+export function heardByMic(drill: Drill, msAt: (beat: number) => number, frames: GFrame[]): { played: PlayedNote[]; heard: GFrame[] } {
+  const on = detectOnsets(frames, onsetOptsFor(drill));
+  if (!drill.listen) return { played: on, heard: frames };
+  return { played: on.filter((p) => isAnswer(drill, msAt, p, 'strings')), heard: frames.filter((f) => !inCall(drill, msAt, f.t)) };
 }
 function velOf(rms: number): number {
   if (rms <= 0) return 1;
@@ -768,9 +780,10 @@ export function chordCompleteness(drill: Drill, bpm: number, strums: Normalized[
  * only pitch + timing are judged; bends / vibrato / legato / mute / gaps stay null). Frames present = a microphone
  * take (bass: mic thresholds, A7); none = MIDI (note-offs used for the note-length rules, A9).
  */
-export function analyzeGuitarTake(drill: Drill, bpm: number, played: PlayedNote[], cal?: DrillCalibration, frames: GFrame[] = [], o: { /** B7: a MIDI guitar's pitch bend as a pitch trace (midiGuitar.ts bendTrace) — bends and vibrato are graded on it. */ pitchTrace?: GFrame[] } = {}): GuitarTakeMetrics {
+export function analyzeGuitarTake(drill: Drill, bpm: number, played: PlayedNote[], cal?: DrillCalibration, frames: GFrame[] = [], o: { /** B7: a MIDI guitar's pitch bend as a pitch trace (midiGuitar.ts bendTrace) — bends and vibrato are graded on it. */ pitchTrace?: GFrame[]; /** The exercise's level (AnalyzeOpts.level). */ level?: number | null; test?: boolean } = {}): GuitarTakeMetrics {
   const beatMs = 60000 / bpm;
-  const bassDrill = isBassDrill(drill);
+  const bassDrill = playsBassLine(drill);
+  const steady = specProfile(drill.spec).steadiness;
   const mic = frames.length > 0;
   const norm = normalizeGuitarTake(drill, bpm, played);
   // Without loudness (the plain pitch pipeline sends one velocity for every note) accents cannot be judged.
@@ -784,7 +797,7 @@ export function analyzeGuitarTake(drill: Drill, bpm: number, played: PlayedNote[
   // The same holds for a dynamics shape (bass 16ths with a crescendo): pitch and timing are still judged.
   const judged: Drill = hasLoudness ? base : { ...base, goal: base.goal.dynamics ? { ...base.goal, dynamics: undefined } : base.goal, notes: base.notes.map((n) => (n.accent ? { ...n, accent: undefined } : n)) };
   // Bass timing limits (A7): mic SD ≤ 28 / CV ≤ .06 at every tempo; MIDI never stricter than SD 20 / CV .06.
-  const m = analyzeTake(judged, bpm, norm.played, cal, bassDrill ? { thresholds: bassThresholds(tempoBand(npsOf(drill, bpm)), mic), mic } : { mic });
+  const m = analyzeTake(judged, bpm, norm.played, cal, steady ? { thresholds: steadinessLimits(steady, tempoBand(npsOf(drill, bpm)), mic), mic } : { mic, ...(o.level !== undefined ? { level: o.level } : {}), ...(o.test ? { test: true } : {}) });
   // The shared analysis saw the substituted pitches; give the model line back to the per-note results.
   if (ruled) m.perNote.forEach((r, i) => (r.exp = drill.notes[i]));
   const gs = groupsOf(drill, bpm);

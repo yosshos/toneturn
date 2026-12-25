@@ -18,7 +18,8 @@
 //
 // Pure and deterministic. Own exercises generated from the rules; nothing copied.
 
-import { HARRIS_SCALES, HARRIS_SCALE_IDS } from '../harrisEngine'; // canon wave 6: the one Harris engine
+import { HARRIS_SCALES, HARRIS_SCALE_IDS, isHarrisScale, type HarrisScaleId } from '../harrisEngine'; // canon wave 6: the one Harris engine
+import { harrisAsk, harrisAsks, spellDegree, type AskedScale } from '../verdict/keyNotes';
 import { isVerified } from '../verifiedContent';
 import { pcsAbove, pcsOfPitches } from '../chordPcs';
 import type { Drill, DrillGoal, DrillSpec, ExpNote, FamilyId } from './types';
@@ -30,6 +31,7 @@ import { closeTopNear, dropVoicing } from '../voicing/build';
 import { ORDER_STEPS, orderStepEvents, type OrderStep } from './harmonyOrderSteps';
 import { chartKind } from './chartDrills';
 import { finish as gFinish, guitarItemId, MAX_FRET, type Ev, type GN, type GuitarLevelDef } from './guitar';
+import { leadingName } from '../improv/spelling';
 
 type T2 = { en: string; he: string };
 const t = (en: string, he: string): T2 => ({ en, he });
@@ -1359,7 +1361,7 @@ const SF_T = {
 };
 
 /** The drills' music (key = the key of I). */
-export function sfEvents(key: number, kind: string, option: number): { evs: SfEv[]; title: T2; line: boolean; minor?: boolean } {
+export function sfEvents(key: number, kind: string, option: number): { evs: SfEv[]; title: T2; line: boolean; minor?: boolean; asks?: AskedScale[] } {
   const k = mod(key, 12);
   const o = option;
   const bassOf = (pc: number) => pitchIn(pc, 36);
@@ -1380,6 +1382,8 @@ export function sfEvents(key: number, kind: string, option: number): { evs: SfEv
   const V = mod(k + 7, 12);
   const I6 = pcsAbove(k, [0, 4, 7, 9]);
   const sixI = sixLinePair(k, 'maj7');
+  // (a line plays each bar's own Harris scale: that is what it asks for)
+  const barAsks = (bars: { home: number[]; dim: number[] }[]) => ({ asks: harrisAsks(bars.map((b, i) => ({ ...b, from: i * 4, to: i * 4 + 4 }))) });
   if (kind === 'sf-voice') {
     const which = o === 0 ? [0, 1, 2, 3] : o === 1 ? [4, 5, 6, 7] : [0, 1, 2, 3, 4, 5, 6, 7];
     const seq = which.flatMap((i) => {
@@ -1397,16 +1401,16 @@ export function sfEvents(key: number, kind: string, option: number): { evs: SfEv
       const x = exprOf(V, o);
       const bars = [x, x, sixI, x, x, sixI];
       const e = EXPRESSIONS[o];
-      return { evs: sixLine(bars), title: t(`${MAJ_N[V]}7 → ${MAJ_N[k]}6: the ${x.name} scale — ${e.en}`, `${MAJ_N[V]}7 ← ${MAJ_N[k]}6: סולם ${x.name} — ${e.he}`), line: true };
+      return { evs: sixLine(bars), title: t(`${MAJ_N[V]}7 → ${MAJ_N[k]}6: the ${x.name} scale — ${e.en}`, `${MAJ_N[V]}7 ← ${MAJ_N[k]}6: סולם ${x.name} — ${e.he}`), line: true, ...barAsks(bars) };
     }
     if (o === 8) {
       const bars = [exprOf(V, 4), exprOf(V, 2), exprOf(V, 6), exprOf(V, 1), sixI, exprOf(V, 0), exprOf(V, 5), exprOf(V, 3), exprOf(V, 4), sixI];
-      return { evs: sixLine(bars), title: t(`${MAJ_N[V]}7 → ${MAJ_N[k]}6: ${SF_T.mix.en}`, `${MAJ_N[V]}7 ← ${MAJ_N[k]}6: ${SF_T.mix.he}`), line: true };
+      return { evs: sixLine(bars), title: t(`${MAJ_N[V]}7 → ${MAJ_N[k]}6: ${SF_T.mix.en}`, `${MAJ_N[V]}7 ← ${MAJ_N[k]}6: ${SF_T.mix.he}`), line: true, ...barAsks(bars) };
     }
     const m = exprOf(V, 4);
     const bars = [m, m, sixI, m, m, sixI];
     // from the low register up (the V–I items start at the top), so the two never play the same line
-    return { evs: sixLine(bars, 64), title: t(`${MAJ_N[k]}: ${SF_T.one.en}`, `${MAJ_N[k]}: ${SF_T.one.he}`), line: true };
+    return { evs: sixLine(bars, 64), title: t(`${MAJ_N[k]}: ${SF_T.one.en}`, `${MAJ_N[k]}: ${SF_T.one.he}`), line: true, ...barAsks(bars) };
   }
   if (kind === 'sf-comp') {
     // Charleston: an attack on 1 and on the "and" of 2 every bar; a dominant played as its important minor (the m6 on
@@ -1433,7 +1437,7 @@ export function sfEvents(key: number, kind: string, option: number): { evs: SfEv
   // sf-minor
   if (o === 1) {
     const bars = [sixLinePair(mod(k + 2, 12), 'hd7'), sixLinePair(V, '7b9'), sixLinePair(k, 'm6')];
-    return { evs: sixLine([...bars, ...bars]), title: t(`${MIN_N[k]}m: ${SF_T.minor[1].en}`, `${MIN_N[k]}m: ${SF_T.minor[1].he}`), line: true, minor: true };
+    return { evs: sixLine([...bars, ...bars]), title: t(`${MIN_N[k]}m: ${SF_T.minor[1].en}`, `${MIN_N[k]}m: ${SF_T.minor[1].he}`), line: true, minor: true, ...barAsks([...bars, ...bars]) };
   }
   const Fm6 = pcsAbove(k + 5, [0, 3, 7, 9]);
   const Cm6 = pcsAbove(k, [0, 3, 7, 9]);
@@ -1457,6 +1461,9 @@ function sfBorrowRoot(key: number, o: number): { root: number; scaleOpt: number;
   return { root: r, scaleOpt: 10, name: `${MIN_N[r]}m6 / ${MAJ_N[V]}7` };
 }
 
+/** The Harris scale a borrowing option walks (10 the minor 6th, 20 the dominant 7th). */
+const borrowAsk = (root: number, scaleOpt: number): AskedScale[] => [harrisAsk(root, HARRIS_SCALE_IDS[Math.floor(scaleOpt / 10)])];
+
 export function genSixFivePiano(s: DrillSpec): Drill {
   const key = mod(s.key, 12);
   const o = s.option ?? 0;
@@ -1466,7 +1473,7 @@ export function genSixFivePiano(s: DrillSpec): Drill {
     const { root, scaleOpt, name: nm } = sfBorrowRoot(key, o);
     const d = genBorrowPiano({ ...s, kind: 'bw-walk', option: scaleOpt, key: root }, root);
     const tt = SF_T.borrow[o === 1 ? 1 : 0];
-    return { ...d, spec: { ...s }, itemId: itemIdOf(s), title: t(`${tt.en} (${nm})`, `${tt.he} (${nm})`), keySig: SIG[key] };
+    return { ...d, asks: borrowAsk(root, scaleOpt), spec: { ...s }, itemId: itemIdOf(s), title: t(`${tt.en} (${nm})`, `${tt.he} (${nm})`), keySig: SIG[key] };
   }
   const r = sfEvents(key, s.kind, o);
   const n = new Notes();
@@ -1480,7 +1487,7 @@ export function genSixFivePiano(s: DrillSpec): Drill {
     }
   });
   const sp: DrillSpec = { ...s, hands: r.line ? 'R' : 'RL' };
-  return pDrill(sp, n, r.title, r.line ? 70 : 56, r.line ? { chordTonesOnBeats: true } : { evenness: false, chordSets: sets }, SIG[r.minor ? mod(key + 3, 12) : key]);
+  return { ...pDrill(sp, n, r.title, r.line ? 70 : 56, r.line ? { chordTonesOnBeats: true } : { evenness: false, chordSets: sets }, SIG[r.minor ? mod(key + 3, 12) : key]), ...(r.asks ? { asks: r.asks } : {}) };
 }
 
 export function genSixFiveGuitar(s: DrillSpec, tu: Tuning): Drill {
@@ -1491,7 +1498,7 @@ export function genSixFiveGuitar(s: DrillSpec, tu: Tuning): Drill {
     const d = genBorrowGuitar({ ...s, kind: 'bw-walk', option: scaleOpt, key: root }, tu, root);
     const tt = SF_T.borrow[o === 1 ? 1 : 0];
     const spec: DrillSpec = { ...d.spec, key, kind: s.kind, option: s.option };
-    return { ...d, spec, itemId: guitarItemId(spec), title: t(`${tt.en} · drop 2, strings 4-3-2-1`, `${tt.he} · דרופ 2, מיתרים 4-3-2-1`), keySig: SIG[key] };
+    return { ...d, asks: borrowAsk(root, scaleOpt), spec, itemId: guitarItemId(spec), title: t(`${tt.en} · drop 2, strings 4-3-2-1`, `${tt.he} · דרופ 2, מיתרים 4-3-2-1`), keySig: SIG[key] };
   }
   const r = sfEvents(key, s.kind, s.kind === 'sf-voice' && o === 2 ? 0 : o) // the guitar plays every chord as drop 2 itself;
   const evs: Ev[] = [];
@@ -1529,7 +1536,7 @@ export function genSixFiveGuitar(s: DrillSpec, tu: Tuning): Drill {
     }
   }
   const title = r.line ? r.title : t(`${r.title.en} · drop 2, strings 4-3-2-1`, `${r.title.he} · דרופ 2, מיתרים 4-3-2-1`);
-  return gFinish(s, tu, evs, { title, bpm: r.line ? 70 : 56, evenness: r.line, goal: r.line ? { chordTonesOnBeats: true } : { chordSets: chordSetsOf(evs, tu) }, keySig: SIG[r.minor ? mod(key + 3, 12) : key] });
+  return { ...gFinish(s, tu, evs, { title, bpm: r.line ? 70 : 56, evenness: r.line, goal: r.line ? { chordTonesOnBeats: true } : { chordSets: chordSetsOf(evs, tu) }, keySig: SIG[r.minor ? mod(key + 3, 12) : key] }), ...(r.asks ? { asks: r.asks } : {}) };
 }
 
 /** Guitar: the eight expressions, the moves and Part D in g-harris (levels 11–13, the jazz add-on). */
@@ -1627,7 +1634,10 @@ export interface DEv {
   lh?: number;
 }
 /** The Part D drills' music (key = the key of I, or the scale's tonic). */
-export function partDEvents(key: number, kind: string, option: number): { evs: DEv[]; title: T2; sig: number } {
+/** The scale of chords such an exercise moves on, up to the chord it resolves to. */
+const onScale = (root: number, sc: HScale, to?: number): AskedScale[] => (isHarrisScale(sc.id) ? [harrisAsk(root, sc.id as HarrisScaleId, 0, to)] : []);
+
+export function partDEvents(key: number, kind: string, option: number): { evs: DEv[]; title: T2; sig: number; asks?: AskedScale[] } {
   const k = mod(key, 12);
   const o = option;
   const V = mod(k + 7, 12);
@@ -1658,7 +1668,7 @@ export function partDEvents(key: number, kind: string, option: number): { evs: D
     const ttl = kind === 'cm-expand'
       ? t(`${nm} elevator from a unison on ${degName}: up the nine floors to the double octave and back`, `המעלית של ${nm} מיוניסון על ${degName}: במעלה תשע הקומות עד האוקטבה הכפולה וחזרה`)
       : t(`${nm}: a melody, a floor higher each note, then along the drop 2 floor`, `${nm}: מנגינה, קומה אחת למעלה בכל צליל, ואז לאורך קומת דרופ 2`);
-    return { evs: evs.map((e) => ({ ...e })), title: ttl, sig: sc.sig };
+    return { evs: evs.map((e) => ({ ...e })), title: ttl, sig: sc.sig, asks: onScale(k, sc) };
   }
   if (kind === 'v7-d2') {
     // the 7th-dim (option 0) or 7♭5-dim (1) scale of the V harmonized in drop 2 (option 2/3: drop 3), over the V's bass, to I6
@@ -1671,12 +1681,13 @@ export function partDEvents(key: number, kind: string, option: number): { evs: D
     v = dropVoicing(v, step === 'd2' ? 2 : 3);
     evs.push({ beat: last.beat + last.dur, dur: 2, ps: v, bass: bassOf(k), pcs: [...new Set([...I6])].sort((a, c) => a - c) });
     const nm = `${MAJ_N[V]}${sc.chordSym}`;
-    return { evs, title: t(`${nm} ${sc.name.en} scale of chords in drop ${step === 'd2' ? 2 : 3} over ${MAJ_N[V]}7 → ${MAJ_N[k]}6`, `סולם האקורדים של ${nm} (${sc.name.he}) בדרופ ${step === 'd2' ? 2 : 3} על ${MAJ_N[V]}7 ← ${MAJ_N[k]}6`), sig: 0 };
+    return { evs, asks: onScale(V, sc, last.beat + last.dur), title: t(`${nm} ${sc.name.en} scale of chords in drop ${step === 'd2' ? 2 : 3} over ${MAJ_N[V]}7 → ${MAJ_N[k]}6`, `סולם האקורדים של ${nm} (${sc.name.he}) בדרופ ${step === 'd2' ? 2 : 3} על ${MAJ_N[V]}7 ← ${MAJ_N[k]}6`), sig: 0 };
   }
   if (kind === 'sixth5') {
     // the major 6 on the 5th over the root: G6 / F♯°7 scale of chords over a C bass (option 1: drop 2)
+    const asks = onScale(V, H_SCALES[9]);
     const evs = withBass(ladderEvents(V, H_SCALES[9], o === 1 ? 'd2' : '7b', pitchIn(V, 59), 1), k);
-    return { evs, title: t(`The sixth on the fifth: ${MAJ_N[V]}6 and ${MAJ_N[mod(V + 11, 12)]}°7 over ${MAJ_N[k]}${o === 1 ? ', drop 2' : ''}`, `השישית על הקווינטה: ${MAJ_N[V]}6 ו־${MAJ_N[mod(V + 11, 12)]}°7 מעל ${MAJ_N[k]}${o === 1 ? ', דרופ 2' : ''}`), sig: 0 };
+    return { evs, asks, title: t(`The sixth on the fifth: ${MAJ_N[V]}6 and ${leadingName(MAJ_N[V], MAJ_N[mod(V + 11, 12)])}°7 over ${MAJ_N[k]}${o === 1 ? ', drop 2' : ''}`, `השישית על הקווינטה: ${MAJ_N[V]}6 ו־${leadingName(MAJ_N[V], MAJ_N[mod(V + 11, 12)])}°7 מעל ${MAJ_N[k]}${o === 1 ? ', דרופ 2' : ''}`), sig: 0 };
   }
   if (kind === 'mv-first') {
     // Dm6 → B°7 → G7 → C6: from the m6 one voice falls a half step to the dim, the same voice falls again to the dominant
@@ -1696,7 +1707,7 @@ export function partDEvents(key: number, kind: string, option: number): { evs: D
         b += 2;
       }
     }
-    return { evs: out, title: t(`${MIN_N[mod(k + 2, 12)]}m6 → ${MAJ_N[mod(k + 11, 12)]}°7 → ${MAJ_N[V]}7 → ${MAJ_N[k]}6: ${NAMED_T.first.en}`, `${MIN_N[mod(k + 2, 12)]}m6 ← ${MAJ_N[mod(k + 11, 12)]}°7 ← ${MAJ_N[V]}7 ← ${MAJ_N[k]}6: ${NAMED_T.first.he}`), sig: 0 };
+    return { evs: out, title: t(`${MIN_N[mod(k + 2, 12)]}m6 → ${leadingName(MAJ_N[k], MAJ_N[mod(k + 11, 12)])}°7 → ${MAJ_N[V]}7 → ${MAJ_N[k]}6: ${NAMED_T.first.en}`, `${MIN_N[mod(k + 2, 12)]}m6 ← ${leadingName(MAJ_N[k], MAJ_N[mod(k + 11, 12)])}°7 ← ${MAJ_N[V]}7 ← ${MAJ_N[k]}6: ${NAMED_T.first.he}`), sig: 0 };
   }
   if (kind === 'mv-next') {
     // the dim on the key's root; each pair of neighbouring voices up a half step (a 6 chord), back, down (another 6), back
@@ -1717,7 +1728,7 @@ export function partDEvents(key: number, kind: string, option: number): { evs: D
       const pc = (v: number[]) => [...new Set(v.map((p) => mod(p, 12)))];
       seq.push({ pcs: pc(up), v: up.slice().sort((x, y) => x - y) }, { pcs: pc(dim), v: dim }, { pcs: pc(dn), v: dn.slice().sort((x, y) => x - y) }, { pcs: pc(dim), v: dim });
     }
-    return { evs: chain(seq), title: t(`${MAJ_N[mod(k + 3, 12)]}6 → ${MAJ_N[k]}°7 → ${MAJ_N[mod(k + 8, 12)]}6: ${NAMED_T.next.en}`, `${MAJ_N[mod(k + 3, 12)]}6 ← ${MAJ_N[k]}°7 ← ${MAJ_N[mod(k + 8, 12)]}6: ${NAMED_T.next.he}`), sig: 0 };
+    return { evs: chain(seq), title: t(`${MAJ_N[mod(k + 3, 12)]}6 → ${spellDegree(MAJ_N[mod(k + 8, 12)], 4, '3')}°7 → ${MAJ_N[mod(k + 8, 12)]}6: ${NAMED_T.next.en}`, `${MAJ_N[mod(k + 3, 12)]}6 ← ${spellDegree(MAJ_N[mod(k + 8, 12)], 4, '3')}°7 ← ${MAJ_N[mod(k + 8, 12)]}6: ${NAMED_T.next.he}`), sig: 0 };
   }
   if (kind === 'mv-mmm') {
     const I6 = pcsAbove(k, [0, 4, 7, 9]);
@@ -1729,7 +1740,7 @@ export function partDEvents(key: number, kind: string, option: number): { evs: D
       { pcs: I6, bass: V },
       { pcs: pcsAbove(k + 9, [0, 3, 7, 9]), bass: k + 6 },
     ];
-    return { evs: chain([...seq, ...seq.map((c) => ({ ...c }))]), title: t(`${MAJ_N[k]}6 – ${MAJ_N[mod(k + 11, 12)]}°7 – ${MAJ_N[k]}6/${MAJ_N[mod(k + 9, 12)]} – … – ${MIN_N[mod(k + 9, 12)]}m6/${MIN_N[mod(k + 6, 12)]}: ${NAMED_T.mmm.en}`, `${MAJ_N[k]}6 – ${MAJ_N[mod(k + 11, 12)]}°7 – ${MAJ_N[k]}6/${MAJ_N[mod(k + 9, 12)]} – … – ${MIN_N[mod(k + 9, 12)]}m6/${MIN_N[mod(k + 6, 12)]}: ${NAMED_T.mmm.he}`), sig: 0 };
+    return { evs: chain([...seq, ...seq.map((c) => ({ ...c }))]), title: t(`${MAJ_N[k]}6 – ${leadingName(MAJ_N[k], MAJ_N[mod(k + 11, 12)])}°7 – ${MAJ_N[k]}6/${MAJ_N[mod(k + 9, 12)]} – … – ${MIN_N[mod(k + 9, 12)]}m6/${MIN_N[mod(k + 6, 12)]}: ${NAMED_T.mmm.en}`, `${MAJ_N[k]}6 – ${leadingName(MAJ_N[k], MAJ_N[mod(k + 11, 12)])}°7 – ${MAJ_N[k]}6/${MAJ_N[mod(k + 9, 12)]} – … – ${MIN_N[mod(k + 9, 12)]}m6/${MIN_N[mod(k + 6, 12)]}: ${NAMED_T.mmm.he}`), sig: 0 };
   }
   if (kind === 'vl-ladder') {
     // Echols's voicing ladder (F1.6) up and down the 6th-dim scale of chords. Options: 0 thirds, 1 triads, 2 the upper
@@ -1751,7 +1762,7 @@ export function partDEvents(key: number, kind: string, option: number): { evs: D
       return { beat: b, dur: b === ks.length - 1 ? 2 : 1, ps, ...(ps.length >= 3 ? { pcs: [...new Set(ps.map((p) => mod(p, 12)))].sort((p, q) => p - q) } : {}) };
     });
     const tt = [t('thirds', 'טרצות'), t('triads', 'משולשים'), t('the upper shell (drop 3 without the left hand)', 'השלד העליון (דרופ 3 בלי יד שמאל)'), t('octave chords', 'אקורדי אוקטבה'), t('the lower shell (drop 2 without the left hand)', 'השלד התחתון (דרופ 2 בלי יד שמאל)')][type];
-    return { evs, title: t(`${kName(k, sc)}${sc.chordSym} voicing ladder: ${tt.en}, up and down the scale of chords`, `סולם הקולות של ${kName(k, sc)}${sc.chordSym}: ${tt.he}, לאורך סולם האקורדים`), sig: sc.sig };
+    return { evs, asks: onScale(k, sc), title: t(`${kName(k, sc)}${sc.chordSym} voicing ladder: ${tt.en}, up and down the scale of chords`, `סולם הקולות של ${kName(k, sc)}${sc.chordSym}: ${tt.he}, לאורך סולם האקורדים`), sig: sc.sig };
   }
   if (kind === 'sub-tune') {
     // choosing a substitute on each V of a tune (F1.4): I–VI7–ii–V–iii–VI7–ii–V–I comped four times — each V as
@@ -1792,7 +1803,7 @@ export function partDEvents(key: number, kind: string, option: number): { evs: D
         b += 3;
       }
     evs[evs.length - 1].dur = 2;
-    return { evs, title: t(`${kName(k, sc)}${sc.chordSym}: borrowing through the elevator — the soprano holds, the other voices take the next floor and return`, `${kName(k, sc)}${sc.chordSym}: השאלה דרך המעלית — הסופרן נשאר, שאר הקולות לוקחים את הקומה הבאה וחוזרים`), sig: sc.sig };
+    return { evs, asks: onScale(k, sc), title: t(`${kName(k, sc)}${sc.chordSym}: borrowing through the elevator — the soprano holds, the other voices take the next floor and return`, `${kName(k, sc)}${sc.chordSym}: השאלה דרך המעלית — הסופרן נשאר, שאר הקולות לוקחים את הקומה הבאה וחוזרים`), sig: sc.sig };
   }
   if (kind === 'shell4') {
     // the V's shell (root, ♭7) held in the LH; the RH plays the four related dominants floating up by minor 3rds and back,
@@ -1831,7 +1842,7 @@ export function partDEvents(key: number, kind: string, option: number): { evs: D
   const I6 = pcsAbove(k, [0, 4, 7, 9]);
   const v = closeTopNear(I6, last.ps[last.ps.length - 1] - 1);
   evs.push({ beat: last.beat + last.dur, dur: 2, ps: v, bass: bassOf(k), pcs: [...new Set([...I6, k])].sort((p, q) => p - q) });
-  return { evs, title: t(`The tritone's minor: ${MAJ_N[r]}m6 over ${MAJ_N[V]}, moving up its scale of chords, to ${MAJ_N[k]}6`, `המינור של הטריטון: ${MAJ_N[r]}m6 מעל ${MAJ_N[V]}, עולה בסולם האקורדים שלו, אל ${MAJ_N[k]}6`), sig: 0 };
+  return { evs, asks: onScale(r, sc, last.beat + last.dur), title: t(`The tritone's minor: ${MAJ_N[r]}m6 over ${MAJ_N[V]}, moving up its scale of chords, to ${MAJ_N[k]}6`, `המינור של הטריטון: ${MAJ_N[r]}m6 מעל ${MAJ_N[V]}, עולה בסולם האקורדים שלו, אל ${MAJ_N[k]}6`), sig: 0 };
 }
 
 export const PART_D_KINDS = ['cm-expand', 'cm-elevator', 'v7-d2', 'sixth5', 'mv-first', 'mv-next', 'mv-mmm', 'shell4', 'tm-res', 'vl-ladder', 'sub-tune', 'el-borrow'];
@@ -1857,7 +1868,7 @@ export function genPartDPiano(s: DrillSpec): Drill {
   });
   const hands = new Set(n.list.map((x) => x.hand));
   const sp: DrillSpec = { ...s, hands: hands.size > 1 ? 'RL' : 'R' };
-  return pDrill(sp, n, r.title, 50, { evenness: false, chordSets: sets }, SIG[mod(key + r.sig, 12)]);
+  return { ...pDrill(sp, n, r.title, 50, { evenness: false, chordSets: sets }, SIG[mod(key + r.sig, 12)]), ...(r.asks ? { asks: r.asks } : {}) };
 }
 
 /** Any chord on the neck: each note on its own string (low → high), the octave and strings chosen near `center`. */
@@ -1909,5 +1920,5 @@ export function genPartDGuitar(s: DrillSpec, tu: Tuning): Drill {
     center = pl.reduce((a, q) => a + q.f, 0) / pl.length;
     evs.push({ beat: e.beat, dur: e.dur, notes: pl.map((q) => ({ ...q })) });
   }
-  return gFinish(s, tu, evs, { title: r.title, bpm: 50, evenness: false, goal: { chordSets: chordSetsOf(evs, tu) }, keySig: SIG[mod(key + r.sig, 12)] });
+  return { ...gFinish(s, tu, evs, { title: r.title, bpm: 50, evenness: false, goal: { chordSets: chordSetsOf(evs, tu) }, keySig: SIG[mod(key + r.sig, 12)] }), ...(r.asks ? { asks: r.asks } : {}) };
 }

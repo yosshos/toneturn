@@ -25,7 +25,7 @@ import { pairSecondKeys } from './touch';
 import type { Drill, ExpNote, Hand, NoteResult, PlayedNote, TakeMetrics, WhyLine } from './types';
 import { lineFor, type LineParams } from '../diagnose/lines';
 import { isoLatin } from './isoLatin';
-import { CLUSTER_MS, MIN_PCS, classifyVoicing, degreeName, judgeSet, noteLine, setPcs, symbolOf, vchord, whyOf, type JudgedNote, type NoteClass, type VChord } from '../voicing';
+import { CLUSTER_MS, MIN_PCS, classifyVoicing, degreeName, heardSet, judgeSet, noteLine, setPcs, symbolOf, vchord, whyOf, type JudgedNote, type NoteClass, type VChord } from '../voicing';
 
 export type SpotKind = 'wrong' | 'missing' | 'extra' | 'early' | 'late' | 'hand' | 'hit';
 /** The voicing engine's class of a wrong / extra note (SPEC-VOICING-ENGINE §7.1), as the take review names it. */
@@ -96,7 +96,7 @@ export const spotsApply = (drill: Drill): boolean => !isImprovised(drill) && !dr
  * Read the take again for display. `bpm` = the click tempo of `drill` (the graded drill: the key session's takeDrill);
  * `played0` = the take's notes (latency already taken off); the ones the grade drops are dropped here too (gradedInput).
  */
-export function takeSpots(drill: Drill, m: Pick<TakeMetrics, 'nps' | 'perNote' | 'extras' | 'sdLim' | 'timingFail' | 'verdict'> & Partial<Pick<TakeMetrics, 'steadyOffset' | 'ratio' | 'brushes'>>, played00: readonly PlayedNote[], bpm: number): TakeSpots {
+export function takeSpots(drill: Drill, m: Pick<TakeMetrics, 'nps' | 'perNote' | 'extras' | 'sdLim' | 'timingFail' | 'verdict'> & Partial<Pick<TakeMetrics, 'steadyOffset' | 'ratio' | 'brushes' | 'free' | 'sdRoom' | 'latUncal'>>, played00: readonly PlayedNote[], bpm: number): TakeSpots {
   // owner 2026-12-13: a take graded with its steady offset removed (latency.ts steadyOffset) is read the same way here
   const so = m.steadyOffset?.ms ?? 0;
   const played0 = so ? played00.map((p) => ({ ...p, on: p.on - so, off: p.off === null || p.off === undefined ? p.off : p.off - so })) : played00;
@@ -109,7 +109,8 @@ export function takeSpots(drill: Drill, m: Pick<TakeMetrics, 'nps' | 'perNote' |
   const played = gradedInput(drill, bpm, played0).played.slice().sort((x, y) => x.on - y.on).filter((p) => !brushed(p));
   // nothing played: the grade's own marks. A single line too goes through the column reading below (owner 2026-12-06):
   // the grade's note alignment pairs by time, so a take that drags or starts a beat late came out every note "missing"
-  if (!played.length) return gradeSpots(drill, m);
+  // (free time: no moment was asked, so nothing is read against a clock)
+  if (!played.length || m.free) return gradeSpots(drill, m);
   // the onset columns
   const cols: Col[] = [];
   exp.forEach((n, i) => {
@@ -158,7 +159,8 @@ export function takeSpots(drill: Drill, m: Pick<TakeMetrics, 'nps' | 'perNote' |
     const matchedOn: number[] = [];
     const used = new Set<number>();
     // a voicing goal: the column judged by the engine (the grade's judgeSet), its notes' classes for the spots
-    const s = setOf(c);
+    const s0 = setOf(c);
+    const s = s0 && heardSet(s0, at[k].map((j) => played[j].pitch));
     const vc = s?.chord ? vchord(s.chord.root, s.chord.iv) : undefined;
     const judged = s ? judgeSet(at[k].map((j) => played[j].pitch), { required: s.required, allowed: s.allowed, ...(s.melody ? { melody: s.melody } : {}), ...(vc ? { chord: vc } : {}) }) : null;
     const judgedOf = (j: number): JudgedNote | undefined => judged?.notes[at[k].indexOf(j)];
@@ -188,7 +190,8 @@ export function takeSpots(drill: Drill, m: Pick<TakeMetrics, 'nps' | 'perNote' |
     // 2. a voicing goal: the written note's pitch class in any octave (an inversion is right)
     for (const i of c.notes) {
       if (res[i] || exp[i].chordId === undefined || !sets.has(exp[i].chordId!)) continue;
-      const j = [...free].filter((x) => pcOf(played[x].pitch) === pcOf(exp[i].pitch)).sort((a, b) => Math.abs(played[a].pitch - exp[i].pitch) - Math.abs(played[b].pitch - exp[i].pitch))[0];
+      const as = s?.stands.get(pcOf(exp[i].pitch)) ?? pcOf(exp[i].pitch);
+      const j = [...free].filter((x) => pcOf(played[x].pitch) === as).sort((a, b) => Math.abs(played[a].pitch - exp[i].pitch) - Math.abs(played[b].pitch - exp[i].pitch))[0];
       if (j !== undefined) take(i, j);
     }
     // a played note the written voicing has (a doubled chord tone, its melody note) is neither wrong nor extra
@@ -266,7 +269,8 @@ export function takeSpots(drill: Drill, m: Pick<TakeMetrics, 'nps' | 'perNote' |
       if (inHit.has(j)) continue;
       const k = nearest(played[j].on);
       const c = cols[k];
-      const s = setOf(c);
+      const s1 = setOf(c);
+      const s = s1 && heardSet(s1, at[k].map((x) => played[x].pitch));
       if (!s || Math.abs(played[j].on - c.t) > hitWin(k)) continue;
       const js = [...at[k], j];
       const vc = s.chord ? vchord(s.chord.root, s.chord.iv) : undefined;
@@ -296,7 +300,7 @@ export function takeSpots(drill: Drill, m: Pick<TakeMetrics, 'nps' | 'perNote' |
   return out;
 }
 
-type ChordSet = { chordId: number; required: number[]; allowed: number[]; chord?: { root: number; iv: number[] }; melody?: number[] };
+type ChordSet = { chordId: number; required: number[]; allowed: number[]; chord?: { root: number; iv: number[] }; melody?: number[]; or?: [number, number[]][] };
 
 /**
  * The played notes to the onset columns, in order (owner 2026-12-06, B major contrary motion: "Bar 1: B is missing (+34
@@ -353,18 +357,20 @@ function alignPass(cols: readonly Col[], exp: readonly ExpNote[], played: readon
       }
     }
     for (const i of need) if (!done.has(i) && need.some((o) => o !== i && done.has(o) && exp[o].pitch === exp[i].pitch)) done.add(i);
-    // a voicing goal: the pitch class in any octave; a doubled chord tone it allows is no fault
+    // a voicing goal: the pitch class in any octave (another version of a written tension counts as it); a doubled chord tone
+    // it allows is no fault
+    const cid0 = need.map((i) => exp[i].chordId).find((x) => x !== undefined && sets.has(x));
+    const s = cid0 !== undefined ? heardSet(sets.get(cid0)!, played.slice(a, b).map((x) => x.pitch)) : undefined;
     for (const i of need) {
       const cid = exp[i].chordId;
       if (done.has(i) || cid === undefined || !sets.has(cid)) continue;
-      const j = [...free].find((x) => pcOf(played[x].pitch) === pcOf(exp[i].pitch));
+      const as = s?.stands.get(pcOf(exp[i].pitch)) ?? pcOf(exp[i].pitch);
+      const j = [...free].find((x) => pcOf(played[x].pitch) === as);
       if (j !== undefined) {
         free.delete(j);
         done.add(i);
       }
     }
-    const cid = need.map((i) => exp[i].chordId).find((x) => x !== undefined && sets.has(x));
-    const s = cid !== undefined ? sets.get(cid) : undefined;
     const sp = s ? setPcs(s) : null;
     if (sp) for (const j of [...free]) if (sp.required.includes(pcOf(played[j].pitch))) free.delete(j);
     // a near note in a written note's place: a wrong note (cheaper than a missing one and an extra)
@@ -481,7 +487,8 @@ function gradeSpots(drill: Drill, m: Pick<TakeMetrics, 'nps' | 'perNote' | 'extr
   for (const p of pairs) if (!usedI.has(p.i) && !usedK.has(p.k)) (usedI.set(p.i, p.k), usedK.add(p.k));
   const perNote = src.map((r, i) => {
     const k = usedI.get(i);
-    if (k === undefined) return r;
+    // (free time: the key played in its place, from the take's own errors)
+    if (k === undefined) return !r.played && r.err === 'replaced' && r.got !== undefined ? { ...r, played: { pitch: r.got, on: 0, off: null, vel: 0 }, ok: false } : r;
     const e = extras[k];
     return { ...r, played: { pitch: e.pitch, on: e.on, off: null, vel: 0 }, ok: false };
   });
@@ -568,7 +575,7 @@ export function spotLine(drill: Drill, spots: readonly Spot[], bpm: number): { e
   const drift: 'late' | 'early' | null = timing.length >= Math.max(3, Math.ceil(cols * 0.5)) && timing.every((x) => x.kind === timing[0].kind) ? (timing[0].kind as 'late' | 'early') : null;
   // one fault named (L-127/Q47); a take off the click all through is that one fault, said once
   const tail = { en: '', he: '' };
-  if (drift && s.kind !== 'hand') return timingLine(drift, timing, bpm, meter, tail);
+  if (drift && s.kind !== 'hand') return timingLine(drift, timing, bpm, meter, tail, timing.length >= cols);
   if (s.kind === 'hand') return s.hand === 'L' ? { en: `Left hand missing${tail.en}`, he: `יד שמאל חסרה${tail.he}` } : { en: `Right hand missing${tail.en}`, he: `יד ימין חסרה${tail.he}` };
   // a voicing goal (SPEC-VOICING-ENGINE §8.1): the extra hit of a written rhythm; an extra note by its class
   const vl = s.kind === 'wrong' ? null : vxSpotLine(drill, s, bar, meter);
@@ -663,7 +670,7 @@ export function spotWhy(drill: Drill, spots: readonly Spot[]): WhyLine[] {
  * beat: "You started a beat late"), or drifting — falling behind ("You fell behind the click by bar 4") or
  * running ahead of it.
  */
-function timingLine(kind: 'late' | 'early', timing: readonly Spot[], bpm: number, meter: number, tail: { en: string; he: string }): { en: string; he: string } {
+function timingLine(kind: 'late' | 'early', timing: readonly Spot[], bpm: number, meter: number, tail: { en: string; he: string }, every: boolean): { en: string; he: string } {
   const ord = [...timing].sort((a, b) => a.beat - b.beat);
   const abs = (xs: readonly Spot[]) => xs.map((x) => Math.abs(x.dev ?? 0)).sort((a, b) => a - b);
   const med = (xs: readonly Spot[]) => {
@@ -685,7 +692,9 @@ function timingLine(kind: 'late' | 'early', timing: readonly Spot[], bpm: number
   const beatMs = 60000 / Math.max(1, bpm);
   if (ms >= beatMs * 0.75 && ms <= beatMs * 1.25)
     return kind === 'late' ? { en: `You started a beat late, then kept the tempo${tail.en}`, he: `התחלתם פעמה מאוחר, ואז שמרתם על הקצב${tail.he}` } : { en: `You started a beat early, then kept the tempo${tail.en}`, he: `התחלתם פעמה מוקדם, ואז שמרתם על הקצב${tail.he}` };
-  return kind === 'late' ? { en: `Every note came late (about ${ms} ms)${tail.en}`, he: `כל התווים באו מאוחר (בערך ${ms} מ״ש)${tail.he}` } : { en: `Every note came early (about ${ms} ms)${tail.en}`, he: `כל התווים באו מוקדם (בערך ${ms} מ״ש)${tail.he}` };
+  // ("every note" only when it is so)
+  const [en, he] = every ? ['Every note', 'כל התווים'] : ['Most notes', 'רוב התווים'];
+  return kind === 'late' ? { en: `${en} came late (about ${ms} ms)${tail.en}`, he: `${he} באו מאוחר (בערך ${ms} מ״ש)${tail.he}` } : { en: `${en} came early (about ${ms} ms)${tail.en}`, he: `${he} באו מוקדם (בערך ${ms} מ״ש)${tail.he}` };
 }
 
 /** A spot's bar and whole beat (1-based) in plain words: the beat a note falls in, a note a hair (≤ a fifth of a beat)

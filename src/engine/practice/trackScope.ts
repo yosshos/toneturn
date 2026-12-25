@@ -4,7 +4,7 @@
 // own tags says so in one line instead of vanishing. One rule for every screen (the By topic tree, the Skills list, the
 // area page); a one-track learner never reads any of it (nothing to tell apart). Pure.
 
-import { SUB_AREA, SUB_SCOPE, areaInTrack, subInTrack, type PianoSubId } from '../subAreas';
+import { SUB_AREA, SUB_SCOPE, areaInTrack, subInTrack, type SubId } from '../subAreas';
 import type { TrackId } from '../styles';
 import { stepInTracks } from '../tracks';
 import { areaByTrack, type TrackLevelsView } from '../trackLevels';
@@ -20,7 +20,7 @@ export const onlyTrackOf = (sub: string): TrackId | null => {
  *  the area (an area of another track's O sub-areas only is not that track's row). */
 export function areaRowsByTrack(view: TrackLevelsView, area: string): { shared: AreaRow | null; byTrack: { track: TrackId; row: AreaRow }[] } {
   const a = areaByTrack(view, area);
-  return { shared: a.shared, byTrack: a.byTrack.filter((x) => areaInTrack(area, x.track)) };
+  return { shared: a.shared, byTrack: a.byTrack.filter((x) => areaInTrack(area, x.track, view.course)) };
 }
 
 export interface SubTrackLine {
@@ -36,7 +36,7 @@ export interface SubTrackLine {
 }
 
 /** One line per track for a sub-area both tracks read (V, or S: the S ones come out the same in each track). */
-export function subTrackLines(view: TrackLevelsView, sub: PianoSubId): SubTrackLine[] {
+export function subTrackLines(view: TrackLevelsView, sub: SubId): SubTrackLine[] {
   const area = SUB_AREA[sub]?.area;
   if (!area) return [];
   return view.tracks

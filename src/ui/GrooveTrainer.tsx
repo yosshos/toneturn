@@ -294,7 +294,7 @@ export function GrooveTrainerScreen({ settings, onBack, tier: tierInfo, onResult
             <i className="gt-target" style={{ left: `${50 + (target / 60) * 50}%` }} />
             <i className="gt-you" style={{ left: `${50 + (Math.max(-60, Math.min(60, meter.mean)) / 60) * 50}%` }} />
           </span>
-          <small>{Math.round(meter.share * 100)}% {tx.inPocket}</small>
+          <small dir="auto">{Math.round(meter.share * 100)}% {tx.inPocket}</small>
         </div>
       )}
       {mode === 'swing' && (

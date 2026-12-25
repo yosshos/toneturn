@@ -116,7 +116,7 @@ export interface LeadOpts {
   openAt?: (beat: number) => boolean;
 }
 
-type LNote = { pitch: number; beat: number; hand?: string };
+type LNote = { pitch: number; beat: number; hand?: string; /** The hand's top voice, or a written accent. */ accent?: boolean };
 
 const OPT = new Map<number | string, number>();
 const pcm = (n: number) => ((n % 12) + 12) % 12;
@@ -519,7 +519,14 @@ export function leadNotes<N extends LNote>(notes: N[], o: LeadOpts = {}): N[] {
     plan.forEach((c, i) => {
       const e = evs[i];
       const map = new Map(e.ps.map((p, j) => [p, c.m[j]]));
+      // (the top voice's flag stays with the top: a note that was on top and moved inside the chord took it along, 2026-12-24)
+      const led = e.ns.length > 1 && e.ns.every((n) => !!n.accent === (n.pitch === e.ps[e.ps.length - 1]));
       for (const n of e.ns) n.pitch = map.get(n.pitch) ?? n.pitch;
+      if (led) {
+        const top = Math.max(...e.ns.map((n) => n.pitch));
+        for (const n of e.ns) if (n.pitch === top) n.accent = true;
+        else delete n.accent;
+      }
     });
   }
   return notes;

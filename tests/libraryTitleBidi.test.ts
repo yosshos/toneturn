@@ -26,6 +26,10 @@ describe('library titles: Latin runs isolated with their quotes', () => {
     const html = renderToStaticMarkup(createElement(TitleText, { text: he }));
     expect(html).toBe('כוראל <bdi dir="ltr">„Aus meines Herzens Grunde”</bdi>');
   });
+  it('a bracket the Hebrew opened closes in the Hebrew; a Latin one stays whole (seen on the Jazz tab, 2026-12-24)', () => {
+    expect(isoTitle('Song for My Father (חלק A)')).toBe(`${FSI}Song for My Father${PDI} (חלק ${FSI}A${PDI})`);
+    expect(isoTitle('מנגינה Melody (Allegro)')).toBe(`מנגינה ${FSI}Melody (Allegro)${PDI}`);
+  });
   it('English and pure-Hebrew titles pass through untouched', () => {
     expect(isoTitle('Chorale "Aus meines Herzens Grunde"')).toBe('Chorale "Aus meines Herzens Grunde"');
     expect(isoTitle('מינואט בסול מז׳ור')).toBe('מינואט בסול מז׳ור');

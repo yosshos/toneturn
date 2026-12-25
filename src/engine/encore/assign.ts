@@ -16,8 +16,9 @@ import { catchTake } from './detect';
 import { chordsFor, draftFrom, type TrimState } from './library';
 import { autoName, defaultPlan, finalHand, itemOf, keyPassed, makePhrase, phraseBars, phraseBeats, PHRASE_PREFIX, planOf, type Hand } from './phrase';
 import type { RawNote, EncoreTake } from './takeSource';
-import { BOUNDARY_DEFAULTS } from '../registry/owner';
+import { BOUNDARY_DEFAULTS, idsIn, mapInstruments, profileOf } from '../registry/owner';
 import { lickPlannedFrom } from '../tempo/start';
+import { INSTRUMENT_DEFS } from '../registry';
 
 type T2 = { en: string; he: string };
 const mod = (n: number) => ((n % 12) + 12) % 12;
@@ -108,8 +109,8 @@ export function unb64url(s: string): Uint8Array {
   return new Uint8Array(out);
 }
 const utf8 = (s: string) => new TextEncoder().encode(s);
-const INST_CH: Record<LickInstrument, string> = { piano: 'p', guitar: 'g', bass: 'b', voice: 'v' };
-const CH_INST: Record<string, LickInstrument> = { p: 'piano', g: 'guitar', b: 'bass', v: 'voice' };
+const INST_CH = mapInstruments('inLickInstrument', (_p, i): string => INSTRUMENT_DEFS[i].wire);
+const CH_INST: Record<string, LickInstrument> = Object.fromEntries(idsIn('inLickInstrument').map((i) => [INST_CH[i], i]));
 const ORDERS: PhrasePlan['order'][] = ['easiest', 'fourths', 'chromatic', 'weak', 'custom'];
 const HANDS: PhrasePlan['hands'][] = ['R', 'L', 'RL', 'R-then-RL'];
 
@@ -183,7 +184,7 @@ export function assignmentOf(l: Lick, plan: PhraseAssignPlan, o: { teacher?: str
   const name = typeof l.name === 'string' ? (l.name as string) : l.name[o.lang ?? 'he'] || l.name.he || l.name.en;
   const instrument = o.inst ?? l.instrument ?? 'piano';
   // off the piano the phrase is one line (its right hand; a left-hand-only phrase an octave up): hands do not apply
-  if (instrument !== 'piano') {
+  if (profileOf(instrument).hands === 1) {
     const rh = l.notes.length ? l.notes : (l.lh ?? []).map(([s, b, d]) => [s + 12, b, d] as LickNote);
     return {
       v: 1,
@@ -293,7 +294,7 @@ export const teacherPhraseId = (assignmentId: string) => `${PHRASE_PREFIX}as-${a
 export function lickFromAssignment(a: PhraseAssignment, assignmentId: string, teacher: string, now = new Date().toISOString()): Lick {
   const rh = a.rh.length ? a.rh : a.lh.map(([s, b, d]) => [s - 12, b, d] as LickNote);
   // off the piano: one line, the student's part-1 placement (neck position / singer's range) does the rest
-  const piano = a.instrument === 'piano';
+  const piano = profileOf(a.instrument).hands === 2;
   const base: Lick = {
     id: teacherPhraseId(assignmentId),
     v: 3,

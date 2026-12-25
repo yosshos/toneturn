@@ -71,7 +71,7 @@ import { staffBox } from '../engine/staffLayout';
 import { measureLabelGlyphs, type VfTextFormatterApi } from './vfTextMetrics';
 import { relieveLedgers } from '../engine/notation/ledgerRelief';
 import { reportError } from '../cloud/errlog';
-import { PAGE_ROW, TAKE_CAP_GAP, takeBarNeeds, takeBarUnits, takeHeadUnits, takeLayout, type LookPlan } from './lookLayout';
+import { PAGE_ROW, TAKE_CAP_GAP, TAKE_FLOOR_GAP, takeBarNeeds, takeBarUnits, takeHeadUnits, takeLayout, type LookPlan } from './lookLayout';
 import { pageRoom, ROOM_AGAIN, ROOM_READ, usePageRoom, useWide, type PageRoom, roomNow } from './pageRoom';
 
 /** VexFlow's accidental for an alteration (−2…2). */
@@ -399,6 +399,7 @@ function StaffScore({
   pageOf,
   part,
   writing = false,
+  running = false,
   onPlan,
   repeats,
   lang = 'en',
@@ -534,6 +535,8 @@ function StaffScore({
   fitNext?: boolean | /** A wide screen only: every line of the page in view (a lead sheet that turns its own pages). */ 'whole';
   /** A sheet written as it is played (an improvisation): one sheet for the whole take — its lines and its size are set once. */
   writing?: boolean;
+  /** The take plays on a page that has no take frame (play along with the band): every line of a 'whole' page stays in view. */
+  running?: boolean;
   /** A piece: the bars being played now (its own bar indexes) — a wide screen keeps all of them in view where it can. */
   part?: { from: number; to: number };
   /** Bars of the whole item when `from`..`to` is one page of it (a review): every page keeps the whole item's size. */
@@ -599,10 +602,14 @@ function StaffScore({
   // (what was played never changes the drawing: played heads and rings are a layer over it. A sheet written as it is played is
   // one sheet from its first bar to its last: its form, with room kept for eighths)
   const music = `${writing ? `w${piece.fifths}|${piece.bars.length}|${from}` : pieceSig}|${labelKey}|${grand}|${staffClef}|${perc}|${chordRow}|${octaveClef}`;
-  const { plan, mid, fit: fitSoFar, measured, settled } = useTakePlan({ on: wideOn, writing, plain: !labels?.size, box: wrap, whole: fitNext === 'whole', running: fadeAhead, bars: pageOf ?? last - from + 1, ...(part ? { part: { from: part.from - from, to: part.to - from } } : {}), barU: writing ? Math.max(barGuess, takeBarUnits(8)) : barGuess, fifths: perc ? 0 : piece.fifths, id: music });
+  const { plan, mid, fit: fitSoFar, measured, settled } = useTakePlan({ on: wideOn, writing, plain: !labels?.size, box: wrap, whole: fitNext === 'whole', running: fadeAhead || running, bars: pageOf ?? last - from + 1, ...(part ? { part: { from: part.from - from, to: part.to - from } } : {}), barU: writing ? Math.max(barGuess, takeBarUnits(8)) : barGuess, fifths: perc ? 0 : piece.fifths, id: music });
   const smallFig = !!labels?.size && smallOf(plan);
   const planKey = plan ? `${plan.k}|${plan.lines}|${plan.shown}` : '';
-  useEffect(() => onPlan?.(plan), [planKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  // (told again when the drawing's own measure makes its staves too small to read, or large enough)
+  // (in braces: what the host's function returns is no clean-up of ours. A host that returned `false` took the screen down)
+  useEffect(() => {
+    onPlan?.(plan);
+  }, [planKey, !!plan && plan.scale * 10 < TAKE_FLOOR_GAP]); // eslint-disable-line react-hooks/exhaustive-deps
   // the geometry belongs to the piece it was measured on: a new piece with more bars must not read the old one's
   const [drawn, setDrawn] = useState<{ geo: ScoreGeometry; piece: Piece } | null>(null);
   const drawSig = useRef('');
@@ -1521,6 +1528,37 @@ function evenAroundClefs(VF: VF, fmt: InstanceType<VF['Formatter']>, fw: number,
   });
 }
 
+/** VexFlow sets a bar's first onset this far after where its music starts. */
+const STAVE_PAD = 12;
+/** The least a bar's own music gets: one head, its sign and the air about them. */
+const SHORT_BAR = 48;
+/** The least air between the last head (its dots too) and the bar line. */
+const BAR_AIR = 4;
+/** A bar whose notes need more width than it has (VexFlow never sets them closer than its own least): they stand closer, all by the same
+ *  share, and end before the bar line. They ran on over it and off the page. */
+function keepInBar(VF: VF, fmt: InstanceType<VF['Formatter']>, room: number) {
+  const tcs = fmt.getTickContexts();
+  const ctxs = (tcs?.list ?? []).map((t) => tcs!.map[t]);
+  const end = room - STAVE_PAD - BAR_AIR;
+  type Ctx = (typeof ctxs)[number];
+  // (D and D♯ in one chord: the head set beside the other is not in VexFlow's own widths)
+  const beside = (c: Ctx, dir: 1 | -1) => (c.getTickables().some((t) => t instanceof VF.StaveNote && t.getStemDirection() === dir && t.noteHeads.some((h) => h.isDisplaced())) ? c.getMetrics().glyphPx : 0);
+  const right = (c: Ctx) => {
+    const m = c.getMetrics();
+    // (and one moved aside for the other voice's)
+    return Math.max(m.notePx + m.totalRightPx, m.glyphPx + beside(c, 1)) + Math.max(0, ...c.getTickables().map((t) => t.getXShift()));
+  };
+  const left = (c: Ctx) => {
+    const m = c.getMetrics();
+    return m.modLeftPx + Math.max(m.leftDisplacedHeadPx, beside(c, -1));
+  };
+  // every onset counted from the first, which stands clear of the bar line with what is before it (its signs, its grace notes)
+  const x0 = ctxs[0]?.getX() ?? 0;
+  const from = ctxs[0] ? Math.max(x0, left(ctxs[0]) - STAVE_PAD + BAR_AIR) : x0;
+  const share = Math.min(1, ...ctxs.slice(1).map((c) => Math.max(0, end - right(c) - from) / Math.max(1, c.getX() - x0)));
+  if (share < 1 || from > x0) ctxs.forEach((c) => c.setX(from + (c.getX() - x0) * share));
+}
+
 /** The first beat's head, in from where the bar's music starts: room for an accidental and for half a landing patch. */
 const GRID_LEAD = { min: 15, share: 0.11, max: 26 };
 /** Half a black head: a note stands at its beat by its centre. */
@@ -1586,6 +1624,15 @@ export function scoreDynamics(piece: Pick<Piece, 'notes'>, fromBar = 0): { byNot
  *  hairpin it is under (which one, and written as words when the source says so), its slur. */
 export const notePerfOf = (n: Piece['notes'][number]): ExpNote =>
   ({ stac: n.staccato, accent: n.accent, ten: n.tenuto, ferm: n.fermata, hair: n.hair, hairSeg: n.hairSeg, hairText: n.hairText, slur: n.slur }) as Partial<ExpNote> as ExpNote;
+/** The marks of an onset (one voice's chord): a sign on any of its notes is the chord's, written once. The first note alone was read, so a
+ *  sign on another note of the chord stood in the legend and not on the staff (2026-12-24). An ornament's written-out notes after the first
+ *  are no part of the onset. */
+export function onsetPerfOf(ns: readonly Piece['notes'][number][]): ExpNote {
+  const at = ns.filter((n) => Math.abs(n.start - ns[0].start) < 1e-6).map(notePerfOf);
+  const any = <K extends keyof ExpNote>(k: K) => at.find((x) => x[k] !== undefined && x[k] !== false)?.[k];
+  const lead = at.find((x) => x.hair);
+  return { stac: any('stac'), accent: any('accent'), ten: any('ten'), ferm: any('ferm'), hair: lead?.hair, hairSeg: lead?.hairSeg, hairText: lead?.hairText, slur: any('slur') } as Partial<ExpNote> as ExpNote;
+}
 
 /**
  * One notation rule (perfMarks hairNotation): a change that runs over a system's edge is written in words on both
@@ -1905,7 +1952,8 @@ function scrollBox(box: HTMLElement, top: number, instant = false) {
   scrollAnim.set(box, requestAnimationFrame(step));
 }
 
-function drawScore(VF: VF, el: HTMLDivElement, piece: Piece, bars: LayoutBar[], perLine: number, octaveClef = false, units?: number, signsFrom: number | null = null, opts: { /** The layout search: the last steps wait for `finish` (the try that is kept). */ defer?: { finish?: () => void; again?: () => ScoreGeometry }; timeSig?: boolean; grand?: boolean; clef?: Clef2; labels?: ReadonlyMap<number, string>; perc?: PercLook; ottRoom?: OttRoom; /** Write `piece.chords` over the top staff (a lead sheet). */ chordRow?: boolean; /** ScoreView `beatGrid`: every beat at a fixed place, each chord's name over its own. */ grid?: boolean; /** Bars whose rests are not drawn (an improvised bar: the overlay writes slashes there). */ noRest?: ReadonlySet<number>; /** A wide screen's take: the staves and the systems stand as far apart as the music drawn needs — no less (nothing of one touches the other), no more (the room goes to the size). `true` measures a first drawing. */ tight?: true | TightFit; /** …and no less than this (a sheet written as it is played). */ atLeast?: TightFit; /** The first line's missing bars (takeLayout). */ pad?: number; /** Room over each system's ink for the overlay's own row (the lead sheet's bar numbers) and for a played head over it. */ headroom?: number; /** The labels' size under the heads (drawing units; absent: VexFlow's own). */ labelU?: number } = {}): ScoreGeometry {
+/** Draws a passage into `el`: ScoreView's own drawing (exported for the sweeps that read the drawn notes and bar lines). */
+export function drawScore(VF: VF, el: HTMLDivElement, piece: Piece, bars: LayoutBar[], perLine: number, octaveClef = false, units?: number, signsFrom: number | null = null, opts: { /** The layout search: the last steps wait for `finish` (the try that is kept). */ defer?: { finish?: () => void; again?: () => ScoreGeometry }; timeSig?: boolean; grand?: boolean; clef?: Clef2; labels?: ReadonlyMap<number, string>; perc?: PercLook; ottRoom?: OttRoom; /** Write `piece.chords` over the top staff (a lead sheet). */ chordRow?: boolean; /** ScoreView `beatGrid`: every beat at a fixed place, each chord's name over its own. */ grid?: boolean; /** Bars whose rests are not drawn (an improvised bar: the overlay writes slashes there). */ noRest?: ReadonlySet<number>; /** A wide screen's take: the staves and the systems stand as far apart as the music drawn needs — no less (nothing of one touches the other), no more (the room goes to the size). `true` measures a first drawing. */ tight?: true | TightFit; /** …and no less than this (a sheet written as it is played). */ atLeast?: TightFit; /** The first line's missing bars (takeLayout). */ pad?: number; /** Room over each system's ink for the overlay's own row (the lead sheet's bar numbers) and for a played head over it. */ headroom?: number; /** The labels' size under the heads (drawing units; absent: VexFlow's own). */ labelU?: number } = {}): ScoreGeometry {
   // a wide take's finger numbers as drawn, and each hand's beams (clearLabels)
   const labelled: { ann: InstanceType<VF['Annotation']>; li: number; hand: 'R' | 'L'; up?: boolean }[] = [];
   const perc = opts.perc;
@@ -2003,7 +2051,7 @@ function drawScore(VF: VF, el: HTMLDivElement, piece: Piece, bars: LayoutBar[], 
   const v2At = new Map<string, InstanceType<VF['StaveNote']>>();
   const perfOfEv = (e: LayoutEv, abs: number, prev: ItemPerf | undefined, hand: 'R' | 'L'): ItemPerf => {
     const n0 = e.refs.length ? pn[e.refs[0]] : undefined;
-    const asExp = n0 ? notePerfOf(n0) : null;
+    const asExp = n0 ? onsetPerfOf(e.refs.map((r) => pn[r])) : null;
     // the dynamic shown at an onset of a staff, whichever of its voices carries it (two voices: voice 2's head may be the
     // first note of the onset; the marks are written by voice 1's item)
     let dyn = e.refs.map((r) => dynShown.get(r)).find(Boolean) ?? (e.midis.length && !e.cont ? dynAtOnset.get(onsetKey(hand, abs)) : undefined);
@@ -2086,9 +2134,13 @@ function drawScore(VF: VF, el: HTMLDivElement, piece: Piece, bars: LayoutBar[], 
       return !ch ? 0 : k === 0 ? keyW(spec, cancel) - keyW(spec) : keyW(spec, cancel);
     });
     const avail = W - 20 - firstExtra - keyX.reduce((a, v) => a + v, 0);
+    // each bar its share by its beats; an upbeat of a sixteenth has room for its note all the same (its head stood on the bar line)
+    const short = row.map((b) => (avail * b.beats) / totalBeats < SHORT_BAR);
+    const rest = row.reduce((a, b, k) => a + (short[k] ? 0 : b.beats), 0);
+    const musicW = (b: LayoutBar, k: number) => (!rest || !short.some(Boolean) ? (avail * b.beats) / totalBeats : short[k] ? SHORT_BAR : ((avail - SHORT_BAR * short.filter(Boolean).length) * b.beats) / rest);
     let x = 10;
     row.forEach((b, k) => {
-      const w = (avail * b.beats) / totalBeats + (k === 0 ? firstExtra : 0) + keyX[k];
+      const w = musicW(b, k) + (k === 0 ? firstExtra : 0) + keyX[k];
       const { ch: keyChange, spec: keySpec, cancel: keyCancel } = keyOfBar(k);
       const keyPc = keyPcOf(dispKeys[at + k] ?? piece.fifths);
       const vfKey = (m: number, name?: string) => {
@@ -2318,13 +2370,19 @@ function drawScore(VF: VF, el: HTMLDivElement, piece: Piece, bars: LayoutBar[], 
       const fmt = new VF.Formatter();
       fmt.joinVoices(tv.map((x) => x.v));
       if (bvs.length) fmt.joinVoices(bvs.map((x) => x.v));
-      // (a wide take: the bar's real room, its repeat sign and every clef and signature as drawn taken off)
-      const fw = Math.max(40, opts.tight ? Math.min(...[top, ...(bot ? [bot] : [])].map((s) => s.getNoteEndX() - s.getNoteStartX())) - 22 : w - keyX[k] - (k === 0 ? firstExtra + 20 : 24));
+      // (the bar's real room: its repeat signs and every clef and signature as drawn taken off. A phone's drawing guessed it from the
+      // clef and the key alone: the last eighth of the Minuet's first bar, after a repeat sign, stood on the bar line, 2026-12-24)
+      const room = Math.min(...[top, ...(bot ? [bot] : [])].map((s) => s.getNoteEndX() - s.getNoteStartX()));
+      const fw = Math.max(40, room - 22);
       // (what this bar's music takes at the least — heads, seconds, accidentals, ledger lines: takeLayout gives it that room)
       if (opts.tight) geo.minBar = Math.max(geo.minBar ?? 0, fmt.preCalculateMinTotalWidth(voices));
       fmt.format(voices, fw);
       if (opts.tight && [...tv, ...bvs].some((x) => x.v.getTickables().some((t) => t instanceof VF.ClefNote))) evenAroundClefs(VF, fmt, fw, b.beats);
+      if (!opts.grid) keepInBar(VF, fmt, room);
       const gridX = opts.grid ? onBeatGrid(fmt, top, b.beats) : null;
+      // (every voice on its staff before the first is drawn: an arpeggio sign reads the heights of the other voice's notes too, and the
+      // whole score failed on a rolled chord over a second voice — eight pieces, Chopin's Fantaisie-Impromptu among them, 2026-12-24)
+      for (const [xs, st] of [[tv, top], [bvs, bot]] as const) if (st) for (const x of xs) for (const tb of x.v.getTickables()) tb.setStave(st);
       ink(li, 'R', () => tv.forEach((x) => x.v.draw(ctx, top)));
       if (bot) ink(li, 'L', () => bvs.forEach((x) => x.v.draw(ctx, bot)));
       for (const h of ['R', 'L'] as const) ink(li, h, () => beams[h].forEach((bm) => joined(bm.getNotes() as InstanceType<VF['StaveNote']>[], () => bm.setContext(ctx).draw())));

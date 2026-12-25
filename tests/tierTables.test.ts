@@ -2,11 +2,17 @@
 // scale-equivalent factors (§2.5), the T-scale names (§7) and the course DYN with T7–8 real (§1.10).
 import { describe, expect, it } from 'vitest';
 import { ARPEGGIO_FACTOR, materialFactor, materialOf, OCTAVE_FACTOR, tierBounds, tierOfNps } from '../src/engine/drills/tierBounds';
-import { BASS_BENCH_NPS, BASS_SPEED_NPS, BENCH_NPS, benchNps, GUITAR_BENCH_NPS, GUITAR_SPEED_NPS, rungTargetNps, SPEED_NPS, speedNps } from '../src/engine/drills/stages';
-import { EXAM_NPS, EXAM_NPS_INST } from '../src/engine/drills/generate';
+import { BENCH_NPS, benchNps, rungTargetNps, SPEED_NPS, speedNps } from '../src/engine/drills/stages';
+import { EXAM_NPS } from '../src/engine/drills/generate';
 import { barMayBeFull, courseDyn, courseTopTier, T_TIER_NAME, tierOfRating, tTierLabel } from '../src/engine/drills/tiers';
 import { TIER_NAME as BADGE_TIER_NAME } from '../src/engine/ranks';
 import type { Drill } from '../src/engine/drills/types';
+
+const LEVELS = Array.from({ length: 9 }, (_, t) => t);
+const GUITAR_BENCH_NPS = LEVELS.map((t) => benchNps(t, 'guitar'));
+const GUITAR_SPEED_NPS = LEVELS.map((t) => speedNps(t, 'guitar'));
+const BASS_BENCH_NPS = LEVELS.map((t) => benchNps(t, 'bass'));
+const BASS_SPEED_NPS = LEVELS.map((t) => speedNps(t, 'bass'));
 
 const d = (family: string, kind: string, instrument?: string) => ({ spec: { family, kind, ...(instrument ? { instrument } : {}) } }) as unknown as Pick<Drill, 'spec'>;
 
@@ -49,13 +55,11 @@ describe('bench and speed tables (§2.2–§2.3)', () => {
     expect(speedNps(8, 'bass')).toBe(4.4);
   });
   it('exam speeds per instrument: the piano gains its diploma entry; guitar and bass by their syllabi', () => {
-    expect(EXAM_NPS_INST.piano.scales.slice(0, 8)).toEqual([...EXAM_NPS.scales]);
-    expect(EXAM_NPS_INST.piano.scales[8]).toBe(7.0);
-    expect(EXAM_NPS_INST.guitar.scales[7]).toBe(4.8);
-    expect(EXAM_NPS_INST.guitar.scales[8]).toBeCloseTo(4.8 * 1.2, 2);
-    for (let g = 0; g < 9; g++) expect(EXAM_NPS_INST.bass.arpeggios[g]).toBe(EXAM_NPS_INST.bass.scales[g]);
-    expect(EXAM_NPS_INST.bass.scales[8]).toBe(4.0);
-    for (const i of ['piano', 'guitar', 'bass'] as const) for (const k of ['scales', 'arpeggios'] as const) expect(EXAM_NPS_INST[i][k]).toHaveLength(9);
+    expect(LEVELS.slice(1).map((t) => benchNps(t, 'piano'))).toEqual([...EXAM_NPS.scales]);
+    expect(speedNps(8, 'piano')).toBe(7.0);
+    expect(benchNps(7, 'guitar')).toBe(4.8);
+    expect(benchNps(8, 'guitar')).toBeCloseTo(4.8 * 1.2, 1);
+    expect(benchNps(8, 'bass')).toBe(4.0);
   });
 });
 

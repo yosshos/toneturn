@@ -14,7 +14,7 @@
 import { catalog } from './drills/generate';
 import { contentTier } from './contentTier';
 import { TRACK_COURSES, TRACK_OF_FAMILY, TRACK_OF_LEVEL, TRACK_OF_STYLE, styleOfFamily, styleOfLevel, trackOfLevel, trackOfTag, type StyleId, type TrackId, type TrackTag } from './styles';
-import { areaInTrack, scopeOf, STEP_SUB, subInTrack, subOf, SUB_SCOPE, type PianoSubId } from './subAreas';
+import { areaInTrack, scopeOf, STEP_SUB, subInTrack, subOf, SUB_SCOPE, type SubId } from './subAreas';
 import { tracksOf, type TrackSettings } from './trackRecord';
 
 // the course record and the weights live in trackRecord.ts, re-exported here
@@ -73,7 +73,7 @@ const PREFIXES = ['read:', 'ear:'];
  * measure of a combination take) are shared (§2: Touch's measures are S; the Time cells are measures, not material);
  * `blk:` records (unseen improvisation blocks) are Improvisation, O-jazz; an `xfer:` record takes its family's tag.
  */
-export function itemTrackTag(exerciseId: string): { tag: TrackTag; sub: PianoSubId | undefined; level: number } | null {
+export function itemTrackTag(exerciseId: string): { tag: TrackTag; sub: SubId | undefined; level: number } | null {
   if (exerciseId.startsWith('cell:')) return { tag: 'shared', sub: undefined, level: 0 };
   if (exerciseId.startsWith('blk:')) return { tag: 'jazz', sub: 'lines', level: 0 };
   if (exerciseId.startsWith('xfer:')) {
@@ -182,14 +182,14 @@ export const soleTrack = (tracks: readonly TrackId[] | undefined): TrackId | nul
 /** The sub-area as the learner's tracks see it (SPEC-TRACKS §3): an O sub-area of a track the learner did not pick is not
  *  theirs (Comping and Improvisation for a classical-only learner, the Études parts for a jazz-only one). No tracks
  *  recorded = every sub-area. The sub-area counterpart of `stepInTracks`: one rule, every list asks it. */
-export const subInTracks = (sub: PianoSubId, tracks: readonly TrackId[] | undefined): boolean => !tracks?.length || tracks.some((t) => subInTrack(sub, t));
+export const subInTracks = (sub: SubId, tracks: readonly TrackId[] | undefined): boolean => !tracks?.length || tracks.some((t) => subInTrack(sub, t));
 /** The area counterpart (an area counts if one of the learner's tracks counts it, subAreas.ts areaInTrack). */
 export const areaInTracks = (area: string, tracks: readonly TrackId[] | undefined): boolean => !tracks?.length || tracks.some((t) => areaInTrack(area, t));
 let SUB_STEPS: Map<string, string[]> | null = null;
 /** Does the sub-area have anything to practise for the learner's tracks? A sub-area made of drill steps none of which is
  *  tagged for the learner's tracks (Chord melody, for a classical-only learner) has nothing: no list names it. A sub-area
  *  with no drill step at all (pieces, standards, memory: other content) is not judged here. */
-export function subHasStepsIn(sub: PianoSubId, tracks: readonly TrackId[] | undefined): boolean {
+export function subHasStepsIn(sub: SubId, tracks: readonly TrackId[] | undefined): boolean {
   if (!tracks?.length) return true;
   if (!SUB_STEPS) {
     SUB_STEPS = new Map();

@@ -6,10 +6,14 @@ import type { Drill, TakeMetrics } from './types';
 import { tempoBand } from './analyze';
 import { D4_EAR_FAMILIES } from './channel';
 import { innerClockHeld } from './timeline';
-import { isKitFamily, specOnNeck, specStoredAs } from '../registry/owner';
+import { isKitFamily, specOnKit, specOnNeck, specProfile } from '../registry/owner';
 
-/** Guitar / bass drills ('g-' families) rate the guitar technique sub-skill. */
-export const isGuitarDrill = (drill: Drill): boolean => specOnNeck(drill.spec); // "on a neck": true for bass too
+/** A drill on strings on a neck, on a kit, or on the band's bottom line (registry: kind, bassLine). */
+export const onNeck = (drill: Drill): boolean => specOnNeck(drill.spec);
+export const onKit = (drill: Drill): boolean => specOnKit(drill.spec);
+export const playsBassLine = (drill: Drill): boolean => specProfile(drill.spec).bassLine;
+/** The names the screens still use (W6, the ui half deletes them). */
+export { onKit as isDrumDrill, onNeck as isGuitarDrill, playsBassLine as isBassTechDrill };
 
 /** Difficulty of a take: the tempo band (T1–T7) on the rating scale 600–1600, + a little for hands together. */
 export function drillDifficulty(drill: Drill, m: TakeMetrics): number {
@@ -30,12 +34,6 @@ export function drillScore(drill: Drill, m: TakeMetrics): number {
   const even = drill.goal.evenness ? Math.max(0, Math.min(1, 1 - Math.max(0, cv - 0.03) * 8)) : 1;
   return Math.round(Math.max(0, Math.min(1, m.accuracy * (0.6 + 0.4 * even))) * 1000) / 1000;
 }
-
-/** Bass drills (the bass course, the old g-bass starter, any drill for the bass) rate the bass technique sub-skill. */
-export const isBassTechDrill = (drill: Drill): boolean => specStoredAs(drill.spec, 'bass');
-
-/** Drum drills (the drums course, 'd-' families) rate the drum technique sub-skill. */
-export const isDrumDrill = (drill: Drill): boolean => specStoredAs(drill.spec, 'drums');
 
 type Tags = NonNullable<RatingEvent['tags']>;
 /**
@@ -243,7 +241,7 @@ function secondTag(drill: Drill): Tags[number] | null {
  * Ids use the 'g:drill:<session>:<i>' shape so the path groups a drill session like a game session.
  */
 export function drillEvents(drill: Drill, m: TakeMetrics, at: string, sessionId: string, index: number, ear?: EarTake): RatingEvent[] {
-  const sub = isDrumDrill(drill) ? 'instrument/drum-tech' : isBassTechDrill(drill) ? 'instrument/bass-tech' : isGuitarDrill(drill) ? 'instrument/guitar-tech' : 'instrument/piano-tech';
+  const sub = specProfile(drill.spec).counts.line;
   // By ear (the shared ear mode, owner 2026-11-14): a take of a written item heard first is a dictation take — it
   // rates dictation in the place of the item's second share (a lick's improvising vocabulary), the technique stays
   const two = ear ? { skill: 'dictation' as const, sub: 'dictation/transcribe', w: secondTag(drill)?.w ?? 0.5 } : secondTag(drill);

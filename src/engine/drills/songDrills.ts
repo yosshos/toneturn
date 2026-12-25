@@ -7,7 +7,7 @@ import { customToDrill, guitarTonic, tuningOfCustom } from './custom';
 import { generateGuitar } from './guitar';
 import { SONGBOOK, SONG_QUAL_IV, songChordParts, songChords, songNotes, songRange, songRestIn, songStart, type SongChord, type SongDef } from '../../content/songbook';
 import { chordLabel } from './chartCells';
-import { BOUNDARY_DEFAULTS } from '../registry/owner';
+import { BOUNDARY_DEFAULTS, neckOf } from '../registry/owner';
 import type { MeterSpec } from './timeline';
 
 export type SongPart = 'melody' | 'chords' | 'both';
@@ -124,7 +124,7 @@ export function songCustom(s: SongDef, part: SongPart, instrument: 'piano' | 'gu
     inWorkout: false,
     inPath: false,
   };
-  if (instrument !== 'piano') {
+  if (neckOf(instrument)) {
     // The tonic sits on the lowest string by default; a song that dips well below its tonic (Für Elise, a G-major
     // tune going down to D) would fall off the neck — move the tonic to the next string up until it fits.
     const tu = tuningOfCustom(base);
@@ -159,7 +159,7 @@ export function songChart(s: SongDef): string[] {
 }
 
 function songDrillRaw(s: SongDef, part: SongPart, instrument: 'piano' | 'guitar' | 'bass'): Drill {
-  if (instrument !== 'piano' && part === 'chords') {
+  if (neckOf(instrument) && part === 'chords') {
     const i = SONGBOOK.indexOf(s);
     return generateGuitar({ family: 'g-chords', kind: 'song', key: s.key, hands: 'R', instrument: 'guitar', option: i });
   }

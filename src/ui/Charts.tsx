@@ -649,7 +649,7 @@ function ChartPlayer({ lang, chart, saved, onSave, onDelete, onBack, onImprov, o
           Improvisation, free play: no rules). */}
       {liveTx ? (
         <LiveLeadSheet
-          src={{ g: liveTx.g, meter, key: home, band: () => [] }}
+          src={{ g: liveTx.g, drill: undefined, meter, key: home, band: () => [] }}
           open
           bpm={bpm}
           heard={heard}
@@ -846,7 +846,7 @@ function ChartPlayer({ lang, chart, saved, onSave, onDelete, onBack, onImprov, o
       {found && found.uses.length > 0 && !playing && <LicksFound found={found} pool={vocab?.pool ?? []} lang={lang} meter={meter} />}
       {openTx && !playing && (
         <TakeTranscript
-          src={{ g: openTx.g, meter, key: home, band: (beatS, b0) => chartBacking(parsed, style, openTx.bpm, openTx.loops, meter, { countIn: false, drums }).events.map((e) => ({ ...e, start: e.start - b0 * beatS + 0.06 })) }}
+          src={{ g: openTx.g, drill: undefined, meter, key: home, band: (beatS, b0) => chartBacking(parsed, style, openTx.bpm, openTx.loops, meter, { countIn: false, drums }).events.map((e) => ({ ...e, start: e.start - b0 * beatS + 0.06 })) }}
           notes={openTx.notes}
           bpm={openTx.bpm}
           lang={lang}

@@ -7,11 +7,12 @@
 // R5: a microphone take on a keys item that expects MIDI is "not comparable" (never a counting check, never calibration).
 
 import type { Drill } from '../engine/drills/types';
-import { isDrumDrill, isGuitarDrill } from '../engine/drills/events';
 import { COMPUTER_KEYS_NAME } from './computerKeys';
 import { midi } from './midi';
 import { guitarInputPref } from './guitarInput';
 import type { ItemInput as RegistryItemInput } from '../engine/registry';
+import { INSTRUMENT_DEFS } from '../engine/registry';
+import { specInstrument } from '../engine/registry/owner';
 
 /** The player's input preference on this device (Settings → MIDI): auto = MIDI when connected, otherwise the mic. */
 export type MidiPref = 'auto' | 'midi' | 'mic';
@@ -50,10 +51,8 @@ export interface InputDecision {
 
 /** The kind of input an item takes. */
 export function itemInputOf(drill: Pick<Drill, 'sung' | 'spec'>): ItemInput {
-  if (isDrumDrill(drill as Drill)) return 'drums';
-  if (drill.sung) return 'sung';
-  if (isGuitarDrill(drill as Drill)) return 'guitar';
-  return 'keys';
+  const def = INSTRUMENT_DEFS[specInstrument(drill.spec)];
+  return drill.sung && def.kind !== 'kit' ? 'sung' : def.itemInput;
 }
 
 /** The decision for an item, from a state (pure: the truth table of SPEC-INPUT-SOURCE §3.7). */

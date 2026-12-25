@@ -15,7 +15,7 @@ import { TEACHER_OF } from './harmonyOrder';
 import { families } from './drills/plan';
 import { contentTier } from './contentTier';
 import { pianoRating } from './path';
-import { SUB_AREAS, STEP_SUB } from './subAreas';
+import { STEP_SUB, SUB_AREA } from './subAreas';
 import { itemIdOf, type LevelDef } from './drills/generate';
 import { isoTokens } from './drills/isoLatin';
 import { edgeMet, edgesInto } from './offer/graph';
@@ -54,7 +54,7 @@ export function needName(stepId: string): T2 | null {
   const l = levelOf(stepId);
   if (!l) return null;
   const n = shortName(l.title);
-  const sub = SUB_AREAS.find((s) => s.id === STEP_SUB[stepId])?.name;
+  const sub = SUB_AREA[STEP_SUB[stepId]]?.name;
   // no discouraging zero: a first-level step is named by its area alone, never "Level 0"
   const t0 = contentTier(stepId);
   const tier = t0 !== null && t0 > 0 ? t0 : null;

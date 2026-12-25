@@ -19,6 +19,22 @@
 // And the written names of the quick studies' notes (2q 3q 4q 5q: G♯ in A minor, tests/improvSpelling.test.ts): with `spell` taken off the
 // notes the digest is the one pinned before; 43 notes of 18 of the 352 drills got a name, nothing else moved.
 // And G♯ minor's raised 7th over its own tonic (F𝄪, as over V7; it fell back to G): the names of 5 notes in two quick studies.
+// Re-recorded 2026-12-24, `voicings`, `g-jazz` and `b-std` alone: the tune is called "So What" (it was "So What / Impressions"). Compared drill
+// by drill with 0.267.0 (all 1,740 drills of the three): 36 changed, 12 in each, in that name inside the English and Hebrew titles alone; no
+// note, id, key, signature or tempo.
+// The same day, `voicings` alone: the top voice's flag of the open voicings is on the top note. The voice-leading pass moved the notes and
+// left it on a middle one. Of 21,271 drills 6 changed (two kinds, three keys each), in `accent` alone.
+//
+// Re-recorded 2026-12-25, `scales`, `fingers` and `control` (piano): a chromatic scale's own tonic is named as the scale is (B♭ chromatic
+// starts on B♭, not A♯). Proved by switching that one line off: every digest is then the one pinned before.
+// Re-recorded 2026-12-24, the families with minor keys on every instrument (tests/minorNames.test.ts): the raised 6th and 7th are written
+// raised (G♯ in A minor on guitar and bass, B♯ in C♯ minor), and the diminished chord on that note is named with it (F♯°7 under G). With
+// `spell`, `sharps` and `title` taken off, every family's digest is the one pinned before.
+// Re-recorded 2026-12-25, 122 families (piano 48, guitar 31, bass 43; with the raised notes of minor keys of 2026-12-24), for three changes of the night, compared drill by drill over all 96,598
+// drills in every key: (1) the chords of a chart and the notes under them by the key's and the root's letters (tests/chartNames.test.ts):
+// names, titles and nothing else (whole tunes too, taken again the same night: names in 872 more drills; the secondary dominants of the cadences and Harris's colours, 554); (2) k-ctone's last chord (tests/chordFits.test.ts), 12 drills; (3) ♭9 and ♭13 on a dominant on its way
+// to a minor chord (tests/altTensions.test.ts), other notes in 192 drills of voicings-13 and -17 and k-cadlib-6, -9, -20 and -22, and the
+// other versions of a tension listed beside the chord (`or`) in the comping drills with plain dominants.
 //
 // The second half checks the small replaced pieces against the straightforward versions they replaced (kept here as the
 // oracle, not in src): pcOptimum's numeric memo key, the guitar placement and drop-2 searches with early pruning.

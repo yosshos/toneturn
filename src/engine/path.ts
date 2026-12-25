@@ -27,7 +27,6 @@ import type { Track } from './intake';
 import { inCourse, isJazzStep, JAZZ_GAMES, isKeysForAll, PIANO_ONLY_JAZZ_TOPICS, playsKeys, type CourseId } from './courses';
 import { stepTier, tierSpec } from './gameTiers';
 import { catalog } from './drills/generate';
-import { guitarCatalog } from './drills/guitar';
 import { VOICE_FAMILIES, vocalLevelByRef } from './voiceFamilies';
 import { DRUM_STAGGER, guitarGradeBase, LEVEL_PLACEMENT, monotoneFamily, tierBase, voiceItemRating } from './levelPlacement';
 import { contentTierOf } from './contentTier';
@@ -44,9 +43,11 @@ import { styleOfLevel, type StyleId, type TrackId } from './styles';
 import { gameInTracks } from './gameTrack';
 import { isStyleUnit, type StyleFocus } from './styleFocus';
 import { pathStyleRank } from './trackRecord';
-import { familyInstrumentOf, PLAYING_COURSES as REGISTRY_PLAYING } from './registry/owner';
+import { courseStored, familyInstrumentOf, PLAYING_COURSES as REGISTRY_PLAYING, profileOf, singsIn } from './registry/owner';
 import { localDayOf } from './localDay';
 import { countNoun } from './plural';
+import { allFamilies } from './drills/catalogue';
+import { type GuitarFamilyDef } from './drills/guitar';
 
 // ---------------------------------------------------------------- types
 
@@ -249,7 +250,7 @@ let LADDER_STYLE: Map<string, StyleId> | null = null;
 export function ladderStyleOf(ref: string): StyleId | null {
   if (!LADDER_STYLE) {
     LADDER_STYLE = new Map();
-    for (const f of [...catalog(), ...guitarCatalog()]) for (const l of f.levels) {
+    for (const f of allFamilies()) for (const l of f.levels) {
       const st = styleOfLevel(l, f);
       if (st) LADDER_STYLE.set(l.id, st);
     }
@@ -921,7 +922,8 @@ function ladderSteps(): PathStep[] {
     f.levels.forEach((lv) =>
       out.push({ id: `tech:${lv.id}`, kind: 'tech', ladder: { family: f.id, level: lv.level, ref: lv.id, instrument: 'piano' }, skill: 'instrument', sub: 'instrument/piano-tech', domain: 'instrument', difficulty: pianoRating(lv.id)!, choices: 0, forPlays: ['keys', 'piano'], title: { en: `${f.title.en} · ${lv.title.en}`, he: `${f.title.he} · ${lv.title.he}` } }),
     );
-  for (const f of guitarCatalog()) {
+  for (const f of allFamilies() as readonly GuitarFamilyDef[]) {
+    if (!f.instruments) continue; // (the piano's, above)
     // Drums (0.65): the drum families are path steps of the drums course (forPlays 'drums' → inCourse).
     const inst = familyInstrumentOf(f.instruments);
     // Drums v2 families (DRUMS_AUDIT N1) come after the basics: their level 1 sits with the rock grooves' L3–L4.
@@ -930,10 +932,10 @@ function ladderSteps(): PathStep[] {
     // inside a grade by teaching rank (sweep picking at grade 8 after 3nps scales at 7; 3nps picking with 3nps scales).
     // AUDIT-6 (levelPlacement.ts): a curated per-level rating wins; then the guitar grade; then the index placement
     // (the drums staggered by family so their families no longer share the same rungs).
-    const stagger = inst === 'drums' ? DRUM_STAGGER[f.id] ?? 0 : 0;
-    const gDiff = (lv: { grade?: number; id?: string }, i: number) => Math.min(PATH_CAP, LEVEL_PLACEMENT[lv.id ?? ''] ?? (inst === 'guitar' && lv.grade !== undefined ? guitarPathDifficulty(f.id, lv.grade) : (KEYS_LEVEL_DIFF[lv.id ?? ''] ?? indexRating(f.id, i, from) + stagger)));
+    const stagger = DRUM_STAGGER[f.id] ?? 0;
+    const gDiff = (lv: { grade?: number; id?: string }, i: number) => Math.min(PATH_CAP, LEVEL_PLACEMENT[lv.id ?? ''] ?? (lv.grade !== undefined ? guitarPathDifficulty(f.id, lv.grade) : (KEYS_LEVEL_DIFF[lv.id ?? ''] ?? indexRating(f.id, i, from) + stagger)));
     f.levels.forEach((lv, i) =>
-      out.push({ id: `tech:${lv.id}`, kind: 'tech', ladder: { family: f.id, level: lv.level, ref: lv.id, instrument: inst }, skill: 'instrument', sub: `instrument/${inst === 'drums' ? 'drum' : inst}-tech`, domain: 'instrument', difficulty: gDiff(lv as { grade?: number; id?: string }, i), choices: 0, forPlays: [...f.instruments], title: { en: `${f.title.en} · ${lv.title.en}`, he: `${f.title.he} · ${lv.title.he}` } }),
+      out.push({ id: `tech:${lv.id}`, kind: 'tech', ladder: { family: f.id, level: lv.level, ref: lv.id, instrument: inst }, skill: 'instrument', sub: profileOf(inst).counts.line, domain: 'instrument', difficulty: gDiff(lv as { grade?: number; id?: string }, i), choices: 0, forPlays: [...f.instruments], title: { en: `${f.title.en} · ${lv.title.en}`, he: `${f.title.he} · ${lv.title.he}` } }),
     );
   }
   // AUDIT-6 V-W1: a vocal level sits where its items' ratings put it (levelPlacement.voiceItemRating), or at its
@@ -973,8 +975,8 @@ function measuredSteps(): PathStep[] {
         const difficulty = game === 'licks' ? 880 + level * 120 : 820 + level * 95;
         if (course === 'jazz')
           out.push(game === 'licks' ? { ...base, skill: 'improv', sub: 'improv/vocab', domain: 'creative', difficulty } : { ...base, skill: 'dictation', sub: 'dictation/transcribe', domain: 'memory', pack: 'jazz', difficulty });
-        else if (course === 'voice') out.push({ ...base, skill: 'singing', sub: 'singing/sequence', domain: 'voice', difficulty, sung: true, mic: true });
-        else out.push({ ...base, skill: 'instrument', sub: `instrument/${course === 'keys' ? 'piano' : course}-tech`, domain: 'instrument', difficulty, forPlays: course === 'keys' ? ['keys', 'piano'] : [course] });
+        else if (singsIn(course)) out.push({ ...base, skill: 'singing', sub: 'singing/sequence', domain: 'voice', difficulty, sung: true, mic: true });
+        else out.push({ ...base, skill: 'instrument', sub: profileOf(courseStored(course)).counts.line, domain: 'instrument', difficulty, forPlays: [...new Set([course, courseStored(course) ?? course])] });
       }
   return out;
 }

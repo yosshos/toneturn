@@ -6,6 +6,7 @@ Owner decisions of 2026-12-23; v1.1 the same day: the late key note (§1), the l
 
 ## 1. The rule
 - **Clean** = the whole take at 95 % and its key notes at the same 95 %. Up to 19 key notes: all of them right. From 20: one may be missed; from 40: two.
+- **Each kind of key note is judged by itself** (owner 2026-12-24): the scale's telling notes, the borrowed voices, the colours a symbol names and the new key's notes each have their own total and the same rule. A missed borrowed voice never uses what the scale's notes allow. A note of two kinds counts in both. The take is clean only when every kind is, and the line names the kind that was missed.
 - **A missed key note alone gives "almost", never "not".** It reaches the verdict only as a fault of `verdictOf`. It never raises a verdict. Stored passes, item ids and the 95 % bar do not change.
 - **A key note is what separates what was asked from its plain version.** An exercise type declares what it asks, as data (`verdict/keyTable.ts`). Shared detectors find the notes, in every key and on every instrument. One reader counts them, one builder names them (`verdict/keyNotes.ts`). No exercise has code of its own.
 - A key note counts as missed when it was left out, when another key was played, or when it came only after a wrong key. **A right key note played late is an ordinary timing error, not a missed key note** (owner decision 2026-12-23): it counts in the take's 95 % and its time. Another octave is right wherever the exercise accepts it. Enharmonics are the same sound.
@@ -25,6 +26,17 @@ Owner decisions of 2026-12-23; v1.1 the same day: the late key note (§1), the l
 | `improv` | §4 |
 
 The name comes from the task itself: the exercise's title ("C Lydian", "over Cm7 (dorian)", "G7♯9♭13") or its chord chart. A generator that asks for several scales or keys in turn lists them (`Drill.asks`, `Drill.keyPath`).
+
+**The four Harris scales** (owner 2026-12-24). Who plays C major in an exercise on C 6th-diminished and forgets the A♭ did not play the exercise: not clean, whatever the rest. It holds for every figure on these scales: lines, thirds, triads, chords, borrowed voices, both hands.
+
+- 6th-diminished: the ♭6 (A♭).
+- Minor 6th-diminished: both sixths, A♭ and A. Melodic minor has no A♭ and harmonic minor no A; until a drill knows which one it stands beside, both are told.
+- Dominant 7th-diminished: A♭ and B. 7♭5-diminished: F, G♭, A♭ and B (Lydian dominant has the G♭ and no F).
+- An exercise that moves from chord to chord is on each chord's own scale (Dm6: D minor 6th-diminished).
+- In an improvisation one telling note is enough (§4), so there the minor 6th-diminished is told by its A♭ only: the A is Cm6's own note.
+- A half step that only leads into a note is not marked: in Barry's chromatic scale only the notes on the beats are the scale's.
+- Not on a Harris scale, so without a telling note: pivots on one chord (C6, C°7 too: four notes, no A♭), the chords of the brothers and of the minor 6ths, the lines by the half-step rules.
+- Held by tests/harrisTelling.test.ts over every drill and key. The table below was counted before this rule.
 
 ## 3. Where it applies
 Written exercises of piano, guitar and bass, in time and in free time, by the table below. Beyond them:

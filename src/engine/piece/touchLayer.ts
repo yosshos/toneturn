@@ -17,7 +17,7 @@ import { chunkDrill } from './toDrill';
 import { countNoun } from '../plural';
 import { AXIS_INFO, type ExprAxis } from '../drills/expr';
 import { sessionsOf } from '../measureSession';
-import type { PianoSubId } from '../subAreas';
+import type { SubId } from '../subAreas';
 
 type Lang = 'en' | 'he';
 type T2 = { en: string; he: string };
@@ -171,9 +171,9 @@ export function touchItems(p: Piece, level: number | null | undefined, voicing: 
  *  accents, the lengths, the pedal, the melody over the accompaniment. */
 const LINE_AXIS: Readonly<Record<string, ExprAxis>> = { zones: 'loud', hair: 'loud', subito: 'loud', 'hands-dyn': 'loud', accents: 'accent', stac: 'artic', slur: 'artic', pedal: 'pedal', melody: 'balance', voicing: 'balance' };
 /** The Touch sub-area a touch line counts in, or null (a line no Touch sub-area holds). */
-export const touchLineSub = (id: string): PianoSubId | null => (LINE_AXIS[id] ? AXIS_INFO[LINE_AXIS[id]].sub : null);
+export const touchLineSub = (id: string): SubId | null => (LINE_AXIS[id] ? AXIS_INFO[LINE_AXIS[id]].sub : null);
 /** The axis a sub-area's piece cell is keyed by (the first line axis of that sub-area). */
-export function touchSubAxis(sub: PianoSubId): ExprAxis | null {
+export function touchSubAxis(sub: SubId): ExprAxis | null {
   for (const a of Object.values(LINE_AXIS)) if (AXIS_INFO[a].sub === sub) return a;
   return null;
 }

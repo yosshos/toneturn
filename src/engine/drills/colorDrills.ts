@@ -213,7 +213,8 @@ function comp(s: DrillSpec, ccs: CC[], o: CompOpts): Drill {
   const evs = ccs.map((c) => {
     let rh: number[];
     if (c.rh) rh = c.rh.slice();
-    else if (c.top !== undefined && c.shape) rh = c.shape.map((x) => c.top! - (c.shape![c.shape!.length - 1] - x));
+    // (a shape hangs from the held note only where that note is its top degree: G7sus4 with F held is no Gm7)
+    else if (c.top !== undefined && c.shape && mod12(c.top - c.root) === mod12(c.shape[c.shape.length - 1])) rh = c.shape.map((x) => c.top! - (c.shape![c.shape!.length - 1] - x));
     else {
       const pcs = RHQ[c.q].map((x) => mod12(c.root + x));
       let cands = closeShapes(pcs, lo, hi);

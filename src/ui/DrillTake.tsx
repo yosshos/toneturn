@@ -17,7 +17,7 @@ import { sungMidi, sungTolOf } from '../engine/drills/sungPitch';
 import { glidePos, TabLine, type NoteMark } from './NoteViews';
 import { LineScore } from './ScoreView';
 import { extraIndex, markOf, markWin, worstMark } from '../engine/noteMarks';
-import { analyzeGuitarTake, captureOptsFor, detectOnsets, onsetOptsFor, untimedPitch, type GFrame, type GuitarTakeMetrics } from '../engine/drills/guitarAnalyze';
+import { analyzeGuitarTake, captureOptsFor, detectOnsets, heardByMic, onsetOptsFor, untimedPitch, type GFrame, type GuitarTakeMetrics } from '../engine/drills/guitarAnalyze';
 import { isGuitarDrill } from '../engine/drills/events';
 import { bendTrace, placeMidiGuitar, type BendEvent, type ChannelNote } from '../engine/midiGuitar';
 import { guitarInputPref, setGuitarInputPref } from '../speech/guitarInput';
@@ -58,7 +58,7 @@ import { fakeTake, fakeTakeOn, fakeLiveOn } from './fakeTake';
 import { LatencyGateCard } from './LatencyCalibrate';
 import { routeKey } from '../engine/latencyRoute';
 import { adaptRouteCalibration, liveRoute, liveRouteMs, reopenRouteCalibration, saveRouteCalibration, skipRouteCalibration, useRouteStatus } from './latencyGate';
-import { UNCAL_LINE } from '../engine/drills/notMeasured';
+import { uncalLine } from '../engine/drills/notMeasured';
 import { liveGrade, liveMarkable, pocketRowKeys, type LiveTake } from '../engine/drills/liveGrade';
 import { PocketMeter } from './PocketMeter';
 import { CountInToggle, useCountInPref } from './CountInTag';
@@ -70,8 +70,9 @@ import { drillCells, type ChartCell, type NoteRole } from '../engine/drills/char
 import { ornamentLegend, type OrnKind } from '../engine/ornaments';
 import { spellIn } from '../engine/aids';
 import { markTakeZero, recKindNow, useKeptTakes } from './recKeep';
+import { gradedLevelOf } from '../engine/drills/takeMode';
 import { useStops, type StopHost } from './useStops';
-import type { StopWhy } from '../engine/stoppedTake';
+import { playerStopped, type StopWhy } from '../engine/stoppedTake';
 import { armCapture, beginCaptureTake, type CaptureHandle } from '../speech/practiceCapture';
 import { Icon } from './icons';
 import { HearButton } from './HearDrill';
@@ -85,7 +86,7 @@ import { briefAutoArmed } from '../engine/drills/taskBrief';
 import { theoryForDrill, type TheoryTarget } from './TheoryHelp';
 import { useLessonLink } from './LessonLink';
 import { takeCounting, takePlaying } from './takeClock';
-import { isAnswer } from '../engine/drills/callAnswer';
+import { inCall, isAnswer } from '../engine/drills/callAnswer';
 import { holdPracticeScreen, holdTake } from './activity';
 import { holdPlayed, holdTaking } from './takeFrame';
 import { bothHandsOf } from '../engine/drills/bothHands';
@@ -679,6 +680,10 @@ export function DrillTake({ stops, line, drill: drillIn, bpm, lang, onDone, onBe
   const calNeeded = routeSt === 'needed' && !drill.untimed && !fakeTakeOn() && phase === 'ready';
   const routeLat = liveRouteMs(input.src, input.device);
   const uncal = routeSt === 'skipped';
+  /** The exercise's own level: Levels 0-3 have room in time (verdict/levelLimits.ts). */
+  const level = useMemo(() => gradedLevelOf(drill), [drill.itemId]);
+  /** A take of the level test (StopHost.probe). */
+  const test = !!stops.probe;
   const cal = useMemo<DrillCalibration>(() => ({ ...calIn, ...(routeLat !== null ? { latencyMs: routeLat } : {}), ...(uncal ? { uncal: true } : {}) }), [calIn, routeLat, uncal]);
   const drumMidi = drum && input.src === 'midi';
   // An acoustic kit by microphone (calibrated): the basic groove levels, drums told apart by their sound (drumAcoustic).
@@ -760,6 +765,8 @@ export function DrillTake({ stops, line, drill: drillIn, bpm, lang, onDone, onBe
   // Pause inside the take frame (design harvest 2026-12-21): the take stops (what it counts as: SPEC-STOPPED-TAKES, useStops), the
   // frame stays (nothing moves), the line's Pause turns into Resume in its place; nothing starts by itself
   const [paused, setPaused] = useState(false);
+  /** Paused by the take itself: nothing was played for two bars. */
+  const [quiet, setQuiet] = useState(false);
   useEffect(() => (phase !== 'ready' ? holdPlayed() : undefined), [phase]);
   useEffect(() => (paused ? holdTaking() : undefined), [paused]);
   const autoGo = autoStart && !paused && !briefOpen && !drill.untimed && !askDrums && !drumBlocked && !pianoBlocked && !midiMissing && !calNeeded;
@@ -957,7 +964,6 @@ export function DrillTake({ stops, line, drill: drillIn, bpm, lang, onDone, onBe
       const mu = nudge ? { ...mu0, latNudge: nudge } : mu0;
       onDone(withSource(withHarmony(withProg(mu, drill, bpm, played), drill, bpm, played, harmonyFrames), input.src, input.notComparable), played, frames.length ? frames : undefined);
     };
-    const inBand = (ms: number) => (drill.listen?.windows ?? []).some(([a, b]) => ms >= bms(a) - 40 && ms < bms(b) + 120);
     let zero = 0;
     const notes: PlayedNote[] = [];
     const open = new Map<number, PlayedNote>();
@@ -1145,14 +1151,14 @@ export function DrillTake({ stops, line, drill: drillIn, bpm, lang, onDone, onBe
             ? () => {
                 if (useMidi) {
                   const g = midiGuitar();
-                  return analyzeGuitarTake(drill, bpm, g.played, cal, [], { pitchTrace: g.trace });
+                  return analyzeGuitarTake(drill, bpm, g.played, cal, [], { pitchTrace: g.trace, level, test });
                 }
                 const heard = frames.slice();
-                return analyzeGuitarTake(drill, bpm, heard.length ? detectOnsets(heard, onsetOptsFor(drill)) : notes.slice(), cal, heard);
+                return analyzeGuitarTake(drill, bpm, heard.length ? detectOnsets(heard, onsetOptsFor(drill)) : notes.slice(), cal, heard, { level, test });
               }
             : pianoChords
               ? null
-              : () => analyzeTake(drill, bpm, notes.slice(), cal, { mic: !useMidi || !!drill.sung, voice: !!drill.sung, live: true });
+              : () => analyzeTake(drill, bpm, notes.slice(), cal, { mic: !useMidi || !!drill.sung, voice: !!drill.sung, live: true, level, test });
     const liveTimer = sofar
       ? window.setInterval(
           () => {
@@ -1173,6 +1179,16 @@ export function DrillTake({ stops, line, drill: drillIn, bpm, lang, onDone, onBe
         )
       : 0;
     // Note roles (§4.7): the improvised notes heard so far (MIDI / piano microphone notes; guitar and bass by onsets).
+    // a player who simply stops: the take ends as his own Pause does (engine/stoppedTake.ts playerStopped). On a keyboard, in practice,
+    // where the frame has its Resume
+    const quietTimer = useMidi && !drum && line && stops.kind === 'practice'
+      ? window.setInterval(() => {
+          if (!zero || !notes.length || !playerStopped(drill, bpm, Math.max(...notes.slice(-8).map((n) => n.on)), performance.now() - zero - cal.latencyMs)) return;
+          window.clearInterval(quietTimer);
+          setQuiet(true);
+          pauseTake();
+        }, 250)
+      : undefined;
     const heardTimer = hearRoles
       ? window.setInterval(() => {
           if (!zero) return;
@@ -1198,12 +1214,11 @@ export function DrillTake({ stops, line, drill: drillIn, bpm, lang, onDone, onBe
     const takeHeard = (): HeardTake => {
       // Ear drills: a speaker's call heard by the mic is never the answer — onsets inside the call's bars are dropped.
       // The answer's first stroke falls right on the call's end, so (unlike a ringing bass note) no tail is added.
-      const inCall = (ms: number) => (drill.listen?.windows ?? []).some(([a, b]) => ms >= bms(a) - 40 && ms < bms(b) - 40);
       const strokes = (hits: readonly DrumTakeHit[]): PlayedNote[] => hits.map((h) => ({ pitch: h.voice ? VOICE_NOTE[h.voice] : VOICE_NOTE.snare, on: h.on, off: null, vel: h.vel }));
       if (drum && acoustic && kit?.acoustic) {
         // Score-informed (only the drill's drums)
         const ac0 = kit.acoustic;
-        const onsets = acousticOnsets(frames).filter((o) => !drill.listen || !inCall(o.t));
+        const onsets = acousticOnsets(frames).filter((o) => !inCall(drill, bms, o.t));
         const hits = acousticHits(onsets, ac0, drillAcousticVoices(drill, ac0));
         const out: HeardTake = {
           played: strokes(hits),
@@ -1217,7 +1232,7 @@ export function DrillTake({ stops, line, drill: drillIn, bpm, lang, onDone, onBe
         return out;
       }
       if (drum) {
-        const hits: DrumTakeHit[] = drumMidi ? drumHitsIn : detectOnsets(frames, { refractoryMs: 35, ratio: 1.8 }).filter((p) => !drill.listen || !inCall(p.on)).map((p) => ({ voice: null, on: p.on, vel: p.vel }));
+        const hits: DrumTakeHit[] = drumMidi ? drumHitsIn : detectOnsets(frames, { refractoryMs: 35, ratio: 1.8 }).filter((p) => !inCall(drill, bms, p.on)).map((p) => ({ voice: null, on: p.on, vel: p.vel }));
         return {
           played: strokes(hits),
           grade: (d) => {
@@ -1231,12 +1246,12 @@ export function DrillTake({ stops, line, drill: drillIn, bpm, lang, onDone, onBe
           // B7: a MIDI guitar — strings by channel (when it sends them), bends and vibrato from pitch bend.
           const g = midiGuitar();
           const played = g.played.filter((p) => isAnswer(drill, bms, p, false));
-          return { played, grade: (d) => analyzeGuitarTake(d, bpm, played, cal, [], { pitchTrace: g.trace }), log: (m) => logGuitarTake(drill, bpm, m as GuitarTakeMetrics, { input: g.strings ? 'midi-strings' : 'midi' }) };
+          return { played, grade: (d) => analyzeGuitarTake(d, bpm, played, cal, [], { pitchTrace: g.trace, level, test }), log: (m) => logGuitarTake(drill, bpm, m as GuitarTakeMetrics, { input: g.strings ? 'midi-strings' : 'midi' }) };
         }
-        const heard = drill.listen ? frames.filter((f) => !inBand(f.t)) : frames;
-        const played = (heard.length ? detectOnsets(heard, onsetOptsFor(drill)) : notes).filter((p) => !drill.listen || !inBand(p.on));
+        // (no frames: the microphone's own notes, or a scripted take)
+        const { played, heard } = frames.length ? heardByMic(drill, bms, frames) : { played: notes.filter((p) => isAnswer(drill, bms, p, 'strings')), heard: frames };
         if (drill.harmony?.mode === 'chords' && heard.length) harmonyFrames = heard;
-        return { played, grade: (d) => analyzeGuitarTake(d, bpm, played, cal, heard), log: (m) => logGuitarTake(drill, bpm, m as GuitarTakeMetrics, { input: 'mic' }) };
+        return { played, grade: (d) => analyzeGuitarTake(d, bpm, played, cal, heard, { level, test }), log: (m) => logGuitarTake(drill, bpm, m as GuitarTakeMetrics, { input: 'mic' }) };
       }
       // PIANO_AUDIT A2: the microphone is flagged so a loudness / release / pedal goal can't pass on notes alone.
       const pianoMicTake = !useMidi;
@@ -1244,7 +1259,7 @@ export function DrillTake({ stops, line, drill: drillIn, bpm, lang, onDone, onBe
       const answer = (ps: PlayedNote[]) => (drill.listen ? ps.filter((p) => isAnswer(drill, bms, p, pianoMicTake)) : ps);
       if (pianoChords) {
         const played = answer(scoreInformedNotes(drill, bpm, frames));
-        return { played, grade: (d) => analyzeTake(d, bpm, played, cal, { mic: true }) };
+        return { played, grade: (d) => analyzeTake(d, bpm, played, cal, { mic: true, level, test }) };
       }
       const played = answer(notes);
       // Sung licks (the voice course): the voice's timing tolerance, always by microphone.
@@ -1254,7 +1269,7 @@ export function DrillTake({ stops, line, drill: drillIn, bpm, lang, onDone, onBe
       const kb0 = !pianoMicTake && !drill.sung ? (midi.opts.only ?? midi.devices[0] ?? null) : null;
       const kb = kb0 && kb0 !== COMPUTER_KEYS_NAME ? kb0 : null;
       const velMap = kb ? velMapFor(kb) : null;
-      return { played, kb, keys: true, grade: (d) => analyzeTake(d, bpm, played, cal, { mic: pianoMicTake || !!drill.sung, voice: !!drill.sung, ...(!pianoMicTake ? { pedal, softPedal } : {}), ...(pianoMicTake && !drill.sung && frames.length ? { frames: frames.map((f) => ({ t: f.t, rms: f.rms })) } : {}), ...(velMap ? { velMap } : {}) }) };
+      return { played, kb, keys: true, grade: (d) => analyzeTake(d, bpm, played, cal, { level, test, mic: pianoMicTake || !!drill.sung, voice: !!drill.sung, ...(!pianoMicTake ? { pedal, softPedal } : {}), ...(pianoMicTake && !drill.sung && frames.length ? { frames: frames.map((f) => ({ t: f.t, rms: f.rms })) } : {}), ...(velMap ? { velMap } : {}) }) };
     };
     setPhase('count');
     // SPEC-STOPPED-TAKES: ended before its end, the take is judged on what was played and kept (nothing yet in the count-in)
@@ -1342,6 +1357,7 @@ export function DrillTake({ stops, line, drill: drillIn, bpm, lang, onDone, onBe
       cancelAnimationFrame(raf);
       window.clearInterval(liveTimer);
       window.clearInterval(heardTimer);
+      window.clearInterval(quietTimer);
       if (hearRoles) onHeard!(null);
       setPocket(null);
       onLive?.(null);
@@ -1374,7 +1390,7 @@ export function DrillTake({ stops, line, drill: drillIn, bpm, lang, onDone, onBe
     h.log?.(m);
     if (h.kb) noteVelocities(h.kb, h.played.map((p) => p.vel));
     // owner 2026-12-18: a one-hand step whose keyboard heard both hands is graded on both (bothHands.ts)
-    const both = h.keys && useMidi && !drill.sung ? bothHandsOf(drill, bpm, h.played, cal, { mic: false, voice: false, pedal, softPedal }, m) : null;
+    const both = h.keys && useMidi && !drill.sung ? bothHandsOf(drill, bpm, h.played, cal, { level, test, mic: false, voice: false, pedal, softPedal }, m) : null;
     done(both ? { ...m, both } : m, h.played);
   };
   const go = async () => {
@@ -1402,6 +1418,7 @@ export function DrillTake({ stops, line, drill: drillIn, bpm, lang, onDone, onBe
   };
   const resumeTake = () => {
     setPaused(false);
+    setQuiet(false);
     // (the stops made a take: the screen has its result, its next take is its own)
     if (!stop.resume()) void start();
   };
@@ -1570,7 +1587,7 @@ export function DrillTake({ stops, line, drill: drillIn, bpm, lang, onDone, onBe
           <>
           {uncal && (
             <p className="field-hint lat-uncal" data-lat-uncal="1">
-              {UNCAL_LINE[lang === 'he' ? 'he' : 'en']}{' '}
+              {uncalLine(drill)[lang === 'he' ? 'he' : 'en']}{' '}
               <Button size="sm" variant="ghost" className="dt-inline" onClick={() => reopenRouteCalibration(input.src, input.device)} data-lat-recal="1">
                 {lang === 'he' ? 'לכייל' : 'Calibrate'}
               </Button>
@@ -1612,7 +1629,12 @@ export function DrillTake({ stops, line, drill: drillIn, bpm, lang, onDone, onBe
             if (paused)
               return (
                 <div className={`take-start ${TF_KEEP}`}>
-                  <Button size="md" variant="ghost" onClick={() => (setPaused(false), stop.resume())} data-drill-pause-end="1">
+                  {quiet && (
+                    <p className="field-hint" data-take-quiet="1">
+                      {he ? 'שתי תיבות בלי צלילים, אז התרגיל נעצר כאן.' : 'Two bars without a note, so the take stopped here.'}
+                    </p>
+                  )}
+                  <Button size="md" variant="ghost" onClick={() => (setPaused(false), setQuiet(false), stop.resume())} data-drill-pause-end="1">
                     {he ? 'לעצור כאן' : 'Stop here'}
                   </Button>
                 </div>

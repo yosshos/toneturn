@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { revealLevel, startLevel } from './drillLevels';
+import { repSearch } from './repSearch';
 
 // COURSE-FEEDBACK-UI (docs/research/COURSE-FEEDBACK-UI.md): the exercise and feedback screens at 320×720, English and
 // Hebrew — the reharm studio has no sideways overflow and its chips never break inside a word. SHOTS=1 saves the
@@ -702,7 +703,7 @@ for (const lang of ['en', 'he'] as const)
       else {
         await page.locator('[data-open-library]').click();
         // the library folds each level to its first rows (library-ui 2026-12-08): find the piece by its catalogue number
-        await page.locator('[data-library-search]').fill(({ 'minuet-g-anh114': 'Anh. 114', 'wtc1-prelude-c': 'BWV 846' } as Record<string, string>)[id]);
+        await (await repSearch(page, 'library')).fill(({ 'minuet-g-anh114': 'Anh. 114', 'wtc1-prelude-c': 'BWV 846' } as Record<string, string>)[id]);
         await page.locator(`[data-library-item="${id}"]`).click();
       }
       // the setup page: start practising

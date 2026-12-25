@@ -5,6 +5,7 @@ import type { StyleFocus } from '../src/engine/styleFocus';
 import { generate } from '../src/engine/drills/generate';
 import { expTimeMs, IOI_FLOOR_MS, npsOf, tempoBand, thresholds } from '../src/engine/drills/analyze';
 import { analyzeGuitarTake, type GFrame } from '../src/engine/drills/guitarAnalyze';
+import { isAnswer } from '../src/engine/drills/callAnswer';
 import { QUALITY_INTS } from '../src/engine/chordRecognize';
 import { guitarCatalog, MAX_FRET, rng, type GuitarFamilyDef, type GuitarLevelDef } from '../src/engine/drills/guitar';
 import { GUITAR_META, guitarAddOnsOf } from '../src/engine/drills/guitarMeta';
@@ -103,8 +104,8 @@ describe('guitar deepening: catalogue', () => {
 describe("guitar deepening: the guitarist's ear", () => {
   const ear = GUITAR.find((f) => f.id === 'g-ear')!;
   it('every answer is on the neck, every call note sits in a call window, no answer inside one or a beat after it', () => {
-    // Every call-and-response drill of the guitar course (the ear, jazz 9, prog 2): the take drops onsets up to 120 ms
-    // after a window, so a window must end at least a beat before the answer starts.
+    // Every call-and-response drill of the guitar course (the ear, jazz 9, prog 2): the call's window ends at least a beat before the
+    // answer starts, so its ring and its last notes are far from the first answer.
     for (const { lv } of LEVELS.filter(({ lv }) => generate({ ...lv.specs[0], key: keysOf(lv)[0] } as DrillSpec).listen || lv.specs.some((s) => generate({ ...s, key: keysOf(lv)[0] } as DrillSpec).listen)))
       for (const s of lv.specs)
         for (const k of keysOf(lv)) {
@@ -127,9 +128,8 @@ describe("guitar deepening: the guitarist's ear", () => {
       const d = generate({ ...lv.specs[0], key: keysOf(lv)[0] } as DrillSpec);
       const bpm = d.startBpm;
       const bms = (b: number) => expTimeMs(d, b, bpm);
-      const inBand = (ms: number) => d.listen!.windows.some(([a, b]) => ms >= bms(a) - 40 && ms < bms(b) + 120);
       const speaker: PlayedNote[] = d.listen!.notes.filter((n) => !n.perc).map((n) => ({ pitch: n.midi[0], on: bms(n.beat) + 12, off: null, vel: 70 }));
-      const heard = [...speaker, ...take(d, bpm)].sort((a, b) => a.on - b.on).filter((p) => !inBand(p.on));
+      const heard = [...speaker, ...take(d, bpm)].sort((a, b) => a.on - b.on).filter((p) => isAnswer(d, bms, p, 'strings'));
       expect(analyzeGuitarTake(d, bpm, heard).verdict, lv.id).toBe('clean');
       // The calls are seeded per key and option: in the recall levels two keys never play the same shape.
       if (['melodic1', 'melodic2', 'riff', 'rhythm', 'transcribe'].includes(lv.specs[0].kind)) {

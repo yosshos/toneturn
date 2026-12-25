@@ -14,7 +14,7 @@ import { initPlan, nextTask, recordRep, recordSpotFree, startDay, type PlanState
 import { adoptBalanced, planStopBreak } from '../engine/piece/balanced';
 import { partOfOther } from '../engine/stoppedTake';
 import { useStops, type StopHost } from './useStops';
-import { chartCompHits, chartFeedback, chartRepResult, gradeChartComp, gradeChartUntimed, type ChartCompTake, type Seg } from '../engine/piece/chartTake';
+import { chartCompHits, chartFeedback, chartRepResult, gradeChartComp, gradeChartUntimed, spotReason, type ChartCompTake, type Seg } from '../engine/piece/chartTake';
 import { noteIn } from '../engine/stdKey';
 import { chartTakeKey, homeOfKey } from '../engine/piece/chartKeys';
 import { openSteps, pickStep, stepEvidence, STEP_NAME, STEP_SHORT, variantSeed, type VariantStep } from '../engine/harmony/variant';
@@ -94,17 +94,6 @@ const T = {
     minor: 'מינור',
     major: 'מז׳ור',
   },
-};
-
-/** The reason a spot is looped, from the faults logged on its bars (§1.6), in a few words. */
-const REASON: Record<string, { en: string; he: string }> = {
-  late: { en: 'fast change', he: 'החלפה מהירה' },
-  early: { en: 'fast change', he: 'החלפה מהירה' },
-  voicing: { en: 'guide tones', he: 'צלילי מפתח' },
-  'missed-change': { en: 'two changes in a bar', he: 'שתי החלפות בתיבה' },
-  rule: { en: 'stage rule', he: 'כלל השלב' },
-  none: { en: 'next part', he: 'החלק הבא' },
-  whole: { en: 'the whole tune', he: 'כל השיר' },
 };
 
 const SegLine = ({ s }: { s: Seg[] }) => (
@@ -269,12 +258,8 @@ export function ChartTake({ lang, entry, settings, learner, onBack, demo }: {
   const loopBars: [number, number] | null = view.from > 0 || view.to < piece.bars.length - 1 ? [view.from, view.to] : null;
   // the spot's reason: the most frequent fault logged on its bars; else the whole tune or the next part
   const reason = useMemo(() => {
-    if (!loopBars) return REASON.whole;
-    const n = new Map<string, number>();
-    for (const r of plan.log) for (const [b, fs] of Object.entries(r.cf ?? {})) if (+b >= view.from && +b <= view.to) for (const f of fs) n.set(f, (n.get(f) ?? 0) + 1);
-    const top = [...n.entries()].sort((a, b) => b[1] - a[1])[0];
-    return REASON[top?.[0] ?? 'none'];
-  }, [plan.log, view.from, view.to, loopBars]);
+    return spotReason(loopBars ? plan.log : null, piece, view.from, view.to);
+  }, [plan.log, view.from, view.to, loopBars, piece]);
   const cleanRun = useMemo(() => {
     let k = 0;
     for (let i = plan.log.length - 1; i >= 0; i--) {

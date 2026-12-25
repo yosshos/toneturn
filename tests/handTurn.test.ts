@@ -6,10 +6,10 @@ import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { EVEN_MS, exerciseOver, HAND_TURN_MS, handShares, noteHandTake, openingHand, turnOver, WEAK_HAND_SHARE, type HandState } from '../src/engine/practice/handTurn';
-import { baseLevel, eachHand, handOf, isTwin, twinOf } from '../src/engine/drills/eachHand';
+import { baseLevel, eachHand, handOf, isTwin, practisedMs, twinOf } from '../src/engine/drills/eachHand';
 import { itemTargetBpm, specDrills, targetBpmOf } from '../src/engine/drills/plan';
 import { cellItemIds } from '../src/engine/drills/keyMatrix';
-import { CLEAN, P, SLOPPY, WEAK_L, cellOf, matrix, planBlocks, playCells, playKey, playTopic, sum, topicFam, type HandRun } from './handTurn/sim';
+import { ALMOST, CLEAN, MIXED, P, SLOPPY, T0, WEAK_L, cellOf, matrix, planBlocks, playCells, playKey, playTopic, sum, topicFam, type HandRun } from './handTurn/sim';
 import { initFlow, meet, preStageOf, recordPre } from '../src/engine/piece/stages';
 import { initPlan } from '../src/engine/piece/coach';
 import { libraryFor, loadLibraryPiece } from '../src/content/classicalLibrary';
@@ -39,6 +39,22 @@ describe('the rule', () => {
     expect(turnOver(after(['a', 'R', 1.05]), { ex: 'a', h: 'R', shares: EQ, left: 0.95 * 60_000 })).toBe(true);
     // both had theirs: no more switching for the last seconds
     expect(turnOver(after(['a', 'L', 1], ['a', 'R', 1]), { ex: 'a', h: 'R', shares: EQ, left: 0 })).toBe(false);
+  });
+  it('after a miss the hand plays it again once, then the turn goes: the share is over, clean or not', () => {
+    const o = { ex: 'a', h: 'R' as const, shares: EQ, ok: false };
+    // three minutes in all: the share is over in the third take, a miss: one more; that one missed too: the left hand's
+    const three = after(['a', 'R', 0.6], ['a', 'R', 0.6], ['a', 'R', 0.6]);
+    expect(turnOver(three, { ...o, left: 1.2 * 60_000 })).toBe(false);
+    expect(turnOver(three, { ...o, left: 1.2 * 60_000, ok: true })).toBe(true);
+    expect(turnOver(after(['a', 'R', 0.6], ['a', 'R', 0.6], ['a', 'R', 0.6], ['a', 'R', 0.4]), { ...o, left: 0.8 * 60_000 })).toBe(true);
+    // the whole turn used, the same
+    expect(turnOver(after(['a', 'R', TURN_MIN - 0.2], ['a', 'R', 0.4]), { ...o, left: Infinity })).toBe(false);
+    expect(turnOver(after(['a', 'R', TURN_MIN - 0.2], ['a', 'R', 0.4], ['a', 'R', 0.4]), { ...o, left: Infinity })).toBe(true);
+  });
+  it('the practice an item has counts its free takes too', () => {
+    const at = '2026-12-23T08:00:00.000Z';
+    expect(practisedMs({ takes: 1, takeLog: [{ at, ms: 20_000 }], stageLog: [{ at }, { at }] }, 30_000)).toBe(80_000);
+    expect(practisedMs({ takes: 0, stageLog: [{ at }, { at }] }, 30_000)).toBe(60_000);
   });
   it('hands together ends a turn, a pause adds nothing to it', () => {
     expect(after(['a', 'R', 1.5], ['a', 'RL', 0.5]).run).toBeNull();
@@ -110,7 +126,7 @@ describe('the other hand\'s form (eachHand.ts): served for the balance, never as
         });
       }
     expect(twins).toBeGreaterThan(5);
-  }, 60_000);
+  }, 180_000); // (every level's drills are built: about 60 s alone on the laptop)
 });
 
 // ───────────────────────────────────────────── every module, with the real coach ─────────────────────────────────────────────
@@ -148,6 +164,23 @@ describe('every module gives each hand its turn (the real coach, a clean climber
         // neither hand gets more than twice the other's time, over the four runs
         expect(Math.max(R, left) / Math.min(R, left), `R ${R.toFixed(1)} L ${left.toFixed(1)} min`).toBeLessThanOrEqual(WEAK_HAND_SHARE);
       }, 60_000);
+
+  it('a short block (2, 3, 4, 5 minutes) gives each hand takes, whatever they are: all clean, mixed, all "almost"', () => {
+    const bad: string[] = [];
+    const cells: [string, (typeof uniq)[number]][] = [['broken 3rds', third], ['one octave', oneOct], ...twoHand.slice(0, 3).map((c): [string, (typeof uniq)[number]] => [c.level.id, c])];
+    for (const [name, cell] of cells)
+      for (const min of [2, 3, 4, 5])
+        for (const L of [CLEAN, MIXED, ALMOST])
+          for (const seed of SEEDS)
+            for (const known of [false, true]) {
+              // (known: the same block was played the day before)
+              const items = known ? playCells([cell], [], L, min, { seed: seed + 9, now: T0 - 24 * 3_600_000 }).items : {};
+              const r = playCells([cell], [], L, min, { seed, items });
+              const hands = both(r).map((t) => t.hands).join('');
+              if (both(r).length >= 4 && !(hands.includes('R') && hands.includes('L'))) bad.push(`${name} ${min} min, ${L.name}, seed ${seed}${known ? ', known' : ''}: ${hands}`);
+            }
+    expect(bad).toEqual([]);
+  }, 120_000);
 
   it('a lick is the right hand\'s: after its part of the block another exercise, never a forced left-hand form, never back to it', () => {
     for (const L of [CLEAN, WEAK_L, SLOPPY])

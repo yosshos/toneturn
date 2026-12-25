@@ -6,7 +6,7 @@ import type { PathInput, PathStep, PathFacts, Pack } from './path';
 import type { DomainId } from './rating';
 import type { SkillId } from './lesson';
 import { COURSE_DEFS, COURSE_IDS as REGISTRY_COURSE_IDS, INSTRUMENT_DEFS, type CourseId } from './registry';
-import { BOUNDARY_DEFAULTS } from './registry/owner';
+import { BOUNDARY_DEFAULTS, courseKind, courseProfile, singsIn } from './registry/owner';
 import { leftOut, type CourseSetSettings } from './registry/settings';
 
 /** SPEC-COURSE-REGISTRY step 2: the course ids and their order come from the registry (src/engine/registry). */
@@ -118,7 +118,7 @@ export const THEORY_SHARED_LESSONS: Record<CourseId, string[] | null> = {
   guitar: ['chord-numbers', 'sevenths', 'scales-mm', 'mode-colours'],
   bass: ['chord-numbers', 'sevenths', 'mode-colours'],
   ear: null,
-  voice: null,
+  voice: VOICE_SHARED_LESSONS,
   drums: null,
 };
 
@@ -190,7 +190,7 @@ export const JAZZ_GAMES: string[] = ['rush-voicing', 'reharm', 'rush-standard', 
  * to a player whose instruments include the keys; a guitarist, bassist or singer gets the jazz ear without them.
  */
 export const PIANO_ONLY_JAZZ_TOPICS: string[] = ['lh-tex-ear', 'solo-tex-ear'];
-export const playsKeys = (plays: string[]): boolean => plays.includes('keys') || plays.includes('piano');
+export const playsKeys = (plays: string[]): boolean => plays.some((p) => courseKind(INSTR[p]) === 'keyboard');
 /** The course that plays this instrument (a lick, a phrase assignment, a rated take's instrument tag; the piano is the
  *  keys course), else null — course separation (owner 2026-12-05) reads it from the registry's `plays`. */
 export const courseOfPlayed = (inst: string | null | undefined): CourseId | null =>
@@ -211,21 +211,12 @@ export function inCourse(s: Pick<PathStep, 'domain' | 'sung' | 'forPlays' | 'pac
   // AUDIT-CONTENT-THEORY §ב.1: note names on the keyboard (key-notes 1–3) are the theory picture every beginner needs,
   // so they belong to the Ear course too (the one shared exception).
   if (c === 'ear' && isKeysForAll(s)) return true;
-  if (c === 'voice' && s.kind === 'lesson' && !!s.lesson && VOICE_SHARED_LESSONS.includes(s.lesson)) return true;
   if (s.kind === 'lesson' && !!s.lesson && THEORY_SHARED_LESSONS[c]?.includes(s.lesson)) return true;
   const voiceish = !!s.sung || s.domain === 'voice';
   const instr = s.forPlays?.map((p) => INSTR[p]).filter(Boolean) as CourseId[] | undefined;
-  switch (c) {
-    case 'voice':
-      return voiceish && !instr?.length;
-    case 'keys':
-    case 'guitar':
-    case 'bass':
-    case 'drums':
-      return !!instr?.includes(c);
-    case 'ear':
-      return !voiceish && !instr?.length;
-  }
+  // sung work without an instrument is the voice's, an instrument's work its course's, the rest is Ear
+  if (singsIn(c)) return voiceish && !instr?.length;
+  return courseProfile(c) ? !!instr?.includes(c) : !voiceish && !instr?.length;
 }
 
 /**
@@ -256,9 +247,9 @@ export function coursesFromProfile(goal: string | undefined, plays: string[]): {
   const out: CourseId[] = ['ear'];
   const add = (c: CourseId) => !out.includes(c) && out.push(c);
   for (const p of plays) if (INSTR[p]) add(INSTR[p]);
-  if (goal === 'sing' || plays.includes('voice')) add('voice');
-  if (goal === 'guitar') add('guitar');
+  for (const p of plays) if (singsIn(p)) add(p as CourseId); // (INSTR lists played instruments only)
   const byGoal: Partial<Record<string, CourseId>> = { sing: 'voice', guitar: 'guitar', jazz: 'ear', exam: 'ear' };
+  if (goal && byGoal[goal]) add(byGoal[goal]!);
   const active = (goal && byGoal[goal]) || 'ear';
   return { courses: out, active, examPrep: goal === 'exam', jazzFocus: goal === 'jazz' };
 }

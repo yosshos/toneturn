@@ -3,6 +3,8 @@
 // different bar rhythms or more, no three identical bars in a row, anticipations that sound the next chord, and hits
 // that are voicings of the chord. The written notes are only a model shown on the staff. Pure.
 
+import { spreadRoom, type LevelLimits } from '../verdict/levelLimits';
+import { spreadSay } from '../verdict/say';
 import type { Drill, PlayedNote, TakeMetrics } from './types';
 import { freeCompCheck } from '../soloPiano';
 import { type TChord } from '../voicing/build';
@@ -23,7 +25,7 @@ export function compHitsOfTake(played: PlayedNote[], bpm: number): { beat: numbe
   });
 }
 
-export function analyzeFreeCompTake(drill: Drill, bpm: number, played: PlayedNote[]): TakeMetrics {
+export function analyzeFreeCompTake(drill: Drill, bpm: number, played: PlayedNote[], room?: LevelLimits): TakeMetrics {
   const g = drill.goal.freeComp!;
   const cs: TChord[] = g.chords.map((c) => ({ ...c }));
   const hits = compHitsOfTake(played, bpm);
@@ -32,13 +34,13 @@ export function analyzeFreeCompTake(drill: Drill, bpm: number, played: PlayedNot
   const devs = hits.map((h) => h.dev);
   const mu = devs.length ? devs.reduce((a, b) => a + b, 0) / devs.length : 0;
   const timingSD = devs.length >= 3 ? Math.sqrt(devs.reduce((a, b) => a + (b - mu) ** 2, 0) / devs.length) : null;
-  const steady = timingSD === null || timingSD <= 25;
+  const steady = timingSD === null || timingSD <= Math.max(25, room ? spreadRoom(room, 60000 / bpm, 60000 / bpm) : 0);
   const checks = [r.density, r.variety >= Math.min(3, g.bars), !r.repeats, r.anticipations.ok === r.anticipations.total, r.wrongHits <= Math.max(1, Math.floor(hits.length * 0.1))];
   const okN = checks.filter(Boolean).length;
   const accuracy = okN / checks.length;
   const verdict: TakeMetrics['verdict'] = r.ok && steady ? 'clean' : okN >= checks.length - 1 ? 'almost' : 'not';
   const why = r.ok && !steady
-    ? { en: `Timing unsteady (SD ${Math.round(timingSD!)} ms) — lock the hits to the click.`, he: `תזמון לא יציב (סטיית תקן ${Math.round(timingSD!)} ms) — לנעול את המכות על הקליק.` }
+    ? { en: `${spreadSay(timingSD!).en} — lock the hits to the click.`, he: `${spreadSay(timingSD!).he} — לנעול את המכות על הקליק.` }
     : r.ok
     ? { en: `Free comping: ${r.variety} rhythms, every rule kept.`, he: `ליווי חופשי: ${r.variety} מקצבים, כל הכללים נשמרו.` }
     : !r.density

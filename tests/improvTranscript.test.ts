@@ -178,6 +178,24 @@ describe('two hands', () => {
     const h = inferHands(all);
     expect(all.filter((_, i) => h[i] === 'L').map((n) => n.midi)).toEqual([48, 53, 57, 53, 56, 59]);
   });
+  // Played review 2026-12-24, an open jam over Cherokee: the line came down to where the voicings reach, no gap of the whole take parted
+  // the hands, and every left-hand chord was drawn into the treble staff
+  const solo = (len: number) => Array.from({ length: 16 }, (_, b) => [
+    ...Array.from({ length: 8 }, (_x, k) => ({ beat: b * 4 + k / 2, dur: 0.45, midi: 63 + ((b * 5 + k * 2) % 19) })),
+    ...[53, 57, 60, 62].map((m) => ({ beat: b * 4 + 0.02, dur: len, midi: m + (b % 3) })),
+  ]).flat().sort((x, y) => x.beat - y.beat || x.midi - y.midi);
+  it('voicings held under a line that comes down among them are the left hand; the line stays whole in the right', () => {
+    const ns = solo(1.9);
+    const h = inferHands(ns);
+    expect(ns.filter((n, i) => (h[i] === 'L') !== (n.dur === 1.9))).toEqual([]);
+    expect(transcriptOf(g0, classifyNotes(g0, ns), { ...T, mode: 'open' }).piece.notes.some((n) => n.hand === 'L')).toBe(true);
+  });
+  it('a line alone, its double stops and block chords with nothing moving over them are the right hand', () => {
+    const line2 = solo(1.9).filter((n) => n.dur !== 1.9);
+    expect(new Set(inferHands(line2))).toEqual(new Set(['R']));
+    const blocks = Array.from({ length: 24 }, (_, k) => [0, 4, 7, 9].map((x) => ({ beat: k / 2, dur: 0.45, midi: 57 + (k % 9) + x }))).flat();
+    expect(new Set(inferHands(blocks))).toEqual(new Set(['R']));
+  });
   it('the left hand is graded per voicing: a tick, or a ringed cross with the wrong note named', () => {
     const t = transcriptOf(g0, classifyNotes(g0, all), { ...T, mode: 'graded' });
     expect(t.lh).toBe('voicings');

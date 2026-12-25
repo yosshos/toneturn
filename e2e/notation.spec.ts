@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { pdPiece } from '../src/content/classicalPD';
 import { pdSectionDrill } from '../src/engine/drills/keysClassic';
+import { repSearch } from './repSearch';
 
 // Notation 0.99 (owner: critical): grace notes and two voices on one staff. The Minuet's grace B before bar 8 is drawn
 // small (svg g[id^="vf-grace-"]) on the run screen and in the piece coach's score; the Prelude in C's left hand and the
@@ -211,7 +212,7 @@ test('the piece coach\'s score draws the Minuet\'s grace note and the Prelude\'s
     else {
       await page.locator('[data-open-library]').click();
       // the library folds each level to its first rows (library-ui 2026-12-08): find the piece by its catalogue number
-      await page.locator('[data-library-search]').fill(({ 'minuet-g-anh114': 'Anh. 114', 'wtc1-prelude-c': 'BWV 846' } as Record<string, string>)[id]);
+      await (await repSearch(page, 'library')).fill(({ 'minuet-g-anh114': 'Anh. 114', 'wtc1-prelude-c': 'BWV 846' } as Record<string, string>)[id]);
       await page.locator(`[data-library-item="${id}"]`).click();
     }
     // the setup sheet: start

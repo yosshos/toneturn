@@ -49,6 +49,66 @@ const SHARED_FRAME = /<DrillTake|<TakeShell|<GameFrame|<WaitMode/;
 const OWN_END = /(?:phase|stage|step|mode|view|screen)\s*===\s*'(?:done|over|result|end|summary|finished)'|function\s+(?:LevelTestResultView|LevelTestSummary)\b/;
 const SHARED_END = /SessionFrame|GameDebrief|LessonDebrief|summaryFrame|gameFrame/;
 
+// ── the instrument concern (W6): a branch on an instrument's name, in every form it takes ──
+const I_ID = "'(?:piano|organ|keys|guitar|bass|upright|drums|voice)'";
+/** `inst === 'bass'`: a value named after an instrument (the 2026-12-22 pattern; its 301 are the audit's number). */
+const I_NAME = /\b\w*(?:inst|Inst|instrument|Instrument)\w*\s*[!=]==\s*'(?:piano|keys|guitar|bass|drums|voice|upright)'/;
+/** The same branch written another way (2026-12-24): */
+const I_DODGES: RegExp[] = [
+  // a call or a default in brackets: `(s.instrument ?? 'piano') === 'piano'`, `drillInst(d) !== 'piano'`, `profile(x).id === 'guitar'`
+  new RegExp(`\\)(?:\\??\\.id)?\\s*[!=]==\\s*${I_ID}`),
+  // the course standing in for its instrument: `course === 'bass'`, `c === 'drums'`
+  new RegExp(`\\b(?:\\w*[cC]ourse(?:Id)?|activeC|cid|co|c|ci)(?:\\??\\.id)?\\s*[!=]==\\s*${I_ID}`),
+  // a list or a set asked for the name: `plays.includes('guitar')`, `['guitar', 'bass'].includes(inst)`
+  new RegExp(`\\b(?:\\w*[iI]nstruments?|plays|forPlays|\\w*[cC]ourses)\\)?\\.(?:includes|has|indexOf)\\(${I_ID}\\)`),
+  new RegExp(`\\[(?:${I_ID},?\\s*){2,}\\]\\s*(?:as [^)]*\\))?\\.includes\\(`),
+  // a registry reader given the name: `specStoredAs(s, 'bass')`, `familyPrefixIs(f, 'guitar')`
+  new RegExp(`\\b(?:specStoredAs|familyStoredAs|familyPrefixIs)\\([^;]*?,\\s*${I_ID}\\)`),
+  // a predicate named after an instrument, where it is written and wherever it is called: `isBassDrill(d)`, `isGuitarCustom(c)`
+  /\b(?:is|on)(?:Piano|Organ|Guitar|Bass|Upright|Drum|Drums|Voice|Keys)(?:Tech)?(?:Drill|Custom|Course|Inst|Instrument|Family)?(?:\(|\s*=\s*\()/,
+];
+/** `switch (instrument) { case 'guitar': … }`: the case labels of a switch on an instrument or a course. */
+function switchHits(t: string): number {
+  let n = 0;
+  for (const m of t.matchAll(/\bswitch\s*\(([^\n]*)\)\s*\{/g)) {
+    if (!/inst|course|\bc\b/i.test(m[1])) continue;
+    let depth = 1;
+    let i = m.index + m[0].length;
+    for (; i < t.length && depth; i++) depth += t[i] === '{' ? 1 : t[i] === '}' ? -1 : 0;
+    n += count(new RegExp(`\\bcase\\s+${I_ID}`), t.slice(m.index, i));
+  }
+  return n;
+}
+/** A table keyed by instrument names, one hit each: `Record<LadderInst, …> = {`, `{ guitar: 19, bass: 17 }`, or one line per
+ *  instrument. A table with a `keys` or an `ear` row is keyed by COURSE: a course's own content, total by its type and
+ *  counted by courseWiring.test.ts (courseKeyedLiteral). A `bass` + `drums` pair alone is a drill's own band, no table. */
+function tableHits(t: string): number {
+  const lines = t.split(/\r?\n/);
+  const typed = /\bRecord<(?:'(?:piano|guitar|bass|drums|voice)' \| '(?:piano|guitar|bass|drums|voice)'|\w*Inst(?:rument(?:Id)?)?\b|IdsIn<)[^=]*=\s*(?:\{|Object)|\bRecord<(?:'(?:piano|guitar|bass|drums|voice)' \| '(?:piano|guitar|bass|drums|voice)'|\w*Inst(?:rument(?:Id)?)?\b|IdsIn<).*>\s*=\s*\{/;
+  const literal = /\{\s*(?:piano|guitar): [^{}]*?[,}]\s*(?:piano|guitar|bass|drums|voice): /;
+  const row = /^(\s+)'?(piano|guitar|bass|drums|voice)'?: /;
+  const byCourse = (i: number, pad: string) => lines.slice(Math.max(0, i - 8), i + 9).some((x) => new RegExp(`^${pad}'?(?:keys|ear)'?: `).test(x));
+  let n = 0;
+  let open = -1; // the last line that belongs to a counted table
+  lines.forEach((l, i) => {
+    if (typed.test(l)) {
+      n++;
+      open = i + 12; // its rows follow
+      return;
+    }
+    if (literal.test(l) && !/\b(?:keys|ear): /.test(l) && i > open) n++;
+    const a = row.exec(l);
+    const b = row.exec(lines[i + 1] ?? '');
+    if (a && b && a[1] === b[1] && i > open && (a[2] === 'piano' || a[2] === 'guitar') && !byCourse(i, a[1])) {
+      n++;
+      open = i + 12;
+    }
+  });
+  return n;
+}
+/** Every hit of the concern in a file. */
+const instrumentHits = (t: string): number => count(I_NAME, t) + I_DODGES.reduce((a, re) => a + count(re, t), 0) + switchHits(t) + tableHits(t);
+
 const CONCERNS: Concern[] = [
   {
     id: 'tempo',
@@ -211,37 +271,34 @@ const CONCERNS: Concern[] = [
   {
     id: 'instrument',
     item: 'W6',
-    rule: 'instrument differences come from the profile (engine/registry INSTRUMENT_DEFS, piece/instrument.ts), never an instrument-name branch',
+    rule: 'instrument differences come from the profile (engine/registry INSTRUMENT_DEFS, read through owner.ts profileOf / specProfile / courseProfile; piece/instrument.ts), never a branch on an instrument\'s name in any form: a compare, a switch, a list, a table, a named predicate',
     canonical: (f) => f.startsWith('engine/registry/') || f === 'engine/piece/instrument.ts',
-    detect: (_f, t) => count(/\b\w*(?:inst|Inst|instrument|Instrument)\w*\s*[!=]==\s*'(?:piano|keys|guitar|bass|drums|voice|upright)'/, t),
-    exempt: { 'ui/dev/LessonGallery.tsx': 'dev gallery, not shipped to learners' },
+    detect: (_f, t) => instrumentHits(t),
+    exempt: {
+      'ui/dev/LessonGallery.tsx': 'dev gallery, not shipped to learners',
+      'audio/piano.ts': 'the sampler: "bass" here is a sample bank and a voice a note event asks for, whatever the learner plays',
+      'audio/mixer.ts': 'the mixer desk: its channels (piano & instruments, bass, drums, cues) are sound sources, not the learner\'s instrument',
+      'engine/measure/readingRef.ts': 'generated measurements (tests/readingTier.test.ts writes it), one measured row per instrument with reading items; an instrument without one reads the piano\'s',
+      'engine/measure/sim/realCatalogue.ts': 'simulation harness',
+    },
+    // engine/ and storage/ are empty since 2026-12-24 (W6, engine half); what is left is the screens'
     debt: {
-      'audio/piano.ts': 2, 'engine/badgeCatalog.ts': 2, 'engine/channelPlan.ts': 1, 'engine/diagnose/notes.ts': 1,
-      'engine/drills/analyze.ts': 1, 'engine/drills/bassNiche.ts': 1, 'engine/drills/coach.ts': 1,
-      'engine/drills/custom.ts': 4, 'engine/drills/generate.ts': 2, 'engine/drills/guitar.ts': 1,
-      'engine/drills/guitarAnalyze.ts': 1, 'engine/drills/keyIndex.ts': 17, 'engine/drills/ladderAreas.ts': 1,
-      'engine/drills/lickRungs.ts': 1, 'engine/drills/micTouch.ts': 2, 'engine/drills/offerLevel.ts': 4,
-      'engine/drills/phraseDrills.ts': 4, 'engine/drills/plan.ts': 12, 'engine/drills/soloDrills.ts': 1,
-      'engine/drills/songDrills.ts': 2, 'engine/drills/stages.ts': 7, 'engine/drills/taskBrief.ts': 2,
-      'engine/drills/tierBounds.ts': 1, 'engine/drills/topLadder.ts': 2, 'engine/drills/touch.ts': 2,
-      'engine/encore/assign.ts': 2, 'engine/encore/connect.ts': 1, 'engine/encore/difficulty.ts': 7,
-      'engine/encore/library.ts': 3, 'engine/encore/musicxml.ts': 3, 'engine/encore/phrase.ts': 20,
-      'engine/fingering/cell.ts': 1, 'engine/gameKeys.ts': 4, 'engine/heads.ts': 1, 'engine/instGames.ts': 4,
-      'engine/ladderFacts.ts': 1, 'engine/library/excerpts.ts': 1, 'engine/library/importScore.ts': 1,
-      'engine/library/schema.ts': 5, 'engine/library/techSpans.ts': 2, 'engine/library/validate.ts': 1,
-      'engine/licks.ts': 10, 'engine/measure/readingTier.ts': 7, 'engine/path.ts': 3, 'engine/piece/drillLink.ts': 1,
-      'engine/piece/passageFigures.ts': 2, 'engine/repertoireArea.ts': 1, 'engine/repertoireDrills.ts': 2,
-      'engine/riffEcho.ts': 1, 'engine/rotationNeck.ts': 4, 'engine/rush.ts': 1, 'engine/tuneLadder.ts': 3,
-      'engine/tuneUp.ts': 4, 'ui/App.tsx': 5, 'ui/ClassicalLibrary.tsx': 1, 'ui/dailyPlan.ts': 1,
-      'ui/DrillCreator.tsx': 2, 'ui/Drills.tsx': 29, 'ui/DrillTake.tsx': 7, 'ui/EarVocab.tsx': 1,
-      'ui/encore/AudioRecord.tsx': 4, 'ui/encore/Challenge.tsx': 1, 'ui/encore/Encore.tsx': 1,
-      'ui/encore/EncoreToday.tsx': 1, 'ui/Flight.tsx': 1, 'ui/HearPlay.tsx': 4, 'ui/Instrument.tsx': 5,
-      'ui/keyIndexStore.ts': 1, 'ui/Lesson.tsx': 1, 'ui/levelTestUnits.ts': 3, 'ui/lickShared.tsx': 4,
-      'ui/noteViewPref.ts': 2, 'ui/Path.tsx': 2, 'ui/Pieces.tsx': 1, 'ui/PracticeKeys.tsx': 5, 'ui/recKeep.ts': 4,
-      'ui/ReharmStudio.tsx': 6, 'ui/RiffEcho.tsx': 3, 'ui/ScaleRotation.tsx': 3, 'ui/SettingsScreen.tsx': 5,
-      'ui/SingAlong.tsx': 1, 'ui/SkillMap.tsx': 1, 'ui/StyleTaster.tsx': 1, 'ui/TeacherLoop.tsx': 1,
-      'ui/TeachPhrase.tsx': 2, 'ui/todayTech.ts': 9, 'ui/TranscribeCoach.tsx': 3, 'ui/TuneUp.tsx': 2,
-      'ui/VocabLicks.tsx': 5, 'ui/Vocal.tsx': 1,
+      'partner/Depth.tsx': 1, 'ui/App.tsx': 86, 'ui/Arcade.tsx': 5, 'ui/axisWriters.ts': 1, 'ui/Call5432.tsx': 1,
+      'ui/CaseShell.tsx': 3, 'ui/ChordBuilder.tsx': 3, 'ui/ClassicalLibrary.tsx': 1, 'ui/CoachTilt.tsx': 3,
+      'ui/CompCaller.tsx': 2, 'ui/dailyPlan.ts': 4, 'ui/drillAreas.ts': 1, 'ui/DrillCreator.tsx': 3, 'ui/Drills.tsx': 67,
+      'ui/drillSettings.ts': 2, 'ui/DrillTake.tsx': 25, 'ui/EarVocab.tsx': 1, 'ui/EnclosureTarget.tsx': 1,
+      'ui/encore/AudioRecord.tsx': 4, 'ui/encore/Challenge.tsx': 1, 'ui/encore/Encore.tsx': 1, 'ui/encore/EncoreToday.tsx': 1,
+      'ui/fakeTake.ts': 2, 'ui/Flight.tsx': 1, 'ui/GuideToneRunner.tsx': 1, 'ui/HearDrill.tsx': 1, 'ui/HearPlay.tsx': 6,
+      'ui/Highway.tsx': 1, 'ui/ImprovTranscript.tsx': 1, 'ui/Instrument.tsx': 6, 'ui/itemRoutes.ts': 1,
+      'ui/keyIndexStore.ts': 1, 'ui/Lesson.tsx': 5, 'ui/levelTestMigrate.ts': 2, 'ui/LevelTestSummary.tsx': 1,
+      'ui/levelTestUnits.ts': 7, 'ui/levelTestWrite.ts': 5, 'ui/LevelUp.tsx': 1, 'ui/lickShared.tsx': 4, 'ui/LineIcon.tsx': 1,
+      'ui/LookPage.tsx': 1, 'ui/MySong.tsx': 4, 'ui/notationPrefs.ts': 1, 'ui/noteViewPref.ts': 5, 'ui/Opener.tsx': 1,
+      'ui/Path.tsx': 3, 'ui/pieceLinks.ts': 2, 'ui/Pieces.tsx': 2, 'ui/PracticeKeys.tsx': 6, 'ui/ProgressOverTime.tsx': 1,
+      'ui/ProgressOverview.tsx': 1, 'ui/recKeep.ts': 7, 'ui/ReharmStudio.tsx': 6, 'ui/Repertoire.tsx': 4, 'ui/RiffEcho.tsx': 3,
+      'ui/RubatoTake.tsx': 3, 'ui/Rush.tsx': 5, 'ui/ScaleRotation.tsx': 3, 'ui/SettingsScreen.tsx': 10, 'ui/SingAlong.tsx': 1,
+      'ui/SkillMap.tsx': 10, 'ui/snapshotInputs.ts': 1, 'ui/StyleChips.tsx': 1, 'ui/StyleTaster.tsx': 2, 'ui/TakeStaff.tsx': 1,
+      'ui/TeacherLoop.tsx': 1, 'ui/TeachPhrase.tsx': 2, 'ui/todayTech.ts': 14, 'ui/TranscribeCoach.tsx': 4, 'ui/Tuner.tsx': 2,
+      'ui/TuneUp.tsx': 3, 'ui/VocabLicks.tsx': 5, 'ui/Vocal.tsx': 1,
     },
   },
   {
@@ -281,6 +338,15 @@ function hitsOf(c: Concern): Hits {
 }
 
 if (process.env.UNIFY_DUMP) for (const c of CONCERNS) console.log(c.id, JSON.stringify(hitsOf(c)));
+if (process.env.UNIFY_DUMP) {
+  const by = (f: (t: string) => number) => {
+    const n = { ui: 0, engine: 0, storage: 0, other: 0 };
+    const c = CONCERNS.find((x) => x.id === 'instrument')!;
+    for (const { file, text } of FILES) if (!c.canonical(file) && c.exempt[file] === undefined) n[file.startsWith('ui/') ? 'ui' : file.startsWith('engine/') ? 'engine' : file.startsWith('storage/') ? 'storage' : 'other'] += f(text);
+    return JSON.stringify(n);
+  };
+  console.log('instrument, by form:', '\nname', by((t) => count(I_NAME, t)), ...I_DODGES.map((re, i) => `\ndodge ${i} ${by((t) => count(re, t))}`), '\nswitch', by(switchHits), '\ntable', by(tableHits));
+}
 
 describe('one engine per concern (AUDIT-UNIFY-FINAL)', () => {
   for (const c of CONCERNS) {
@@ -301,6 +367,20 @@ describe('one engine per concern (AUDIT-UNIFY-FINAL)', () => {
       }
     });
   }
+  it('instrument: the engine and the storage hold none of it (W6, engine half: closed 2026-12-24)', () => {
+    const c = CONCERNS.find((x) => x.id === 'instrument')!;
+    expect(Object.keys(hitsOf(c)).filter((f) => /^(?:engine|storage)\//.test(f))).toEqual([]);
+  });
+  it('instrument: every form of the branch is caught (a renamed one too)', () => {
+    const bad = [
+      "if (inst === 'bass') x();", "if ((s.instrument ?? 'piano') === 'piano') x();", "if (drillInst(d) !== 'piano') x();", "if (course === 'guitar') x();",
+      "if (plays.includes('bass')) x();", "if (['guitar', 'bass'].includes(inst)) x();", "if (specStoredAs(s, 'bass')) x();", "const isBassDrill = (d) => true;", "if (isGuitarCustom(c)) x();",
+      "switch (inst) {\n  case 'guitar':\n    return 1;\n}", "const F: Record<LadderInst, number> = { piano: 1 };", "const F = { guitar: 19, bass: 17 };", "const F = {\n  guitar: a,\n  bass: b,\n};",
+    ];
+    expect(bad.filter((t) => instrumentHits(t) === 0)).toEqual([]);
+    const fine = ["const p = profileOf(inst); if (p.bassLine) x();", "band: { style: 'swing', bass: true }, drums: { groove: 'swing' }", "if (clef === 'bass') x();", "switch (kind) {\n  case 'keys':\n    return 1;\n}"];
+    expect(fine.filter((t) => instrumentHits(t) > 0)).toEqual([]);
+  });
   it('canonical modules exist', () => {
     for (const f of ['engine/tempo/step.ts', 'engine/drills/analyze.ts', 'engine/drills/select.ts', 'engine/xp.ts', 'engine/credit.ts', 'storage/resume.ts', 'ui/DrillTake.tsx', 'ui/session/SessionFrame.tsx', 'engine/registry/index.ts', 'engine/drills/coachPhrases.ts', 'engine/drills/generate.ts', 'engine/progressView.ts']) {
       expect(FILES.some((x) => x.file === f), f).toBe(true);

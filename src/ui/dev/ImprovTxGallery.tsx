@@ -146,7 +146,7 @@ export function ImprovTxGallery() {
     const home = chartKeyOf(p.chords, 4);
     const chart = Array.from({ length: p.bars }, (_, i) => p.chords.filter((c) => c.bar === i).map((c) => c.sym).join(' '));
     const pnotes = capturedNotes(og, bpm, pattern(og, bpm, { lh: false, chromatic: false })).filter((n) => n.beat >= 4);
-    const src = { g: og, meter: 4, key: home, band: () => [] };
+    const src = { g: og, meter: 4, key: home, drill: undefined, band: () => [] };
     const sentPa = (sel: [number, number]): SentPhrase => ({ id: 'enc-demo', chords: chart.slice(sel[0] - 1, sel[1]).flatMap((c) => c.split(/\s+/)).filter((c, i, a) => c && a.indexOf(c) === i), key: home.key, keepsOut: [], twoHands: false, onKeys: () => {}, onFix: () => {}, onNow: () => {} });
     return (
       <div dir={lang === 'he' ? 'rtl' : 'ltr'} lang={lang}>

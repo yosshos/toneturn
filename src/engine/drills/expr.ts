@@ -9,7 +9,7 @@
 
 import type { Drill, Dyn, ExpNote } from './types';
 import type { T2 } from './coachPhrases';
-import type { PianoSubId } from '../subAreas';
+import type { SubId } from '../subAreas';
 import { figureCell, hasTripletOnsets } from './crossRhythm';
 import { hairNotation } from '../perfMarks';
 import { axesShare, subAxisFrom, type MatrixAxis } from './pairMatrix';
@@ -29,7 +29,7 @@ import { takeSig } from './exerciseSig';
 export const OWNER_DEFAULTS = {
   wholeLine: { oneHand: 2, together: 7 },
   clickJoins: true,
-  accentSub: 'dynamics' as PianoSubId,
+  accentSub: 'dynamics' as SubId,
   kBy: 'weakest' as 'weakest' | 'strongest',
   startBand: [0.35, 0.75] as const,
 } as const;
@@ -51,7 +51,7 @@ export type ExprCombo = ExprValue[];
 export const EXPR_AXES: readonly ExprAxis[] = ['loud', 'loud-shape', 'accent', 'balance', 'artic', 'artic-shape', 'pedal', 'swing', 'click', 'place', 'slow'];
 /** Per axis: its slot, the sub-area it opens by and credits (VAR §5.3 / VL §2), its id short form, whether it is a
  *  gradient, whether a pulse-free first take is possible (VL §5.1) and whether the microphone measures it (VAR §11). */
-export const AXIS_INFO: Readonly<Record<ExprAxis, { slot: ExprSlot; sub: PianoSubId; short: string; gradient: boolean; pulseFree: boolean; mic: boolean }>> = {
+export const AXIS_INFO: Readonly<Record<ExprAxis, { slot: ExprSlot; sub: SubId; short: string; gradient: boolean; pulseFree: boolean; mic: boolean }>> = {
   loud: { slot: 'loudness', sub: 'dynamics', short: 'loud', gradient: false, pulseFree: true, mic: false },
   'loud-shape': { slot: 'loudness', sub: 'dynamics', short: 'lshape', gradient: true, pulseFree: true, mic: true },
   accent: { slot: 'emphasis', sub: OWNER_DEFAULTS.accentSub, short: 'acc', gradient: false, pulseFree: true, mic: false },
@@ -722,7 +722,7 @@ export function withExpr(d: Drill, c: ExprCombo, m: ExprMaterial = materialOf(d)
  *  sub-area: the pair table's sub-area × axis cell (VL §18.3) refuses or raises the opening; `placeBase`: the session
  *  holds a valid on-beat baseline (time feel is offered only then). Every value opens by the learner's level in the
  *  value's OWN sub-area (W(info.sub)), never the course level or the material's area (owner 2026-12-14).*/
-export function exprCandidates(d: Drill, o: { W: (sub: PianoSubId) => number; mic?: boolean; bpm?: number; clickLv?: number; jazz?: boolean; role?: string; m?: ExprMaterial; sub?: string; placeBase?: boolean }): ExprValue[] {
+export function exprCandidates(d: Drill, o: { W: (sub: SubId) => number; mic?: boolean; bpm?: number; clickLv?: number; jazz?: boolean; role?: string; m?: ExprMaterial; sub?: string; placeBase?: boolean }): ExprValue[] {
   const m = o.m ?? materialOf(d, o.role);
   if (m.ownMarks) return [];
   const out: ExprValue[] = [];

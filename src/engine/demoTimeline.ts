@@ -7,7 +7,7 @@ import type { Drill, DynamicsGoal, ExpNote } from './drills/types';
 import type { NoteEvent } from './lesson';
 import { expTimeMs } from './drills/analyze';
 import { cursorBeatAt } from './playhead';
-import { isGuitarDrill } from './drills/events';
+import { onNeck } from './drills/events';
 
 export interface DemoNote {
   midi: number;
@@ -173,7 +173,7 @@ export function demoTimeline(d: Drill, bpm: number): DemoTimeline {
 
 /** A piano drill's preview is played on the recorded grand (guitar and bass items keep their own sound, an item with its
  *  own sound — the tonewheel organ — keeps it). */
-export const demoOnGrand = (d: Drill): boolean => !isGuitarDrill(d) && !d.sound;
+export const demoOnGrand = (d: Drill): boolean => !onNeck(d) && !d.sound;
 
 /** The audio events of the timeline: exactly its notes (the unit test locks this). */
 export function demoEvents(tl: DemoTimeline, grand: boolean): NoteEvent[] {

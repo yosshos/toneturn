@@ -1,4 +1,4 @@
-// A Repertoire tab's level header and sub-area rows (owner 2026-12-20; they replace the long "Toward Level N" lines): the
+// The level card, opened from the level on Repertoire's strip (RepFrame.tsx; owner-approved mockup 2026-12-24): the
 // learner's Repertoire level in the tab's track, then one row per sub-area (Classical: Pieces and Études; Jazz: Standards)
 // with its level and a bar of slots, one per piece the next level takes. The rows ARE the progress screen's area rows
 // (AreaProgress AreaRowView: ar-row, LevelName, the bar); the data is repLadder's shelf (RepShelf repTabLevels), never a
@@ -60,6 +60,7 @@ export function RepLevels({ course, lang, level, placed, subs, picks, track }: {
   const used = new Set(subs.flatMap((s) => s.slots));
   // the legend names the level the green slots count for; two rows working toward different levels share no number
   const targets = [...new Set(subs.flatMap((s) => (s.shelf && s.slots.includes('done') ? [s.shelf.target] : [])))];
+  const toward = Math.min(...subs.flatMap((s) => (s.shelf ? [s.shelf.target] : [])), 8);
   const tunes = subs.every((s) => s.sub === 'standards');
   const doneWords = () => (
     <span data-rep-legend-counts={targets.length === 1 ? targets[0] : ''}>
@@ -80,7 +81,11 @@ export function RepLevels({ course, lang, level, placed, subs, picks, track }: {
             <InlineLevel n={level} lang={lang} />
           </span>
         ) : (
-          <span className="ar-state">{he ? 'עוד אין רמה' : 'No level yet'}</span>
+          // (before any level: where the learner is heading, never what is missing)
+          <span data-rep-toward={toward}>
+            {he ? 'בדרך ל' : 'On the way to '}
+            <InlineLevel n={toward} lang={lang} />
+          </span>
         )
       }
       caption={subs.filter((s) => s.holds && s.sub !== 'standards').length > 1 ? (he ? 'הנמוכה מבין יצירות ואטיודים' : 'The lower of Pieces and Études') : undefined}
@@ -102,7 +107,7 @@ export function RepLevels({ course, lang, level, placed, subs, picks, track }: {
               level={s.placed !== undefined ? null : s.level}
               course={course}
               lang={lang}
-              noLevel={s.placed !== undefined ? <PlacedLevel n={s.placed} lang={lang} /> : he ? 'עוד אין רמה' : 'No level yet'}
+              noLevel={s.placed !== undefined ? <PlacedLevel n={s.placed} lang={lang} /> : ''}
               bar={
                 s.shelf && (
                   <>

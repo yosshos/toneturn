@@ -16,13 +16,14 @@ import { noteOver, takeKeyOf, type TakeKey } from '../engine/improv/spelling';
 import { landMarks, type LandMark, type LandResult } from '../engine/landing';
 import { LAND_WINDOW } from '../engine/ruleCards';
 import { useWide as useFills } from './pageRoom';
+import { TAKE_FLOOR_GAP, type LookPlan } from './lookLayout';
 import { Button, Legend, Segmented, Sheet, Tap, Toggle, type LegendItem } from './kit';
 import { Icon } from './icons';
 import { LineIcon } from './LineIcon';
 import type { NoteMark } from '../engine/noteMarks';
 import { ROLE_WORD, type BarRole } from '../engine/improv/stageTask';
 import type { Drill } from '../engine/drills/types';
-import { classifyNotes, type CapturedNote, type StageGoal } from '../engine/improv/stageMeasure';
+import { classifyNotes, restMarked, type CapturedNote, type StageGoal } from '../engine/improv/stageMeasure';
 import {
   scaleLabel,
   transcriptOf,
@@ -63,6 +64,13 @@ function useWide(): boolean {
 }
 export const pageShape = (wide: boolean, grand: boolean, live: boolean, short = false): { per: number; line: number } =>
   wide ? { per: live ? (short ? 4 : 8) : 16, line: 4 } : { per: grand ? 2 : 4, line: 2 };
+/** The first bar (0-based) of the live page while `bar` (from 1) is played: the page moves on by half of itself — a line — so the line being
+ *  played is on top and the next chord is always there, at the page's last bar too; it stays where the rest of the form is in view. */
+export const livePage = (bar: number, bars: number, per: number): number => {
+  const step = Math.max(1, per / 2);
+  const last = Math.max(0, Math.ceil((bars - per) / step) * step);
+  return Math.min(last, Math.floor((bar - 1) / step) * step);
+};
 /** A desk screen too short for two live lines with the take's controls (the live sheet's own sizing). */
 function useShort(): boolean {
   const q = '(max-height: 939px)';
@@ -347,7 +355,11 @@ export function LeadSheet({
   roles,
   say,
   land,
+  running,
+  onPlan,
 }: {
+  /** ScoreView's own: a take on a page with no take frame, and the systems a wide screen draws. */ running?: boolean;
+  onPlan?: (p: LookPlan | null) => void;
   /** The notes to land on, and what became of them (engine/landing.ts). */ land?: LandLayer | null;
   t: Transcript;
   /** A bass staff all along, or none (LiveLeadSheet): a staff that came with the first low note set the whole sheet again. */
@@ -396,7 +408,7 @@ export function LeadSheet({
         land={land}
         beatGrid
         noRest={noRest}
-        {...(fill ? { fitNext: 'whole' as const, writing: true } : {})}
+        {...(fill ? { fitNext: 'whole' as const, writing: true, running, onPlan } : {})}
       />
     </div>
   );
@@ -710,7 +722,9 @@ export function whyText(w: WhyLine, lang: Lang): { line: ReactNode; why?: ReactN
   const ch = bd(w.sym);
   const bar = he ? <>תיבה {bd(w.bar)}: </> : <>Bar {bd(w.bar)}: </>;
   let line: ReactNode;
-  if (w.want.kind === 'ct')
+  if (w.want.kind === 'rest')
+    line = he ? <>{bar}תיבת מנוחה, בלי צלילים.</> : <>{bar}a rest bar, no notes.</>;
+  else if (w.want.kind === 'ct')
     line = he ? (
       <>
         {bar}
@@ -825,7 +839,15 @@ export interface TxSource {
   written?: Drill['notes'];
   /** The notes the take asks to land on (engine/landing.ts). */
   land?: readonly LandMark[];
+  /** The take's own bars of rest are in its goal (stageMeasure.ts restMarked): a note there is against the rules, in the take as after it. Said even
+   *  when there is none (Play-along): left out, a sheet painted those notes green. */
+  drill: Pick<Drill, 'goal' | 'meter' | 'beats'> | undefined;
 }
+/** The take's notes as its rules read them. */
+const classed = (src: Pick<TxSource, 'g' | 'drill'>, ns: Parameters<typeof classifyNotes>[1], written?: Parameters<typeof classifyNotes>[2]): CapturedNote[] => {
+  const xs = classifyNotes({ ...src.g, feel: 'straight' }, ns, written);
+  return src.drill ? restMarked(src.drill, xs) : xs;
+};
 /** A note heard while the take runs. */
 export interface HeardNote {
   beat: number;
@@ -833,7 +855,7 @@ export interface HeardNote {
   dur?: number;
 }
 /** A Drills / Repertoire improvisation take's source: its stage goal, its key, its own band. */
-export const txSourceOf = (d: Drill): TxSource => ({ g: d.goal.stage!, written: d.notes, land: landMarks(d), meter: d.meter || 4, key: takeKeyOf(d), band: (beatS, b0) => backingEvents(d, beatS, true, (b) => (b - b0) * beatS) });
+export const txSourceOf = (d: Drill): TxSource => ({ g: d.goal.stage!, drill: d, written: d.notes, land: landMarks(d), meter: d.meter || 4, key: takeKeyOf(d), band: (beatS, b0) => backingEvents(d, beatS, true, (b) => (b - b0) * beatS) });
 /** The take played back: the notes as recorded (MIDI on the app's piano) and, by choice, the band — the playing bar reported. */
 function usePlayback(src: TxSource, notes: readonly CapturedNote[], bpm: number, meter: number) {
   const [on, setOn] = useState(false);
@@ -1363,9 +1385,9 @@ export function TakeTranscript({
 // ───────────────────────────── during the take ─────────────────────────────
 
 /** The live sheet's notes: the given ones (a call, a motif, a written passage: the app's own, never against the rules) and the heard ones. */
-export function liveNotes(src: Pick<TxSource, 'g' | 'meter' | 'written'>, given: readonly { beat: number; dur: number; midi: number }[], heard: readonly HeardNote[], roles?: readonly BarRole[]): CapturedNote[] {
+export function liveNotes(src: Pick<TxSource, 'g' | 'meter' | 'written' | 'drill'>, given: readonly { beat: number; dur: number; midi: number }[], heard: readonly HeardNote[], roles?: readonly BarRole[]): CapturedNote[] {
   const giv = (b: number) => roles?.[Math.floor((b + 0.05) / src.meter)] === 'written';
-  return classifyNotes({ ...src.g, feel: 'straight' }, [
+  return classed(src, [
     ...given.map((n) => ({ ...n, hand: 'R' as const })),
     // (a given bar shows its written notes, not a second copy of them as played)
     ...heard.filter((n) => !giv(n.beat)).map((n) => ({ beat: n.beat, dur: n.dur ?? 0.5, midi: n.midi })),
@@ -1414,8 +1436,8 @@ export function LiveLeadSheet({
    *  phone, which has no room for a second staff before it is played: as the notes come). */
   bass?: boolean;
 }) {
-  const { g, meter, key, written } = src;
-  const notes = useMemo(() => liveNotes({ g, meter, written }, given ?? [], heard ?? [], roles), [g, heard, given, roles, meter, written]);
+  const { g, meter, key, written, drill } = src;
+  const notes = useMemo(() => liveNotes({ g, meter, written, drill }, given ?? [], heard ?? [], roles), [g, heard, given, roles, meter, written, drill]);
   const t = useMemo(
     () =>
       transcriptOf({ ...g, feel: 'straight' }, notes, {
@@ -1434,11 +1456,16 @@ export function LiveLeadSheet({
   const fills = useFills();
   const short = useShort() && !fills;
   const shape = pageShape(wide, false, true, short);
+  // (eight bars whose staves would be too small to read in the room there is, or whose lines a page crowded with the rules hides: four, for
+  // as long as the window stays as it is — the page before the take is the take's page)
+  const win = typeof innerWidth === 'number' ? `${innerWidth}x${innerHeight}` : '';
+  const [small, setSmall] = useState<string | null>(null);
+  const per = small === win && fills ? Math.min(4, shape.per) : shape.per;
   // (between two takes: the page of the first note against the rules, else the page the take ended on)
   const bad = held ? withMisses(t, land).colour.indexOf('out') : -1;
   const lastBar = Math.max(1, ...t.piece.notes.map((n) => n.bar + 1));
   const bar = beat >= 0 ? Math.min(t.bars, Math.floor(beat / meter) + 1) : !held ? 1 : bad >= 0 ? t.piece.notes[bad].bar + 1 : Math.min(t.bars, lastBar);
-  const from = Math.floor((bar - 1) / shape.per) * shape.per;
+  const from = livePage(bar, t.bars, per);
   return (
     <div className="tx-live" data-tx-live={bar}>
       <section className="tx-card k-card">
@@ -1449,7 +1476,7 @@ export function LiveLeadSheet({
             <small>{tx('written', lang)}</small>
           </h4>
         )}
-        <LeadSheet t={t} from={from} count={shape.per} line={shape.line} lang={lang} cursor={beat >= 0 ? beat : null} fill={fills} roles={roles} bass={fills ? bass : undefined} land={land} />
+        <LeadSheet t={t} from={from} count={per} line={shape.line} lang={lang} cursor={beat >= 0 ? beat : null} fill={fills} running={open} onPlan={(p) => void (p && (p.paged || p.scale * 10 < TAKE_FLOOR_GAP) && p.lines > 1 && setSmall(win))} roles={roles} bass={fills ? bass : undefined} land={land} />
         {/* (a stage's take keeps the switch by its "To pass") */}
         {!roles && (
           <div className="tx-hint">
@@ -1467,7 +1494,7 @@ export function LiveLegend({ src, heard, landed, colours, lang }: { src: TxSourc
   // (only the marks that are there: a take without a red note does not explain one)
   const shown = useMemo(() => {
     if (!colours) return undefined;
-    const ns = classifyNotes({ ...src.g, feel: 'straight' }, (heard ?? []).map((n) => ({ beat: n.beat, dur: n.dur ?? 0.5, midi: n.midi })), src.written);
+    const ns = classed(src, (heard ?? []).map((n) => ({ beat: n.beat, dur: n.dur ?? 0.5, midi: n.midi })), src.written);
     const missed = landed?.some((x) => x.state === 'missed');
     return new Set([...(ns.some((n) => n.rule === 'in') ? ['in'] : []), ...(missed || ns.some((n) => n.rule === 'out') ? ['out'] : []), ...(ns.some((n) => n.appr) ? ['appr'] : []), 'fit', 'nofit']);
   }, [src, heard, landed, colours]);

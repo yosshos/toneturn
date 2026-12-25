@@ -375,8 +375,9 @@ describe('PM2: no module hard-codes a mode — piano and shared content declares
     expect(src('src/engine/drills/liveGrade.ts')).toMatch(/notationHidden\(drill\)/);
     expect(src('src/engine/drills/taskBrief.ts')).toMatch(/!notationHidden\(drill\)/);
   });
+  // (My song and the transcription coach build their by-ear phrase in one place since 7d2fcc6ff: transcribe.ts phraseByEar)
   it('every converted generator declares its modes as data', () => {
-    for (const f of ['src/engine/drills/generate.ts', 'src/engine/drills/harrisLineDrills.ts', 'src/engine/drills/soloDrills.ts', 'src/engine/drills/phraseDrills.ts', 'src/engine/drills/headDrills.ts', 'src/engine/drills/colorDrills.ts', 'src/engine/drills/gigDrills.ts', 'src/engine/repMelody.ts', 'src/engine/improv/stageGen.ts', 'src/ui/MySong.tsx', 'src/ui/TranscribeCoach.tsx'])
+    for (const f of ['src/engine/drills/generate.ts', 'src/engine/drills/harrisLineDrills.ts', 'src/engine/drills/soloDrills.ts', 'src/engine/drills/phraseDrills.ts', 'src/engine/drills/headDrills.ts', 'src/engine/drills/colorDrills.ts', 'src/engine/drills/gigDrills.ts', 'src/engine/repMelody.ts', 'src/engine/improv/stageGen.ts', 'src/engine/transcribe.ts'])
       expect(src(f), f).toMatch(/modes: (\[|written)/);
   });
 });

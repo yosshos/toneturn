@@ -17,6 +17,7 @@ import type { DomainId } from './rating';
 import type { SkillId } from './lesson';
 import type { PathFacts, PathStep } from './path';
 import { REPERTOIRE, REP_LEARNED, REP_TOTAL, repLessonId, repRefs, type RepCourse, type RepItem, type RepTier } from './repertoire';
+import { singsIn } from './registry/owner';
 
 /** The eight advanced games and where each sits: course, area, skill / sub-skill, the depth it fits. */
 export const BONUS_GAMES: { game: string; course: RepCourse; domain: DomainId; skill: SkillId; sub: string; difficulty: number; title: { en: string; he: string } }[] = [
@@ -57,7 +58,7 @@ const PLAYS: Record<CourseId, string[] | null> = { keys: ['keys', 'piano'], guit
 function courseShape(course: RepCourse): Pick<PathStep, 'forPlays' | 'pack' | 'sung' | 'mic'> {
   if (course !== 'jazz' && PLAYS[course]) return { forPlays: PLAYS[course] };
   if (course === 'jazz') return { pack: 'jazz' };
-  if (course === 'voice') return { sung: true, mic: true };
+  if (singsIn(course)) return { sung: true, mic: true };
   return {};
 }
 
@@ -109,7 +110,7 @@ const REP_AREA: Record<RepCourse, Pick<PathStep, 'domain' | 'skill' | 'sub'>> = 
 export function isJazzRep(course: RepCourse, it: RepItem): boolean {
   if (course === 'jazz') return true;
   const r = repRefs(it);
-  if (it.standard && (course === 'voice' || r.standards.length > 0)) return true;
+  if (it.standard && (singsIn(course) || r.standards.length > 0)) return true;
   return r.levels.some((ref) => {
     const fam = ref.replace(/-\d+$/, '');
     return JAZZ_FAMILIES.includes(fam) && !JAZZ_FREE_LEVELS.includes(ref);

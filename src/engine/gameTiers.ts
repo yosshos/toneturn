@@ -13,6 +13,8 @@ import { courseRating, type DynName } from './courseSocial';
 import type { CourseId } from './courses';
 import { PROVISIONAL_UNTIL, type CourseSub, type Ratings } from './rating';
 import type { SkillId } from './lesson';
+import { type InstrumentProfile } from './registry';
+import { courseProfile } from './registry/owner';
 
 export type { DynName };
 // Own copies of courseSocial's DYN (same names and thresholds — tests/gameTiers.test.ts checks): this module is
@@ -99,6 +101,17 @@ const RUSH_TARGET: Record<DynName, number> = { pp: 12, p: 14, mp: 15, mf: 16, f:
 const rushTiers = (defs: Record<DynName, Omit<TierDef, 'target'>>): Record<DynName, TierDef> =>
   Object.fromEntries(DYN_NAMES.map((t) => [t, { ...defs[t], target: RUSH_TARGET[t] }])) as Record<DynName, TierDef>;
 
+/** A game played on an instrument rates that instrument's technique in its course; elsewhere (`other`) what it trains by ear or
+ *  on the screen. `on`: the instruments the game is played on, asked of the profile. */
+const techIf =
+  (on: (p: InstrumentProfile) => boolean, other: SkillId | CourseSub) =>
+  (c: CourseId): SkillId | CourseSub => {
+    const p = courseProfile(c);
+    return p?.counts.tech && on(p) ? p.counts.tech : other;
+  };
+/** Pitched chords can be sounded on it (keys, guitar). */
+const soundsChords = (p: InstrumentProfile): boolean => p.voices === 'many' && !!p.range;
+
 export const GAME_TIERS: Record<string, GameTierSpec> = {
   'rush-interval': {
     game: 'rush-interval',
@@ -168,7 +181,8 @@ export const GAME_TIERS: Record<string, GameTierSpec> = {
   },
   'rush-fretboard': {
     game: 'rush-fretboard',
-    source: (c) => (c === 'bass' ? 'instrument/bass-tech' : 'instrument/guitar-tech'),
+    // (not on a neck: the general instrument rating, never the guitar's technique)
+    source: techIf((p) => !!p.neck, 'instrument'),
     clear: 'rush',
     tiers: rushTiers({
       pp: { label: L('Natural notes, low strings', 'תווים טבעיים, מיתרים נמוכים'), rungs: r('fretboard', 1) },
@@ -183,7 +197,7 @@ export const GAME_TIERS: Record<string, GameTierSpec> = {
   },
   highway: {
     game: 'highway',
-    source: (c) => (c === 'drums' ? 'instrument/drum-tech' : 'rhythm-reading'),
+    source: techIf((p) => !p.range, 'rhythm-reading'),
     clear: 'timing',
     tiers: {
       pp: { label: L('Quarters and halves', 'רבעים וחצאים'), levels: [1], params: { bpm: 70, pitch: [1], kit: [1], lanes: 3 }, target: 90 },
@@ -517,7 +531,7 @@ GAME_TIERS.transcribe = advanced({
 /** Barry Harris in Time: 8th-note lines on the keys over a vamp, measured by MIDI (or the mic). */
 GAME_TIERS.bhtime = advanced({
   game: 'bhtime',
-  source: (c) => (c === 'keys' ? 'instrument/piano-tech' : 'improv'),
+  source: techIf((p) => p.hands === 2, 'improv'),
   clear: 'timing',
   tiers: {
     pp: { label: OPENS, levels: [1], params: { bpm: 80 }, target: 85 },
@@ -532,7 +546,7 @@ GAME_TIERS.bhtime = advanced({
 /** Odd-Meter Riff Echo: hear an original 1–2 bar riff, play it back (mic / MIDI / kit). */
 GAME_TIERS.riffecho = advanced({
   game: 'riffecho',
-  source: (c) => (c === 'drums' ? 'instrument/drum-tech' : c === 'guitar' ? 'instrument/guitar-tech' : c === 'bass' ? 'instrument/bass-tech' : c === 'keys' ? 'instrument/piano-tech' : 'meter'),
+  source: techIf(() => true, 'meter'),
   clear: 'timing',
   tiers: {
     pp: { label: OPENS, levels: [1], params: { bpm: 80 }, target: 85 },
@@ -566,7 +580,7 @@ GAME_TIERS.polylock = advanced({
 /** Play It Back (keys, guitar, bass — owner 2026-11-14): hear a phrase, play it back (MIDI / mic). Accuracy rounds. ff climbs past the jazz line: enclosures, the bebop scale, altered tensions (levels 7–9, instGames playbackLevelAt). */
 GAME_TIERS.playback = {
   game: 'playback',
-  source: (c) => (c === 'keys' ? 'instrument/piano-tech' : c === 'guitar' ? 'instrument/guitar-tech' : c === 'bass' ? 'instrument/bass-tech' : 'dictation'),
+  source: techIf((p) => !!p.keySession, 'dictation'),
   clear: 'accuracy',
   tiers: {
     pp: { label: L('One note: hear it, find it', 'צליל אחד: שומעים ומוצאים'), levels: [1], params: { bpm: 80 }, target: 85 },
@@ -581,7 +595,7 @@ GAME_TIERS.playback = {
 /** Voicing Sprint (keys): a chord symbol appears — play the voicing on MIDI. 60 s. */
 GAME_TIERS.voicingsprint = {
   game: 'voicingsprint',
-  source: (c) => (c === 'keys' ? 'instrument/piano-tech' : 'chords'),
+  source: techIf((p) => p.hands === 2, 'chords'),
   clear: 'rush',
   tiers: {
     pp: { label: L('Major and minor triads', 'משולשים מז׳וריים ומינוריים'), levels: [1], target: 12 },
@@ -718,7 +732,7 @@ GAME_TIERS.bordercontrol = {
 /** Which Brother? (Jazz, Keys): Barry Harris's family of dominants — by ear (pp–mp), then on the keys (mf–ff). */
 GAME_TIERS.whichbrother = {
   game: 'whichbrother',
-  source: (c) => (c === 'keys' ? 'instrument/piano-tech' : 'chords'),
+  source: techIf((p) => p.hands === 2, 'chords'),
   clear: 'streak',
   tiers: {
     pp: { label: L('V7 or its tritone brother, into I', 'V7 או אח הטריטון שלו, אל I'), levels: [1], params: { cases: 8, run: 10 } },
@@ -748,7 +762,7 @@ GAME_TIERS.runcatcher = {
 /** Comp Caller (Keys, Guitar, Jazz): comp the called rhythm on the chart, switched on the bar. */
 GAME_TIERS.compcaller = {
   game: 'compcaller',
-  source: (c) => (c === 'keys' ? 'instrument/piano-tech' : c === 'guitar' ? 'instrument/guitar-tech' : 'improv'),
+  source: techIf(soundsChords, 'improv'),
   clear: 'accuracy',
   tiers: {
     pp: { label: L('Charleston and reverse', 'צ׳רלסטון והפוך'), levels: [1], params: { bpm: 100 }, target: 75 },
@@ -763,7 +777,7 @@ GAME_TIERS.compcaller = {
 /** Elevator (Keys, Guitar): Echols's floors on the 6th-diminished scales, from the tonic — build the voicing, then play it. */
 GAME_TIERS.elevator = {
   game: 'elevator',
-  source: (c) => (c === 'keys' ? 'instrument/piano-tech' : c === 'guitar' ? 'instrument/guitar-tech' : 'chords'),
+  source: techIf(soundsChords, 'chords'),
   clear: 'streak',
   tiers: {
     pp: { label: L('Floors 2–3 in the 6-dim scale', 'קומות ⁨2–3⁩ בסולם 6־דים'), levels: [1], params: { cases: 8, run: 10 } },
@@ -778,7 +792,7 @@ GAME_TIERS.elevator = {
 // ---------------------------------------------------------------- AUDIT-GAMES §4.2 new games (#1–#5)
 
 /** The instrument course's technique rating (the jazz / ear courses: the improvising rating). */
-const playedSource = (c: CourseId): SkillId | CourseSub => (c === 'keys' ? 'instrument/piano-tech' : c === 'guitar' ? 'instrument/guitar-tech' : c === 'bass' ? 'instrument/bass-tech' : 'improv');
+const playedSource = techIf((p) => !!p.keySession, 'improv');
 
 /** Guide-Tone Runner: a 3rd or 7th on every change, in time — one miss ends the run (target = changes in a row). */
 GAME_TIERS.guidetone = {
@@ -945,7 +959,7 @@ GAME_TIERS.tonnetz = {
 /** Staff Runner (keys): read the note at the now-cue, play it on its beat. */
 GAME_TIERS.staffrunner = {
   game: 'staffrunner',
-  source: (c) => (c === 'keys' ? 'instrument/piano-tech' : 'notes'),
+  source: techIf((p) => p.hands === 2, 'notes'),
   clear: 'accuracy',
   tiers: {
     pp: { label: L('C, G and F positions, treble clef, half notes', 'פוזיציות C, G ו־F, מפתח סול, חצאים'), levels: [1], params: { bpm: 60 }, target: 80 },

@@ -48,7 +48,7 @@ describe('the note played instead / beside (owner: A written, A flat played = A 
 describe('wiring', () => {
   it('the coach marks with scoreMarks, live during the take, the cursor read every frame, a passage bar from memory', () => {
     const p = src('src/ui/Pieces.tsx');
-    expect(p).toMatch(/scoreTake\(p, from, m\.perNote, m\.extras\)/);
+    expect(p).toMatch(/scoreTake\(p, from, m\.perNote, m\.extras, untimed\)/);
     expect(p).toMatch(/scoreTake\(p, task\.from, l\.perNote, l\.extras\)/);
     expect(p).toMatch(/setPlayedLive\(/);
     expect(src('src/ui/ScoreView.tsx')).toMatch(/data-played-head/);

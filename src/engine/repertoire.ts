@@ -18,7 +18,7 @@ import { voiceSong } from './voiceSongs';
 import type { ChartVoicing, CompRhythm } from './drills/chartDrills';
 import type { GuitarStdRhythm, GuitarStdVoicing } from './drills/guitarJazz';
 import { LEGACY_JAZZ } from './courses';
-import { courseIdAlternation } from './registry/owner';
+import { courseIdAlternation, courseProfile } from './registry/owner';
 import { standardById } from './standardsLib';
 /** rep-<course>-<piece>: every course, and the legacy jazz course (§2.2.2). */
 const REP_LESSON_RE = new RegExp(`^rep-(${courseIdAlternation(LEGACY_JAZZ)})-(.+)$`);
@@ -98,7 +98,8 @@ const STD_HE: Record<string, string> = {
 const stdTitle = (id: string): Bi => {
   const s = std(id);
   if (!s) return { en: id, he: id };
-  const part = s.part.en.startsWith('Whole') ? null : s.part;
+  // (a title that already says its part, "Two-chord dorian vamp", does not say it twice)
+  const part = s.part.en.startsWith('Whole') || s.title.en.toLowerCase().includes(s.part.en.toLowerCase()) ? null : s.part;
   return { en: part ? `${s.title.en} (${part.en})` : s.title.en, he: (STD_HE[id] ?? s.title.en) + (part && !STD_HE[id] ? ` (${part.he})` : '') };
 };
 /** Hebrew text: chord sequences (I–vi–IV–V, ii–V–I) are isolated left-to-right (and kept unbroken) so the right-to-left line keeps their order. */
@@ -460,8 +461,7 @@ export const repLeadsFrom = (course: RepCourse, id: string): RepItem[] => repert
 export function wayLabel(w: RepWay, course: RepCourse): Bi {
   switch (w.k) {
     case 'song':
-      if (course === 'guitar') return w.part === 'chords' ? b('Strum the chords', 'לפרוט את האקורדים') : b('Play the melody', 'לנגן את המנגינה');
-      if (course === 'bass') return b('Play the melody', 'לנגן את המנגינה');
+      if (courseProfile(course)?.neck) return w.part === 'chords' && courseProfile(course)?.voices === 'many' ? b('Strum the chords', 'לפרוט את האקורדים') : b('Play the melody', 'לנגן את המנגינה');
       return w.part === 'both' ? b('Both hands', 'שתי ידיים') : w.part === 'chords' ? b('Chords (left hand)', 'אקורדים (יד שמאל)') : b('Melody (right hand)', 'מנגינה (יד ימין)');
     case 'vocal':
       return b('Sing with the band', 'לשיר עם הלהקה');

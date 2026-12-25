@@ -3,13 +3,14 @@
 // slow click (about one note a second); only then the item's own tempo and the tempo ladder. Free-time and quarter takes
 // are measured but never count toward stars or the level (only measured tempo does). Pure.
 
-import { barWhere, noteName, notesPerBeat, otherHandsNote } from './analyze';
-import { verdictOf } from '../verdict/bar';
+import { barWhere, holdLine, holdSev, noteName, notesPerBeat, otherHandsNote } from './analyze';
+import { notesClean, verdictOf } from '../verdict/bar';
+import { asksOf } from '../verdict/keyTable';
 import { takeErrors, withErr } from '../verdict/take';
 import { errorsSay } from '../verdict/say';
 import { keyFault } from '../verdict/keyNotes';
 import { withOtherHand } from './otherHand';
-import { isDrumDrill } from './events';
+import { onKit } from './events';
 import type { Drill, ItemState, NoteResult, PlayedNote, TakeMetrics } from './types';
 import { freeGraces } from './grace';
 import { analyzeVoiceLeadTake } from './voiceLeadAnalyze';
@@ -44,7 +45,7 @@ export function hasRubato(drill: Drill): boolean {
   // Time and groove drills (a band behind the take, a form to follow, a click on 2 & 4 / off-beats / fading) are about
   // the time itself: they stay timed.
   const timeDrill = !!drill.drums || !!drill.form || (drill.click !== undefined && drill.click !== 'all') || !!drill.tempoMap?.length;
-  return !drill.untimed && !timeDrill && !isDrumDrill(drill) && (!drill.listen || isEchoCall(drill)) && !drill.write && !drill.drumWrite && drill.freeAbove === undefined && !drill.sung && drill.notes.length > 0;
+  return !drill.untimed && !timeDrill && !onKit(drill) && (!drill.listen || isEchoCall(drill)) && !drill.write && !drill.drumWrite && drill.freeAbove === undefined && !drill.sung && drill.notes.length > 0;
 }
 
 /** A quarter-note version makes sense: faster than quarters, one plain meter, no tempo map / swing / eighth pulse. */
@@ -126,13 +127,33 @@ export function playedGroups(played: PlayedNote[]): number[][] {
   return out.map((g) => g.idx);
 }
 
+/** Is holding notes what the exercise is about? (A borrowing item holds its other voices too, but its point is the borrowed one, its key
+ *  note: its holds are judged in time only.) */
+export const holdsAsked = (d: Drill): boolean => !!d.goal.holds && !asksOf(d.spec.family, d.spec.kind).includes('borrowed');
+/** The held notes let go early in free time: a held note still sounds when the last note written under it (as far as the item asks it to be
+ *  held) is played. A note whose release was not heard is not judged. */
+function freeHolds(d: Drill, per: readonly NoteResult[]): { short: number; n: number } {
+  let short = 0;
+  let n = 0;
+  for (const r of per) {
+    if (!r.exp.hold || !r.played || r.played.off === null) continue;
+    const to = r.exp.beat + d.goal.holds! * r.exp.dur;
+    const under = per.filter((x) => x.played && x.exp.beat > r.exp.beat + 1e-6 && x.exp.beat < to - 1e-6);
+    if (!under.length) continue;
+    n++;
+    if (r.played.off < Math.max(...under.map((x) => x.played!.on))) short++;
+  }
+  return { short, n };
+}
+
 /**
  * Free-time grading: align the written onsets with the played ones in order (a weighted LCS — an onset scores the notes
  * it shares), so a wrong note, a skipped note or a restart costs only itself. Timing is not judged at all. A note of the
  * hand the staff only shows (otherHand.ts) is never wrong: the timed grade's own rule (analyze.ts otherHandsNote), its
  * place read from the notes around it.
  */
-export function analyzeFree(drill0: Drill, played: PlayedNote[]): TakeMetrics {
+export const analyzeFree = (drill: Drill, played: PlayedNote[]): TakeMetrics => ({ ...freeGrade(drill, played), free: true });
+function freeGrade(drill0: Drill, played: PlayedNote[]): TakeMetrics {
   const drill = withOtherHand(drill0);
   // Voice leading: any good voicing counts, not the written one — its own grader, each voicing when ready.
   if (drill.goal.vl) return analyzeVoiceLeadTake(drill, drill.startBpm, played, { rubato: true });
@@ -244,8 +265,11 @@ export function analyzeFree(drill0: Drill, played: PlayedNote[]): TakeMetrics {
   const missing = perNote.filter((x) => !x.ok).length;
   const say = { name: (p: number) => noteName(drill, p), where: (b: number) => barWhere(drill, b) };
   const key = keyFault(withErr(perNote, errors), { ...say, graces: fg.graces.missed });
-  // THE verdict (verdict/bar.ts), untimed: the notes only; a missed key note keeps it from clean
-  const verdict: TakeMetrics['verdict'] = verdictOf({ right: accuracy, errors, faults: key.faults });
+  // an exercise whose whole point is holding notes: the hold is judged here too, on the player's own time
+  const let0 = holdsAsked(drill) ? freeHolds(drill, perNote) : null;
+  const hold = let0 && let0.short > 0 ? let0 : null;
+  // THE verdict (verdict/bar.ts), untimed: the notes (and that hold); a missed key note keeps it from clean
+  const verdict: TakeMetrics['verdict'] = verdictOf({ right: accuracy, errors, faults: key.faults, worst: hold ? holdSev(hold) : 0 });
   // SPEC-SCALE-SWITCHING §5.5: the free stage's switches (read from the order alignment) name a miss; its notes are counted
   // once, in the errors above. Pauses at the bar line are information only
   const swm = drill.switches?.length ? measureSwitches(drill, freeReader(drill, played, perNote, others.size ? new Set([...usedPlayed, ...others]) : usedPlayed)) : null;
@@ -256,7 +280,7 @@ export function analyzeFree(drill0: Drill, played: PlayedNote[]): TakeMetrics {
   const said = verdict === 'clean' ? null : errorsSay(errors, say);
   if (said) errors.say = said;
   const keyLed = verdict === 'almost' && !!key.faults;
-  let why = (keyLed ? key.line : said?.line) ?? { en: 'Every note in place — time comes next.', he: 'כל הצלילים במקום — עכשיו מוסיפים זמן.' };
+  let why = (keyLed ? key.line : hold && notesClean(accuracy) ? holdLine(hold) : said?.line) ?? { en: 'Every note in place — time comes next.', he: 'כל הצלילים במקום — עכשיו מוסיפים זמן.' };
   if (swm && verdict !== 'clean') why = switchWhy(drill, swm) ?? why;
   else if (swm?.paused) {
     const n = swm.total || drill.switches!.length;

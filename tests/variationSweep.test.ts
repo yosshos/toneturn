@@ -214,3 +214,37 @@ describe('the variation layer in a 30-minute topic session (By topic, the keys r
     invariants(rows, trace);
   });
 });
+
+describe('the first swing a player meets is the triplet one (owner 2026-12-24)', () => {
+  it('whatever the draw; once a triplet one was played, on any item, the light and the heavy come too', () => {
+    const f = famOf('harris');
+    const bg = { gate: { inst: 'piano' }, subW: { subdivision: 6, pulse: 6, dynamics: 2, articulation: 2, balance: 2, lines: 6 } } as unknown as CoachBackground;
+    const firsts = (before: Record<string, ItemState>) =>
+      Array.from({ length: 24 }, (_, n) => {
+        const items = { ...seed([{ fam: 'harris', ids: f.levels.slice(0, 3).map((l) => l.id) }], 0), ...before };
+        const { rows } = session(f, items, bg, () => 'clean', 120, T0 + n * 3_600_000);
+        return rows.map((r) => r.t.drill.itemId.match(/:x-swing-([a-z]+)/)?.[1]).find(Boolean);
+      }).filter(Boolean);
+    const fresh = firsts({});
+    expect(fresh.length).toBeGreaterThan(5);
+    expect([...new Set(fresh)]).toEqual(['triplet']);
+    const done = 'scales:scale:7:R:x-swing-triplet';
+    expect(new Set(firsts({ [done]: { itemId: done, takes: 1, last: YESTERDAY, history: [] } as unknown as ItemState })).size).toBeGreaterThan(1);
+  }, 120_000);
+  it('a fast exercise too: its variation starts slower, and at 160 or less the swing asked and judged is the triplet\'s', () => {
+    const f = famOf('harris');
+    const bg = { gate: { inst: 'piano' }, subW: { subdivision: 6, pulse: 6, dynamics: 2, articulation: 2, balance: 2, lines: 6 } } as unknown as CoachBackground;
+    const run = (n: number, player: (i: number, t: CoachTake) => V) => session(f, seed([{ fam: 'harris', ids: f.levels.slice(0, 3).map((l) => l.id) }], 0), bg, player, 120, T0 + n * 3_600_000).rows;
+    const swing = (r: Row | undefined) => r?.t.drill.goal.expr?.find((x) => x.axis === 'swing')?.value;
+    const seen: string[] = [];
+    for (let n = 0; n < 60; n++) {
+      const k = run(n, () => 'clean').findIndex((r) => swing(r));
+      if (k < 1) continue;
+      // the same visit, its plain take played at 200: only the light swing is offered there
+      const r = run(n, (i, t) => (i === k - 1 ? (Object.assign(t, { bpm: 200, nps: (200 * notesPerBeat(t.drill)) / 60 }), 'clean') : 'clean'))[k];
+      if (swing(r)) seen.push(`${r.t.bpm <= 160 ? 'at 160 or less' : 'above'}: ${swing(r)}`);
+    }
+    expect(seen.length).toBeGreaterThan(3);
+    for (const x of seen) expect(['at 160 or less: triplet', 'above: light']).toContain(x);
+  }, 120_000);
+});

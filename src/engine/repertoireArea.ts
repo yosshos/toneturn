@@ -26,7 +26,7 @@ import { pieceInstrument } from './piece/instrument';
 import { localDayOf } from './localDay';
 import { cellId, PIECE_CELL_VALUE, type DirectUnit } from './levelReq';
 import { touchEvidence, touchLineSub, touchSubAxis } from './piece/touchLayer';
-import type { PianoSubId } from './subAreas';
+import type { SubId } from './subAreas';
 import type { TrackId } from './styles';
 import { ETUDE_INSTRUMENTS, ETUDE_MIN_BARS, ETUDE_MIN_NOTES, etudeLongEnough, etudePartOf, etudePartOfLib, etudeTier, isEtudeLib, listedEtudeId, type EtudePart } from './etudes';
 
@@ -116,7 +116,7 @@ export function pieceFigures(sp: Pick<RepPieceLike, 'id' | 'libId' | 'instrument
   const k = `${sp.id}|${p.notes.length}|${sp.plan.target}`;
   const hit = UPLOAD_FIGS.get(k);
   if (hit) return hit;
-  const inst = pieceInstrument(sp.instrument).id === 'guitar' ? 'guitar' : 'piano';
+  const inst = pieceInstrument(sp.instrument).id;
   const figs = passageFigures({ title: '', source: 'musicxml', ...p, bars: p.bars } as Piece, { target: sp.plan.target || p.tempo || 100, instrument: inst });
   UPLOAD_FIGS.set(k, figs);
   return figs;
@@ -155,7 +155,7 @@ export function transferPasses(course: CourseId, pieces: readonly RepPieceLike[]
       if (!span) continue;
       takes.push({ at: e.at, from: span[0], to: span[1], u: e.u ?? e.tempo / target, clean: runOk(e), ...(e.be ? { be: e.be } : {}) });
     }
-    out.push(...passageTransfers(figs, takes, { inst: inst === 'guitar' ? 'guitar' : 'piano', dropAt: ctx.model ? (u) => ctx.model!.dropAt(u) : undefined }));
+    out.push(...passageTransfers(figs, takes, { inst, dropAt: ctx.model ? (u) => ctx.model!.dropAt(u) : undefined }));
   }
   // one cell per (family, tier, key, hand) over all pieces: the earliest
   const m = new Map<string, XferPass>();
@@ -187,7 +187,7 @@ export function pieceTouchUnits(course: CourseId, pieces: readonly RepPieceLike[
     const tier = Math.min(clampTier(ctx.level - (ctx.verified ? 0 : DELTA)), typeof touch.lv === 'number' ? clampTier(touch.lv) : 8);
     const full = sp.plan.full?.v === 2 ? Date.parse(sp.plan.full.at) : NaN;
     const sessions = touchEvidence(sp.plan);
-    const subs = new Set(touch.ids.map(touchLineSub).filter((x): x is PianoSubId => x !== null));
+    const subs = new Set(touch.ids.map(touchLineSub).filter((x): x is SubId => x !== null));
     for (const sub of subs) {
       const axis = touchSubAxis(sub);
       if (axis) out.push({ id: cellId({ axis, value: PIECE_CELL_VALUE }, pieceKeyOf(sp)), sub, tier, sessions, gate: Number.isFinite(full) ? full : null });

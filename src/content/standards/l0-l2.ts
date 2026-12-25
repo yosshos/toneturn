@@ -229,7 +229,7 @@ export const LEVELS_0_2: Body[] = [
   {
     id: 'so-what',
     kind: 'tune',
-    title: { en: 'So What / Impressions', he: 'So What / Impressions' },
+    title: { en: 'So What', he: 'So What' },
     composers: ['Davis'],
     year: 1959,
     yearBasis: 'Wikipedia (So What): recorded 1959-03-02, released 1959-08-17 on Kind of Blue; checked 2026-12-15',

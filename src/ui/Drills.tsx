@@ -113,7 +113,7 @@ import { namedOnce } from './coachBar';
 import { RESULT_READ_MIN_MS } from '../speech/talk';
 import { piano, store, tts } from './services';
 import { spokenMs, toniSays, useToniReady } from './takeVoice';
-import type { TakeVerdict } from '../speech/spokenTake';
+import { verdictSaid, type TakeVerdict } from '../speech/spokenTake';
 import { HF_OFF, HF_REVIEW_MS, listTail, useHandsFree } from './handsFree';
 import { pauseActivity, resumeActivity } from './activity';
 import { afterLineGapMs, untilRead, type LineOnScreen } from '../engine/piece/between';
@@ -378,7 +378,7 @@ import { coolingDown, heatLevel, itemStatus, withCeiling, type ItemStatus } from
 import { askedBpm, keySessionLadder, subDrill, takePlay } from '../engine/drills/stages';
 import { withKeyLead, withKeyRound } from '../engine/practice/keyRound';
 import { hearingAllowance, overHearings } from '../engine/practice/hearings';
-import { chunkedFor, isChunkTake } from '../engine/drills/earChunks';
+import { callSize, chunkedFor, isChunkTake } from '../engine/drills/earChunks';
 import { keyPreferOf } from './courseProgress';
 import { linkOpenSides } from '../engine/drills/switchFamily';
 import { KS_MINUTES, ksPlan, stageView, startLine } from '../engine/drills/keyCoach';
@@ -613,7 +613,13 @@ export function DrillScore({ drill, ds, result, beat = -1, lang = 'en', bpm, liv
         </Button>
       </>
     );
-  if (!isGuitarDrill(drill) && drill.goal.vl) return <VoiceLeadScore drill={drill} result={result} beat={beat} lang={lang} />;
+  if (!isGuitarDrill(drill) && drill.goal.vl)
+    return (
+      <>
+        <TopDirection drill={drill} lang={lang} />
+        <VoiceLeadScore drill={drill} result={result} beat={beat} lang={lang} />
+      </>
+    );
   // Owner 2026-12-18 (SPEC-LH-FOUNDATIONS Q3, mock-from-symbols.html): a step played from chord symbols shows the chart,
   // with the Extensions and Show notes switches
   // the symbol mode of a chart item: the chord chart with Extensions and Show notes (a from-symbols step, or a written
@@ -622,15 +628,9 @@ export function DrillScore({ drill, ds, result, beat = -1, lang = 'en', bpm, liv
   // the staff (owner Q8, 2026-12-18: the keyboard under the staff is gone; the fingering shows on the staff): technique and
   // sight-reading alike on the one shared staff renderer, ScoreView, as pieces use it (staff parts 3 and 4)
   if (!isGuitarDrill(drill)) {
-    // a melody inside one hand's chords: the direction a score writes once at the start, never a mark on every note
-    const top = topDirection(drill);
     return (
       <>
-        {top && (
-          <p className="sv-voicing sv-direction" data-direction="top">
-            {top[lang]}
-          </p>
-        )}
+        <TopDirection drill={drill} lang={lang} />
         <TakeStaff drill={drill} fingering={ds.showFingering} result={result} beat={beat} live={live} lang={lang} cue={cue} prior={prior} roles={roles} />
         {drill.keyNames && !result && <NamedKeys drill={drill} beat={beat} lang={lang} />}
       </>
@@ -669,12 +669,24 @@ export function DrillScore({ drill, ds, result, beat = -1, lang = 'en', bpm, liv
   const written = upTo === undefined || upTo > 0;
   return (
     <>
+      {written && <TopDirection drill={drill} lang={lang} />}
       {written && view !== 'staff' && <DrillTab leftHanded={ds.leftHanded} drill={drill} fingering={ds.showFingering} picking={!!ds.showPicking} result={result} beat={beat} upTo={upTo} live={live} cue={cue} prior={prior} lang={lang} />}
       {written && view !== 'tab' && <TakeStaff drill={drill} result={result} beat={beat} upTo={upTo} live={live} lang={lang} cue={cue && view === 'staff'} prior={prior} roles={roles} />}
       {chartOnly && <ChartView drill={drill} beat={beat} fromBeat={drill.freeFrom ?? 0} result={result} loop={loop} lang={lang} compact={written} roles={roles} />}
       {chartStep(drill) && <NotesSwitch on={model} onChange={setModel} lang={lang} />}
     </>
   );
+}
+
+/** A melody inside one hand's chords: the direction a score writes once at the start, never a mark on every note. Over every view of the
+ *  drill (staff, chords, tab): what a take asks is on the page it is played from. */
+function TopDirection({ drill, lang }: { drill: Drill; lang: Lang }) {
+  const top = topDirection(drill);
+  return top ? (
+    <p className="sv-voicing sv-direction" data-direction="top">
+      {top[lang]}
+    </p>
+  ) : null;
 }
 
 /**
@@ -716,6 +728,7 @@ function SymbolsScore({ drill, ds, result, beat, lang, live, loop, cue, prior, h
           </b>
         </p>
       )}
+      <TopDirection drill={drill} lang={lang} />
       <ExtSwitch lang={lang} />
       {/* coordinator 2026-12-22 (one screen): with the notes shown the staff carries the chord names, so the chart steps
           aside until the take is done (then its tabs carry the verdict) */}
@@ -1060,7 +1073,7 @@ function DrillsScreen({ starts, testClean, tested = false, lang, settings, onSet
   const txPhrases = usePhraseBook(settings.lickBook, onSettings, phraseBook);
   const phraseIdx = useRef(0);
   const vocabOn = view.k === 'vocab' || (view.k === 'run' && !!view.vocab);
-  useEffect(() => onVocabMode?.(vocabOn), [vocabOn]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => void onVocabMode?.(vocabOn), [vocabOn]); // eslint-disable-line react-hooks/exhaustive-deps
   useLayoutEffect(() => {
     const was = viewScroll.current;
     if (was.k === 'hub' && view.k !== 'hub') was.hubY = was.y;
@@ -2869,7 +2882,7 @@ function DrillRun({ onMode, subW, lang, ds, cal, queue, start, items, onTake, on
     return at !== null && at < queue.length ? at : start;
   });
   // The screen's header names the item being played (owner 2026-11-12: it kept the first item's title — "C major" over G).
-  useEffect(() => onIndex?.(i), [i]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => void onIndex?.(i), [i]); // eslint-disable-line react-hooks/exhaustive-deps
   // AUDIT-DEPTH-3 C6: a solo chorus rewritten in the editor replaces its item in the queue (same item id).
   const [edited, setEdited] = useState<Record<number, Drill>>({});
   const [chorusEd, setChorusEd] = useState(false);
@@ -3134,7 +3147,9 @@ function DrillRun({ onMode, subW, lang, ds, cal, queue, start, items, onTake, on
   const stayOf = (b: number) =>
     !drill || coach || round || atTarget
       ? null
-      : stayAfterClean({ itemId: drill.itemId, bpm: b, target: itemTargetBpm(drill), takes: count.current.takes, last: i >= queue.length - 1, single: solo, fresh: isFreshCall(drill.spec), reading: isReadingCall(drill.spec), timed: !drill.untimed });
+      : stayAfterClean({ itemId: drill.itemId, bpm: b, target: itemTargetBpm(drill), takes: count.current.takes, last: i >= queue.length - 1, single: solo, fresh: isFreshCall(drill.spec), reading: isReadingCall(drill.spec), timed: !drill.untimed, ...(drill.listen ? { earCleans: earRun.current.id === drill.itemId ? earRun.current.n : 0 } : {}) });
+  /** By ear: whole calls clean at the target, in a row (stepSession.ts EAR_CLEANS). */
+  const earRun = useRef<{ id: string; n: number }>({ id: '', n: 0 });
   const hfMiss = useRef(0);
   // SPEC-CLIMB-SYNC §9.2a: a list run's miss memory (misses in a row, the bars) and today's last clean speed per item
   const runMiss = useRef<MissRun | null>(null);
@@ -3786,7 +3801,9 @@ function DrillRun({ onMode, subW, lang, ds, cal, queue, start, items, onTake, on
   const done = (m00: TakeMetrics, _played: PlayedNote[], frames?: TakeFrames, diagPlayed?: PlayedNote[]) => {
     // AUDIT-BY-EAR G1 / G3: the take used up its fresh call (the next take draws a new one) and keeps its hearings and salt
     const fc = drill.spec.salt ? consumeFreshCall(drill.itemId) : null;
-    const m0: TakeMetrics = drill.spec.salt ? { ...m00, salt: drill.spec.salt, hearings: fc && fc.salt === drill.spec.salt ? fc.hearings : 1, ...(drill.chunk ? { ck: drill.chunk.len } : {}) } : m00;
+    // (the notes of the call it played: a whole short call too, so its misses are counted, earChunks.ts)
+    const earLen = drill.chunk?.len ?? callSize(drill);
+    const m0: TakeMetrics = drill.spec.salt ? { ...m00, salt: drill.spec.salt, hearings: fc && fc.salt === drill.spec.salt ? fc.hearings : 1, ...(earLen !== null ? { ck: earLen } : {}) } : m00;
     // SPEC-AREA-MEASURE §3.11: a take read at sight (its item's first contact) is judged by the sight profile, so the
     // fresh attempt the Sight-reading rank reads (ladder.ts c0) is REP §3.4's clean, not a drill's 100 %
     const sightTake = channelOf(drill, stateOf(drill)) === 'page-sight';
@@ -4062,10 +4079,12 @@ function DrillRun({ onMode, subW, lang, ds, cal, queue, start, items, onTake, on
     const rHold = m.verdict === 'almost' || (m.verdict === 'not' && (!rg || rg.grade === 'hold'));
     const rNext = (b: number) => (rHold || !rg ? b : Math.max(floorBpm(b, drill.startBpm), missBpm(b, rNpb, rg)));
     if (fgStop && !hfOn) setFgOfferStop(fgTd ? fgStop : null);
+    if (drill.listen) earRun.current = m.verdict === 'clean' && !isChunkTake(drill) && bpm >= itemTargetBpm(drill) - 0.5 ? { id: drill.itemId, n: (earRun.current.id === drill.itemId ? earRun.current.n : 0) + 1 } : { id: '', n: 0 };
     if (hfOn) {
       const nextD = queue[i + 1];
+      const earOver = m.verdict === 'clean' && !!drill.listen && stayOf(bpm) === 'done';
       // owner 2026-12-20: a fresh item at the end of its list goes on with a new passage by itself (listTail), no end-of-list line
-      const { tail: nextTx, passage, same } = listTail(nextD?.title, isFreshCall(drill.spec), !!nextD || drawsAnew(drill, generate));
+      const { tail: nextTx, passage, same } = listTail(nextD?.title, isFreshCall(drill.spec), !!nextD || (!earOver && drawsAnew(drill, generate)));
       const goNext = () => {
         if (!passage) return go(i + 1, true);
         hfMiss.current = 0;
@@ -4116,9 +4135,9 @@ function DrillRun({ onMode, subW, lang, ds, cal, queue, start, items, onTake, on
       const almost = m.verdict === 'almost';
       const gl = rg ? missGradeLine(rg, rr ? askedBpm(drill, rr.bpm) : undefined) : null;
       // a break suggested: the run pauses before the next count-in (Resume continues)
-      if (!rr || rr.step !== 'next') return hfSchedule(retryLine(ml, { from: bpm, to: rr ? rr.bpm : bpm, grade: rg?.grade, almost, gl }), false, () => (setRes(null), setAgain(true), setBpm(rr ? rr.bpm : bpm), setTake((t) => t + 1)), { rest: !!rg?.rest, bpm: rr ? rr.bpm : bpm, ...(rg?.rest || rg?.spot !== undefined ? {} : { next: { again: true, ...(rr && rr.bpm !== bpm ? { bpm: askedBpm(drill, rr.bpm), from: askedBpm(drill, bpm) } : {}) } }) });
+      if (!rr || rr.step !== 'next') return hfSchedule(retryLine(ml, { from: bpm, to: rr ? rr.bpm : bpm, grade: rg?.grade, almost, gl }), false, () => (setRes(null), setAgain(true), setBpm(rr ? rr.bpm : bpm), setTake((t) => t + 1)), { almost, rest: !!rg?.rest, bpm: rr ? rr.bpm : bpm, ...(rg?.rest || rg?.spot !== undefined ? {} : { next: { again: true, ...(rr && rr.bpm !== bpm ? { bpm: askedBpm(drill, rr.bpm), from: askedBpm(drill, bpm) } : {}) } }) });
       // (the same chart comes again: nothing to come back to)
-      return hfSchedule(same ? retryLine(ml, { from: bpm, to: bpm, grade: rg?.grade, almost, gl }) : RUN_LINES.comeBack(nextTx), false, goNext, { ...(passage ? { bpm } : {}), ...saidGoOn(nextD, passage, same) });
+      return hfSchedule(same ? retryLine(ml, { from: bpm, to: bpm, grade: rg?.grade, almost, gl }) : RUN_LINES.comeBack(nextTx), false, goNext, { almost, ...(passage ? { bpm } : {}), ...saidGoOn(nextD, passage, same) });
     }
     // (the same rule by hand: a clean take never lowers the tempo, a miss drops by the measured amount, "almost" holds)
     setBpm((b) => (m.verdict === 'clean' ? clampToStop(drill.itemId, Math.max(b, lad.next.bpm), fgStops.current) : rNext(b)));
@@ -4276,7 +4295,8 @@ function DrillRun({ onMode, subW, lang, ds, cal, queue, start, items, onTake, on
     const says = nx.end
       ? [...(dl?.voidLine ? (dl.voidLine.say ?? [dl.voidLine.en]) : [clean ? PHRASES.clean.en : `${missLine(mk).en.replace(/[.]$/, '')}.`]), ...(autoEnd ? [] : [PHRASES.done.en])]
       : nx.line.say?.length ? nx.line.say : nx.line.en.split(/(?<=[.!?])\s+/).filter((x) => x.trim());
-    const said: TakeVerdict = nx.end ? { clean, ...(autoEnd ? { last: true } : {}) } : { clean, ...(nx.rest || nx.spot !== undefined ? {} : saidNextOf(cTake, coachTake(coach, nx.state, { ...items, ...local.current }, ds.keyOrder, freeOk))) };
+    const v = verdictSaid(dl?.voidLine ? null : m.verdict);
+    const said: TakeVerdict = nx.end ? { ...v, ...(autoEnd ? { last: true } : {}) } : { ...v, ...(nx.rest || nx.spot !== undefined ? {} : saidNextOf(cTake, coachTake(coach, nx.state, { ...items, ...local.current }, ds.keyOrder, freeOk))) };
     const clock = new StartClock({ takeEndedAt: t0, gapMs: nx.spot !== undefined ? HF_REVIEW_MS : HF_REVIEW_MS + 300, read, lineMs: spokenMs('en', says, said), chained: true });
     cClock.current = nx.rest && !nx.end ? null : clock;
     // (ONE-ENGINE item 2: capped, as the shared hands-free loop — a speech that never settles cannot hold the count-in)
@@ -4316,7 +4336,9 @@ function DrillRun({ onMode, subW, lang, ds, cal, queue, start, items, onTake, on
   const saidNextOf = (now: CoachTake, raw: CoachTake): Pick<TakeVerdict, 'next'> => {
     const [a, b] = [askOfTake({ ...now, stage }), askOfTake(withOwn(raw))];
     const again = a.id === b.id;
-    return { next: { again, ...(again && a.bpm === b.bpm && a.pace === b.pace ? {} : { bpm: b.bpm, ...(again && a.unit === b.unit ? { from: a.bpm } : {}) }) } };
+    // (the same exercise in another note value, ♩60 after ♩60: "Shorter notes" on the screen, never "Faster")
+    const value = again && !!a.pace && !!b.pace && a.pace !== b.pace && (b.pace - a.pace) * ((b.bpm ?? 0) - (a.bpm ?? 0)) <= 0;
+    return { next: { again, ...(value ? { value: true as const } : {}), ...(!again && now.level.id === raw.level.id ? { more: true as const } : {}), ...(again && a.bpm === b.bpm && a.pace === b.pace ? {} : { bpm: b.bpm, ...(again && a.unit === b.unit ? { from: a.bpm } : {}) }) } };
   };
   /** S-100 / S-129: the coach steps aside into the loop (bars `from`…`to` of the take, about −10 %); its timer and voice
    *  stop until the loop ends (exitLoop resumes the session). */
@@ -4490,11 +4512,12 @@ function DrillRun({ onMode, subW, lang, ds, cal, queue, start, items, onTake, on
       }
       const n = ++hfMiss.current;
       const ml = missLine(smLine);
-      if (n < 3) return hfSchedule(RUN_LINES.noRush(ml), false, redo, { next: { again: true } });
+      const almost = m.verdict === 'almost';
+      if (n < 3) return hfSchedule(RUN_LINES.noRush(ml), false, redo, { almost, next: { again: true } });
       // the move-on of a free stage too (staff part 3: sight-reading hands-free): a fresh item at the end of its list goes
       // on with another passage by itself (listTail), never "that is the list" and a Play click
       const { tail: stageTail, passage: stagePassage, same } = listTail(queue[i + 1]?.title, isFreshCall(drill.spec), !!queue[i + 1] || drawsAnew(drill, generate));
-      return hfSchedule(same ? RUN_LINES.noRush(ml) : RUN_LINES.comeBack(stageTail), false, stagePassage ? () => ((hfMiss.current = 0), redo()) : () => go(i + 1, true), saidGoOn(queue[i + 1], stagePassage, same));
+      return hfSchedule(same ? RUN_LINES.noRush(ml) : RUN_LINES.comeBack(stageTail), false, stagePassage ? () => ((hfMiss.current = 0), redo()) : () => go(i + 1, true), { almost, ...saidGoOn(queue[i + 1], stagePassage, same) });
     }
   };
   // Piano fingering on the score: the review's "Other fingering?" and (the switch on) the next-key finger.
@@ -5649,7 +5672,7 @@ const LT_TX = {
     mvAgree: (n: number) => `agrees at Level\u00a0${n} — the rest placed with it`,
     mvPassive: (n: number) => `Level\u00a0${n}, from your other takes`,
     mvDedicated: 'One check for what other takes cannot show',
-    mvCapped: (n: number) => `up to Level\u00a0${n} — its prerequisite is at Level\u00a0${n}`,
+    mvCapped: (n: number) => `up to Level\u00a0${n}, the level of what it builds on`,
     next: 'Next',
     noneYet: 'Every area starts at its beginning: practice opens the next level.',
     was: (n: number) => `was Level\u00a0${n}`,
@@ -5724,7 +5747,7 @@ const LT_TX = {
     mvAgree: (n: number) => `מסכים על רמה\u00a0${n} — השאר ממוקם איתו`,
     mvPassive: (n: number) => `רמה\u00a0${n}, מהנגינה שלך עד עכשיו`,
     mvDedicated: 'בדיקה אחת למה שלא נשמע בשאר',
-    mvCapped: (n: number) => `עד רמה\u00a0${n} — מה שהוא בנוי עליו ברמה\u00a0${n}`,
+    mvCapped: (n: number) => `עד רמה\u00a0${n}, הרמה של מה שהוא בנוי עליו`,
     next: 'הבא',
     noneYet: 'כל תחום מתחיל מההתחלה: התרגול פותח את הרמה הבאה.',
     was: (n: number) => `היה רמה\u00a0${n}`,
@@ -6071,7 +6094,7 @@ function SectionLevelTest({ autoBegin, lang, ds, lickBook, cal, items, onTake, o
     if (s2) advanceTo(s2);
   };
   // a stopped reading passage was seen: another one comes, when the player is ready (a clean stop is no try)
-  const readStops: StopHost = { kind: 'test', onStop: (s) => byPlayer(s) && drill && isReadingCall(drill.spec) && (setStoppedRead(true), setTake((t) => t + 1)) };
+  const readStops: StopHost = { kind: 'test', probe: true, onStop: (s) => byPlayer(s) && drill && isReadingCall(drill.spec) && (setStoppedRead(true), setTake((t) => t + 1)) };
   const [stoppedRead, setStoppedRead] = useState(false);
   const done = (mTake: TakeMetrics, played: PlayedNote[] = []) => {
     if (!drill || !unit || !probe) return;
@@ -6561,7 +6584,7 @@ const staffResult = (d: Drill): boolean => !isGuitarDrill(d) && !isDrumDrill(d) 
 
 /** A placement probe's score and take, with the score's now-cue following the take. */
 /** A probe is a check: a stop after errors is its try, a clean one is none (SPEC-STOPPED-TAKES rule 5). */
-const TEST_STOPS: StopHost = { kind: 'test' };
+const TEST_STOPS: StopHost = { kind: 'test', probe: true };
 
 function ProbeTake({ stops = TEST_STOPS, drill, ds, last, bpm, lang, cal, kit, onDone, autoStart = false, brief, mode, onPeek, onHeard, unitChannel, onTaking, look }: { /** A reading probe's own: a stopped passage was seen, another one comes. */ stops?: StopHost; /** SPEC-READ-PREVIEW: the probe's look (its level, its burn scope). */ look?: LookCtx; /** Owner 2026-12-22: the take runs (the probe screen gives the score its room). */ onTaking?: (on: boolean) => void; /** Owner 2026-12-22 (drills/takeAids.ts): Show notes opened in a view without the notation: the take is a staff take. */ onPeek?: () => void; /** Listen pressed before the take (a Reading probe then does not move its unit). */ onHeard?: () => void; /** What the probe's unit measures (TestUnit.channel). */ unitChannel?: 'reading' | 'byear' | null; /** SPEC-PRESENTATION-MODES §9: the probe's mode (levelTest/run.ts presentationFor: notes for a written item; a named item notes at or under the Reading level, else the keyboard picture, else its learned name). */ mode?: Mode; /** The step's brief (taskBrief.ts): open on a new kind — the count-in waits for Ready; a cold read hides the score until then. */ brief?: BriefProp; autoStart?: boolean; drill: Drill; ds: DrillSettings; last: TakeMetrics | null; bpm: number; lang: Lang; cal: DrillCalibration; kit?: Settings['drumKit']; onDone: (m: TakeMetrics, played: PlayedNote[]) => void }) {
   const [beat, setBeat] = useState(-1);
@@ -6569,7 +6592,7 @@ function ProbeTake({ stops = TEST_STOPS, drill, ds, last, bpm, lang, cal, kit, o
   // an improvisation take writes the line as it is played, as practice does
   const [heard, setHeard] = useState<HeardNote[] | null>(null);
   const taking = beat >= 0 && !last;
-  useEffect(() => onTaking?.(taking), [taking]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => void onTaking?.(taking), [taking]); // eslint-disable-line react-hooks/exhaustive-deps
   // owner 2026-12-22: the ONE aids rule of every take (drills/takeAids.ts) — Listen and Show notes in every mode, the cost said by each
   const m0: Mode = mode ?? 'staff';
   const aids = takeAids(drill, m0, probeMeasured(unitChannel, m0));

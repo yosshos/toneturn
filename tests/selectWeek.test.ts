@@ -4,8 +4,10 @@
 // triads or 7th chords. The week must: never end with an open element at 0 takes once its prerequisite partly passed;
 // reach the triads within the week; open the 7th chords only after the triads; a 15-minute session plays at most the
 // warm-up + 2 elements at a time (SPEC-KEY-SESSION-2 review 3, B3 "session fill": once every element played is finished
-// or done in the spiral, spare time goes to the next one, so a third element may join only then); not the same elements
-// every day.
+// or done in the spiral, spare time goes to the next one, so a third element may join only then; and §10.2: a sub-area the key round
+// owes comes in as one short visit beside them); not the same elements every day. The week is played at two hours of the day: the
+// instant a session starts seeds its random draws, so the rules must hold for more than one draw (in local time it was another week
+// than in UTC, and only that one had a lead rotated in from outside the set: it made a third element of a 15-minute session).
 import { describe, expect, it } from 'vitest';
 import '../src/engine/topics';
 import { families, itemTargetBpm } from '../src/engine/drills/plan';
@@ -27,7 +29,7 @@ function metrics(t: CoachTake, clean: boolean): TakeMetrics {
 }
 
 /** One session; returns the rungs played (in order of first appearance), take counts per rung, and the rungs that joined
- *  as the session fill (every element played before them finished or done in the spiral). */
+ *  as the session fill (every element played before them finished or done in the spiral) or as a short visit of the key round. */
 function session(items: Record<string, ItemState>, start: number, minutes: number, tier = 4, keyLead: KeyLeadMap = {}) {
   const fam = keySessionLadder(fams, 8, 'major', tier, items, { instrument: 'piano', now: start, keyLead }) as FamilyDef;
   let now = start;
@@ -35,6 +37,7 @@ function session(items: Record<string, ItemState>, start: number, minutes: numbe
   const takes: Record<string, number> = {};
   const order: string[] = [];
   const fills: string[] = [];
+  const shorts: string[] = [];
   // the screen's rule (Drills.tsx): the planned lead is stored as the key's last lead once it is played
   const plan = { lead: c.ks?.lead, why: c.ks?.leadWhy, alts: 0 };
   let led: KeyLead | null = null;
@@ -47,6 +50,7 @@ function session(items: Record<string, ItemState>, start: number, minutes: numbe
       const ks = c.ks;
       const before = ks ? ks.visited.slice(0, -1) : [];
       const open = ks ? before.filter((v) => !ks.finished.includes(v) && !ks.spiral?.slots.find((y) => y.id === String(v))?.done) : [];
+      if (ks?.short?.includes(s.visit)) shorts.push(rung);
       if (ks?.cap !== undefined && rung !== 'scale' && rung !== 'closing' && before.length >= ks.cap && open.length === 0) fills.push(rung);
       order.push(rung);
     }
@@ -69,7 +73,7 @@ function session(items: Record<string, ItemState>, start: number, minutes: numbe
     c = nx.state;
     if (nx.end) break;
   }
-  return { order, takes, fills, plan, led, key: fam.keyRound!.key, fam };
+  return { order, takes, fills, shorts, plan, led, key: fam.keyRound!.key, fam };
 }
 
 describe('select: the one selection function', () => {
@@ -95,19 +99,19 @@ describe('select: the one selection function', () => {
     expect(needOf({ id: 'a', order: 0, gap: 0.5, last: '2026-12-06', week: 2, ready: true }, '2026-12-07')).toBeLessThan(needOf({ id: 'b', order: 0, gap: 0.5, last: '2026-12-01', week: 0, ready: true }, '2026-12-07'));
   });
 
-  it('a week of daily A♭ key sessions reaches the triads, opens the 7ths only after them, and rotates what leads', () => {
+  it.each(['06', '08'])('a week of daily A♭ key sessions (at %s:00 UTC) reaches the triads, opens the 7ths only after them, and rotates what leads', (hour) => {
     const items: Record<string, ItemState> = {};
     const days: ReturnType<typeof session>[] = [];
     const lens = [15, 30, 15, 30, 15, 30, 15];
     let keyLead: KeyLeadMap = {};
     for (let d = 0; d < 7; d++) {
-      const x = session(items, Date.parse(`2026-12-${String(7 + d).padStart(2, '0')}T08:00:00`), lens[d], 4, keyLead);
+      const x = session(items, Date.parse(`2026-12-${String(7 + d).padStart(2, '0')}T${hour}:00:00Z`), lens[d], 4, keyLead);
       if (x.led) keyLead = withKeyLead(keyLead, x.key, x.led);
       days.push(x);
     }
     // (SPEC-WARMUP Q6: no fixed scale opener — the scale is played first as the lead when the plan names it, a must)
     const leadOf = (x: (typeof days)[number]) => x.order.find((r) => r !== 'closing' && (r !== 'scale' || x.plan.lead === 'scale'));
-    const log = days.map((x, i) => `day ${i + 1} (${lens[i]} min, lead ${leadOf(x)} ${x.plan.why}): ${x.order.map((r) => `${r}×${x.takes[r]}${x.fills.includes(r) ? ' (fill)' : ''}`).join(' ')}`).join('\n');
+    const log = days.map((x, i) => `day ${i + 1} (${lens[i]} min, lead ${leadOf(x)} ${x.plan.why}): ${x.order.map((r) => `${r}×${x.takes[r]}${x.fills.includes(r) ? ' (fill)' : x.shorts.includes(r) ? ' (short)' : ''}`).join(' ')}`).join('\n');
     console.log(log);
     const all = days.flatMap((x) => x.order);
     expect(all).toContain('k-sharm-7');
@@ -115,8 +119,9 @@ describe('select: the one selection function', () => {
     const first7 = days.findIndex((x) => x.order.includes('k-sharm-11'));
     if (first7 >= 0) expect(first7).toBeGreaterThanOrEqual(firstTri);
     // a 15-minute session: the scale (warm-up or element) + at most 2 more elements (+ the closing); a further element
-    // only as the session fill, after the ones before it finished
-    for (let i = 0; i < 7; i += 2) expect(days[i].order.filter((r) => r !== 'scale' && r !== 'closing' && !days[i].fills.includes(r)).length).toBeLessThanOrEqual(2);
+    // only as the session fill, after the ones before it finished, or as the one short visit a round owes
+    for (let i = 0; i < 7; i += 2) expect(days[i].order.filter((r) => r !== 'scale' && r !== 'closing' && !days[i].fills.includes(r) && !days[i].shorts.includes(r)).length).toBeLessThanOrEqual(2);
+    for (let i = 0; i < 7; i += 2) expect(days[i].shorts.length, `day ${i + 1}`).toBeLessThanOrEqual(1);
     // not the same elements every day
     const sets = new Set(days.map((x) => x.order.filter((r) => r !== 'scale' && r !== 'closing').join(',')));
     expect(sets.size).toBeGreaterThanOrEqual(3);

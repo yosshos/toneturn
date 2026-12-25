@@ -1,9 +1,9 @@
 // The level test's units per course (docs/SPEC-LEVEL-TEST-ADAPTIVE.md v0.4 §2.1, §3.5, §3.6): the ONE registry function
 // `testUnits(course, o)` that the engine (engine/levelTest/) reads. Registry side: this is the only place that knows the
-// piano sub-area table, the Ear course's areas and skills, and the other courses' areas as units. The engine sees only
+// courses' sub-area tables, the Ear course's areas and skills, and the other courses' areas as units. The engine sees only
 // TestUnit data. A new sub-area, step, anchor or passive measure is a data change here or in its table.
 //
-//   • piano: SUB_AREAS (S once, V per chosen track, O in its track), steps = stepsOfSub filtered by track, levels =
+//   • a course with sub-areas (the piano): subAreasOf (S once, V per chosen track, O in its track), steps = stepsOfSub filtered by track, levels =
 //     the content tiers with steps; probe / micBlind / passiveFrom / anchors from the table.
 //   • guitar, bass, drums: the course's areas as units (areaMap rankAreaOf), one track.
 //   • voice: the voice areas as units (voiceAxisOf), one track; range is `probe: false`.
@@ -13,14 +13,14 @@
 import { anchorFamily, settingSteps } from './levelTest/fit';
 import type { CourseId } from './courses';
 import { COURSE_DEFS, COURSE_IDS, type HubInst } from './registry';
-import { courseLick, courseStored } from './registry/owner';
+import { courseLick, courseStored, singsIn } from './registry/owner';
 import type { DrillSpec, FamilyId } from './drills/types';
 import { generate } from './drills/generate';
 import { answerOf } from './drills/channel';
 import { earRuleSteps, type EarAnswerRule, type StepAnswer } from './levelTest/earAnswer';
 import { families } from './drills/plan';
 import { contentTier, countsTowardLevels } from './contentTier';
-import { STEP_SUB, SUB_AREAS, SUB_SCOPE, type SubAreaDef } from './subAreas';
+import { STEP_SUB, SUB_SCOPE, subAreasOf, type SubAreaDef } from './subAreas';
 import { FORM_NEW_AT, keySet } from './practice/keySets';
 import { stepsOfSub } from './subAreaLevels';
 import { offeredInTrack, sideRank, stepInTracks, trackCore } from './tracks';
@@ -210,7 +210,7 @@ function sideExempt(steps: readonly UnitStep[]): Record<string, string> {
   return Object.fromEntries([...new Set(steps.map((s) => s.family))].filter((f) => !sets.has(f)).map((f) => [f, 'owner 2026-12-24: a side style of the track, or one hand or a melody alone, never sets a level (setsLevel)']));
 }
 
-function pianoUnits(o: TestUnitOpts): TestUnit[] {
+function subUnits(course: CourseId, o: TestUnitOpts): TestUnit[] {
   const tracks = o.tracks?.length ? o.tracks : (['classical', 'jazz'] as TrackId[]);
   const ok = o.stepOk ?? (() => true);
   const out: TestUnit[] = [];
@@ -247,7 +247,7 @@ function pianoUnits(o: TestUnitOpts): TestUnit[] {
       d.anchors,
     );
   };
-  for (const d of SUB_AREAS) {
+  for (const d of subAreasOf(course)) {
     const sc = SUB_SCOPE[d.id];
     if (sc.kind === 'S') out.push(unitFor(d, null));
     else if (sc.kind === 'O') {
@@ -299,17 +299,16 @@ function earUnits(): TestUnit[] {
 
 /** §2.1: the units of a course's level test. */
 export function testUnits(course: CourseId, o: TestUnitOpts = {}): TestUnit[] {
-  return UNIT_BUILDERS[course]({ earAnswer: COURSE_DEFS[course].entry.levelTestEar, ...o });
+  return unitsOf(course, { earAnswer: COURSE_DEFS[course].entry.levelTestEar, ...o });
 }
-/** Every course, explicitly (a new course fails the type check here): piano by sub-area, other instruments by area. */
-const UNIT_BUILDERS: Readonly<Record<CourseId, (o: TestUnitOpts) => TestUnit[]>> = {
-  ear: () => earUnits(),
-  voice: (o) => voiceUnits(o),
-  keys: (o) => pianoUnits(o),
-  guitar: (o) => areaUnits('guitar', courseStored('guitar')!, o),
-  bass: (o) => areaUnits('bass', courseStored('bass')!, o),
-  drums: (o) => areaUnits('drums', courseStored('drums')!, o),
-};
+/** By what the course is made of: by sub-area where it has them, by skill in a course with no drills (Ear), by the sung levels in a sung
+ *  course, else by area. */
+function unitsOf(course: CourseId, o: TestUnitOpts): TestUnit[] {
+  if (subAreasOf(course).length) return subUnits(course, o);
+  if (singsIn(course)) return voiceUnits(o);
+  const inst = courseStored(course);
+  return inst ? areaUnits(course, inst, o) : earUnits();
+}
 
 /** §2.2: the hard step edges of the one graph between the units' steps (`tech:` nodes; a family `*` expanded). */
 export function testEdges(units: readonly TestUnit[]): StepEdge[] {

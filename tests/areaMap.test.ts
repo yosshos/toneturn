@@ -9,7 +9,8 @@ import { families, familyById, levelDrills, levelKeys } from '../src/engine/dril
 import { DEFAULT_DRILL_SETTINGS, type FamilyId } from '../src/engine/drills/types';
 import type { LevelDef } from '../src/engine/drills/generate';
 import { passTwins } from '../src/engine/practice/passUnion';
-import { AREA_MAP, FAMILIES, LEVEL_HOME, familyDesc, LEVEL_TWINS, areaOf, courseFamilies, keepStoredPass, legacyAreaId, primaryArea, rankAreaOf, storedPassArea, thirdsHome } from '../src/engine/areaMap';
+import { COURSE_CONTENT } from '../src/engine/courseContent';
+import { AREA_MAP, LEVEL_HOME, familyDesc, LEVEL_TWINS, areaOf, courseFamilies, keepStoredPass, legacyAreaId, primaryArea, rankAreaOf, storedPassArea, thirdsHome } from '../src/engine/areaMap';
 import { AXES, axisOfFamily } from '../src/engine/axes';
 import { COURSE_FAMILIES_K1 } from './fixtures/courseFamiliesK1';
 import { cellAxis, loadCover, saveCover } from '../src/ui/dailyPlan';
@@ -167,7 +168,7 @@ describe('family-registry-complete (owner 2026-12-11: a new family is a one-plac
     expect([...missing]).toEqual([]);
   });
   it('the area family lists are derived from the registry (one source); every row names a real area', () => {
-    for (const [course, rows] of Object.entries(FAMILIES) as [CourseId, Record<string, { area: string; coverage?: true }>][])
+    for (const [course, rows] of (Object.keys(COURSE_CONTENT) as CourseId[]).map((c) => [c, COURSE_CONTENT[c].families] as const))
       for (const [f, d] of Object.entries(rows)) {
         const a = AREA_MAP[course].find((x) => x.id === d.area);
         expect(a, `${course} ${f} → ${d.area}`).toBeDefined();
@@ -310,7 +311,7 @@ describe('am2-one-map', () => {
   // Ratchet (§2.5 "no family literal list outside areaMap.ts"): the remaining literal lists of >= 5 family ids are other
   // per-family facets (channels, tonality, tiers, badges, tops) that join FamilyDesc in later chunks; none may be added.
   it('family literal lists outside areaMap.ts: no new one (ratchet)', () => {
-    const fams = new Set(Object.values(FAMILIES).flatMap((r) => Object.keys(r)));
+    const fams = new Set(Object.values(COURSE_CONTENT).flatMap((r) => Object.keys(r.families)));
     const hits: string[] = [];
     for (const f of SRC) {
       if (f.endsWith('areaMap.ts')) continue;

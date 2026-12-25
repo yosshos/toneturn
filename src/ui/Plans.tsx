@@ -65,8 +65,10 @@ export function PlansScreen({ lang, onBack }: { lang: Lang; onBack: () => void }
           return (
             <article key={pl.id} className={`plan-card ${mine?.plan === pl.id ? 'current' : ''}`} data-plan={pl.id}>
               <h2>{PLAN_NAME[pl.id][lang]}</h2>
-              <p className="plan-price" dir="ltr">
-                {price !== base && <s>{base}</s>} {price} {p.currency}
+              <p className="plan-price">
+                <bdi dir="ltr">
+                  {price !== base && <s>{base}</s>} {price} {p.currency}
+                </bdi>
                 <small> / {yearly ? (he ? 'שנה' : 'year') : he ? 'חודש' : 'month'}</small>
               </p>
               <p className="field-hint">{PLAN_WHAT[pl.id][lang]}</p>

@@ -400,12 +400,6 @@ export const drumLevelId = (d: Pick<Drill, 'spec'>): string => `${d.spec.family}
 /** Can an acoustic kit play this drill by microphone (a grooves level from the list)? */
 export const acousticOk = (d: Pick<Drill, 'spec'> & { drum?: Drill['drum'] }): boolean => ACOUSTIC_LEVELS.has(drumLevelId(d)) || !!d.drum?.acousticOk;
 
-/** The levels a setup offers: MIDI all; a practice pad the single-surface ones; an acoustic kit those + ACOUSTIC_LEVELS. */
-export function kitLevels(fams: DrumFamilyDef[], drumMic: boolean | 'pad' | 'acoustic' | undefined): DrumFamilyDef[] {
-  if (!drumMic) return fams;
-  const ok = (id: string, mic: boolean) => mic || (drumMic === 'acoustic' && ACOUSTIC_LEVELS.has(id));
-  return fams.map((f) => ({ ...f, levels: f.levels.filter((l) => ok(l.id, l.mic)) })).filter((f) => f.levels.length > 0);
-}
 /** Level ids a setup leaves out of the path. */
 export function kitHiddenLevels(fams: DrumFamilyDef[], drumMic: boolean | 'pad' | 'acoustic' | undefined): string[] {
   if (!drumMic) return [];

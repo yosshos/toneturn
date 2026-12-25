@@ -16,6 +16,7 @@ import { courseTrackIds, defaultTrackOf, hasTracks } from './styles';
 import { sharedAreaIds, subOf } from './subAreas';
 import { ladderRankOf } from './practice/keySets';
 import { COLD_GAP_MS } from './measureSession';
+import { COURSE_DEFS, type CourseDay, type DayPresets } from './registry';
 
 // ---------------------------------------------------------------- courses and their tracks (DA §3.3, SPEC-WORKOUT-SUBAREA §2.1)
 
@@ -57,29 +58,11 @@ export interface Pace {
   sessions: number;
   minutes: number;
 }
-interface PresetRow {
-  /** The daily preset length = "daily-from" (§5.4). */
-  daily: number;
-  x3: [number, number];
-  x1: [number, number];
-}
 /** DA §5.1 presets for the instrument, Voice and Ear courses (sessions × minutes), per track row (SPEC-WORKOUT-SUBAREA
  *  §9.2: a course's presets are its rows; `row` = the learner's chosen row, tracksOf(…).tracks[0]). */
-export function presetsOf(course: CourseId, row?: string): PresetRow {
-  switch (course) {
-    case 'keys':
-      return { daily: 30, x3: [5, 20], x1: [3, 15] };
-    case 'guitar':
-      return row === 'pop' ? { daily: 25, x3: [5, 20], x1: [3, 12] } : { daily: 30, x3: [5, 20], x1: [3, 15] };
-    case 'voice':
-      // owner 2026-12-06: lengthened (≤ +5 min) so all 7 voice areas hold their weekly count (tests/voice2Da.test.ts
-      // DA-COV-1…3); on the 5-minute grid paceOf stores (a 12 would read back as 10, below the 1× count)
-      return { daily: row === 'classical' ? 30 : 25, x3: [5, 20], x1: [3, 15] };
-    case 'ear':
-      return { daily: 25, x3: [5, 15], x1: [3, 15] };
-    default:
-      return { daily: 25, x3: [5, 15], x1: [3, 10] };
-  }
+export function presetsOf(course: CourseId, row?: string): DayPresets {
+  const { byTrack, ...own }: CourseDay = COURSE_DEFS[course].day;
+  return (row ? byTrack?.[row] : undefined) ?? { daily: own.daily, x3: own.x3, x1: own.x1 };
 }
 export function presetPace(course: CourseId, label: Exclude<PaceLabel, 'custom'>, row?: string): Pace {
   const p = presetsOf(course, row);
@@ -122,7 +105,7 @@ export interface DoseQuota {
   touch: number;
 }
 /** The doses a course has: piano Time + Touch, guitar Time only; Time is an area of its own elsewhere. */
-export const doseKinds = (course: CourseId): ('time' | 'touch')[] => (course === 'keys' ? ['time', 'touch'] : course === 'guitar' ? ['time'] : []);
+export const doseKinds = (course: CourseId): readonly ('time' | 'touch')[] => COURSE_DEFS[course].day.doses;
 /**
  * DA §3.1 `doseQuota(course, sessions, minutes)`: the daily class from 7 sessions of the daily-from length (2 + 2 a
  * week), the 3× class from 5 sessions of the 3× length (1 + 1), else the 1× class (Time and Touch alternate weekly by
@@ -203,7 +186,7 @@ export interface AxisDef {
 export function axesOf(course: CourseId, tracks?: readonly string[], hostOf?: (id: string) => AxisHost, trackWeights?: Partial<Record<string, number>>): AxisDef[] {
   if (!daSupported(course)) return [];
   const ts = planTracksOf(course, tracks);
-  const sOnly = ts.length > 1 && trackWeights ? new Set(sharedAreaIds()) : null;
+  const sOnly = ts.length > 1 && trackWeights ? new Set(sharedAreaIds(course)) : null;
   const wSum = ts.reduce((n, g) => n + (trackWeights?.[g] ?? 0), 0);
   return areasOf(course)
     .map((a): AxisDef => {
@@ -286,8 +269,8 @@ export function daTiltLine(t: DaTilt): { en: string; he: string } {
  * game minutes (0 = none).
  */
 export function gameBlockMinutes(course: CourseId, T: number, segment: number, gameAlready = false): number {
-  if (gameAlready || T < 30 || (course !== 'ear' && course !== 'voice')) return 0;
-  const nonGame = course === 'ear' ? 2 : 3;
+  const nonGame = COURSE_DEFS[course].day.beforeGame;
+  if (gameAlready || T < 30 || nonGame === null) return 0;
   const g = segment - nonGame;
   return g >= 3 ? g : 0;
 }

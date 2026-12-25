@@ -109,7 +109,7 @@ async function take(c: TakeCtx<Chord[]>): Promise<TakeOutcome | 'mic-error' | nu
 function ChangeBoard({ item, save, phase, outcome, cell, lang }: { item: Chord[]; save: TakeSave; phase: TakePhase; outcome: TakeOutcome | null; cell: number; lang: Lang }) {
   return (
     <div className="inst-board">
-      <p className="inst-meta" dir="ltr">
+      <p className="inst-meta">
         <span>
           {item[0]?.beats ?? 4} {lang === 'he' ? 'פעמות לאקורד' : 'beats a chord'}
         </span>

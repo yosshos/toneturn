@@ -656,7 +656,7 @@ function PlanCard({ t, lang, blocks, nextLine, edited, onStart, onReset, leadsTo
           <Tap className="wk-rep-tx" onClick={rep.onOpen} data-wk-rep-open="1">
             <b dir="auto">{rep.label}</b>
             {rep.item ? (
-              <small dir="auto">
+              <small>
                 {rep.item.map((x, i) => (
                   <span key={i}>
                     {i > 0 && ' · '}
@@ -676,8 +676,8 @@ function PlanCard({ t, lang, blocks, nextLine, edited, onStart, onReset, leadsTo
               {lang === 'he' ? 'להחליף' : 'Change'}
             </Button>
           )}
-          <span className="wk-rep-min">
-            {rep.minutes} {tx.min}
+          <span className="wk-rep-min" dir="auto">
+            <bdi dir="ltr">{rep.minutes}</bdi> {tx.min}
           </span>
         </div>
       )}

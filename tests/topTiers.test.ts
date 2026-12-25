@@ -9,7 +9,8 @@ import { families, itemTargetBpm, specDrills } from '../src/engine/drills/plan';
 import type { Drill, ItemState } from '../src/engine/drills/types';
 import { harrisPrereqOf, keyLadderPicks, prereqEstablished, keyWeekCoverage, openKeyRungs, rowAdmitsSpec, rungIdOf, rungReady, keyScaleOf, type LadderInst } from '../src/engine/drills/keyIndex';
 import { areaOf, AREA_FAMILIES, instAreaOf, tempoRowsAllow, TEMPO_EXCEPTION_LEVELS } from '../src/engine/drills/ladderAreas';
-import { LATER_MINS, openUntil, rungTiers, topRungs, type TopRung } from '../src/engine/drills/topLadder';
+import type { TopRung } from '../src/engine/drills/ladders';
+import { LATER_MINS, openUntil, rungTiers, topRungs } from '../src/engine/drills/topLadder';
 import { classifyOption, rowOfClass } from '../src/engine/drills/tonality';
 import { perTierCounts, realCatalogues } from '../src/engine/measure/sim/realCatalogue';
 import { STD_LADDER } from '../src/engine/drills/bassNiche2';
@@ -358,7 +359,7 @@ describe('warm-up, jazz cap, prerequisites, style gate', () => {
     for (const inst of ['guitar', 'bass'] as const)
       for (const g of ROWS)
         for (let t = inst === 'guitar' ? 1 : 0; t <= 8; t++) {
-          const w = keyScaleOf(inst, g === 'minor', t);
+          const w = keyScaleOf(inst, g === 'minor', t)!;
           const { built } = openKeyRungs(FAMS[inst], 0, g, t, { instrument: inst });
           const hit = built.find((b) => b.warm);
           expect(hit?.rung.id, `${inst} ${g} T${t} ${w.id}`).toBe(w.id);

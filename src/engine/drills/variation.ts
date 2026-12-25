@@ -16,9 +16,9 @@ import { generate } from './generate';
 import { weakestAxis, type AxisVerdict } from './axisGrade';
 import { keyFacet } from './keyFacet';
 import { keyLickFamily, type Lick, type Shape } from './keyLicks';
-import { AXIS_INFO, exprLabel, exprMark, fits, gradientsOk, materialOf, withExpr, type ExprCombo, type ExprMaterial, type ExprValue } from './expr';
+import { AXIS_INFO, exprLabel, exprMark, fits, gradientsOk, materialOf, parseExpr, SWING_BPM, withExpr, type ExprCombo, type ExprMaterial, type ExprValue } from './expr';
 import { GAMMA_PRIOR, kCap, RHO_FLOOR, RHO_PRIOR } from './load';
-import type { PianoSubId } from '../subAreas';
+import type { SubId } from '../subAreas';
 import { achieved, reachedBpm, touched } from './achievement';
 import { startBpm } from '../tempo/firstTempo';
 import { itemTargetBpm } from './plan';
@@ -134,7 +134,7 @@ export interface VaryCtx {
   exprRoom?: (S: ExprCombo, next: ExprValue) => boolean;
   /** The learner's working level per sub-area (the pair table's △ cells read the weaker of a pair's two credited
    *  sub-areas, VL §2) and the item's material. */
-  exprWOf?: (sub: PianoSubId) => number;
+  exprWOf?: (sub: SubId) => number;
   exprM?: ExprMaterial;
   /** The other built axes the item takes (variationAxes axesFor). */
   axes?: AxisVar[];
@@ -329,6 +329,27 @@ function stack(ctx: VaryCtx, pick: Extract<Variation, { kind: 'expr' }>, xs: Exp
     c.push(v);
   }
   return { kind: 'expr', c };
+}
+
+/**
+ * Owner 2026-12-24: the first swing a player meets is the triplet's, as the band and the app's own licks swing. The values open together
+ * and one was drawn by chance, so a light swing (aim 55-65 %) could come first and call exact triplets too heavy. The other swings wait
+ * until a triplet one was played, on any item; where the triplet is not offered (above its fastest tempo, SWING_BPM) they come as before.
+ */
+export function swingFirst(xs: ExprValue[], items: Readonly<Record<string, ItemState>>): ExprValue[] {
+  if (!xs.some(isTriplet) || !xs.some((v) => v.axis === 'swing' && !isTriplet(v))) return xs;
+  if (metTriplet(items)) return xs;
+  return xs.filter((v) => v.axis !== 'swing' || isTriplet(v));
+}
+const isTriplet = (v: ExprValue): boolean => v.axis === 'swing' && v.value === 'triplet';
+const metTriplet = (items: Readonly<Record<string, ItemState>>): boolean => Object.entries(items).some(([id, st]) => id.includes(':x-swing-') && touched(st) && parseExpr(id).some(isTriplet));
+/**
+ * The same for a fast exercise: its plain tempo is above the triplet's range, so the light swing is the one offered, but a variation starts
+ * slower than the plain take, where the band swings in triplets. At a first tempo the triplet covers, the first swing met is the triplet's.
+ */
+export function firstSwingAt(v: Variation, bpm: number, items: Readonly<Record<string, ItemState>>): Variation {
+  if (v.kind !== 'expr' || bpm > SWING_BPM.triplet[1] || !v.c.some((x) => x.axis === 'swing' && !isTriplet(x)) || metTriplet(items)) return v;
+  return { ...v, c: v.c.map((x) => (x.axis === 'swing' ? { ...x, value: 'triplet' } : x)) };
 }
 
 const roleOf = (d: Drill): string | undefined => keyFacet(d)?.role;

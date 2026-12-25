@@ -406,7 +406,7 @@ const PARTIAL_TABLES: PartialTable[] = [
   { file: 'content/openers.ts', name: 'COURSE_UNIT', keys: runtimeKeys(COURSE_UNIT), decl: { ear: na('Ear units open from the theme opener'), voice: ALL, keys: ALL, guitar: ALL, bass: ALL, drums: ALL } },
   { file: 'content/openers.ts', name: 'TOP_UNIT_FAMILIES', keys: staticKeys('content/openers.ts', 'TOP_UNIT_FAMILIES'), decl: { ear: na('no technique families'), voice: na('voice tops are vocal programs'), keys: ALL, guitar: ALL, bass: ALL, drums: na('no top units yet') } },
   { file: 'engine/badgeCatalog.ts', name: 'LICK_INST', keys: staticKeys('engine/badgeCatalog.ts', 'LICK_INST'), decl: { ear: na('no licks'), voice: ALL, keys: ALL, guitar: ALL, bass: ALL, drums: na('no pitched licks') } },
-  { file: 'engine/courses.ts', name: 'THEORY_SHARED_LESSONS', keys: runtimeKeys(THEORY_SHARED_LESSONS), decl: { ear: na('owns these lessons'), voice: na('VOICE_SHARED_LESSONS instead'), keys: ALL, guitar: ALL, bass: ALL, drums: na('no shared harmony lessons') } },
+  { file: 'engine/courses.ts', name: 'THEORY_SHARED_LESSONS', keys: runtimeKeys(THEORY_SHARED_LESSONS), decl: { ear: na('owns these lessons'), voice: ALL, keys: ALL, guitar: ALL, bass: ALL, drums: na('no shared harmony lessons') } },
   { file: 'engine/courseSocial.ts', name: 'COURSE_SUB', keys: runtimeKeys(COURSE_SUB), decl: { ear: na('no technique sub-skill'), voice: na('voice ranks by vocal tier'), keys: ALL, guitar: ALL, bass: ALL, drums: ALL } },
   { file: 'engine/courseSocial.ts', name: 'COURSE_SETS', keys: staticKeys('engine/courseSocial.ts', 'COURSE_SETS'), decl: { ear: ALL, voice: ALL, keys: na('an instrument course keeps every set'), guitar: na('an instrument course keeps every set'), bass: na('an instrument course keeps every set'), drums: ALL } },
   { file: 'engine/registry/owner.ts', name: 'drillPrefix', keys: () => COURSE_IDS.filter((c) => familyOwner({ family: 'x' }, { legacy: 'drillPrefix', course: c }) !== null), decl: { ear: na('no families'), voice: na('vocalPassed instead'), keys: ALL, guitar: ALL, bass: ALL, drums: ALL } },
@@ -428,13 +428,13 @@ const BADGE_SUPPLY_ABSENT: Record<CourseId, Presence>[] = [
   { ear: na('no technique items'), voice: na('vocal programs'), keys: ALL, guitar: ALL, bass: ALL, drums: ALL },
   { ear: na("'unbounded' branch"), voice: na('not offered for voice'), keys: ALL, guitar: ALL, bass: ALL, drums: ALL },
   { ear: na("'unbounded' branch"), voice: na('not offered for voice'), keys: ALL, guitar: ALL, bass: ALL, drums: ALL },
-  { ear: na('not offered for ear'), voice: na('not offered for voice'), keys: na("'unbounded' branch"), guitar: ALL, bass: ALL, drums: ALL },
+  { ear: na('not offered for ear'), voice: na('not offered for voice'), keys: ALL, guitar: ALL, bass: ALL, drums: ALL },
 ];
 const badgeSupplyKeys = (): string[][] =>
   read('engine/badgeCatalog.ts')
     .split('\n')
-    .filter((l) => /satisfies Record<CourseId, number \| null>\)\[co\]/.test(l))
-    .map((l) => [...(/\(\{([^}]*)\}\s*satisfies Record<CourseId, number \| null>/.exec(l)?.[1] ?? '').matchAll(/(\w+):\s*(?!\s|null\b)/g)].map((m) => m[1]));
+    .filter((l) => /satisfies Record<CourseId, number(?: \| 'unbounded')? \| null>\)\[co\]/.test(l))
+    .map((l) => [...(/\(\{([^}]*)\}\s*(?:as const )?satisfies Record<CourseId, number(?: \| 'unbounded')? \| null>/.exec(l)?.[1] ?? '').matchAll(/(\w+):\s*(?!\s|null\b)/g)].map((m) => m[1]));
 
 // ───────────────────────────── local instrument unions: one decision per course (compile-time) ─────────────────────────────
 
@@ -1069,7 +1069,6 @@ const LITERAL_LISTS: ListSite[] = [
   { file: 'engine/intakeVoice.ts', anchor: 'en: { none: [\'nothing\', \'none\', \'no\'], keys: ', i: 0, name: 'spoken intake words (keys)', content: 'words a learner says for an intake answer, not ids' },
   { file: 'engine/intakeVoice.ts', anchor: 'en: { none: [\'nothing\', \'none\', \'no\'], keys: [\'p', i: 1, name: 'spoken intake words (guitar)', content: 'words a learner says for an intake answer, not ids' },
   { file: 'engine/path.ts', anchor: 'out.push({ id: `tech:${lv.id}`, kind: \'tech\', ladder: { family: f.id, level: lv.level, ref: lv.id, instrument: \'', name: 'keys technique step forPlays', decide: 'keys only', space: 'plays', why: 'the piano technique ladder on the keys path' },
-  { file: 'engine/path.ts', anchor: 'else out.push({ ...base, skill: \'instrument\', su', name: 'keys question step forPlays', decide: 'keys only', space: 'plays', why: 'the keys branch of the question-step builder' },
   { file: 'engine/path.ts', anchor: '\'rush-fretboard\': { domain: \'instrument\', skill:', name: 'game rush-fretboard forPlays', decide: 'game rush-fretboard', space: 'plays', why: 'which instruments see the game on the path' },
   { file: 'engine/path.ts', anchor: 'drills: { domain: \'instrument\', skill: \'instrume', name: 'game drills forPlays', decide: 'game drills', space: 'plays', why: 'which instruments see the game on the path' },
   { file: 'engine/path.ts', anchor: 'tuneup: { domain: \'instrument\', skill: \'instrume', name: 'game tuneup forPlays', decide: 'game tuneup', space: 'plays', why: 'which instruments see the game on the path' },

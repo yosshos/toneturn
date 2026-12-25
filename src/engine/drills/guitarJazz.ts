@@ -5,6 +5,8 @@
 //
 // Imports guitar.ts helpers only inside functions (guitar.ts ↔ guitarJazz.ts load order).
 
+import { harrisAsk } from '../verdict/keyNotes';
+import { leadingName } from '../improv/spelling';
 import { harrisInts } from '../harrisEngine'; // canon wave 6: the one Harris engine
 import type { Drill, DrillSpec } from './types';
 import { noteAt, type Tuning } from '../fretboard';
@@ -371,6 +373,7 @@ export function generateHarris(s: DrillSpec, tu: Tuning): Drill {
   let title: T2;
   let evs: Ev[] = [];
   let goal: Partial<Drill['goal']> | undefined;
+  let asks: Drill['asks'];
   let bpm = 80;
   // The tonic on string 6 (op even) or 5 (op odd), frets 2–13.
   const rootFret = (str: 6 | 5) => {
@@ -404,6 +407,7 @@ export function generateHarris(s: DrillSpec, tu: Tuning): Drill {
       const six = (minor ? [0, 3, 7, 9] : [0, 4, 7, 9]).map((x) => key + x);
       const dim = DIM7(key + 11);
       const sc = minor ? MIN_SIX_DIM : SIX_DIM;
+      asks = [harrisAsk(key, minor ? 'six-dim-m' : 'six-dim')];
       let near = Math.max(1, mod(key - tu.open[strs[strs.length - 1] - 1], 12) - 3);
       const tops: P[][] = [];
       for (let i = 0; i <= sc.length; i++) {
@@ -526,7 +530,7 @@ export function generateHarris(s: DrillSpec, tu: Tuning): Drill {
         ms.push(...four, ...four.slice(1, 3).reverse(), four[0]);
       }
       evs = ms.map((m, i) => ({ beat: i * 0.5, dur: i === ms.length - 1 ? 1 : 0.5, notes: [{ ...(place(tu, m, [6, 5, 4, 3, 2], 0, 12) ?? place(tu, m, [6, 5, 4, 3, 2, 1], 0, 15)!), stroke: i % 2 === 0 ? ('D' as const) : ('U' as const) }] }));
-      title = op === 1 ? t(`From one diminished chord: four minor 6ths · ${NAMES[mod(key + 11, 12)]}°7`, `מאקורד מוקטן אחד: ארבעה מינור 6 · ${NAMES[mod(key + 11, 12)]}°7`) : t(`The brothers: four dominants a minor 3rd apart, from one diminished chord · ${NAMES[mod(key + 11, 12)]}°7`, `האחים: ארבע דומיננטות בהפרש טרצה קטנה, מאקורד מוקטן אחד · ${NAMES[mod(key + 11, 12)]}°7`);
+      title = op === 1 ? t(`From one diminished chord: four minor 6ths · ${leadingName(NAMES[mod(key, 12)], NAMES[mod(key + 11, 12)])}°7`, `מאקורד מוקטן אחד: ארבעה מינור 6 · ${leadingName(NAMES[mod(key, 12)], NAMES[mod(key + 11, 12)])}°7`) : t(`The brothers: four dominants a minor 3rd apart, from one diminished chord · ${leadingName(NAMES[mod(key, 12)], NAMES[mod(key + 11, 12)])}°7`, `האחים: ארבע דומיננטות בהפרש טרצה קטנה, מאקורד מוקטן אחד · ${leadingName(NAMES[mod(key, 12)], NAMES[mod(key + 11, 12)])}°7`);
       bpm = 100;
       break;
     }
@@ -591,7 +595,7 @@ export function generateHarris(s: DrillSpec, tu: Tuning): Drill {
     default:
       throw new Error(`Unknown g-harris kind ${s.kind}`);
   }
-  return finish(s, tu, evs, { title, bpm, evenness: true, ...(goal ? { goal } : {}) });
+  return { ...finish(s, tu, evs, { title, bpm, evenness: true, ...(goal ? { goal } : {}) }), ...(asks ? { asks } : {}) };
 }
 
 /**

@@ -71,6 +71,7 @@ import { teacherMockOn } from '../cloud/teacher';
 import { phrasesDueCount } from '../engine/encore/connect';
 import { dueLicks, isMinorLick, LICKS, reviewAfter } from '../engine/licks';
 import { phraseOfLick, phrasesOfMelody, type Phrase } from '../engine/transcribe';
+import { takeKeyOf } from '../engine/improv/spelling';
 import { bookTake, bookUses, closedKeys, todaysLick, vocabInUse, vocabPool, type ImprovLine } from '../engine/vocab';
 import { lickTimingTol } from '../engine/lickDetect';
 import { TranscribeCoachScreen } from './lazyScreens';
@@ -3728,7 +3729,7 @@ export function App() {
       // the piece's own course (a guitar or bass piece transcribes on that instrument, not the piano)
       const mel = songWay ? repDrills({ ...songWay, part: 'melody' }, pieceDrillCourse(e.ref.course, settings.activeCourse), progress?.drillItems ?? {}, drillSettingsOf(settings).keyOrder)[0] : null;
       const phrases = mel
-        ? phrasesOfMelody({ id: e.key, title: e.title, notes: mel.notes.filter((n) => n.hand !== 'L').map((n) => ({ midi: n.pitch, beat: n.beat, dur: n.dur })), key: mel.spec.key, bpm: mel.startBpm })
+        ? phrasesOfMelody({ id: e.key, title: e.title, notes: mel.notes.filter((n) => n.hand !== 'L').map((n) => ({ midi: n.pitch, beat: n.beat, dur: n.dur })), key: mel.spec.key, minor: takeKeyOf(mel).minor, bpm: mel.startBpm })
         : chart?.melody?.length
           ? phrasesOfMelody({ id: e.key, title: e.title, notes: chart.melody.map((n) => ({ midi: n.m, beat: n.b, dur: n.d })), key: firstRootPc(chart.text) ?? 0, bpm: chart.bpm })
           : chart
@@ -7283,6 +7284,8 @@ export function App() {
             go(workoutPending.current?.live ? 'workoutrun' : 'arcade');
           }}
           onOpen={openLibraryInCoach}
+          // a score or a recording of one's own (My song's one import button); Back returns here
+          onAdd={() => ((repReturn.current = location.hash), openRecording(null))}
         />
       )}
       {CHALLENGES_ON() && challengeSignedIn && <TogetherChip lang={s.uiLang} />}
@@ -7677,6 +7680,7 @@ export function App() {
       {route === 'repertoire' && !repClassicalOnly && (
         <RepertoireScreen
           tabs={repTabs('jazz')}
+          soleTrack={courseCtx.tracks?.length === 1}
           lang={s.uiLang}
           course={(s.activeCourse ?? 'ear') as CourseId}
           jazz={jazzFocusOn(s, (s.activeCourse ?? 'ear') as CourseId) ? 'focus' : jazzOpenIn(s, (s.activeCourse ?? 'ear') as CourseId) ? 'on' : 'off'}

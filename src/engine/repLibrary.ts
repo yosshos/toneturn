@@ -14,7 +14,7 @@ import type { StyleId } from './styles';
 import { REAL_TUNES, realTuneById, type RealTune } from '../content/realMusic';
 import { guitarStrummable, tuneChart } from './realTunes';
 import { LEGACY_JAZZ } from './courses';
-import { courseIdAlternation, NON_KIT_COURSES } from './registry/owner';
+import { courseIdAlternation, courseKind, courseProfile, NON_KIT_COURSES } from './registry/owner';
 import { STANDARDS, standardById, type StandardEntry, chartText } from './standardsLib';
 /** rep:<course>:<piece>: every course, and the legacy jazz course (§2.2.2). */
 const PIECE_KEY_RE = new RegExp(`^rep:(${courseIdAlternation(LEGACY_JAZZ)}):(.+)$`);
@@ -76,7 +76,8 @@ export const stdTier = (s: Pick<StandardEntry, 'group' | 'level'>): RepTier => (
 const stars = (level: number): string => '★'.repeat(Math.max(1, Math.min(5, level)));
 
 const stdTitle = (s: StandardEntry): Bi => {
-  const whole = s.part.en.startsWith('Whole');
+  // (a title that already says its part, "Chameleon (vamp)", does not say it twice)
+  const whole = s.part.en.startsWith('Whole') || s.title.en.toLowerCase().includes(s.part.en.toLowerCase());
   return { en: whole ? s.title.en : `${s.title.en} (${s.part.en})`, he: whole ? s.title.en : `${s.title.en} (${s.part.he})` };
 };
 
@@ -260,11 +261,15 @@ export function pieceActions(e: Pick<LibEntry, 'ref' | 'item' | 'std'>, course: 
   // comp it, as a direct action, unless one of the piece's own ways already comps it
   const compWay = (e.item?.ways ?? []).some((w) => w.k === 'chartDrill' || w.k === 'guitarStd' || w.k === 'bassStd');
   if (hasChart && !compWay && TECH_COURSES.includes(course)) {
-    const way: RepWay | undefined = std ? (course === 'keys' ? { k: 'chartDrill', std, voicing: 'rootless', rhythm: 'charleston' } : course === 'guitar' ? { k: 'guitarStd', std } : { k: 'bassStd', std }) : undefined;
-    if (way || course === 'keys' || (e.ref.kind === 'tune' && (course !== 'guitar' || guitarStrummable(realTuneById(e.ref.id)!)))) out.push({ k: 'comp', ...(way ? { way } : {}) });
+    // comping: both hands on a chart, strummed chords on a neck, or a bass line
+    const p = courseProfile(course);
+    const two = p?.hands === 2;
+    const chords = !two && p?.voices === 'many';
+    const way: RepWay | undefined = std ? (two ? { k: 'chartDrill', std, voicing: 'rootless', rhythm: 'charleston' } : chords ? { k: 'guitarStd', std } : { k: 'bassStd', std }) : undefined;
+    if (way || two || (e.ref.kind === 'tune' && (!chords || guitarStrummable(realTuneById(e.ref.id)!)))) out.push({ k: 'comp', ...(way ? { way } : {}) });
   }
   // a real-music tune on the drums: its sections as a song form with the band (drumSong.ts)
-  if (hasChart && course === 'drums' && e.ref.kind === 'tune') out.push({ k: 'comp' });
+  if (hasChart && courseKind(course) === 'kit' && e.ref.kind === 'tune') out.push({ k: 'comp' });
   if (hasChart && IMPROV_COURSES.includes(course)) out.push({ k: 'improvise' });
   if (hasChart && TECH_COURSES.includes(course)) out.push({ k: 'technique' });
   // transcribe a phrase: standards and songs, in the instrument courses
@@ -388,6 +393,6 @@ export function repDueKey(history: HistLike[] | undefined, course: RepCourse, to
 /** The instrument course a piece's own drills (its melody, transcribing it) run in: the piece's course when it is the
  *  piano, the guitar or the bass, else the active one of those, else the piano. */
 export function pieceDrillCourse(pieceCourse: string | undefined, active: string | undefined): 'keys' | 'guitar' | 'bass' {
-  const inst = (c: string | undefined): c is 'keys' | 'guitar' | 'bass' => c === 'keys' || c === 'guitar' || c === 'bass';
+  const inst = (c: string | undefined): c is 'keys' | 'guitar' | 'bass' => (TECH_COURSES as string[]).includes(c ?? '');
   return inst(pieceCourse) ? pieceCourse : inst(active) ? active : 'keys';
 }

@@ -7,7 +7,7 @@
 // learner's level + 1, and never under the learner's own level. A step above that (an empty level skipped) reads its own.
 
 import { rungTiersOf } from '../techniqueAreas';
-import { SUB_AREA, STEP_SUB, type PianoSubId } from '../subAreas';
+import { courseOfSub, STEP_SUB, SUB_AREA, SUB_COURSE, type SubId } from '../subAreas';
 import { contentTier } from '../contentTier';
 import { FORM_NEW_AT, keySet, keyTableOf } from './keySets';
 
@@ -16,7 +16,7 @@ const KEPT = new Map<string, readonly number[] | null>();
 
 /** The level whose key set a step is planned in, for a learner at `gate` in its sub-area. */
 export function plannedKeyLevel(levelId: string, tier: number, gate: number): number {
-  const counts = [tier, ...rungTiersOf('keys', levelId, tier)].filter((t) => t <= gate + 1);
+  const counts = [tier, ...rungTiersOf(courseOfSub(STEP_SUB[levelId]) ?? SUB_COURSE, levelId, tier)].filter((t) => t <= gate + 1);
   return counts.length ? Math.max(gate, ...counts) : tier;
 }
 
@@ -25,14 +25,14 @@ export function plannedKeyLevel(levelId: string, tier: number, gate: number): nu
  * instrument's; a piece, a sung item). Touch and Time have no key set of their own (no key is required there): what the plan
  * picks for them reads the technique keys of the level, so a beginner's balance exercise is not in D♭ either. `at`: a step named by its sub-area and level (a lick of the library).
  */
-export function plannedKeys(levelId: string, minor: boolean, gate: number, at?: { sub: PianoSubId; tier: number }): readonly number[] | null {
+export function plannedKeys(levelId: string, minor: boolean, gate: number, at?: { sub: SubId; tier: number }): readonly number[] | null {
   const tag = at ? `${at.sub}@${at.tier}|${minor}|${gate}` : `${levelId}|${minor}|${gate}`;
   let v = KEPT.get(tag);
   if (v === undefined) KEPT.set(tag, (v = keysFor(levelId, minor, gate, at)));
   return v;
 }
-function keysFor(levelId: string, minor: boolean, gate: number, at?: { sub: PianoSubId; tier: number }): number[] | null {
-  const sub = at?.sub ?? (STEP_SUB[levelId] as PianoSubId | undefined);
+function keysFor(levelId: string, minor: boolean, gate: number, at?: { sub: SubId; tier: number }): number[] | null {
+  const sub = at?.sub ?? (STEP_SUB[levelId] as SubId | undefined);
   const tier = at?.tier ?? contentTier(levelId);
   if (!sub || tier === null || tier === undefined) return null;
   const kind = SUB_AREA[sub].keyKind;

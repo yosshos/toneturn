@@ -11,7 +11,8 @@ import { families, itemTargetBpm } from '../src/engine/drills/plan';
 import { coachAfter, coachStart, coachTake, type CoachState, type CoachTake } from '../src/engine/drills/coach';
 import { applyTake, newItem } from '../src/engine/drills/ladder';
 import { withStageTake } from '../src/engine/drills/rubato';
-import { bandOfBpm, thresholds } from '../src/engine/drills/analyze';
+import { bandOfBpm, keyPcOf, thresholds } from '../src/engine/drills/analyze';
+import { spellIn } from '../src/engine/aids';
 import { withCeiling } from '../src/engine/drills/itemStatus';
 import { DEFAULT_DRILL_SETTINGS, type ItemState, type TakeMetrics } from '../src/engine/drills/types';
 import { keySessionLadder, MAELZEL, stepCap, subDrill, stagePassed } from '../src/engine/drills/stages';
@@ -19,7 +20,7 @@ import { chalDraw, chalTarget, gradedUp, isRaise } from '../src/engine/drills/ke
 import { CHAL_SURE_TAU, chalTau } from '../src/engine/challenge';
 import type { ThinClick } from '../src/engine/drills/coach';
 import { generate } from '../src/engine/drills/generate';
-import type { DrillSpec } from '../src/engine/drills/types';
+import type { Drill, DrillSpec } from '../src/engine/drills/types';
 import type { FamilyDef } from '../src/engine/drills/generate';
 
 const fams = families('piano');
@@ -420,11 +421,12 @@ describe('key session 2: second review (2026-11-25)', () => {
   });
 
   it('S7: harmonic minor spells its leading tone as a sharp or natural (A, D, G, C, F, E♭ minor)', () => {
-    for (const [key, lt] of [[9, 8], [2, 1], [7, 6], [0, 11], [5, 4], [3, 2]] as const) {
+    const named = (d: Drill, pc: number) => [...new Set(d.notes.filter((n) => n.pitch % 12 === pc).map((n) => { const s = spellIn(n.pitch, keyPcOf(d.keySig), d.sharps); return n.spell ?? s.letter + (s.acc === 1 ? '♯' : s.acc === -1 ? '♭' : ''); }))];
+    for (const [key, lt, name] of [[9, 8, 'G♯'], [2, 1, 'C♯'], [7, 6, 'F♯'], [0, 11, 'B'], [5, 4, 'E'], [3, 2, 'D']] as const) {
       const sc = generate({ family: 'scales', kind: 'scale', key, hands: 'R', octaves: 1, minor: true, scale: 'harmonic' } as DrillSpec);
       const hm = generate({ family: 'k-sharm', kind: 'hl-3b', key, hands: 'R', option: 7, minor: true, scale: 'harmonic' } as DrillSpec);
-      expect(sc.sharps).toEqual([lt]);
-      expect(hm.sharps).toEqual([lt]);
+      expect(named(sc, lt)).toEqual([name]);
+      expect(named(hm, lt)).toEqual([name]);
     }
   });
 
