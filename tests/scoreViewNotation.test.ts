@@ -107,7 +107,8 @@ describe('dynamics and hairpins survive on the shared staff (notation fidelity)'
     const s = sv();
     expect(s).toMatch(/scoreDynamics\(piece, bars\[0\]\?\.index \?\? 0\)/);
     expect(s).toMatch(/dynAtOnset\.get\(onsetKey\(hand, abs\)\)/);
-    expect(s).toMatch(/const asExp = n0 \? notePerfOf\(n0\) : null;/);
+    // (of all the onset's notes: a sign on another note than the first was never drawn, 2026-12-24)
+    expect(s).toMatch(/const asExp = n0 \? onsetPerfOf\(e\.refs\.map\(\(r\) => pn\[r\]\)\) : null;/);
     expect(s).toMatch(/perfSpans\(its\.map\(\(x\) => x\.perf\), \{ openEnd \}\)/);
     expect(s).toMatch(/hairSeg: prev\.hairSeg, hairText: prev\.hairText/);
   });
