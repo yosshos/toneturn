@@ -273,6 +273,8 @@ export const STAGE_LIMITS = {
   novelty: 0.7,
   /** The longest silence (bars) before it reads as a broken line (rest bars of the stage excepted). */
   gapBars: 3,
+  /** A last bar whose last note is held this long (beats; at most the bar) is the ending, not a thin bar (A5 §5 fault 4, M5: two beats to the end). */
+  finalLong: 2,
 } as const;
 
 /** The pitch classes that count as inside over a chord: the scale shown, and what the app itself gave over it. The one list the measure,
@@ -662,20 +664,24 @@ export function measureStage(g: StageGoal, bpm: number, played: readonly PlayedN
   let restLeft = restsAllowed(g, meter);
   let prevCnt = -1;
   let prevEnd0 = -1;
+  const lastEnd = g.windows.length ? g.windows[g.windows.length - 1][1] : 0;
   for (const [a, z] of g.windows) {
     if (Math.abs(a - prevEnd0) > EPS) prevCnt = -1;
     for (let b = a; b < z - EPS; b += meter) {
-      const cnt = ns.filter((n) => n.beat >= b - 0.25 && n.beat < b + meter - 0.25).length;
+      const inBar = ns.filter((n) => n.beat >= b - 0.25 && n.beat < b + meter - 0.25);
+      const cnt = inBar.length;
+      // the take's last bar may hold one long note (a held tonic): it is the ending, never a thin bar (fault 4, 2026-12-25)
+      const finalLong = b + meter >= lastEnd - EPS && cnt > 0 && inBar[inBar.length - 1].dur >= Math.min(STAGE_LIMITS.finalLong, meter) - EPS;
       // a rest bar: fully silent, right after a phrase (a bar with notes), within the 1-in-4 allowance
       const rest = cnt === 0 && cnt < g.minPerBar && prevCnt > 0 && restLeft > 0;
       const own = opts.lick?.find((l) => l.from <= b + EPS && l.to >= b + meter - EPS);
-      const min = own ? Math.min(g.minPerBar, own.on.filter((x) => x >= b - 0.25 && x < b + meter - 0.25).length) : g.minPerBar;
+      const min = Math.min(own ? Math.min(g.minPerBar, own.on.filter((x) => x >= b - 0.25 && x < b + meter - 0.25).length) : g.minPerBar, finalLong ? 1 : Infinity);
       if (cnt < min) {
         if (rest) restLeft--;
         else (thinBars++, thinAt.push(Math.round(b / meter) + 1));
       }
       if (rest) restStarts.push(b);
-      else if (cnt < shadowMin) thinShadow++;
+      else if (cnt < (finalLong ? Math.min(shadowMin, 1) : shadowMin)) thinShadow++;
       prevCnt = cnt;
     }
     prevEnd0 = z;
