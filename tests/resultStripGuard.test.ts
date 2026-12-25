@@ -8,9 +8,7 @@ import { describe, expect, it } from 'vitest';
 const files = (d: string): string[] => readdirSync(d).flatMap((f) => { const p = join(d, f); return statSync(p).isDirectory() ? files(p) : [p]; });
 const SRC = files('src').filter((f) => /\.(tsx?|css)$/.test(f)).map((f) => ({ f: f.replace(/\\/g, '/'), s: readFileSync(f, 'utf8') }));
 const code = (s: string) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
-// (dev/PauseMock.tsx: the owner-approved mockup of the pause strip, #/dev/pausemock: it draws the kit's classes on purpose, to be seen; no screen does)
-const MOCKUP = 'src/ui/dev/PauseMock.tsx';
-const has = (re: RegExp) => SRC.filter((x) => x.f !== MOCKUP && re.test(code(x.s))).map((x) => x.f);
+const has = (re: RegExp) => SRC.filter((x) => re.test(code(x.s))).map((x) => x.f);
 
 describe('one result element', () => {
   it('the old ones are gone: the toast, the hands-free bar, the level test bar and review, the verdict medal', () => {
