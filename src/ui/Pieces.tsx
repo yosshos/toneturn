@@ -42,6 +42,7 @@ import { bookWithEvents, paceOf, type RateBook } from '../engine/mastery/learner
 import { pieceSyncKey } from '../engine/piece/pieceMerge';
 import { PHRASES, SPOT_LINES } from '../engine/drills/coachPhrases';
 import { barLabel, chunkDrill } from '../engine/piece/toDrill';
+import { missedBar } from '../engine/piece/judge';
 import { readingTierOfDrill } from '../engine/measure/readingTier';
 import { hasJump, passOf, repeatStyleFor, withoutRepeats } from '../engine/piece/repeats';
 import { myPieces, standingOf, type ContinueRow, type MyPieceRow } from '../engine/piece/continue';
@@ -495,8 +496,8 @@ export function briefOf(ft: FlowTask, p: Piece, lang: 'en' | 'he', inst: PieceIn
 export interface AfterTake {
   /** What the take measured (the graded notes, its accuracy, the pass bar) — the line names it with the verdict. */
   measure?: { total: number; acc: number; bar: number };
-  /** The strip's own facts: the graded notes, the notes to fix by bar (0-based), the grader's word, and whether the time was judged. */
-  strip?: { total: number; bars: Record<number, number>; graded?: TakeMetrics['verdict']; timed: boolean };
+  /** The strip's own facts: the graded notes, the notes to fix by bar (0-based), the grader's word, and whether the time was judged. `worst`: the bar it names (engine/piece/judge.ts missedBar: the button and the next task name the same one). */
+  strip?: { total: number; bars: Record<number, number>; graded?: TakeMetrics['verdict']; timed: boolean; worst?: number | null };
   /** The strip's words, when they are not read from the bars (a take made of stops). */
   words?: ResultWords;
   /** The passage the coach moved on from without a clean take (it comes back later). */
@@ -1948,8 +1949,10 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
     return { what: { en: words('en'), he: words('he') }, bpm: f.pre ? null : t.tempo, unit: '♩', noClick: !!f.pre };
   };
   const stripOf = (tin: TransitionIn, parts: readonly string[], nft: FlowTask, o: AfterTake) => {
-    const bars = Object.entries(o.strip?.bars ?? {}).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1] || Number(a[0]) - Number(b[0]));
-    const at = bars[0] ? { bar: { en: barLabel(p, Number(bars[0][0]), Number(bars[0][0]), 'en'), he: barLabel(p, Number(bars[0][0]), Number(bars[0][0]), 'he') }, n: bars[0][1] } : null;
+    // (the bar named: the take's own pick when it has one, else the bar with the most notes to fix, the lowest on a tie)
+    const sb = o.strip?.bars ?? {};
+    const wb = o.strip?.worst ?? missedBar({ barErrors: sb });
+    const at = wb !== null && (sb[wb] ?? 0) > 0 ? { bar: { en: barLabel(p, wb, wb, 'en'), he: barLabel(p, wb, wb, 'he') }, n: sb[wb] } : null;
     const w = o.words ?? pieceWords({ clean: tin.clean, graded: o.strip?.graded, wrong: tin.wrong, total: o.strip?.total ?? 0, timed: !!o.strip?.timed, worst: at, issue: tin.issue, recovery: tin.recovery });
     // (what the coach said beyond the strip's own words: its step, why the next take is slower)
     const why = tin.down && !tin.last && tin.down !== 'miss' && !tin.downNamed ? DOWN_LINES[tin.down][lang] : null;
@@ -2289,9 +2292,8 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
     const m = out.m;
     const played = out.played;
     // "Listen to bar N": a missed timed take's worst bar (its errors by bar), heard as written and as played
-    const be = out.res.barErrors;
-    const worst = be ? Object.entries(be).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1] || Number(a[0]) - Number(b[0]))[0] : undefined;
-    setMissBar(!out.clean && out.kind !== 'pre' && worst ? { bar: typeof out.res.errorBar === 'number' && (be?.[out.res.errorBar] ?? 0) > 0 ? out.res.errorBar : Number(worst[0]), bpm: task.tempo } : null);
+    const worst = missedBar(out.res);
+    setMissBar(!out.clean && out.kind !== 'pre' && worst !== null ? { bar: worst, bpm: task.tempo } : null);
     setLast(m);
     setLastTask(task);
     setTouchLn(m0.stopped ? null : touchLineOf(out, task));
@@ -2300,7 +2302,7 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
     // owner 2026-12-21: the line after a take names what it measured against the bar (CLEAN_ACC: the one pass rule, read here)
     const nTot = Object.values(out.res.barNotes ?? {}).reduce((a, b) => a + b, 0);
     // (SPEC-STOPPED-TAKES: a take made of stops says that, in the drills' own words, and not a count of its last try's bars)
-    const said: AfterTake = m0.stopped ? { take: true, wrong: 0, clean: false, issue: out.why, words: takeWords(m) } : { take: true, wrong: out.res.errors?.n ?? w.wrong, clean: out.clean, strip: { total: nTot || drill.notes.length, bars: w.wrongBars, graded: m.verdict, timed: out.kind !== 'pre' && m.timingSD !== null && !m.latUncal }, ...(nTot > 0 ? { measure: { total: nTot, acc: out.res.acc, bar: CLEAN_ACC } } : {}) };
+    const said: AfterTake = m0.stopped ? { take: true, wrong: 0, clean: false, issue: out.why, words: takeWords(m) } : { take: true, wrong: out.res.errors?.n ?? w.wrong, clean: out.clean, strip: { total: nTot || drill.notes.length, bars: out.kind !== 'pre' && worst !== null ? out.res.barErrors! : w.wrongBars, ...(out.kind !== 'pre' && worst !== null ? { worst } : {}), graded: m.verdict, timed: out.kind !== 'pre' && m.timingSD !== null && !m.latUncal }, ...(nTot > 0 ? { measure: { total: nTot, acc: out.res.acc, bar: CLEAN_ACC } } : {}) };
     if (out.kind === 'pre') {
       noteDetail(m, played, out.res, out.clean, out.whyEn, bpm);
       // review 3 N3: a counted pass with a pink note is not "clean" here either
