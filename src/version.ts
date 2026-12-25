@@ -18,6 +18,12 @@ export interface ChangeEntry {
 /** Newest first. Keep entries short and player-facing. */
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.269.0',
+    date: '2026-12-25',
+    en: ['Improvisation is judged as a line: it must move mostly by step and recover after a leap, and a line you played before does not pass again; the tempo holds when that is the only fault', 'Level test: a sub-area fails only after three failed takes, a failed sub-area holds its area, and what you reached before stays', 'A level with no exercise yet is never counted as a failure', 'Sub-area names stay in English in every language', 'Classical guitar players get harmonic minor back', 'A practice block never holds the same exercise twice', 'A late thumb after a crossing is found again', 'Recorded strings are ready for the classical backings to come'],
+    he: ['אלתור נשפט כקו: רובו בצעדים, עם חזרה אחרי קפיצה, וקו שכבר ניגנת לא עובר שוב; הטמפו נשמר כשזו הטעות היחידה', 'מבחן הרמה: תת־תחום נכשל רק אחרי שלושה טייקים, תת־תחום שנכשל מעכב את התחום, ומה שהושג קודם נשאר', 'רמה שאין בה עדיין תרגיל לא נחשבת כישלון', 'שמות תתי־התחומים נשארים באנגלית בכל שפה', 'גיטריסטים במסלול הקלאסי מקבלים בחזרה את המינור ההרמוני', 'בלוק אימון לא מכיל אותו תרגיל פעמיים', 'איחור של האגודל אחרי מעבר אצבע מזוהה שוב', 'כלי קשת מוקלטים מוכנים לליווי הקלאסי שיבוא'],
+  },
+  {
     version: '0.268.0',
     date: '2026-12-25',
     en: ['A new Repertoire page: your level and what is in progress in one strip, the pieces by level', 'Grading says in plain words what was measured; wrong, missing and extra notes are counted apart; free time has no late notes', 'A swung take is told so and keeps the tempo; the first swing is the triplet one', 'New players: choose your track, set a daily goal, and start the level test at Level 0', 'The level test measures by your track and says not yet checked instead of a zero', 'Pieces: two failed takes offer one hand alone, and you can choose a hand at any time', 'Chopin Prelude Op. 28 No. 4 bar 16 corrected; written grace notes are no longer counted wrong'],
