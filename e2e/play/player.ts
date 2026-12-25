@@ -536,10 +536,10 @@ export async function startPending(): Promise<{ by: 'note' | 'pedal' | 'nothing'
   return { by: up() ? 'pedal' : 'nothing', saysNote };
 }
 /** A piece's untimed bars (each group waits for the player). */
-export async function playWait(): Promise<{ groups: number; ended: boolean }> {
+export async function playWait(): Promise<{ groups: number; ended: boolean; /** Page ms of the last group's key: the pass ends there (the app's result line comes after it, not after the wait below). */ lastAt: number }> {
   type Note = { bar: number; start: number; midi: number; staff?: string; hand?: string; tie?: string };
   const p = findFiber((f) => !!(f.memoizedProps?.piece as { notes?: unknown } | undefined)?.notes && 'onMarks' in f.memoizedProps! && 'onLeft' in f.memoizedProps!)?.memoizedProps as { piece: { notes: Note[] }; from: number; to: number; hand?: string } | undefined;
-  if (!p) return { groups: 0, ended: false };
+  if (!p) return { groups: 0, ended: false, lastAt: performance.now() };
   const ns = p.piece.notes.filter((n) => n.bar >= p.from && n.bar <= p.to && (!p.hand || n.hand === p.hand || n.staff === p.hand));
   const starts = [...new Set(ns.map((n) => n.start))].sort((a, b) => a - b);
   const there = () => !!document.querySelector('[data-wait-mode]');
@@ -552,9 +552,9 @@ export async function playWait(): Promise<{ groups: number; ended: boolean }> {
     groups++;
     await sleep(110);
   }
-  const w1 = performance.now();
-  while (there() && performance.now() - w1 < 6000) await sleep(30);
-  return { groups, ended: !there() };
+  const lastAt = performance.now();
+  while (there() && performance.now() - lastAt < 6000) await sleep(30);
+  return { groups, ended: !there(), lastAt };
 }
 /** Answer the ear question: the right one, by its tile when it has one. */
 export function answerLesson(right = true): string {

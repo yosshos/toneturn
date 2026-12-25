@@ -295,7 +295,7 @@ export class Run {
         await this.link(l.wait, 0, Date.now(), presses);
         const r = await this.in('playWait');
         this.log(`untimed "${l.wait}": ${r.groups} groups played, ${r.ended ? 'ended' : 'STILL OPEN'}`);
-        await this.collect({ title: '', id: this.lastId, kind: 'untimed', itemId: l.wait, bpm: 0, dense: 1, zero: 0, sent: r.groups, wrong: 0, improvised: false, late: 0, sd: 0, slips: '', lastAt: 0, endedAt: await page.evaluate(() => performance.now()) }, { how: 'clean' }, presses);
+        await this.collect({ title: '', id: this.lastId, kind: 'untimed', itemId: l.wait, bpm: 0, dense: 1, zero: 0, sent: r.groups, wrong: 0, improvised: false, late: 0, sd: 0, slips: '', lastAt: 0, endedAt: r.lastAt }, { how: 'clean' }, presses);
         presses = [];
         active();
         if (o.takes && k >= o.takes) return { why: 'takes' };
