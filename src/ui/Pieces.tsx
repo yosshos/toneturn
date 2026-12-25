@@ -101,7 +101,7 @@ import { HELD_EVIDENCE_MS, keepHeldEvidence, setPieceEvidence } from '../cloud/e
 import { LineIcon } from './LineIcon';
 import { piecePartErrors, pieceTake, preferNoRepeats, type PieceTakeIn } from '../engine/piece/take';
 import { analyzeTake } from '../engine/drills/analyze';
-import { fadeTouch, grossLine, musicStageLine, secondMarkOpen, touchFeedback, touchVerdict, watchLine, type TouchSaid } from '../engine/piece/touchLayer';
+import { fadeTouch, grossLine, musicStageLine, secondMarkOpen, touchFeedback, touchMissLine, touchVerdict, watchLine, type TouchSaid } from '../engine/piece/touchLayer';
 import { MUSIC_FROM } from '../engine/piece/stages';
 import { layerGo } from './PieceDone';
 import type { TouchLine } from '../engine/drills/types';
@@ -2296,13 +2296,17 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
     setMissBar(!out.clean && out.kind !== 'pre' && worst !== null ? { bar: worst, bpm: task.tempo } : null);
     setLast(m);
     setLastTask(task);
-    setTouchLn(m0.stopped ? null : touchLineOf(out, task));
+    // hostile review finding 1: a clean take whose dynamics or touch the graders measured as missed says so on the result line (the verdict
+    // and the limits are theirs and unchanged); the once-a-visit touch line below it would only repeat it
+    const touchMiss = !m0.stopped && out.clean && out.kind === 'rep' && inst.musicGraded(out.src) && task.tempo >= MUSIC_FROM * plan.target ? touchMissLine(out.m.touch, lvl, voicing, p, task.from) : null;
+    const tl = m0.stopped ? null : touchLineOf(out, task);
+    setTouchLn(touchMiss ? null : tl);
     const w = colour(m, task.from);
     record({ durMs: takeMs(task.from, task.to, bpm), kind: out.kind, chunk: task.chunk, from: task.from, to: task.to, tempo: out.kind === 'pre' ? 0 : task.tempo, clean: out.clean, acc: out.res.acc, wrongBars: w.wrongBars, issue: out.issue ?? null }, out.src);
     // owner 2026-12-21: the line after a take names what it measured against the bar (CLEAN_ACC: the one pass rule, read here)
     const nTot = Object.values(out.res.barNotes ?? {}).reduce((a, b) => a + b, 0);
     // (SPEC-STOPPED-TAKES: a take made of stops says that, in the drills' own words, and not a count of its last try's bars)
-    const said: AfterTake = m0.stopped ? { take: true, wrong: 0, clean: false, issue: out.why, words: takeWords(m) } : { take: true, wrong: out.res.errors?.n ?? w.wrong, clean: out.clean, strip: { total: nTot || drill.notes.length, bars: out.kind !== 'pre' && worst !== null ? out.res.barErrors! : w.wrongBars, ...(out.kind !== 'pre' && worst !== null ? { worst } : {}), graded: m.verdict, timed: out.kind !== 'pre' && m.timingSD !== null && !m.latUncal }, ...(nTot > 0 ? { measure: { total: nTot, acc: out.res.acc, bar: CLEAN_ACC } } : {}) };
+    const said: AfterTake = m0.stopped ? { take: true, wrong: 0, clean: false, issue: out.why, words: takeWords(m) } : { take: true, wrong: out.res.errors?.n ?? w.wrong, clean: out.clean, ...(touchMiss ? { words: { verdict: 'clean' as const, line: touchMiss, count: null } } : {}), strip: { total: nTot || drill.notes.length, bars: out.kind !== 'pre' && worst !== null ? out.res.barErrors! : w.wrongBars, ...(out.kind !== 'pre' && worst !== null ? { worst } : {}), graded: m.verdict, timed: out.kind !== 'pre' && m.timingSD !== null && !m.latUncal }, ...(nTot > 0 ? { measure: { total: nTot, acc: out.res.acc, bar: CLEAN_ACC } } : {}) };
     if (out.kind === 'pre') {
       noteDetail(m, played, out.res, out.clean, out.whyEn, bpm);
       // review 3 N3: a counted pass with a pink note is not "clean" here either
@@ -2342,7 +2346,7 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
     // first one that was not clean (or moved the beat) is named, unless a bigger moment has the line
     const topK = coachPick(coachEvs)[0]?.k;
     const ornNote = out.clean && out.ornWhy && !(topK && ['allOpen', 'pieceFull', 'pieceDone', 'fullRun', 'ornStep', 'challenge', 'chalDone'].includes(topK)) ? out.ornWhy : null;
-    after(out.plan, out.flow, learnedLn ?? fl0 ?? ornNote ?? coachLine(coachEvs, lang, p, out.plan, w.wrong), { ...said, back: (() => { const pk = coachEvs.find((e) => e.k === 'park'); return pk && pk.k === 'park' ? { from: pk.from, to: pk.to } : coachEvs.some((e) => e.k === 'rotate') ? { from: task.from, to: task.to } : null; })(), issue: out.why, recovery: out.recovery?.[lang] ?? null, rest: coachEvs.some((e) => e.k === 'rest'), bars: fl0 ? null : coachBars(coachEvs, out.plan), own: !fl0 && coachEvs.some((e) => SPOT_OWN.has(e.k)), downNamed: !fl0 && namesDown(coachEvs), stepLine: announcesNext(flowEvs) });
+    after(out.plan, out.flow, learnedLn ?? fl0 ?? ornNote ?? ((cl) => (touchMiss && cl === PHRASES.challenge[lang] ? null : cl))(coachLine(coachEvs, lang, p, out.plan, w.wrong)), { ...said, back: (() => { const pk = coachEvs.find((e) => e.k === 'park'); return pk && pk.k === 'park' ? { from: pk.from, to: pk.to } : coachEvs.some((e) => e.k === 'rotate') ? { from: task.from, to: task.to } : null; })(), issue: out.why, recovery: out.recovery?.[lang] ?? null, rest: coachEvs.some((e) => e.k === 'rest'), bars: fl0 ? null : coachBars(coachEvs, out.plan), own: !fl0 && coachEvs.some((e) => SPOT_OWN.has(e.k)), downNamed: !fl0 && namesDown(coachEvs), stepLine: announcesNext(flowEvs) });
   };
   // (SPEC-PRACTICE-LOOP P5: the learner's chosen bars are named as such, never "Next part" — 2026-12-11 review)
   const kindLabel = (t: Task) => (t.bps?.orn ? (hasOrn(plan) ? tx.orn : he ? 'מוסיפים את המגע' : 'Adding the touch') : t.bps?.why === 'chosen' ? tx.chosen : t.bps?.fix ? (he ? 'איפה שזה נשבר' : 'Where it broke') : t.kind === 'review' || t.bps?.why === 'review' ? tx.review : t.kind === 'trouble' ? tx.trouble : t.kind === 'seam' ? tx.seam : t.kind === 'join' ? tx.join : t.kind === 'spot' ? tx.spot : tx.chunk1);
