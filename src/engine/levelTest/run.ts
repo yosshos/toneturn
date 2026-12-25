@@ -461,7 +461,7 @@ const dedicatedLeft = (st: TestState, u: TestUnit): string[] => (u.passiveFrom?.
 /** A passive baseline is known: placed there, or dedicated takes for what other takes could not show. */
 function afterPassiveBase(st: TestState, _ctx: TestCtx, u: TestUnit, baseIdx: number): TestState {
   const left = dedicatedLeft(st, u);
-  if (!left.length) return setResult(st, u.key, { level: u.levels[baseIdx], how: 'passive' });
+  if (!left.length) return setResult(st, u.key, unasked(u, baseIdx));
   const run: UnitRun = st.units[u.key] ?? { game: newGame(u.levels.length, baseIdx), probes: [] };
   return { ...st, units: { ...st.units, [u.key]: { ...run, ded: { base: baseIdx, asked: 0, at: baseIdx } } } };
 }
@@ -520,6 +520,10 @@ function advance(st: TestState, ctx: TestCtx): TestState {
 /** §5.4: "Stop here" (between units) or the sitting cap: the sitting ends; the next one starts at the next unit. */
 export const stopHere = (st: TestState): TestState => ({ ...st, sitting: { ...st.sitting, ended: true }, pending: null });
 export const nextSitting = (st: TestState): TestState => ({ ...st, sitting: { n: st.sitting.n + 1, usedSec: 0, ended: false } });
+
+/** A passive unit with no take of its own: placed by its own measure in the others' takes. One without a measure (Balance, Pedal, Odd
+ *  meters: its baseline is only its area's level) was never asked, so it has no level: not yet checked (owner 2026-12-25). */
+const unasked = (u: TestUnit, i: number): UnitResult => (hasMeasure(u) ? { level: u.levels[i], how: 'passive' } : { level: null, how: 'notMeasured' });
 
 export type Step = { kind: 'probe'; probe: Probe; state: TestState } | { kind: 'sitting-end'; state: TestState } | { kind: 'done'; state: TestState };
 
@@ -586,7 +590,8 @@ export function nextProbe(st0: TestState, ctx: TestCtx): Step {
       const anchor = run.anchor ? u.anchors.find((a) => a.id === run!.anchor) : pickAnchor(view, L, ctx.use, st.seed);
       const pick = anchor ? chooseProbe(view, L, anchor, { use: ctx.use, seed: st.seed, asked: new Set(Object.values(st.units).flatMap((r) => r.probes.map((p) => p.step))) }) : null;
       if (!pick) {
-        st = setResult(st, key, { level: u.levels[d.base], how: 'passive' });
+        // (nothing to play at this level: after a missed take it is placed under what it missed)
+        st = setResult(st, key, d.asked ? { level: L, how: 'passive-low' } : unasked(u, d.base));
         continue;
       }
       const keyAsked = Object.values(st.units).flatMap((r) => r.probes.filter((p) => p.step === pick.step.id).map((p) => p.key ?? -1));

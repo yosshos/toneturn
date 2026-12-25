@@ -212,6 +212,8 @@ export interface AreaRow extends AreaLevel {
   placedSubs?: Partial<Record<SubId, number>>;
   /** Owner 2026-12-22, the piano: the placement of the sub-areas the test placed only through their area (one under the
    *  area's placed level; workingLevel.ts placedSubLevel). Never a sub-area `placedSubs` names. */
+  /** The sub-areas the level test found just starting (owner 2026-12-25: one caps its area, levelTest/result.ts justCap). */
+  placedJust?: string[];
   placedRest?: Partial<Record<SubId, number>>;
   /** Owner 2026-12-19 (docs/mock-repertoire-etudes.html): Repertoire's piece-fed sub-areas on the piano's classical track,
    *  Pieces then Études, each with its level, cells, need and whether it holds the Repertoire level yet. */
@@ -271,8 +273,8 @@ export interface AreaRound {
 
 /** Owner 2026-12-22: what the level test placed an area's sub-areas at (workingLevel.ts placedSubLevel): themselves
  *  (`placedSubs`), or only through the area (`placedRest`). */
-function placedOf(stored: AxisStore | null | undefined, course: CourseId, row: { area: string; placed: number | null }, own: (s: SubId) => number | null): Pick<AreaRow, 'placedSubs' | 'placedRest'> {
-  const p: PlacedArea = { t: row.placed, subs: stored?.placedSubs?.(course, row.area) ?? null, just: stored?.placedJust?.(course, row.area) ?? null };
+function placedOf(stored: AxisStore | null | undefined, course: CourseId, row: { area: string; placed: number | null }, own: (s: SubId) => number | null): Pick<AreaRow, 'placedSubs' | 'placedRest' | 'placedJust'> {
+  const p: PlacedArea = { t: row.placed, subs: stored?.placedSubs?.(course, row.area) ?? null, just: stored?.placedJust?.(course, row.area) ?? null, open: stored?.placedOpen?.(course, row.area) ?? null };
   const direct: Partial<Record<SubId, number>> = {};
   const rest: Partial<Record<SubId, number>> = {};
   for (const s of subAreasOf(course)) {
@@ -283,7 +285,7 @@ function placedOf(stored: AxisStore | null | undefined, course: CourseId, row: {
     if (p.subs?.[s.id] !== undefined) direct[s.id] = x;
     else rest[s.id] = Math.min(x, ...contentLevelsOf(s.id).slice(-1));
   }
-  return { ...(Object.keys(direct).length ? { placedSubs: direct } : {}), ...(Object.keys(rest).length ? { placedRest: rest } : {}) };
+  return { ...(Object.keys(direct).length ? { placedSubs: direct } : {}), ...(Object.keys(rest).length ? { placedRest: rest } : {}), ...(p.just?.length ? { placedJust: [...p.just] } : {}) };
 }
 
 /**

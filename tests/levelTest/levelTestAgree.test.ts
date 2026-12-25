@@ -83,13 +83,20 @@ describe('the area is its weakest placed unit (areaOutcomes)', () => {
     const out = areaOutcomes(units, results, ['']).find((a) => a.area === 'tech')!;
     expect(out.level['']).toBeLessThanOrEqual(2);
   });
-  it('a unit not placed (just starting, agreed, not reached) is outside it', () => {
+  it('a unit not placed (agreed, not reached) is outside it', () => {
     const results = {
       [tech[0].key]: { level: 6, how: 'own' as const },
       [tech[1].key]: { level: 1, how: 'agreed' as const },
-      [tech[2].key]: { level: null, how: 'just' as const },
+      [tech[2].key]: { level: null, how: 'notReached' as const },
     };
     const out = areaOutcomes(units, results, ['']).find((a) => a.area === 'tech')!;
     expect(out.level['']).toBeGreaterThanOrEqual(5);
+  });
+  // owner 2026-12-25: a unit that failed at its own first level was outside too; it caps the area one below the level the area asks it from
+  it('a unit just starting caps it one level below its own first level, and the level without it is kept beside', () => {
+    const results = { [tech[0].key]: { level: 6, how: 'own' as const }, [tech[2].key]: { level: null, how: 'just' as const } };
+    const out = areaOutcomes(units, results, ['']).find((a) => a.area === 'tech')!;
+    expect(out.level['']).toBe(Math.max(0, Math.max(tech[2].levels[0], tech[2].first ?? tech[2].levels[0]) - 1));
+    expect(out.open?.['']).toBeGreaterThanOrEqual(5);
   });
 });
