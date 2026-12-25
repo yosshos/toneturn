@@ -181,7 +181,8 @@ export const GAME_TIERS: Record<string, GameTierSpec> = {
   },
   'rush-fretboard': {
     game: 'rush-fretboard',
-    source: techIf((p) => !!p.neck, 'instrument/guitar-tech'),
+    // (not on a neck: the general instrument rating, never the guitar's technique)
+    source: techIf((p) => !!p.neck, 'instrument'),
     clear: 'rush',
     tiers: rushTiers({
       pp: { label: L('Natural notes, low strings', 'תווים טבעיים, מיתרים נמוכים'), rungs: r('fretboard', 1) },

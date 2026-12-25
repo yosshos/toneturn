@@ -19,7 +19,7 @@
 // API: `keySet(sub, level, form, newAt?)` → pitch classes; `keyRefs(sub, level)` → the union with modes;
 // `roundKeyCount(n)` (Q9); `keyId` / `keyLabel` for display data.
 
-import { SUB_AREA, type PianoSubId } from '../subAreas';
+import { SUB_AREA, type SubAreaDef, type SubId } from '../subAreas';
 import { keyShortName } from '../keyNames';
 
 /** A key: its tonic pitch class (0 = C) and mode. */
@@ -115,28 +115,9 @@ export const FORM_NEW_AT: Readonly<Record<string, 6 | 7 | 8>> = {
   'k-mmhm-21': 8, // whole-tone
 };
 
-type KeyKind = 'T' | 'H' | 'I' | 'R';
-/** Which table a key-based sub-area reads (SPEC §4.2); null = key-free (no key set). */
-export function keyTableOf(sub: PianoSubId): KeyKind | null {
-  if (SUB_AREA[sub].keyKind !== 'key') return null;
-  // the Solo piano sub-areas (bass, LH harmony, harmonize, chord melody) read the harmony table
-  if (SUB_AREA[sub].area === 'solo') return 'H';
-  switch (sub) {
-    case 'build':
-    case 'connect':
-    case 'melodic':
-    case 'harmonic':
-      return 'H';
-    case 'reading':
-      return 'R';
-    case 'comping':
-    case 'vocabulary':
-    case 'lines':
-      return 'I';
-    default:
-      return 'T'; // scales, arpeggios, fingers, hands, transpose
-  }
-}
+type KeyKind = NonNullable<SubAreaDef['keys']>;
+/** Which table a key-based sub-area reads (SPEC §4.2; its own `keys`, the scale keys unless it says otherwise); null = key-free. */
+export const keyTableOf = (sub: SubId): KeyKind | null => (SUB_AREA[sub].keyKind === 'key' ? (SUB_AREA[sub].keys ?? 'T') : null);
 
 const TABLE: Record<KeyKind, typeof K_T> = { T: K_T, H: K_H, I: K_I, R: K_R };
 /** Levels past 8 (beyond Level 8) read L8's set. */
@@ -147,7 +128,7 @@ const clampL = (level: number): number => Math.max(0, Math.min(8, Math.floor(lev
  * form is new at that ABRSM grade (FORM_NEW_AT): at that level the grade's four keys, above it the ordinary set (all 12).
  * Empty for a key-free sub-area.
  */
-export function keySet(sub: PianoSubId, level: number, form: FormId = 'major', newAt?: number): number[] {
+export function keySet(sub: SubId, level: number, form: FormId = 'major', newAt?: number): number[] {
   const k = keyTableOf(sub);
   if (!k) return [];
   const L = clampL(level);
@@ -157,7 +138,7 @@ export function keySet(sub: PianoSubId, level: number, form: FormId = 'major', n
 }
 
 /** The whole set (both forms) of a sub-area at a level, majors first. */
-export const keyRefs = (sub: PianoSubId, level: number): KeyRef[] => [...keySet(sub, level, 'major').map((pc) => ({ pc, minor: false })), ...keySet(sub, level, 'minor').map((pc) => ({ pc, minor: true }))];
+export const keyRefs = (sub: SubId, level: number): KeyRef[] => [...keySet(sub, level, 'major').map((pc) => ({ pc, minor: false })), ...keySet(sub, level, 'minor').map((pc) => ({ pc, minor: true }))];
 
 /** SPEC §4.3 / Q9: the round samples 2 keys when the largest set in play has ≤ 3 keys, else 3. */
 export const roundKeyCount = (setSize: number): number => (setSize <= 3 ? 2 : 3);

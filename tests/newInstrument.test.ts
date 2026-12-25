@@ -1,10 +1,14 @@
 // AUDIT-UNIFY-FINAL W6: an instrument is a registry row. A made-up one — a melodica: a keyboard, one note at a time, heard by
-// the microphone — is added here as a row (its instrument, its course) and as content (one family of two levels), and walked
-// through the engine with no line of code anywhere else: drill generation, a take's verdict, the tempo step, the planner and
-// the level. What a row and content can NOT do yet is pinned at the end, each blocker by name, so the list shrinks in the open.
+// the microphone — is added here as rows (its instrument, its course) and as content (two families, its area with two
+// sub-areas, its key ladder), and walked through the engine with no line of code anywhere else: drill generation, a take's verdict, the
+// tempo step, the planner, the key ladder, the level of a step, of a sub-area, of the area and of the course, and its level test. What
+// rows and content can NOT do yet is pinned at the end, each blocker by name, so the list shrinks in the open.
 import { describe, expect, it, vi } from 'vitest';
 import type { DrillSettings, FamilyId, ItemState, PlayedNote } from '../src/engine/drills/types';
-import type { GuitarFamilyDef } from '../src/engine/drills/guitar';
+import type { FamilyDef } from '../src/engine/drills/generate';
+import type { TopRung } from '../src/engine/drills/ladders';
+import type { AxisStore } from '../src/engine/progressSources';
+import type { SubId } from '../src/engine/subAreas';
 import type { LickInstrument } from '../src/engine/licks';
 import type { CourseId } from '../src/engine/registry';
 
@@ -26,25 +30,47 @@ vi.mock('../src/engine/registry/index', async (orig) => {
       counts: { skill: 'instrument', line: 'instrument/melodica-tech', tech: 'instrument/melodica-tech' },
     },
   };
-  const course = { ...reg.COURSE_DEFS.guitar, beta: true, modes: [{ id: 'melodica', instrument: 'melodica', name: melodica.name, fromSetting: null }], familyPrefixes: ['m-'], tracks: ['jazz'] };
+  const course = { ...reg.COURSE_DEFS.guitar, beta: true, modes: [{ id: 'melodica', instrument: 'melodica', name: melodica.name, fromSetting: null, families: [] }], familyPrefixes: ['m-'], tracks: ['jazz'] };
   return {
     ...reg,
     INSTRUMENT_IDS: [...reg.INSTRUMENT_IDS, 'melodica'],
     INSTRUMENT_DEFS: { ...reg.INSTRUMENT_DEFS, melodica },
     COURSE_IDS: [...reg.COURSE_IDS, 'melodica'],
     COURSE_DEFS: { ...reg.COURSE_DEFS, melodica: course },
+    // (the row file's own lookup reads the file's rows, which a mock does not reach: `piece: null` above, said again)
+    pieceInstOfCourse: (c: CourseId) => ((c as string) === 'melodica' ? null : reg.pieceInstOfCourse(c)),
   };
 });
-// ── the content: one family beside the others in the written catalogue ──
-vi.mock('../src/engine/drills/guitar', async (orig) => {
-  const mod = await orig<typeof import('../src/engine/drills/guitar')>();
+// ── the content: its families, its row (areas, sub-areas, shares), its key ladder ──
+vi.mock('../src/engine/drills/catalogue', async (orig) => {
+  const mod = await orig<typeof import('../src/engine/drills/catalogue')>();
   const t = (en: string) => ({ en, he: en });
-  const level = (n: number, octaves: number, scale?: string) => ({
-    id: `m-scales-${n}`, level: n, title: t(`Scales ${n}`), tempo: [60, 90], sub: '8ths', keys: undefined,
-    specs: [{ family: 'm-scales', kind: 'scale', hands: 'R', octaves, instrument: 'melodica', ...(scale ? { scale, minor: true } : {}) }],
+  const level = (fam: string, n: number, contentLevel: number, spec: object) => ({
+    id: `${fam}-${n}`, level: n, title: t(`${fam} ${n}`), tempo: [60, 90], sub: '8ths', keys: undefined, contentLevel, specs: [{ family: fam, hands: 'R', instrument: 'melodica', ...spec }],
   });
-  const fam = { id: 'm-scales', title: t('Scales'), genres: ['all'], instruments: ['melodica'], levels: [level(1, 1), level(2, 2, 'harmonic')] } as unknown as GuitarFamilyDef;
-  return { ...mod, guitarCatalog: () => [...mod.guitarCatalog(), fam] };
+  const fam = (id: string, levels: object[]) => ({ id, title: t(id), instruments: ['melodica'], levels });
+  const own = [
+    fam('m-scales', [level('m-scales', 1, 0, { kind: 'scale', octaves: 1 }), level('m-scales', 2, 1, { kind: 'scale', octaves: 2, scale: 'harmonic', minor: true })]),
+    fam('m-patterns', ([[0, 1], [0, 1, 'natural'], [1, 2], [1, 2, 'natural'], [1, 1, 'harmonic'], [1, 1, 'melodic'], [1, 2, 'melodic']] as const).map(([lv, octaves, scale], i) => level('m-patterns', i + 1, lv, { kind: 'scale', octaves, ...(scale ? { scale, minor: true } : {}) }))),
+  ] as unknown as FamilyDef[];
+  return { ...mod, allFamilies: () => [...mod.allFamilies(), ...own] };
+});
+vi.mock('../src/engine/courseContent', async (orig) => {
+  const mod = await orig<typeof import('../src/engine/courseContent')>();
+  const sub = (id: string, first: number, en: string) => ({ id, area: 'technique', first, keyKind: 'key', gates: true, name: { en, he: en }, modes: { allow: ['staff'], home: 'staff', rotate: false } });
+  const melodica = {
+    areas: [{ id: 'technique', name: 'Technique', def: { en: 'Breath and fingers', he: 'נשימה ואצבעות' } }],
+    families: { 'm-scales': { area: 'technique' }, 'm-patterns': { area: 'technique' } },
+    shares: { technique: [100, 100, 100] },
+    subs: { areas: [sub('m-tone', 0, 'Tone'), sub('m-fingers', 1, 'Fingers')], steps: [['m-scales', { 'm-tone': [1, 2] }], ['m-patterns', { 'm-tone': [1, 2, 3, 4], 'm-fingers': [5, 6, 7] }]] },
+  };
+  return { ...mod, COURSE_CONTENT: { ...mod.COURSE_CONTENT, melodica } };
+});
+vi.mock('../src/engine/drills/ladders', async (orig) => {
+  const mod = await orig<typeof import('../src/engine/drills/ladders')>();
+  const rung = (rows: string, fam: string, id: string, min: number) => ({ rows, fam, id, min, area: 'scales', block: 'A' });
+  const melodica = { written: () => [rung('M', 'm-scales', 'm-scales-1', 0), rung('m', 'm-scales', 'm-scales-2', 1), rung('M', 'm-patterns', 'm-patterns-3', 1), rung('m', 'm-patterns', 'm-patterns-5', 1)] as unknown as TopRung[] };
+  return { ...mod, LADDERS: [...mod.LADDERS, melodica] };
 });
 
 const MEL = 'melodica' as unknown as LickInstrument & 'piano';
@@ -76,7 +102,7 @@ describe('a new instrument is a registry row and content (melodica: a keyboard, 
   it('its drills are generated: its own family in 12 keys, and every lick as its own line', async () => {
     const e = await engine();
     const fams = e.families(MEL);
-    expect(fams.map((f) => f.id)).toEqual(['m-scales']);
+    expect(fams.map((f) => f.id)).toEqual(['m-scales', 'm-patterns']);
     expect(e.shownFamilies({ instrument: MEL })).toBe(fams);
     const ds = e.levelDrills(fams[0].levels[0], 'fifths-up');
     expect(new Set(ds.map((d) => d.spec.key)).size).toBe(12);
@@ -175,20 +201,69 @@ describe('a new instrument is a registry row and content (melodica: a keyboard, 
     expect(e.levelProgress(done!, items, 'fifths-up').passed).toBeGreaterThanOrEqual(3);
   });
 
-  it('what a row and content cannot do yet (each a blocker of "a course by content only")', async () => {
+  it('its key ladder: the rungs open by level, each on its row of keys', async () => {
+    const e = await engine();
+    const { openKeyRungs } = await import('../src/engine/drills/keyIndex');
+    const ids = (mode: 'major' | 'minor', tier: number) => openKeyRungs(e.families(MEL), 0, mode, tier, { instrument: MEL }).built.map((b) => b.rung.id);
+    expect(ids('major', 0)).toContain('m-scales-1');
+    expect([ids('major', 1), ids('minor', 1)].map((x) => [...new Set(x)].sort())).toEqual([['m-patterns-3', 'm-scales-1'], ['m-patterns-5', 'm-scales-2']]);
+  });
+
+  it('its levels: a step, a sub-area, the area and the course, from content alone', async () => {
+    const e = await engine();
+    const [{ courseView }, { contentTier }, { areasOf }, { testUnits }, { composeColdRound }] = await Promise.all([
+      import('../src/engine/progressView'), import('../src/engine/contentTier'), import('../src/engine/areaMap'), import('../src/engine/testUnits'), import('../src/engine/areaRound'),
+    ]);
+    expect(['m-scales-1', 'm-scales-2', 'm-patterns-1', 'm-patterns-7'].map((id) => contentTier(id)), 'a level says its own place').toEqual([0, 1, 0, 1]);
+    expect(areasOf(COURSE).map((a) => [a.id, a.families, a.da.share])).toEqual([['technique', ['m-scales', 'm-patterns'], { jazz: 100 }]]);
+    // every item of the steps passed at its target on three days
+    const passed = (...ids: string[]): Record<string, ItemState> =>
+      Object.fromEntries(ids.flatMap((id) => {
+        const lv = e.families(MEL).flatMap((f) => f.levels).find((l) => l.id === id)!;
+        return e.levelDrills(lv, 'fifths-up').map((d) => {
+          const bpm = e.itemTargetBpm(d);
+          return [d.itemId, { ...e.newItem(d), takes: 6, cleanBpm: bpm, targetBpm: bpm, last: DAY(3), passLog: [1, 2, 3].map((x) => ({ at: DAY(x), bpm })) }] as const;
+        });
+      }));
+    const now = Date.UTC(2026, 11, 5, 10);
+    const row = (items: Record<string, ItemState>, axis?: AxisStore) => {
+      const v = courseView(COURSE, { items, now, ...(axis ? { axis } : {}) });
+      return { v, a: v.areas.find((x) => x.area === 'technique')! };
+    };
+    const subs = (a: ReturnType<typeof row>['a']) => ['m-tone', 'm-fingers'].map((s) => a.subs?.[s as SubId] ?? null);
+    // Level 0: its three steps; the second sub-area is needed from Level 1
+    const zero = ['m-scales-1', 'm-patterns-1', 'm-patterns-2'];
+    const first = row(passed(...zero));
+    expect([first.a.level, ...subs(first.a), first.v.level.level]).toEqual([0, 0, null, 0]);
+    expect(first.a.levelBar?.segs.map((s) => s.id), 'what Level 1 asks').toEqual(['m-tone', 'm-fingers']);
+    // Level 1 waits for the sub-area that was not played, then for its check, as on every course
+    const one = [...zero, 'm-scales-2', 'm-patterns-3', 'm-patterns-4'];
+    const half = row(passed(...one)).a;
+    expect([...subs(half), half.level, half.round], 'one of its two sub-areas is still open').toEqual([1, null, 0, undefined]);
+    const all = passed(...one, 'm-patterns-5', 'm-patterns-6', 'm-patterns-7');
+    const ready = row(all).a;
+    expect([ready.level, ...subs(ready), ready.round?.tier]).toEqual([0, 1, 1, 1]);
+    const cands = ready.round!.pool!.cands;
+    const takes = composeColdRound(cands, 1, { passed: new Map(cands.map((c) => [c.exerciseId, c.tier])), keyed: true })!.items;
+    const at = now - 3_600_000;
+    const rec = { id: 'r', course: COURSE, area: 'technique', t: 1, kind: 'cold-takes', deviceId: 'd', startedAt: at, status: 'passed', retry: false, shown: true, takes: takes.map((c, i) => ({ exerciseId: c.exerciseId, tier: 1, key: c.key, verdict: 'clean', at: at + i * 60_000 })) };
+    const store = { rankHW: () => null, shownHW: () => null, barHW: () => null, courseHW: () => null, placedTier: () => null, passes: () => [], roundRecords: () => [rec] } as unknown as AxisStore;
+    const done = row(all, store);
+    expect([done.a.level, done.v.level.level]).toEqual([1, 1]);
+    // the By topic tree lists its steps by sub-area, and the level test asks by it
+    const { subTree } = await import('../src/engine/practice/subTree');
+    expect(subTree(e.families(MEL))!.areas.map((a) => [a.id, a.subs.map((s) => [s.id, s.exercises.flatMap((x) => x.steps).length])])).toEqual([['technique', [['m-tone', 6], ['m-fingers', 3]]]]);
+    expect(testUnits(COURSE).map((u) => [u.sub, u.area, u.levels])).toEqual([['m-tone', 'technique', [0, 1]], ['m-fingers', 'technique', [1]]]);
+  });
+
+  it('what rows and content cannot do yet (each a blocker of "a course by content only")', async () => {
     const e = await engine();
     const blockers: string[] = [];
     const block = (name: string, still: boolean) => still && blockers.push(name);
-    const { openKeyRungs } = await import('../src/engine/drills/keyIndex');
-    const { areasOf } = await import('../src/engine/areaMap');
-    const { contentTier } = await import('../src/engine/contentTier');
     const { decideInput } = await import('../src/speech/inputSource');
-    block('key ladder: rungs are code (topLadder.ts LADDERS), a course has none until one is written there', openKeyRungs(e.families(MEL), 0, 'major', 3, { instrument: MEL }).built.length === 0);
-    block('course areas: AREA_MAP / FAMILIES are tables by course (areaMap.ts), so no area, no area level, no course level', areasOf(COURSE).length === 0);
-    block('content level of a step: contentTier.ts knows no new family, its second level reads Level 0 like its first', contentTier('m-scales-1') === 0 && contentTier('m-scales-2') === 0);
     block('course card: the name, colour and picture of a course are a table (courses.ts COURSE_DISPLAY)', !(e.courses.COURSES.find((c) => c.id === COURSE) as { name?: unknown } | undefined)?.name);
     const kind = e.itemInputOf(e.levelDrills(e.families(MEL)[0].levels[0], 'fifths-up')[0]);
     block('input: the kind of an instrument fixes how it is heard (a keyboard waits for MIDI), a melodica cannot say "microphone only"', decideInput({ devices: ['some keyboard'], chosen: null, pref: 'auto', expected: [], supported: true, sessionMic: false, guitarPref: 'auto' } as never, kind).src === 'midi');
-    expect(blockers.map((b) => b.split(':')[0])).toEqual(['key ladder', 'course areas', 'content level of a step', 'course card', 'input']);
+    expect(blockers.map((b) => b.split(':')[0])).toEqual(['course card', 'input']);
   });
 });

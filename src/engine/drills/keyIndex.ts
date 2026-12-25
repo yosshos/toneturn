@@ -23,7 +23,8 @@ import { styleOfLevel, type StyleId } from '../styles';
 import { trackRank, type CourseTracks, type TrackRank } from '../trackRecord';
 import { itemTrack, levelsInTracks, stepInTracks } from '../tracks';
 import type { TrackId } from '../styles';
-import { openUntil, topRungs, LATER_MINS, type RungRows, type TopRung } from './topLadder';
+import type { RungRows, TopRung } from './ladders';
+import { openUntil, topRungs, LATER_MINS } from './topLadder';
 import { classifyOption, rowAdmits } from './tonality';
 import { BASS_STD } from './bass';
 import { STD_LADDER } from './bassNiche2';
@@ -34,7 +35,7 @@ import { localDayOf } from '../localDay';
 import { daysBetween, weekStartOf } from '../streak';
 import { contentTier } from '../contentTier';
 import { belowPlaced, gateOf, rungLevelOf, rungSubOf, subWindow, type SubGates } from '../practice/subGate';
-import { STEP_SUB, type PianoSubId } from '../subAreas';
+import { STEP_SUB, type SubId } from '../subAreas';
 import { PIANO_SUB_RUNGS } from './subRungs';
 import { harmonyNeedsOf } from '../offer/needsEdges';
 import type { KeyLeadMap, KeyRoundMap } from '../practice/keyRound';
@@ -811,7 +812,7 @@ export const isEarCallRung = (r: { block: string; ear?: string; fam?: string }):
  * read), -1 when it stays shut, or null when the tier rule applies.
  */
 export function pianoRungGate(r: LadderRung, tier: number, gates: SubGates | undefined, jazz: boolean, tracks?: CourseTracks): number | null {
-  const sub = STEP_SUB[r.id] as PianoSubId | undefined;
+  const sub = STEP_SUB[r.id] as SubId | undefined;
   // the by-ear call follows its sub-area's window like every rung (owner 2026-12-20); hear-and-continue keeps the tier rule
   if ((r.block === 'R' && !isEarCallRung(r)) || !sub) return null;
   const g = gateOf(gates, sub, tier, itemTrack(r.id));
@@ -831,7 +832,7 @@ export function pianoRungGate(r: LadderRung, tier: number, gates: SubGates | und
 
 /** B3 §3.3 the review floor: a piano rung whose level (an nps span: its top) lies below its sub-area's gate − 2. */
 export function belowReview(r: LadderRung, tier: number, gates: SubGates | undefined, tracks?: CourseTracks): boolean {
-  const sub = STEP_SUB[r.id] as PianoSubId | undefined;
+  const sub = STEP_SUB[r.id] as SubId | undefined;
   if (r.block === 'R' || !sub || (r.block === 'S' && !r.mode)) return false;
   const w = subWindow(sub, gateOf(gates, sub, tier, itemTrack(r.id)), tracks?.tracks);
   return !!w && Math.max(rungLevelOf(r), r.max ?? 0) < w.lo;

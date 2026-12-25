@@ -47,13 +47,14 @@ export const cycleKey = (seed: number, i: number): number => pc(Math.floor(rng(s
 
 /** A stored instrument with a key ladder, or null (drums, a course without one). */
 const ownKeyCells = (v: HubInst | null): IdsIn<'inLadderInst'> | null => idsIn('inLadderInst').find((i) => i === v) ?? null;
-/** The instrument whose key cells a measured take feeds (keys → piano, guitar, bass; jazz / ear → the player's own). */
-export function keyInstOf(course: CourseId | undefined, plays: string[] = []): KeyInstrument {
-  const own = ownKeyCells(courseStored(course));
-  if (own) return own;
-  // the player's own: a keyboard first, else the first neck they play
-  return (playsKeys(plays) ? null : idsIn('inLadderInst').find((i) => plays.includes(i))) ?? BOUNDARY_DEFAULTS.instrumentDefault;
+/** The instrument whose key cells a measured take feeds (keys → piano, guitar, bass; jazz / ear → the player's own: a keyboard
+ *  first, else the first neck they play). Null: a drummer, a singer, an Ear learner who plays none of them has no key cells, and
+ *  a shared game writes none (it fed the piano's until 2026-12-24). */
+export function keyCellsOf(course: CourseId | undefined, plays: string[] = []): KeyInstrument | null {
+  return ownKeyCells(courseStored(course)) ?? (playsKeys(plays) ? BOUNDARY_DEFAULTS.instrumentDefault : (idsIn('inLadderInst').find((i) => plays.includes(i)) ?? null));
 }
+/** The instrument a game line is written and sounded for: the one it feeds, else the keyboard's register. */
+export const keyInstOf = (course: CourseId | undefined, plays: string[] = []): KeyInstrument => keyCellsOf(course, plays) ?? BOUNDARY_DEFAULTS.instrumentDefault;
 
 /** The register a line is played in per instrument (MIDI): the mic hears any octave, MIDI too (pitch classes are graded). */
 export const LINE_RANGE: Record<KeyInstrument, readonly [number, number]> = RANGES.line;

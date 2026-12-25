@@ -16,13 +16,13 @@ const mod = (n: number) => ((n % 12) + 12) % 12;
 /** Frets in a box: lo … lo + 4. */
 export const BOX_FRETS = 5;
 /** The highest fret a box may reach (guitar: the 15th; bass: the 12th, the octave). */
-export const maxFretOf = (t: Tuning): number => neckOfTuning(t.instrument).scaleFret;
+export const maxFretOf = (t: Tuning): number => neckOfTuning(t).scaleFret;
 
 /** How the scale is laid out on the neck (owner 2026-11-24: the usual ways, a default by screen width, a choice):
  *  'box' — the 5-fret position (narrow screens); '3nps' — three notes per string (two for a pentatonic), guitar only;
  *  'full' — every scale note on the whole neck with the current position lit (wide screens). */
 export type NeckShape = 'box' | '3nps' | 'full';
-export const neckShapesFor = (t: Tuning): NeckShape[] => (neckOfTuning(t.instrument).threeNotes ? ['box', '3nps', 'full'] : ['box', 'full']);
+export const neckShapesFor = (t: Tuning): NeckShape[] => (neckOfTuning(t).threeNotes ? ['box', '3nps', 'full'] : ['box', 'full']);
 
 export type NeckRole = 'root' | 'chord' | 'colour' | 'scale';
 export interface NeckNote extends NeckPos {
@@ -150,7 +150,7 @@ export function cellBox(t: Tuning, c: SheetCell, sheet: RotationSheet, lo: numbe
   const marks = cellNotes(c, sheet);
   const ch = cellChord(c, sheet);
   const hiBox = lo + BOX_FRETS - 1;
-  const nps = shape === '3nps' && neckOfTuning(t.instrument).threeNotes;
+  const nps = shape === '3nps' && neckOfTuning(t).threeNotes;
   const ps = nps ? npsPositions(t, lo, marks.pcs) : shape === 'full' ? fullPositions(t, marks.pcs) : boxPositions(t, lo, marks.pcs);
   const notes = ps.map((p): NeckNote => {
     const pc = mod(p.midi);

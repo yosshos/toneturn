@@ -147,6 +147,8 @@
 // `new` loses B flat and B major. (3) At Level 0 the Repertoire block is an easy song on every track: 64 `new` cases with a classical
 // or both tracks name the song on the block they had; 51 `new` cases of a jazz-only learner gain the block and the other areas give its
 // minutes. No other cause.
+// Re-recorded 2026-12-25: 102 of 1,270 cases, all keys. The Touch and Time doses offer the steps of the player's content level (fix 830bf27a5):
+// the `levels` of those two blocks, and no other field. The same plans, byte for byte, as the code of that fix by itself.
 import { describe, expect, it } from 'vitest';
 import { appendFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';

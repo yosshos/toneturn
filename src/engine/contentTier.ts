@@ -5,6 +5,7 @@
 //   1. TIER_OVERRIDE — spec-set values: SM §4.1 content anchors, SM §4.2, SM Appendix B's notes, the drums placements
 //      (RESEARCH-TOP-TIERS §6.3 via SM §4.2) and docs/SPEC-SCALE-SWITCHING.md's rung tables; per option where the spec
 //      keys by spec index (`voicings-17`, the `k-sharm-12` Harris options).
+//      The level's own `contentLevel` (LevelDef): a new family's content says its place where it is written.
 //   2. The key-ladder rung home tier (topLadder.ts `topRungs`): the lowest `min` of the rungs that name the level (the
 //      option's own rungs when an option is asked; an option no rung picks takes the level's lowest rung, the Appendix B
 //      rule for uncovered options).
@@ -25,10 +26,10 @@
 import { inCourse } from './courses';
 import { DEFAULT_DRILL_SETTINGS } from './drills/types';
 import type { FamilyDef, LevelDef } from './drills/generate';
-import { families, familyById, specDrills } from './drills/plan';
-import { guitarCatalog } from './drills/guitar';
+import { familyById, specDrills } from './drills/plan';
 import { itemTier, tierOfRating } from './drills/tiers';
-import { APART_MOVES, LATER_MINS, PIANO_RUNG_MOVES, topRungs, type TopRung } from './drills/topLadder';
+import { APART_MOVES, PIANO_RUNG_MOVES, type TopRung } from './drills/ladders';
+import { LATER_MINS, topRungs } from './drills/topLadder';
 import { techDifficulty } from './ladderFacts';
 import { placedPianoRating, stepCatalogue } from './path';
 import { VOICE_FAMILIES } from './voiceFamilies';
@@ -38,8 +39,9 @@ import { STAGES, stageStepId } from './improv/stageLadder';
 import { countNoun } from './plural';
 import { RBR_RULES, rbrStepId } from './reharmRules';
 import { HARMONY_ORDER_TIER } from './harmonyOrder';
+import { allFamilies } from './drills/catalogue';
 
-export type TierSource = 'spec:override' | 'spec:rung' | 'spec:table' | 'spec:voice' | 'spec:ear' | 'derived';
+export type TierSource = 'spec:override' | 'spec:level' | 'spec:rung' | 'spec:table' | 'spec:voice' | 'spec:ear' | 'derived';
 export interface ContentTier {
   tier: number;
   /** The spec's range, when it gives one (`tier` is inside it). */
@@ -315,7 +317,7 @@ let LEVELS: Map<string, { fam: FamilyDef; lv: LevelDef }> | null = null;
 function levelIndex(): Map<string, { fam: FamilyDef; lv: LevelDef }> {
   if (LEVELS) return LEVELS;
   LEVELS = new Map();
-  for (const f of [...families(), ...(guitarCatalog() as FamilyDef[])]) for (const l of f.levels) if (!LEVELS.has(l.id)) LEVELS.set(l.id, { fam: f, lv: l });
+  for (const f of allFamilies()) for (const l of f.levels) if (!LEVELS.has(l.id)) LEVELS.set(l.id, { fam: f, lv: l });
   return LEVELS;
 }
 let RUNGS: Map<string, TopRung[]> | null = null;
@@ -389,6 +391,7 @@ function instrumentTier(levelId: string, option?: number): ContentTier | null {
   if (!e) return null;
   const o = overrideOf(levelId, option);
   if (o) return { tier: o.t, ...(o.range ? { range: o.range } : {}), source: 'spec:override', ref: o.ref, reason: o.reason };
+  if (e.lv.contentLevel !== undefined) return { tier: e.lv.contentLevel, source: 'spec:level', ref: 'LevelDef.contentLevel' };
   const rung = rungHomeTier(levelId, option);
   if (rung) return { tier: rung.tier, source: 'spec:rung', ref: 'topLadder.ts rung home tier', ...(rung.uncovered ? { reason: 'an option no rung picks: the level’s lowest rung (Appendix B rule)' } : {}) };
   const n = Number(/-(\d+)$/.exec(levelId)?.[1]);

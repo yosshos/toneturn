@@ -19,13 +19,14 @@
 //   • `paceLine`: sessions to the next level from the learner's own level-ups (median sessions per level, see there).
 
 import { areaWorking } from '../workingLevel';
-import { aheadOf, aheadSubs, firstLevelOf, isSole, SUB_AREA, SUB_AREAS, trackIdOf, type TrackLike, type PianoSubId } from '../subAreas';
+import { aheadOf, aheadSubs, courseOfSub, firstLevelOf, isSole, SUB_AREA, SUB_COURSE, subAreasOf, trackIdOf, type SubId, type TrackLike } from '../subAreas';
 import { KNOWN_EMPTY } from '../subAreaLevels';
 import { subHasStepsIn } from '../tracks';
 import { contentAt, keyMissingHand, keyPassedAt, keyState, requiredKeys, stepInfo, type KeyLearner, type PassLike } from './keyState';
 import type { OneHand } from './passHand';
 import { gapTarget, type GapTarget } from './keyGaps';
 import { keyId, type KeyRef } from './keySets';
+import { type CourseId } from '../registry';
 
 export type BarMark = 'ready' | 'left' | 'fading';
 
@@ -50,7 +51,7 @@ export type SegKind = 'keys' | 'one' | 'pieces' | 'check';
 export interface BarSeg {
   /** The sub-area id, 'pieces', or 'check'. */
   id: string;
-  sub: PianoSubId | null;
+  sub: SubId | null;
   kind: SegKind;
   cells: BarCell[];
   /** check: why the level still waits (the promotion round, or more of the level's exercises). */
@@ -69,7 +70,7 @@ export interface AreaBar {
   segs: BarSeg[];
   /** Sub-areas of the area that the next level does not need yet (subAreas.ts aheadOf): shown muted "from Level N",
    *  never a segment, a cell or a gap. */
-  ahead: { sub: PianoSubId; first: number }[];
+  ahead: { sub: SubId; first: number }[];
   /** Cells left / fading / all. */
   left: number;
   fading: number;
@@ -78,23 +79,26 @@ export interface AreaBar {
 
 const PIECES_PER_LEVEL = 3;
 
+/** The course an area row is of, by the sub-areas it carries (undefined: a course without any). */
+export const courseOfRow = (row: { subs?: unknown }): CourseId | undefined => courseOfSub(Object.keys(row.subs ?? {})[0] ?? '');
+
 /** The ahead sub-areas a learner of this track lists: one whose drill steps are all another track's has nothing to practise
  *  here, so no list names it (Chord melody "from Level 5" for a classical-only learner; owner 2026-12-19, AUDIT S11). */
-export const aheadIn = (area: string, next: number, track?: TrackLike): { sub: PianoSubId; first: number }[] =>
-  aheadSubs(area, next, track).filter((a) => !track || subHasStepsIn(a.sub, [trackIdOf(track)!]));
+export const aheadIn = (area: string, next: number, track?: TrackLike, course?: CourseId): { sub: SubId; first: number }[] =>
+  aheadSubs(area, next, track, course).filter((a) => !track || subHasStepsIn(a.sub, [trackIdOf(track)!]));
 
 /** The ahead sub-areas of an area row, with or without a level bar (a started area whose next level has no required
  *  segment yet has no bar, but its sub-areas are still listed): the next level = the waiting round's tier, else level + 1.
  *  Empty for a course without sub-areas (`subs` absent), an area not started yet (no bar to hang rows on) and at the top level. */
-export function aheadOfRow(row: { area: string; level: number | null; placed?: number | null; status?: string; round?: { tier: number } | null; subs?: unknown; levelBar?: { ahead: { sub: PianoSubId; first: number }[] } }, track?: TrackLike): { sub: PianoSubId; first: number }[] {
+export function aheadOfRow(row: { area: string; level: number | null; placed?: number | null; status?: string; round?: { tier: number } | null; subs?: unknown; levelBar?: { ahead: { sub: SubId; first: number }[] } }, track?: TrackLike): { sub: SubId; first: number }[] {
   if (row.levelBar) return row.levelBar.ahead;
   if (!row.subs || row.status === 'not-started') return [];
-  return aheadIn(row.area, row.round?.tier ?? (areaWorking({ level: row.level, placed: row.placed }) ?? -1) + 1, track);
+  return aheadIn(row.area, row.round?.tier ?? (areaWorking({ level: row.level, placed: row.placed }) ?? -1) + 1, track, courseOfRow(row));
 }
 
 /** The sub-areas of an area the next level requires, in SUB_AREAS order (Q15 empty cells and key-less content out). */
-export function requiredSubs(area: string, next: number, track?: TrackLike): PianoSubId[] {
-  return SUB_AREAS.filter((s) => {
+export function requiredSubs(area: string, next: number, track?: TrackLike, course: CourseId = SUB_COURSE): SubId[] {
+  return subAreasOf(course).filter((s) => {
     if (s.area !== area || s.keyKind === 'outside') return false;
     if (firstLevelOf(s.id, track) === null || aheadOf(s.id, next, track) !== null) return false;
     if (KNOWN_EMPTY[`${s.id}@${Math.min(8, next)}`]) return false;
@@ -104,14 +108,14 @@ export function requiredSubs(area: string, next: number, track?: TrackLike): Pia
 }
 
 /** The first step of a sub-area's level-L content, as a tap target (its first key and form). */
-export function subTarget(sub: PianoSubId, level: number, track?: TrackLike): GapTarget | null {
+export function subTarget(sub: SubId, level: number, track?: TrackLike): GapTarget | null {
   const s = contentAt(sub, level, isSole(track) ? track : undefined)[0];
   if (!s) return null;
   return { levelId: s.id, exerciseId: s.ex ?? s.id, key: s.keys[0] ?? 0, minor: s.forms[0] === 'minor' };
 }
 
 /** The earliest counted pass of a sub-area at level ≥ L (ms), or null (a key-free / fresh sub-area's "takes part"). */
-function subPassedAt(sub: PianoSubId, level: number, passes: readonly PassLike[]): number | null {
+function subPassedAt(sub: SubId, level: number, passes: readonly PassLike[]): number | null {
   let at: number | null = null;
   for (const p of passes) {
     if (p.transfer || p.countsForRank === false || p.fullClick === false || p.tier < level) continue;
@@ -122,10 +126,10 @@ function subPassedAt(sub: PianoSubId, level: number, passes: readonly PassLike[]
 }
 
 const count = (segs: readonly BarSeg[], m: BarMark) => segs.reduce((n, s) => n + s.cells.filter((c) => c.mark === m).length, 0);
-function finish(area: string, level: number | null, next: number, segs: BarSeg[], round: boolean, track?: TrackLike): AreaBar {
+function finish(area: string, level: number | null, next: number, segs: BarSeg[], round: boolean, track?: TrackLike, course?: CourseId): AreaBar {
   // never full below the top: everything ready and the level not there yet → the check stays open
   if (segs.length && segs.every((s) => s.cells.every((c) => c.mark !== 'left')) && (level ?? -1) < next) segs.push({ id: 'check', sub: null, kind: 'check', why: round ? 'round' : 'more', cells: [{ id: 'check', mark: 'left', at: null }] });
-  return { area, level, next, segs, ahead: aheadIn(area, next, track), left: count(segs, 'left'), fading: count(segs, 'fading'), cells: segs.reduce((n, s) => n + s.cells.length, 0) };
+  return { area, level, next, segs, ahead: aheadIn(area, next, track, course), left: count(segs, 'left'), fading: count(segs, 'fading'), cells: segs.reduce((n, s) => n + s.cells.length, 0) };
 }
 
 /**
@@ -135,7 +139,7 @@ function finish(area: string, level: number | null, next: number, segs: BarSeg[]
 export function areaBar(o: { area: string; level: number | null; next: number; learner: KeyLearner; round?: boolean; track?: TrackLike }): AreaBar {
   const L = Math.min(8, o.next);
   const segs: BarSeg[] = [];
-  for (const sub of requiredSubs(o.area, o.next, o.track)) {
+  for (const sub of requiredSubs(o.area, o.next, o.track, o.learner.course)) {
     if (SUB_AREA[sub].keyKind === 'key') {
       const cells = requiredKeys(sub, L, o.track).map((key): BarCell => {
         const st = keyState(sub, key, o.learner, L);
@@ -150,7 +154,7 @@ export function areaBar(o: { area: string; level: number | null; next: number; l
       segs.push({ id: sub, sub, kind: 'one', cells: [{ id: sub, mark: at === null ? 'left' : 'ready', at, target: subTarget(sub, L, o.track) }] });
     }
   }
-  return finish(o.area, o.level, o.next, segs, !!o.round, o.track);
+  return finish(o.area, o.level, o.next, segs, !!o.round, o.track, o.learner.course);
 }
 
 /**

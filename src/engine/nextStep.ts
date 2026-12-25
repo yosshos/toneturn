@@ -13,9 +13,9 @@
 
 import { isShownArea, majorityLevel } from './progressModel';
 import type { AreaRow } from './progressView';
-import { barGaps, requiredSubs, subTarget } from './practice/levelBar';
+import { barGaps, courseOfRow, requiredSubs, subTarget } from './practice/levelBar';
 import { keyGaps, type GapTarget, type KeyGap } from './practice/keyGaps';
-import { SUB_AREA, type PianoSubId } from './subAreas';
+import { SUB_AREA, type SubId } from './subAreas';
 import type { TrackId } from './styles';
 import { sharedAreas, type TrackLevel, type TrackLevelsView } from './trackLevels';
 import { hasTracks } from './tracks';
@@ -24,7 +24,7 @@ import { areaWorking, isPlacedLevel } from './workingLevel';
 /** What is left in an area for its next level. */
 export interface LeftWork {
   /** The sub-area it is in (null: the area as a whole). */
-  sub: PianoSubId | null;
+  sub: SubId | null;
   /** How many keys / exercises / pieces are left (null: not counted yet, the area was only placed there). */
   n: number | null;
   unit: 'keys' | 'exercises' | 'pieces' | 'round';
@@ -34,7 +34,7 @@ export interface LeftWork {
   target: GapTarget | null;
 }
 export interface HeldBy {
-  sub: PianoSubId;
+  sub: SubId;
   area: string;
   left: number;
 }
@@ -69,7 +69,7 @@ export function heldOf(t: TrackLevel): HeldBy | null {
   return { sub: t.heldBy, area, left: row?.keys?.left.subs.find((s) => s.sub === t.heldBy)?.left.length ?? 0 };
 }
 
-const gapIn = (row: AreaRow, sub: PianoSubId): KeyGap | null => {
+const gapIn = (row: AreaRow, sub: SubId): KeyGap | null => {
   const gs = keyGaps([row]).filter((g) => g.sub === sub);
   return gs.find((g) => g.target) ?? gs[0] ?? null;
 };
@@ -93,7 +93,7 @@ export function leftOf(row: AreaRow, to?: number): LeftWork | null {
         target: g.target,
       };
     }
-    const sub = requiredSubs(row.area, to, row.keys?.track)[0] ?? null;
+    const sub = requiredSubs(row.area, to, row.keys?.track, courseOfRow(row))[0] ?? null;
     return { sub, n: null, unit: 'exercises', gap: null, target: sub ? subTarget(sub, to, row.keys?.track) : null };
   }
   const s = row.keys?.left.subs.find((x) => x.left.length > 0);
@@ -115,7 +115,7 @@ export function trackNextOf(view: TrackLevelsView, t: TrackLevel): TrackNext | n
   const counted = t.areas.filter((a) => a.counted);
   if (!counted.length) return null;
   const top = counted[0].top;
-  const S = new Set(hasTracks(view.course) ? sharedAreas() : []);
+  const S = new Set(hasTracks(view.course) ? sharedAreas(view.course) : []);
   // the working level: only a placement can put it above the level reached
   const anyPlaced = counted.some((a) => isPlacedLevel(a.level, a.placed));
   const work = anyPlaced ? majorityLevel(counted.map((a) => areaWorking(a)), undefined, top) : null;

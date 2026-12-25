@@ -32,7 +32,7 @@ import { comboRho, comboRoom, comboStart, loadIn, masteredValues, slowFloor } fr
 import { arcStartRec, noteArcStart } from '../tempo/arc';
 import { TF } from './placement';
 import { keyFacet } from './keyFacet';
-import { subOf, type PianoSubId } from '../subAreas';
+import { subOf, type SubId } from '../subAreas';
 import { runKeys } from '../practice/plannedKeys';
 import { contentTier } from '../contentTier';
 import { nextLickStep, pickVariation, varyAcquired, variationDrill, varyEligible, varyFirst, varyLong, varyMark, varyMemory, varyName, varyNote, varyPhrase, pickStepDown, firstSwingAt, swingFirst, type Variation, type VaryMemory, type VaryPending } from './variation';
@@ -92,10 +92,10 @@ export interface CoachState {
   /** The learner's working level per piano sub-area (SPEC-VARIATION-LOAD: the expression axes open, and the count cap
    *  follows the weakest credited area). Injected by the caller from the skill map; absent: the item's tier stands in
    *  for every sub-area (the seam until the level rules R3/R4 land). */
-  subW?: Partial<Record<PianoSubId, number>>;
+  subW?: Partial<Record<SubId, number>>;
   /** The level-gap term per piano sub-area (practice/subGate.ts subGapShares; owner 2026-12-17 late): the variation
    *  selector weighs the axis whose sub-area lags the learner's other areas (variation/rank.ts). */
-  subGap?: Partial<Record<PianoSubId, number>>;
+  subGap?: Partial<Record<SubId, number>>;
   /** SPEC-VARIATION-STEPS §2.6: the step-down returns still owed per unit (paid at its first visit next session). */
   owed?: StepOwed;
   /** VS §10.2 (owner 2026-12-14, time feel a general axis): this session's on-beat baseline, from the learner's last plain
@@ -503,9 +503,9 @@ export interface CoachBackground {
   /** SPEC-VARIATION-LOAD §2 (owner 2026-12-14): the learner's working level per piano sub-area (the sub-area's own level,
    *  else its area's level − 1 or the placement: subGatesFrom). Each axis opens by its own sub-area's level; the count
    *  cap follows the weakest of the take's. Absent (another instrument, a test): the item's tier stands in. */
-  subW?: Partial<Record<PianoSubId, number>>;
+  subW?: Partial<Record<SubId, number>>;
   /** The level-gap term per piano sub-area (practice/subGate.ts subGapShares): see CoachState.subGap. */
-  subGap?: Partial<Record<PianoSubId, number>>;
+  subGap?: Partial<Record<SubId, number>>;
 }
 
 /** The first level of the family with a hands-together item: where a player past the basics starts. */
@@ -2640,8 +2640,8 @@ function varyArm(fam0: FamilyDef, c0: CoachState, take: CoachTake, m: TakeMetric
   const straight = take.nps ?? (take.bpm * notesPerBeat(take.drill)) / 60;
   const role = keyFacet(pd)?.role;
   const tierW = itemTier(pd);
-  const subW = (sub: PianoSubId) => c0.subW?.[sub] ?? tierW;
-  const W: Partial<Record<PianoSubId, number>> = { dynamics: subW('dynamics'), articulation: subW('articulation'), balance: subW('balance'), pedal: subW('pedal'), pulse: subW('pulse'), subdivision: subW('subdivision') };
+  const subW = (sub: SubId) => c0.subW?.[sub] ?? tierW;
+  const W: Partial<Record<SubId, number>> = { dynamics: subW('dynamics'), articulation: subW('articulation'), balance: subW('balance'), pedal: subW('pedal'), pulse: subW('pulse'), subdivision: subW('subdivision') };
   const li = loadIn(pd, { W, mastered: masteredValues(items, now, parseExpr, plainOfExpr), cleanNps: straight, targetNps: (itemTargetBpm(pd) * notesPerBeat(pd)) / 60, role });
   // the base's sub-area: the pair table's sub-area × axis cells (VL §18.3) and the hand split's row
   const baseSub = subOf(take.level.id);

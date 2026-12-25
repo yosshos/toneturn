@@ -19,7 +19,8 @@ import { wholeBpm } from './drills/ladder';
 import { itemTargetBpm } from './drills/plan';
 import { rungTargetNps } from './drills/stages';
 import { drillInst, materialFactor, type TierInst } from './drills/tierBounds';
-import { rungTiers, topRungs, type TopRung } from './drills/topLadder';
+import type { TopRung } from './drills/ladders';
+import { rungTiers, topRungs } from './drills/topLadder';
 
 /** The rung exercise id suffix: `<levelId>#r<t>`. */
 export const RUNG_SEP = '#r';

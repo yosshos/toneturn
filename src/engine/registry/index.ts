@@ -2,8 +2,8 @@
 // instruments (what is measured and heard) and modes (an instrument inside a course: organ in keys, upright in bass).
 // Only primitives and ids; only whole-statement `import type { … }` from outside this folder (erased at compile time: no
 // runtime edge, no import cycle; CR-IMPORT-1). Today's local unions are derived from these rows (step 5); the rows hold
-// today's values exactly (zero behaviour change, B6). The modes organ and upright are DATA ONLY until step 9: no code
-// reads modes[1…] before then (CR-MODE-0).
+// today's values exactly (zero behaviour change, B6). The modes organ and upright are read since 2026-12-24 (owner.ts modeOf,
+// specProfile); their answers are the piano's and the electric bass's until their own content work.
 import type { CourseSub, DomainId } from '../rating';
 import type { SkillId } from '../lesson';
 
@@ -42,21 +42,23 @@ interface DefBase {
   readonly profile: InstrumentProfile;
 }
 export type InstrumentDef = { [K in Kind]: DefBase & { readonly kind: K; readonly itemInput: KindInput[K] } }[Kind];
-/** The settings a mode is read from (D8), each through its own reader (SETTING_READERS, step 9). 'saxType' has no mode
+/** The settings a mode is read from (D8; owner.ts modeOf). 'saxType' has no mode
  *  that reads it until SAX step 4 registers the sax course. */
 export type SettingKey = 'bassTuning' | 'saxType';
 export interface CourseMode {
   readonly id: string;
   readonly instrument: InstrumentId | null;
   readonly name: T2;
-  /** The setting this mode is read from (D8); null = the main mode, or no setting. Data only until step 9. */
+  /** The setting this mode is read from (D8); null = the main mode, or no setting. */
   readonly fromSetting: { readonly key: SettingKey; readonly values: readonly string[] } | null;
+  /** The families written for this mode, by id prefix (the organ's comping, the double bass's track); [] = the course's others. */
+  readonly families: readonly string[];
 }
 export interface CourseEntry {
   /** Not fully reviewed yet (owner 2026-12-22): a Beta pill wherever the course is chosen or named (kit BetaPill, read
    *  through isBetaCourse). */
   readonly beta: boolean;
-  readonly modes: readonly [CourseMode, ...CourseMode[]]; // [0] = main = today; modes[1..] read from step 9 only
+  readonly modes: readonly [CourseMode, ...CourseMode[]]; // [0] = main = today; modes[1..] through modeOf / specProfile
   readonly familyPrefixes: readonly string[];
   /** Family ids owned without (or against) a prefix (step 3, D4): the piano families with no prefix, and 'g-bass' (a bass
    *  family whose id keeps the old g- prefix so stored progress stays valid). familyOwner reads these before the prefixes. */
@@ -311,26 +313,33 @@ const KEYBOARD_RANGE = { lick: [55, 86], line: [60, 79], phrase: [55, 88], solo:
 const BASS_STEADINESS = { mic: { cv: 0.06, sd: 28 }, midiFloor: { cv: 0.06, sd: 20 } } as const;
 const BASS_MODES = { aeolian: 1, melodic: 6, dorian: 5, mixolydian: 5, lydian: 6, phrygian: 6, locrian: 7 } as const;
 
+/** The piano's answers, and the organ's until its content work gives it its own (its touch, its registers). */
+const PIANO_PROFILE = {
+  hands: 2, voices: 'many', bassLine: false, touch: true, clef: null, neck: null, range: KEYBOARD_RANGE, speed: KEYBOARD_SPEED, steadiness: null, mic: MIC_SHARED,
+  keySession: { bySubArea: true, modesFrom: { aeolian: 1, melodic: 4, dorian: 4, mixolydian: 4, lydian: 4, phrygian: 5, locrian: 5 } },
+  families: { reading: 'k-read', tunes: 'k-tune', first: ['scales', 'fingers', 'harris', 'k-ear'] },
+  counts: { skill: 'instrument', line: 'instrument/piano-tech', tech: 'instrument/piano-tech' },
+} as const satisfies InstrumentProfile;
+/** The electric bass's answers, and the double bass's until its content work gives it its own (no frets, bow, positions). */
+const BASS_PROFILE = {
+  hands: 1, voices: 'one', bassLine: true, touch: false, clef: { sign: 'F', octave: -1 }, range: BASS_RANGE, speed: BASS_SPEED, steadiness: BASS_STEADINESS, mic: MIC_BASS,
+  // wider frets: stretches and low positions cost more
+  neck: { tuning: 'bass', phraseFret: 17, scaleFret: 12, threeNotes: false, cost: { shifts: 70, shiftSize: 30, skips: 50, stretch: 65, high: 15, low: 20 }, lowFret: 0.1 },
+  keySession: { bySubArea: false, modesFrom: BASS_MODES },
+  families: { reading: 'b-read', tunes: 'b-tune', first: ['b-pluck', 'b-time'] },
+  counts: { skill: 'instrument', line: 'instrument/bass-tech', tech: 'instrument/bass-tech' },
+} as const satisfies InstrumentProfile;
+
 export const INSTRUMENT_DEFS = {
   piano: {
     setup: { title: { en: 'Play any key', he: 'נגנו על קליד כלשהו' }, hint: { en: 'A MIDI keyboard or the microphone hears it, and a chord answers you.', he: 'מקלדת MIDI או המיקרופון ישמעו אותו, ואקורד יענה לכם.' }, heard: { en: 'That was {n}. Here is its chord.', he: 'שמענו {n}. הנה האקורד שלו.' }, sim: 60, cal: { go: { en: 'Tap Start, then play one key on every click.', he: 'לחצו על ״להתחיל״, ואז נגנו על קליד אחד בכל קליק.' }, how: { en: 'Play one key on every click.', he: 'נגנו על קליד אחד בכל קליק.' } } }, inTuneInst: false, inNeckInstrument: false, inHeadInstrument: true, inDrillCreatorInst: true, inPartnerInstrument: true, kind: 'keyboard', storedAs: 'piano', variantOf: null, inLadderInst: true, inKeyInstrument: true, inLickInstrument: true, piece: 'piano', itemInput: 'keys',
     name: { en: 'Piano', he: 'פסנתר' }, wire: 'p',
-    profile: {
-      hands: 2, voices: 'many', bassLine: false, touch: true, clef: null, neck: null, range: KEYBOARD_RANGE, speed: KEYBOARD_SPEED, steadiness: null, mic: MIC_SHARED,
-      keySession: { bySubArea: true, modesFrom: { aeolian: 1, melodic: 4, dorian: 4, mixolydian: 4, lydian: 4, phrygian: 5, locrian: 5 } },
-      families: { reading: 'k-read', tunes: 'k-tune', first: ['scales', 'fingers', 'harris', 'k-ear'] },
-      counts: { skill: 'instrument', line: 'instrument/piano-tech', tech: 'instrument/piano-tech' },
-    },
+    profile: PIANO_PROFILE,
   },
   organ: {
     setup: null, inTuneInst: false, inNeckInstrument: false, inHeadInstrument: false, inDrillCreatorInst: false, inPartnerInstrument: false, kind: 'keyboard', storedAs: 'piano', variantOf: 'piano', inLadderInst: false, inKeyInstrument: false, inLickInstrument: false, piece: null, itemInput: 'keys',
     name: { en: 'Organ', he: 'עוגב' }, wire: null,
-    profile: {
-      hands: 2, voices: 'many', bassLine: false, touch: false, clef: null, neck: null, range: KEYBOARD_RANGE, speed: KEYBOARD_SPEED, steadiness: null, mic: MIC_SHARED,
-      keySession: { bySubArea: true, modesFrom: { aeolian: 1, melodic: 4, dorian: 4, mixolydian: 4, lydian: 4, phrygian: 5, locrian: 5 } },
-      families: { reading: 'k-read', tunes: 'k-tune', first: ['scales', 'fingers', 'harris', 'k-ear'] },
-      counts: { skill: 'instrument', line: 'instrument/piano-tech', tech: 'instrument/piano-tech' },
-    },
+    profile: PIANO_PROFILE,
   },
   guitar: {
     setup: { title: { en: 'Pluck the low string', he: 'פרטו על המיתר הנמוך' }, hint: { en: 'The tuner shows it, and the band answers.', he: 'הטיונר יראה אותו, והלהקה תענה.' }, heard: { en: '{n} — the string comes through.', he: '{n} — המיתר נשמע טוב.' }, sim: 40, cal: { go: { en: 'Tap Start, then pluck one string on every click.', he: 'לחצו על ״להתחיל״, ואז פרטו על מיתר אחד בכל קליק.' }, how: { en: 'Pluck one string on every click.', he: 'פרטו על מיתר אחד בכל קליק.' } } }, inTuneInst: true, inNeckInstrument: true, inHeadInstrument: true, inDrillCreatorInst: true, inPartnerInstrument: true, kind: 'strings-on-neck', storedAs: 'guitar', variantOf: null, inLadderInst: true, inKeyInstrument: true, inLickInstrument: true, piece: 'guitar', itemInput: 'guitar',
@@ -351,25 +360,12 @@ export const INSTRUMENT_DEFS = {
   bass: {
     setup: { title: { en: 'Pluck the low string', he: 'פרטו על המיתר הנמוך' }, hint: { en: 'The tuner shows it, and the band answers.', he: 'הטיונר יראה אותו, והלהקה תענה.' }, heard: { en: '{n} — the bass comes through.', he: '{n} — הבס נשמע טוב.' }, sim: 28, fft: MIC_BASS.low.fftSize, minHz: MIC_BASS.low.minHz, cal: { go: { en: 'Tap Start, then pluck one string on every click.', he: 'לחצו על ״להתחיל״, ואז פרטו על מיתר אחד בכל קליק.' }, how: { en: 'Pluck one string on every click.', he: 'פרטו על מיתר אחד בכל קליק.' } } }, inTuneInst: true, inNeckInstrument: true, inHeadInstrument: false, inDrillCreatorInst: true, inPartnerInstrument: true, kind: 'strings-on-neck', storedAs: 'bass', variantOf: null, inLadderInst: true, inKeyInstrument: true, inLickInstrument: true, piece: null, itemInput: 'guitar',
     name: { en: 'Bass', he: 'בס' }, wire: 'b',
-    profile: {
-      hands: 1, voices: 'one', bassLine: true, touch: false, clef: { sign: 'F', octave: -1 }, range: BASS_RANGE, speed: BASS_SPEED, steadiness: BASS_STEADINESS, mic: MIC_BASS,
-      // wider frets: stretches and low positions cost more
-      neck: { tuning: 'bass', phraseFret: 17, scaleFret: 12, threeNotes: false, cost: { shifts: 70, shiftSize: 30, skips: 50, stretch: 65, high: 15, low: 20 }, lowFret: 0.1 },
-      keySession: { bySubArea: false, modesFrom: BASS_MODES },
-      families: { reading: 'b-read', tunes: 'b-tune', first: ['b-pluck', 'b-time'] },
-      counts: { skill: 'instrument', line: 'instrument/bass-tech', tech: 'instrument/bass-tech' },
-    },
+    profile: BASS_PROFILE,
   },
   upright: {
     setup: null, inTuneInst: false, inNeckInstrument: false, inHeadInstrument: false, inDrillCreatorInst: false, inPartnerInstrument: false, kind: 'strings-on-neck', storedAs: 'bass', variantOf: 'bass', inLadderInst: false, inKeyInstrument: false, inLickInstrument: false, piece: null, itemInput: 'guitar',
     name: { en: 'Double bass', he: 'קונטרבס' }, wire: null,
-    profile: {
-      hands: 1, voices: 'one', bassLine: true, touch: false, clef: { sign: 'F', octave: -1 }, range: BASS_RANGE, speed: BASS_SPEED, steadiness: BASS_STEADINESS, mic: MIC_BASS,
-      neck: { tuning: 'upright', phraseFret: 17, scaleFret: 12, threeNotes: false, cost: { shifts: 70, shiftSize: 30, skips: 50, stretch: 65, high: 15, low: 20 }, lowFret: 0.1 },
-      keySession: { bySubArea: false, modesFrom: BASS_MODES },
-      families: { reading: 'b-up-read', tunes: 'b-tune', first: ['b-pluck', 'b-time'] },
-      counts: { skill: 'instrument', line: 'instrument/bass-tech', tech: 'instrument/bass-tech' },
-    },
+    profile: BASS_PROFILE,
   },
   drums: {
     setup: 'kit', inTuneInst: false, inNeckInstrument: false, inHeadInstrument: false, inDrillCreatorInst: false, inPartnerInstrument: true, kind: 'kit', storedAs: 'drums', variantOf: null, inLadderInst: false, inKeyInstrument: false, inLickInstrument: false, piece: null, itemInput: 'drums',
@@ -393,18 +389,18 @@ export const INSTRUMENT_DEFS = {
 
 const T = (en: string, he: string): T2 => ({ en, he });
 export const COURSE_DEFS = {
-  ear: { day: { daily: 25, x3: [5, 15], x1: [3, 15], doses: [], beforeGame: 2 }, syllabus: 'ABRSM aural', beta: true, modes: [{ id: 'ear', instrument: null, name: T('Ear', 'שמיעה'), fromSetting: null }], familyPrefixes: [], familyIds: [], testCourse: false, topTier: 8, areas: ['pitch', 'time', 'memory', 'reading'],
+  ear: { day: { daily: 25, x3: [5, 15], x1: [3, 15], doses: [], beforeGame: 2 }, syllabus: 'ABRSM aural', beta: true, modes: [{ id: 'ear', instrument: null, name: T('Ear', 'שמיעה'), fromSetting: null, families: [] }], familyPrefixes: [], familyIds: [], testCourse: false, topTier: 8, areas: ['pitch', 'time', 'memory', 'reading'],
     placementSkills: ['degrees', 'intervals', 'pitch', 'absolute', 'chords', 'cadences', 'modes', 'rhythm-dictation', 'rhythm-reading', 'tempo', 'meter', 'sequences', 'rhythm', 'form', 'notes', 'theory', 'sight', 'dictation', 'transpose', 'expression'],
     playbackGames: false, channel: false, drills: false, tracks: [], tunes: [],
     pick: 'one', extras: ['jazz', 'maqam', 'absolute', 'production', 'post-tonal'], defaultTracks: [], settings: ['examPrep', 'pathMode', 'answers'], answers: ['sing', 'mic'],
     entry: { verb: 'know', selfRatings: false, levelTest: 'ear', levelTestEar: 'any' },
   },
-  voice: { day: { /* owner 2026-12-06: lengthened (5 min or less) so all 7 voice areas hold their weekly count (tests/voice2Da.test.ts DA-COV-1…3); on the 5-minute grid paceOf stores (a 12 would read back as 10, below the 1x count) */ daily: 25, x3: [5, 20], x1: [3, 15], byTrack: { classical: { daily: 30, x3: [5, 20], x1: [3, 15] } }, doses: [], beforeGame: 3 }, syllabus: 'RSL Vocals', beta: true, modes: [{ id: 'voice', instrument: 'voice', name: T('Voice', 'קול'), fromSetting: null }], familyPrefixes: ['v-'], familyIds: [], testCourse: true, topTier: 7, areas: ['voice'], placementSkills: null, playbackGames: false, channel: false, drills: false, tracks: ['classical', 'jazz', 'pop'], pick: 'one', extras: [], defaultTracks: ['jazz'], settings: ['pathMode'], answers: [], entry: { verb: 'sing', selfRatings: false, levelTest: 'vocal', levelTestEar: 'any' }, tunes: [] },
+  voice: { day: { /* owner 2026-12-06: lengthened (5 min or less) so all 7 voice areas hold their weekly count (tests/voice2Da.test.ts DA-COV-1…3); on the 5-minute grid paceOf stores (a 12 would read back as 10, below the 1x count) */ daily: 25, x3: [5, 20], x1: [3, 15], byTrack: { classical: { daily: 30, x3: [5, 20], x1: [3, 15] } }, doses: [], beforeGame: 3 }, syllabus: 'RSL Vocals', beta: true, modes: [{ id: 'voice', instrument: 'voice', name: T('Voice', 'קול'), fromSetting: null, families: [] }], familyPrefixes: ['v-'], familyIds: [], testCourse: true, topTier: 7, areas: ['voice'], placementSkills: null, playbackGames: false, channel: false, drills: false, tracks: ['classical', 'jazz', 'pop'], pick: 'one', extras: [], defaultTracks: ['jazz'], settings: ['pathMode'], answers: [], entry: { verb: 'sing', selfRatings: false, levelTest: 'vocal', levelTestEar: 'any' }, tunes: [] },
   keys: {
     day: { daily: 30, x3: [5, 20], x1: [3, 15], doses: ['time', 'touch'], beforeGame: null }, syllabus: 'ABRSM', beta: false,
     modes: [
-      { id: 'piano', instrument: 'piano', name: T('Piano', 'פסנתר'), fromSetting: null },
-      { id: 'organ', instrument: 'organ', name: T('Organ', 'עוגב'), fromSetting: null },
+      { id: 'piano', instrument: 'piano', name: T('Piano', 'פסנתר'), fromSetting: null, families: [] },
+      { id: 'organ', instrument: 'organ', name: T('Organ', 'עוגב'), fromSetting: null, families: ['k-organ'] },
     ],
     familyPrefixes: ['k-'],
     familyIds: ['scales', 'arpeggios', 'cadences', 'fingers', 'control', 'advanced', 'harris', 'voicings', 'jazz', 'accomp'],
@@ -441,12 +437,12 @@ export const COURSE_DEFS = {
       },
     ],
   },
-  guitar: { day: { daily: 30, x3: [5, 20], x1: [3, 15], byTrack: { pop: { daily: 25, x3: [5, 20], x1: [3, 12] } }, doses: ['time'], beforeGame: null }, syllabus: 'ABRSM', beta: true, modes: [{ id: 'guitar', instrument: 'guitar', name: T('Guitar', 'גיטרה'), fromSetting: null }], familyPrefixes: ['g-'], familyIds: [], testCourse: true, topTier: 8, areas: ['instrument'], placementSkills: null, playbackGames: true, channel: true, drills: true, tracks: ['classical', 'jazz', 'pop'], pick: 'one', extras: [], defaultTracks: ['jazz'], settings: ['pathMode', 'channelSelf'], answers: [], entry: { verb: 'play', selfRatings: true, levelTest: 'drills', levelTestEar: 'any' }, tunes: [] },
+  guitar: { day: { daily: 30, x3: [5, 20], x1: [3, 15], byTrack: { pop: { daily: 25, x3: [5, 20], x1: [3, 12] } }, doses: ['time'], beforeGame: null }, syllabus: 'ABRSM', beta: true, modes: [{ id: 'guitar', instrument: 'guitar', name: T('Guitar', 'גיטרה'), fromSetting: null, families: [] }], familyPrefixes: ['g-'], familyIds: [], testCourse: true, topTier: 8, areas: ['instrument'], placementSkills: null, playbackGames: true, channel: true, drills: true, tracks: ['classical', 'jazz', 'pop'], pick: 'one', extras: [], defaultTracks: ['jazz'], settings: ['pathMode', 'channelSelf'], answers: [], entry: { verb: 'play', selfRatings: true, levelTest: 'drills', levelTestEar: 'any' }, tunes: [] },
   bass: {
     day: { daily: 25, x3: [5, 15], x1: [3, 10], doses: [], beforeGame: null }, syllabus: 'RSL', beta: true,
     modes: [
-      { id: 'electric', instrument: 'bass', name: T('Electric bass', 'בס חשמלי'), fromSetting: null },
-      { id: 'upright', instrument: 'upright', name: T('Double bass', 'קונטרבס'), fromSetting: { key: 'bassTuning', values: ['upright'] } },
+      { id: 'electric', instrument: 'bass', name: T('Electric bass', 'בס חשמלי'), fromSetting: null, families: [] },
+      { id: 'upright', instrument: 'upright', name: T('Double bass', 'קונטרבס'), fromSetting: { key: 'bassTuning', values: ['upright'] }, families: ['b-up-'] },
     ],
     familyPrefixes: ['b-'],
     familyIds: ['g-bass'],
@@ -466,7 +462,7 @@ export const COURSE_DEFS = {
     entry: { verb: 'play', selfRatings: true, levelTest: 'drills', levelTestEar: 'any' },
     tunes: [],
   },
-  drums: { day: { daily: 25, x3: [5, 15], x1: [3, 10], doses: [], beforeGame: null }, syllabus: 'RSL', beta: true, modes: [{ id: 'kit', instrument: 'drums', name: T('Drum kit', 'מערכת תופים'), fromSetting: null }], familyPrefixes: ['d-'], familyIds: [], testCourse: true, topTier: 8, areas: ['instrument', 'time'], placementSkills: null, playbackGames: false, channel: true, drills: true, tracks: [], pick: 'one', extras: [], defaultTracks: [], settings: ['pathMode', 'answers', 'channelSelf', 'fingerCoach'], answers: ['mic'], entry: { verb: 'play', selfRatings: true, levelTest: 'drills', levelTestEar: 'any' }, tunes: [] },
+  drums: { day: { daily: 25, x3: [5, 15], x1: [3, 10], doses: [], beforeGame: null }, syllabus: 'RSL', beta: true, modes: [{ id: 'kit', instrument: 'drums', name: T('Drum kit', 'מערכת תופים'), fromSetting: null, families: [] }], familyPrefixes: ['d-'], familyIds: [], testCourse: true, topTier: 8, areas: ['instrument', 'time'], placementSkills: null, playbackGames: false, channel: true, drills: true, tracks: [], pick: 'one', extras: [], defaultTracks: [], settings: ['pathMode', 'answers', 'channelSelf', 'fingerCoach'], answers: ['mic'], entry: { verb: 'play', selfRatings: true, levelTest: 'drills', levelTestEar: 'any' }, tunes: [] },
 } as const satisfies { readonly [C in CourseId]: CourseEntry };
 
 /** Families with no owner course or instrument (D4): the player's own drills, transcriptions and the lick book. */

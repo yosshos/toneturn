@@ -27,7 +27,7 @@ import { knownLevelsFor, knownLevelsOf, type KnownLevels } from '../knownLevels'
 import { TRANSPOSE_STEPS, TRANSPOSE_TEMPO, type LevelDef, type SpecTemplate } from '../drills/generate';
 import type { DrillSpec, FamilyId, ItemState } from '../drills/types';
 import { PHRASE_EAR_STEPS } from '../drills/keyIndex';
-import { STEP_SUB, type PianoSubId } from '../subAreas';
+import { STEP_SUB, type SubId } from '../subAreas';
 import { stepsOfSub } from '../subAreaLevels';
 import { rbrOfStep } from '../reharmRules';
 import { gateOf, subWindow, type SubGates } from './subGate';
@@ -133,7 +133,7 @@ export function earPrereqMet(stepId: string, root: number, minor: boolean, items
  * (playbackPick) and the key matrix's by-ear cells (the daily workout's by-ear block, keyMatrix) both ask exactly this.
  */
 export function earStepOpen(stepId: string, root: number, minor: boolean, items: Record<string, ItemState>, gates: SubGates | undefined, tier: number): boolean {
-  const sub = STEP_SUB[stepId] as PianoSubId | undefined;
+  const sub = STEP_SUB[stepId] as SubId | undefined;
   const t = contentTier(stepId);
   if (!sub || t === null || t > gateOf(gates, sub, tier) + 1) return false;
   return earPrereqMet(stepId, root, minor, items, knownLevelsOf(gates) ?? undefined);
@@ -157,7 +157,7 @@ export interface FreshPick {
   /** The step it belongs to (its records, its level), or null (a transposition level the catalogue has no step for). */
   stepId: string | null;
   /** The sub-area it measures. */
-  sub: PianoSubId;
+  sub: SubId;
   /** The level it is played (and counted) at. */
   lvl: number;
   /** K outside the level's set: set one level lower (reading), or practice in an extra key (reading at L0). */
@@ -269,7 +269,7 @@ const MINOR_PHRASE = new Map<string, readonly number[]>(PHRASE_EAR_STEPS.minor.m
 
 /** Play back in K (§3.5 row 2): melody by ear, and harmony by ear from its gate (alternating, the staler first). */
 export function playbackPick(o: FreshOpts): FreshPick | null {
-  const subs: PianoSubId[] = ['melodic'];
+  const subs: SubId[] = ['melodic'];
   if (gateOf(o.gates, 'harmonic', o.tier) + 1 >= 3) subs.push('harmonic');
   const cands = subs
     .map((sub) => {
@@ -287,7 +287,7 @@ export function playbackPick(o: FreshOpts): FreshPick | null {
       }
       return null;
     })
-    .filter((x): x is { sub: PianoSubId; id: string; t: number } => !!x)
+    .filter((x): x is { sub: SubId; id: string; t: number } => !!x)
     .sort((a, b) => a.t - b.t);
   const c = cands[0];
   if (!c) return null;

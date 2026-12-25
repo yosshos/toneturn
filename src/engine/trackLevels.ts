@@ -20,7 +20,7 @@
 import type { CourseId } from './courses';
 import { majorityLevel, topOf } from './progressModel';
 import { courseView, type AreaRow, type ProgressSources } from './progressView';
-import { firstLevelOf, sharedAreaIds, type PianoSubId } from './subAreas';
+import { firstLevelOf, sharedAreaIds, type SubId } from './subAreas';
 import type { TrackId } from './styles';
 import { hasTracks, itemTrack } from './tracks';
 import { axisForTrack } from './trackStore';
@@ -34,18 +34,18 @@ export interface SharedLevel {
   /** The S area that sets it (its lowest counted row). */
   area: string | null;
   /** The S sub-area that holds it: the capping area's gating sub-area with the lowest sub-area level. */
-  heldBy: PianoSubId | null;
+  heldBy: SubId | null;
 }
 
 /** §3 the S level from a track's rows (any track: the S rows are the same in each). */
-export function sharedLevel(rows: readonly AreaRow[]): SharedLevel {
-  const s = new Set(sharedAreas());
+export function sharedLevel(rows: readonly AreaRow[], course?: CourseId): SharedLevel {
+  const s = new Set(sharedAreas(course));
   const cand = rows.filter((r) => s.has(r.area) && r.counted && r.status !== 'not-measured');
   if (!cand.length) return { level: null, area: null, heldBy: null };
   const lv = (r: AreaRow) => r.level ?? -1;
   const low = cand.reduce((a, b) => (lv(b) < lv(a) ? b : a));
   const next = lv(low) + 1;
-  const subs = Object.entries(low.subs ?? {}) as [PianoSubId, number | null][];
+  const subs = Object.entries(low.subs ?? {}) as [SubId, number | null][];
   const gating = subs.filter(([sub]) => {
     const f = firstLevelOf(sub);
     return f !== null && f <= next;
@@ -61,7 +61,7 @@ export interface TrackLevel {
   /** The track's own course level before the cap (the majority over its counted rows, or its stored high-water). */
   uncapped: number | null;
   /** The S sub-area holding the track below its uncapped level (null: not held). */
-  heldBy: PianoSubId | null;
+  heldBy: SubId | null;
   areas: AreaRow[];
 }
 export interface TrackLevelsView {
@@ -94,7 +94,7 @@ export function trackLevels(course: CourseId, src: ProgressSources, tracks: read
     const own = floor === null ? maj : maj === null ? floor : Math.max(floor, maj);
     return { t, v, own, floor };
   });
-  const shared = sharedLevel(views[0].v.areas);
+  const shared = sharedLevel(views[0].v.areas, course);
   return {
     course,
     shared,
@@ -117,6 +117,6 @@ export function itemLevel(view: TrackLevelsView, exerciseId: string): { track: T
 /** §0 per area: the area's row in each chosen track, in track order; an S area (every sub-area shared) once, as `shared`. */
 export function areaByTrack(view: TrackLevelsView, area: string): { shared: AreaRow | null; byTrack: { track: TrackId; row: AreaRow }[] } {
   const rows = view.tracks.map((x) => ({ track: x.track, row: x.areas.find((r) => r.area === area) })).filter((x): x is { track: TrackId; row: AreaRow } => !!x.row);
-  if (hasTracks(view.course) && sharedAreas().includes(area)) return { shared: rows[0]?.row ?? null, byTrack: [] };
+  if (hasTracks(view.course) && sharedAreas(view.course).includes(area)) return { shared: rows[0]?.row ?? null, byTrack: [] };
   return { shared: null, byTrack: rows };
 }

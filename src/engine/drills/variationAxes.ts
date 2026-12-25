@@ -10,7 +10,7 @@
 
 import { AXIS_INFO, exprMark, isExprId, parseExpr, type ExprValue } from './expr';
 import { axisVariantHome, type VarAxisKind } from '../levelReq';
-import type { PianoSubId } from '../subAreas';
+import type { SubId } from '../subAreas';
 import type { Drill, ItemState } from './types';
 import { generate } from './generate';
 import { chartKind, chartRef, colourSet, parseChartKind, type DomColour } from './chartDrills';
@@ -530,7 +530,7 @@ export function splitsFor(d: Drill): AxisVar[] {
  *  the hand split's OWN sub-area (Hands; owner 2026-12-14: an axis opens by its own sub-area, never the course level or
  *  the material's area) — the item's content tier only where no level is known; `sub` the base's sub-area — the hand
  *  split rotates from splitFrom(sub) (unknown level: the natural split only). */
-export function axesFor(d: Drill, tier?: number, o: { acquired?: boolean; sub?: string; subLevel?: (sub: PianoSubId) => number | undefined } & ConInputs = {}): AxisVar[] {
+export function axesFor(d: Drill, tier?: number, o: { acquired?: boolean; sub?: string; subLevel?: (sub: SubId) => number | undefined } & ConInputs = {}): AxisVar[] {
   const out: AxisVar[] = [];
   // B11: an improvisation stage take varies by its constraints only (the stage's level opens them)
   const g = d.goal.stage;
@@ -556,7 +556,7 @@ export function axesFor(d: Drill, tier?: number, o: { acquired?: boolean; sub?: 
  * in ITS sub-area (`subLevel`, the learner's level there: an axis opens by its own sub-area), in the base's mode (the key
  * and secondary routes have no minor chart). An alternating route comes once per start voicing (the start axis).
  */
-export function routesFor(d: Drill, subLevel: (sub: PianoSubId) => number | undefined): AxisVar[] {
+export function routesFor(d: Drill, subLevel: (sub: SubId) => number | undefined): AxisVar[] {
   if (/:(rte|start)-/.test(d.itemId)) return [];
   const ck = parseChartKind(d.spec.kind);
   const rootless = ck ? /^rootless(-a|-b)?$/.test(ck.voicing) && ck.mode === 'comp' && !ck.ref.startsWith('rte:') : d.spec.family === 'voicings' && d.spec.kind === 'rootless';
@@ -742,10 +742,10 @@ export const varKindOf = (v: AxisVar): VarAxisKind => (v.kind === 'colour' ? 'co
  * variation its home (levelReq.ts axisVariantHome on the base's sub-area), a lick Improvisation · vocabulary — the
  * largest when an axis credits several. `subGap`: practice/subGate.ts subGapShares. Absent shares: none.
  */
-export function axisGaps(subGap: Partial<Record<PianoSubId, number>> | undefined, xs: readonly ExprValue[], axs: readonly AxisVar[], baseSub?: PianoSubId, lick = false): Partial<Record<AxisId, number>> {
+export function axisGaps(subGap: Partial<Record<SubId, number>> | undefined, xs: readonly ExprValue[], axs: readonly AxisVar[], baseSub?: SubId, lick = false): Partial<Record<AxisId, number>> {
   const out: Partial<Record<AxisId, number>> = {};
   if (!subGap) return out;
-  const put = (a: AxisId, sub: PianoSubId | null | undefined) => {
+  const put = (a: AxisId, sub: SubId | null | undefined) => {
     const g = sub ? subGap[sub] ?? 0 : 0;
     if (g > (out[a] ?? 0)) out[a] = g;
   };

@@ -59,6 +59,6 @@ describe('sim: course L1, Time L4, Touch L0', () => {
     const src = readFileSync('src/engine/drills/coach.ts', 'utf8');
     expect(src).toMatch(/axesFor\(pd, c0\.subW\?\.hands \?\? ctier/);
     // and the expression values by each axis's own sub-area (subW), the item tier only where no level is known
-    expect(src).toMatch(/const subW = \(sub: PianoSubId\) => c0\.subW\?\.\[sub\] \?\? tierW;/);
+    expect(src).toMatch(/const subW = \(sub: SubId\) => c0\.subW\?\.\[sub\] \?\? tierW;/);
   });
 });

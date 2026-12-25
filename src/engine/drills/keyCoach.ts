@@ -1144,6 +1144,17 @@ function keySelect(fam: FamilyDef, c: CoachState, items: Record<string, ItemStat
     const l = fam.levels[speedOf(v)];
     return l.specs.some((_, k) => (items[stageDrill(l, k).itemId]?.cleanBpm ?? 0) > 0);
   });
+  // the set's least needed element: never the scale, the lead, a must or a short visit
+  const leastNeeded = (keep: readonly string[]): string | undefined =>
+    set
+      .filter((id) => id !== lead0 && !keep.includes(id) && inf(fam.levels[visitSteps(fam, Number(id))[0]]).rung !== c.ks!.lead && !cands.find((x) => x.id === id)?.must)
+      .map((id) => ({ id, n: needOf(cands.find((x) => x.id === id)!, today) + (cands.find((x) => x.id === id)!.bonus ?? 0) }))
+      .sort((a, b) => a.n - b.n)[0]?.id;
+  // (a lead rotated in from outside the set takes a place in it: a 15-minute session had held a third element, 2026-12-25)
+  if (set.length > Math.max(slots, r.set.length)) {
+    const out = leastNeeded([]);
+    if (out) set = set.filter((id) => id !== out);
+  }
   // §10.2 the round's quota: owed sub-areas past the set's own come in as short visits, right after the lead
   const short = roundShort(fam, c, set, cands, today);
   // BYKEY-AUDIT G2: the key-free groups (Touch, Time) are owed a light visit per round window: one short visit at most
@@ -1152,12 +1163,8 @@ function keySelect(fam: FamilyDef, c: CoachState, items: Record<string, ItemStat
   // (the light visit takes the place of the set's least needed element — never the scale, the lead or a must — so the
   // session keeps its length and the round's own short visits keep theirs)
   if (light.length && set.length > 2) {
-    const lead = c.ks!.lead;
-    const drop = set
-      .filter((id) => id !== lead0 && !short.includes(id) && inf(fam.levels[visitSteps(fam, Number(id))[0]]).rung !== lead && !cands.find((x) => x.id === id)?.must)
-      .map((id) => ({ id, n: needOf(cands.find((x) => x.id === id)!, today) + (cands.find((x) => x.id === id)!.bonus ?? 0) }))
-      .sort((a, b) => a.n - b.n)[0];
-    if (drop) set = set.filter((id) => id !== drop.id);
+    const out = leastNeeded(short);
+    if (out) set = set.filter((id) => id !== out);
   }
   if (short.length) {
     const at = Math.min(set.length, (lead0 && set[0] === lead0 ? 1 : 0) + 1);

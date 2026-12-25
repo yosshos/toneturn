@@ -23,7 +23,7 @@ import { BOUNDARY_DEFAULTS } from '../registry/owner';
 import { localDayOf } from '../localDay';
 import { belowPlaced, gateOf, gatesSig, type SubGates } from '../practice/subGate';
 import { plannedKeys } from '../practice/plannedKeys';
-import { STEP_SUB, type PianoSubId } from '../subAreas';
+import { STEP_SUB, type SubId } from '../subAreas';
 import { hasEdgesInto } from '../offer/graph';
 import { stamping } from '../offer/gate';
 
@@ -169,7 +169,7 @@ function outOfKeySet(rung: string, block: MatrixCell['block'], group: MatrixGrou
     return !plannedKeys(rung, group === 'minor', gateOf(opts.gates, 'vocabulary', tier), { sub: 'vocabulary', tier: lick?.level ?? 1 })?.includes(root);
   }
   const id = rung.slice(rung.indexOf(':') + 1);
-  const sub = STEP_SUB[id] as PianoSubId | undefined;
+  const sub = STEP_SUB[id] as SubId | undefined;
   const ks = sub ? plannedKeys(id, group === 'minor', gateOf(opts.gates, sub, tier)) : null;
   return !!ks && !ks.includes(root);
 }

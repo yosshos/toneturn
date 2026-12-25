@@ -17,26 +17,27 @@
 //     the key round (fresh items keep their own rotation, §3.4) — `FRESH_GROUP`.
 
 import { contentTier } from '../contentTier';
-import { firstLevelOf, STEP_SUB, SUB_AREA, SUB_AREAS, subInTrack, type PianoAreaId, type PianoSubId } from '../subAreas';
+import { courseOfSub, firstLevelOf, STEP_SUB, SUB_AREA, SUB_COURSE, subAreasOf, subInTrack, type AreaIdOfSub, type SubId } from '../subAreas';
 import { stepsOfSub } from '../subAreaLevels';
 import type { TrackId } from '../styles';
 import { gapShares } from '../variation/rank';
 import { PLACED_REVIEW, placedFloor, workingLevel } from '../workingLevel';
+import { type CourseId } from '../registry';
 
 /** The gate level per sub-area (absent sub-areas: the caller's tier). SPEC-TRACKS §3, §5: `byTrack` holds a V sub-area's
  *  level in each of the learner's tracks (a V item opens at its own track's level; S and O items read the plain row). */
-export type SubGates = Partial<Record<PianoSubId, number>> & {
-  byTrack?: Partial<Record<TrackId, Partial<Record<PianoSubId, number>>>>;
+export type SubGates = Partial<Record<SubId, number>> & {
+  byTrack?: Partial<Record<TrackId, Partial<Record<SubId, number>>>>;
   /** The MEASURED level per sub-area (its own evidence; the gate's fallbacks left out): the level-gap term reads these
    *  (subGapShares), never a fallback (a fallback one under the area would read as a gap of one level everywhere). */
-  levels?: Partial<Record<PianoSubId, number>>;
+  levels?: Partial<Record<SubId, number>>;
   /** SPEC-CONTENT-PREREQ A.1 (known.ts): the two sources of `levels` apart — the latest level test's placed level … */
-  placedSubs?: Partial<Record<PianoSubId, number>>;
+  placedSubs?: Partial<Record<SubId, number>>;
   /** … and the sub-area's own practice level (the "by" of a known ref: placed or practice). */
-  ownSubs?: Partial<Record<PianoSubId, number>>;
+  ownSubs?: Partial<Record<SubId, number>>;
   /** Owner 2026-12-22: the lowest level an UNTOUCHED step of a placed sub-area is offered at (workingLevel.ts placedFloor);
    *  absent: no placement, nothing hidden. Read by `belowPlaced` only. */
-  floors?: Partial<Record<PianoSubId, number>>;
+  floors?: Partial<Record<SubId, number>>;
 };
 
 /** §3.3: a step opens up to this many levels above the gate (the stretch) … */
@@ -44,8 +45,11 @@ export const GATE_STRETCH = 1;
 /** … and stays offered for review down to this many below it. */
 export const GATE_REVIEW = PLACED_REVIEW;
 
+/** The sub-areas a learner's gates are over: their course's, all of them (subGatesFrom writes each). */
+const gatedSubs = (g: SubGates | undefined) => subAreasOf(Object.keys(g ?? {}).map(courseOfSub).find((c) => c) ?? SUB_COURSE);
+
 /** The gate level of a sub-area: the gates' value (a V item's: its track's), else the caller's tier. */
-export const gateOf = (gates: SubGates | undefined, sub: PianoSubId, tier: number, track?: TrackId | null): number => Math.max(0, (track ? gates?.byTrack?.[track]?.[sub] : undefined) ?? gates?.[sub] ?? tier);
+export const gateOf = (gates: SubGates | undefined, sub: SubId, tier: number, track?: TrackId | null): number => Math.max(0, (track ? gates?.byTrack?.[track]?.[sub] : undefined) ?? gates?.[sub] ?? tier);
 
 /**
  * Owner 2026-12-22, the ONE placement floor: does a step lie wholly below what the level test placed its sub-area at (its
@@ -54,7 +58,7 @@ export const gateOf = (gates: SubGates | undefined, sub: PianoSubId, tier: numbe
  * learner played keeps its place. Always false without a placement and for a step outside STEP_SUB.
  */
 export function belowPlaced(levelId: string, floors: SubGates['floors'], top: number | null = contentTier(levelId)): boolean {
-  const sub = STEP_SUB[levelId] as PianoSubId | undefined;
+  const sub = STEP_SUB[levelId] as SubId | undefined;
   const lo = sub ? floors?.[sub] : undefined;
   return lo !== undefined && top !== null && top < lo;
 }
@@ -64,7 +68,7 @@ export function belowPlaced(levelId: string, floors: SubGates['floors'], top: nu
  * level + 1; 0 = at the level; below 0 = a review). `at`: a step outside STEP_SUB named by its sub-area and level (a lick
  * of the library: Vocabulary). Undefined when the step has no sub-area or no content level.
  */
-export function stepOverGate(levelId: string | null, gates: SubGates | undefined, tier: number, at?: { sub: PianoSubId; tier: number }): number | undefined {
+export function stepOverGate(levelId: string | null, gates: SubGates | undefined, tier: number, at?: { sub: SubId; tier: number }): number | undefined {
   const sub = at?.sub ?? (levelId ? STEP_SUB[levelId] : undefined);
   const t = at?.tier ?? (levelId ? contentTier(levelId) : null);
   if (!sub || t === null || t === undefined) return undefined;
@@ -89,9 +93,9 @@ export function subCeilingOf(it: { kind: string; levelId?: string }, gates: SubG
  * and its area's next level (area level + 1). A unit behind what its area needs next is weak (select.ts unitWeak); one
  * ahead of it is not. A sub-area whose area has no level yet: no term.
  */
-export function unitLevels(gates: SubGates | undefined, tier: number, areaLevel: (area: PianoAreaId) => number | null | undefined): Partial<Record<PianoSubId, { level: number; next: number }>> {
-  const out: Partial<Record<PianoSubId, { level: number; next: number }>> = {};
-  for (const s of SUB_AREAS) {
+export function unitLevels(gates: SubGates | undefined, tier: number, areaLevel: (area: AreaIdOfSub) => number | null | undefined): Partial<Record<SubId, { level: number; next: number }>> {
+  const out: Partial<Record<SubId, { level: number; next: number }>> = {};
+  for (const s of gatedSubs(gates)) {
     const a = areaLevel(s.area);
     if (a === null || a === undefined) continue;
     out[s.id] = { level: gateOf(gates, s.id, tier), next: a + 1 };
@@ -100,8 +104,8 @@ export function unitLevels(gates: SubGates | undefined, tier: number, areaLevel:
 }
 
 /** The content levels a sub-area has (0–8, 9 = beyond Level 8), ascending. */
-const LEVELS = new Map<PianoSubId, number[]>();
-export function contentLevelsOf(sub: PianoSubId): number[] {
+const LEVELS = new Map<SubId, number[]>();
+export function contentLevelsOf(sub: SubId): number[] {
   let xs = LEVELS.get(sub);
   if (!xs) LEVELS.set(sub, (xs = [...new Set(stepsOfSub(sub).map((id) => contentTier(id)).filter((t): t is number => t !== null))].sort((a, b) => a - b)));
   return xs;
@@ -116,7 +120,7 @@ export interface SubWindow {
 
 /** The levels open in a sub-area at a gate level, or null while it waits below its first level. With a track (SPEC-TRACKS
  *  §3, §5): an O sub-area of no chosen track is not offered by default (it stays open by choice, never pushed). */
-export function subWindow(sub: PianoSubId, gate: number, tracks?: readonly TrackId[]): SubWindow | null {
+export function subWindow(sub: SubId, gate: number, tracks?: readonly TrackId[]): SubWindow | null {
   const mine = tracks?.find((t) => subInTrack(sub, t));
   if (tracks && !mine) return null;
   const first = firstLevelOf(sub, mine) ?? SUB_AREA[sub].first ?? 0;
@@ -165,19 +169,19 @@ export function rungSubOf(r: { id: string; block: string; mode?: string; fam?: s
 /** Is the group a key-based piano sub-area that takes part in the key round (§3.1)? The fresh ones (reading, by ear:
  *  key-based since B3b) keep their own rotation in the fresh slot and never hold a round open (§3.4); nor does Reharm
  *  (`roundFree`, SPEC-REHARM v2 §11.1). */
-export const isKeyBasedSub = (g: string): g is PianoSubId => g in SUB_AREA && SUB_AREA[g as PianoSubId].keyKind === 'key' && !SUB_AREA[g as PianoSubId].fresh && !SUB_AREA[g as PianoSubId].roundFree;
+export const isKeyBasedSub = (g: string): g is SubId => g in SUB_AREA && SUB_AREA[g as SubId].keyKind === 'key' && !SUB_AREA[g as SubId].fresh && !SUB_AREA[g as SubId].roundFree;
 
 /**
  * The gate per sub-area from the progress view (§3.3): the sub-area's WORKING level (workingLevel.ts: its practice level or
  * its placement, the higher), else one under its area's level or the self-report, whichever is higher (0 at the least).
  */
-export function subGatesFrom(o: { subLevel: (sub: PianoSubId) => number | null | undefined; areaLevel: (area: PianoAreaId) => number | null | undefined; /** The sub-area's own placed level (the level test, `AreaRow.placedSubs`). */ placedSub?: (sub: PianoSubId) => number | null | undefined; /** The placement of a sub-area the test placed only through its area (`AreaRow.placedRest`). */ placedRest?: (sub: PianoSubId) => number | null | undefined; /** The floor for a sub-area with neither a level nor a placement: the self-report's tier (todayTech selfTier). */ placed?: number | null }): SubGates {
+export function subGatesFrom(o: { /** The learner's course (absent: the sub-area screens', SUB_COURSE). */ course?: CourseId; subLevel: (sub: SubId) => number | null | undefined; areaLevel: (area: AreaIdOfSub) => number | null | undefined; /** The sub-area's own placed level (the level test, `AreaRow.placedSubs`). */ placedSub?: (sub: SubId) => number | null | undefined; /** The placement of a sub-area the test placed only through its area (`AreaRow.placedRest`). */ placedRest?: (sub: SubId) => number | null | undefined; /** The floor for a sub-area with neither a level nor a placement: the self-report's tier (todayTech selfTier). */ placed?: number | null }): SubGates {
   const out: SubGates = {};
-  const levels: Partial<Record<PianoSubId, number>> = {};
-  const placedSubs: Partial<Record<PianoSubId, number>> = {};
-  const ownSubs: Partial<Record<PianoSubId, number>> = {};
-  const floors: Partial<Record<PianoSubId, number>> = {};
-  for (const s of SUB_AREAS) {
+  const levels: Partial<Record<SubId, number>> = {};
+  const placedSubs: Partial<Record<SubId, number>> = {};
+  const ownSubs: Partial<Record<SubId, number>> = {};
+  const floors: Partial<Record<SubId, number>> = {};
+  for (const s of subAreasOf(o.course ?? SUB_COURSE)) {
     const own = o.subLevel(s.id) ?? null;
     const area = o.areaLevel(s.area);
     // the test placed the sub-area itself, or (`placedRest`) only its area
@@ -207,24 +211,24 @@ export function subGatesFrom(o: { subLevel: (sub: PianoSubId) => number | null |
  * against the learner's level in the OTHER areas (each area weighs one: its measured sub-areas share the weight), the
  * target profile even, all shares together at most a third of a session. Sub-areas with no measured level: none.
  */
-export function subGapShares(gates: SubGates | undefined): Partial<Record<PianoSubId, number>> {
+export function subGapShares(gates: SubGates | undefined): Partial<Record<SubId, number>> {
   const lv = gates?.levels;
   if (!lv) return {};
-  const subs = SUB_AREAS.filter((s) => s.gates && typeof lv[s.id] === 'number');
+  const subs = gatedSubs(gates).filter((s) => s.gates && typeof lv[s.id] === 'number');
   const per = new Map<string, number>();
   for (const s of subs) per.set(s.area, (per.get(s.area) ?? 0) + 1);
   const shares = gapShares(subs.map((s) => ({ id: s.id, level: lv[s.id], group: s.area, weight: 1 / per.get(s.area)! })));
-  const out: Partial<Record<PianoSubId, number>> = {};
-  for (const [id, x] of Object.entries(shares)) if (x > 0) out[id as PianoSubId] = x;
+  const out: Partial<Record<SubId, number>> = {};
+  for (const [id, x] of Object.entries(shares)) if (x > 0) out[id as SubId] = x;
   return out;
 }
 
 /** The gates with these sub-areas one level up ("Too easy", practice/planStep.ts): in every track's row too. */
-export function raisedGates(gates: SubGates, subs: readonly PianoSubId[], tier: number): SubGates {
+export function raisedGates(gates: SubGates, subs: readonly SubId[], tier: number): SubGates {
   if (!subs.length) return gates;
-  const up = <R extends Partial<Record<PianoSubId, number>>>(row: R, from: (s: PianoSubId) => number | undefined): R => ({ ...row, ...Object.fromEntries(subs.flatMap((s) => { const v = from(s); return v === undefined ? [] : [[s, v + 1]]; })) });
+  const up = <R extends Partial<Record<SubId, number>>>(row: R, from: (s: SubId) => number | undefined): R => ({ ...row, ...Object.fromEntries(subs.flatMap((s) => { const v = from(s); return v === undefined ? [] : [[s, v + 1]]; })) });
   return { ...up(gates, (s) => gateOf(gates, s, tier)), ...(gates.byTrack ? { byTrack: Object.fromEntries(Object.entries(gates.byTrack).map(([t, row]) => [t, row ? up(row, (s) => row[s]) : row])) } : {}) };
 }
 
 /** A short signature of the gates (cache keys). */
-export const gatesSig = (g: SubGates | undefined): string => (g ? SUB_AREAS.map((s) => g[s.id] ?? '-').join('') + Object.entries(g.byTrack ?? {}).map(([t, x]) => `|${t}:${SUB_AREAS.map((s) => x?.[s.id] ?? '-').join('')}`).join('') + (g.levels ? `|m:${SUB_AREAS.map((s) => g.levels?.[s.id] ?? '-').join('')}` : '') + (g.floors ? `|f:${SUB_AREAS.map((s) => g.floors?.[s.id] ?? '-').join('')}` : '') : '');
+export const gatesSig = (g: SubGates | undefined): string => (g ? gatedSubs(g).map((s) => g[s.id] ?? '-').join('') + Object.entries(g.byTrack ?? {}).map(([t, x]) => `|${t}:${gatedSubs(g).map((s) => x?.[s.id] ?? '-').join('')}`).join('') + (g.levels ? `|m:${gatedSubs(g).map((s) => g.levels?.[s.id] ?? '-').join('')}` : '') + (g.floors ? `|f:${gatedSubs(g).map((s) => g.floors?.[s.id] ?? '-').join('')}` : '') : '');

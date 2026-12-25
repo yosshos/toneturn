@@ -8,7 +8,7 @@
 // (instruction.gen.ts, kept current by tests/lhFoundations.test.ts like needs.gen.ts): the take's grading (goal.chordSets),
 // the chart's chips, the Voicing line and the fade card all read the drill's own `instruction`, never a check of their own.
 
-import { SUB_AREAS, STEP_SUB } from '../subAreas';
+import { STEP_SUB, SUB_AREA } from '../subAreas';
 import { allowedPcs, classifyVoicing, guideInts, mod12, vchord, type VChord, type VType } from '../voicing';
 import { harmonyAt } from './chordSymbols';
 import { chordOfSym } from './chartCells';
@@ -28,7 +28,7 @@ export const SYMBOL_SUBS: ReadonlySet<string> = new Set(['lhharmony', 'comping',
 /** The instruction mode of a step at its level (null: not a Comping or Solo step, Reharm, or untiered). */
 export function modeAtTier(stepId: string, tier: number | null): InstructionMode | null {
   const sub = STEP_SUB[stepId];
-  const area = SUB_AREAS.find((s) => s.id === sub)?.area;
+  const area = (sub && SUB_AREA[sub]?.area);
   if ((area !== 'comping' && area !== 'solo') || sub === 'reharm' || tier === null) return null;
   return tier <= INSTRUCTION_FADE.exactTo ? 'exact' : tier <= INSTRUCTION_FADE.familyTo ? 'family' : 'free';
 }

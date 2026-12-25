@@ -3,7 +3,7 @@
 // rank.ts) take a TunesTrack and never name an instrument, a course or a Role (test S-R7). Pure.
 
 import { COURSE_DEFS, COURSE_IDS, type CourseId, type TunesRoleDef, type TunesTrackDef } from '../registry';
-import { firstLevelOf, scopeTableOf, SUB_AREAS, type PianoSubId } from '../subAreas';
+import { firstLevelOf, scopeTableOf, subAreasOf, type SubId } from '../subAreas';
 import type { TrackId } from '../styles';
 
 export type { TunesRoleDef } from '../registry';
@@ -32,8 +32,8 @@ export const roleDefOf = (tt: Pick<TunesTrack, 'roles'>, role: RoleId): TunesRol
  */
 export function roleOpensAt(tt: Pick<TunesTrack, 'course' | 'track'>, role: Pick<TunesRoleDef, 'area'>): number {
   if (!scopeTableOf(tt.course)) return 0;
-  const firsts = SUB_AREAS.filter((s) => s.area === role.area)
-    .map((s) => firstLevelOf(s.id as PianoSubId, tt.track as TrackId))
+  const firsts = subAreasOf(tt.course).filter((s) => s.area === role.area)
+    .map((s) => firstLevelOf(s.id as SubId, tt.track as TrackId))
     .filter((x): x is number => x !== null);
   return firsts.length ? Math.min(...firsts) : 0;
 }

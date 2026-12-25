@@ -71,7 +71,7 @@ export { playsBassLine as isBassDrill };
  * advice); the others null (the 2048 / 70 Hz default). `tuning` = the player's tuning id when the drill has none.
  */
 export function captureOptsFor(drill: Drill, tuning?: string): { minHz: number; fftSize: number; centroid: boolean } | null {
-  const p = specProfile(drill.spec);
+  const p = specProfile({ ...drill.spec, tuning: drill.spec.tuning ?? tuning });
   if (!p.mic.low) return null;
   const tu = tuningById(drill.spec.tuning ?? tuning ?? p.neck?.tuning);
   return { ...lowPitchOpts(p.mic, Math.min(...tu.open))!, centroid: true };

@@ -27,7 +27,6 @@ import type { Track } from './intake';
 import { inCourse, isJazzStep, JAZZ_GAMES, isKeysForAll, PIANO_ONLY_JAZZ_TOPICS, playsKeys, type CourseId } from './courses';
 import { stepTier, tierSpec } from './gameTiers';
 import { catalog } from './drills/generate';
-import { guitarCatalog } from './drills/guitar';
 import { VOICE_FAMILIES, vocalLevelByRef } from './voiceFamilies';
 import { DRUM_STAGGER, guitarGradeBase, LEVEL_PLACEMENT, monotoneFamily, tierBase, voiceItemRating } from './levelPlacement';
 import { contentTierOf } from './contentTier';
@@ -47,6 +46,8 @@ import { pathStyleRank } from './trackRecord';
 import { courseStored, familyInstrumentOf, PLAYING_COURSES as REGISTRY_PLAYING, profileOf, singsIn } from './registry/owner';
 import { localDayOf } from './localDay';
 import { countNoun } from './plural';
+import { allFamilies } from './drills/catalogue';
+import { type GuitarFamilyDef } from './drills/guitar';
 
 // ---------------------------------------------------------------- types
 
@@ -249,7 +250,7 @@ let LADDER_STYLE: Map<string, StyleId> | null = null;
 export function ladderStyleOf(ref: string): StyleId | null {
   if (!LADDER_STYLE) {
     LADDER_STYLE = new Map();
-    for (const f of [...catalog(), ...guitarCatalog()]) for (const l of f.levels) {
+    for (const f of allFamilies()) for (const l of f.levels) {
       const st = styleOfLevel(l, f);
       if (st) LADDER_STYLE.set(l.id, st);
     }
@@ -921,7 +922,8 @@ function ladderSteps(): PathStep[] {
     f.levels.forEach((lv) =>
       out.push({ id: `tech:${lv.id}`, kind: 'tech', ladder: { family: f.id, level: lv.level, ref: lv.id, instrument: 'piano' }, skill: 'instrument', sub: 'instrument/piano-tech', domain: 'instrument', difficulty: pianoRating(lv.id)!, choices: 0, forPlays: ['keys', 'piano'], title: { en: `${f.title.en} · ${lv.title.en}`, he: `${f.title.he} · ${lv.title.he}` } }),
     );
-  for (const f of guitarCatalog()) {
+  for (const f of allFamilies() as readonly GuitarFamilyDef[]) {
+    if (!f.instruments) continue; // (the piano's, above)
     // Drums (0.65): the drum families are path steps of the drums course (forPlays 'drums' → inCourse).
     const inst = familyInstrumentOf(f.instruments);
     // Drums v2 families (DRUMS_AUDIT N1) come after the basics: their level 1 sits with the rock grooves' L3–L4.

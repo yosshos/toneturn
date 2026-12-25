@@ -186,7 +186,7 @@ export interface AxisDef {
 export function axesOf(course: CourseId, tracks?: readonly string[], hostOf?: (id: string) => AxisHost, trackWeights?: Partial<Record<string, number>>): AxisDef[] {
   if (!daSupported(course)) return [];
   const ts = planTracksOf(course, tracks);
-  const sOnly = ts.length > 1 && trackWeights ? new Set(sharedAreaIds()) : null;
+  const sOnly = ts.length > 1 && trackWeights ? new Set(sharedAreaIds(course)) : null;
   const wSum = ts.reduce((n, g) => n + (trackWeights?.[g] ?? 0), 0);
   return areasOf(course)
     .map((a): AxisDef => {
