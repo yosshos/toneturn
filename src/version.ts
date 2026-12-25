@@ -18,6 +18,12 @@ export interface ChangeEntry {
 /** Newest first. Keep entries short and player-facing. */
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '0.268.0',
+    date: '2026-12-25',
+    en: ['A new Repertoire page: your level and what is in progress in one strip, the pieces by level', 'Grading says in plain words what was measured; wrong, missing and extra notes are counted apart; free time has no late notes', 'A swung take is told so and keeps the tempo; the first swing is the triplet one', 'New players: choose your track, set a daily goal, and start the level test at Level 0', 'The level test measures by your track and says not yet checked instead of a zero', 'Pieces: two failed takes offer one hand alone, and you can choose a hand at any time', 'Chopin Prelude Op. 28 No. 4 bar 16 corrected; written grace notes are no longer counted wrong'],
+    he: ['דף רפרטואר חדש: הרמה שלכם ומה שבתהליך בפס אחד, והיצירות לפי רמה', 'הערכת הניגון אומרת במילים פשוטות מה נמדד; צלילים שגויים, חסרים ומיותרים נספרים בנפרד; בזמן חופשי אין צליל מאוחר', 'ניגון מסוונג נאמר כך ושומר על הטמפו; הסווינג הראשון הוא של שלישיות', 'מתחילים: בוחרים מסלול, קובעים יעד יומי, ומבחן הרמה מתחיל ברמה 0', 'מבחן הרמה מודד לפי המסלול שלכם, ומה שעוד לא נבדק נאמר כך, בלי אפס', 'יצירות: שני ניגונים כושלים מציעים יד אחת לבדה, ואפשר לבחור יד בכל רגע', 'תיבה 16 בפרלוד של שופן אופוס 28 מספר 4 תוקנה; קישוטים כתובים לא נספרים עוד כשגויים'],
+  },
+  {
     version: '0.267.0',
     date: '2026-12-24',
     en: ['The hands now share the practice time in every module: a hand plays until it reaches its goal or for about two minutes, then the other hand takes the same exercise. The weaker hand gets more time.', 'Improvisation in minor, Levels 0 to 3: over a plain minor chord the scale is natural minor, shown and checked the same way.', 'When you are asked to bring a motif or a call back, its own notes always count as right.', 'Fixed: note names in improvisation and in Encore follow the chord and the key, for example G sharp in A minor and not A flat. The exported score too.', 'Fixed: in by-ear exercises with a click, an answer played exactly on time, right after the part you hear, was sometimes not counted.', 'Fixed: the timing check (latency) no longer comes back after a new version or a reload. Your last calibration is used again.'],
