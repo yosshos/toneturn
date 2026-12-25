@@ -21,7 +21,7 @@ import type { FamilyDef } from '../src/engine/drills/generate';
 
 const fams = families('piano');
 const B = 11;
-const T0 = Date.parse('2026-12-06T08:00:00');
+const T0 = Date.parse('2026-12-06T08:00:00Z');
 const at = '2026-12-05T19:30:00.000Z';
 const st = (itemId: string, bpm: number, stages: string[], last = at): ItemState => ({ ...newItem({ itemId, spec: { family: itemId.split(':')[0], kind: itemId.split(':')[1], key: Number(itemId.split(':')[2]), hands: itemId.split(':')[3] } } as never), itemId, cleanBpm: bpm, goalBpm: bpm, takes: 3, last, history: bpm ? [{ at: last, bpm, cv: 0.05 }] : [], stages }) as unknown as ItemState;
 const OWNER = (): Record<string, ItemState> =>
