@@ -36,7 +36,7 @@ import { localDay } from '../storage/progress';
 import { matrixGained } from './todayTech';
 import { instrumentOfCourse } from '../engine/testPlacement';
 import { useCourseView, useNextSteps } from './courseProgress';
-import { AxisDef, AxisName, SubName, axisNameText, subNameText } from './AxisName';
+import { AxisDef, AxisName, SubName, axisNameText } from './AxisName';
 import { HeldBack } from './HeldBack';
 import { rowHold } from '../engine/areaHold';
 import { LevelName, PlacedLevel } from './LevelName';
@@ -447,7 +447,7 @@ export function AreaLine({ a, lang, onOpenGap, steps, sessions = 0, closed }: { 
         ) : (
           <>
             <BarSegs bar={a.levelBar} lang={lang} labels={a.levelBar.segs.length > 1} />
-            <HeldBack hold={rowHold(a)} name={subNameText} node={(id) => <SubName sub={id} />} lang={lang === 'he' ? 'he' : 'en'} className="lb-gap" />
+            <HeldBack hold={rowHold(a)} name={(id) => <SubName sub={id} />} lang={lang === 'he' ? 'he' : 'en'} className="lb-gap" />
             {/* owner 2026-12-19: a piece-fed area whose next level misses a named condition says WHAT (one line); with only
                 pieces missing, the gap line names them ("add a Level 4 piece", the piece under way) */}
             {pieceArea(a) && a.need && a.need.kind !== 'exercise' ? <PieceNeedLine need={a.need} lang={lang} area={pieceArea(a)!} /> : <GapLine bar={a.levelBar} lang={lang} open={onOpenGap ? { drill: onOpenGap, ...(closed ? { closed } : {}) } : undefined} />}

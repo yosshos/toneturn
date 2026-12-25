@@ -8,6 +8,7 @@ import '../src/engine/topics';
 import { areaHold, rowHold } from '../src/engine/areaHold';
 import { AreaLine } from '../src/ui/SkillMap';
 import { HeldBack } from '../src/ui/HeldBack';
+import { SubName } from '../src/ui/AxisName';
 import { registerProgressStores } from '../src/ui/courseProgress';
 import { axisReaders, axisStoreRow, mergeAxisRows } from '../src/storage/axisRows';
 import { courseView, type AreaRow } from '../src/engine/progressView';
@@ -42,11 +43,11 @@ describe('which sub-area holds an area', () => {
     }
     expect(renderToStaticMarkup(h(AreaLine, { a: row({ scales: 4, arpeggios: 4, fingers: 4, hands: 4 }), lang: 'en' }))).not.toContain('data-held-back');
   });
-  it('Hebrew names join as Hebrew does', () => {
-    const he = (names: Record<string, string>) => text(renderToStaticMarkup(h(HeldBack, { hold: { kind: 'low', ids: Object.keys(names) }, name: (k: string) => names[k], lang: 'he' })));
-    expect(he({ a: 'אצבעות', b: 'עצמאות' })).toBe('מה מעכב: אצבעות ועצמאות');
-    expect(he({ a: 'אצבעות', b: 'Comping' })).toBe('מה מעכב: אצבעות ו־Comping');
-    expect(he({ a: 'א', b: 'ב', c: 'ג', d: 'ד' })).toBe('מה מעכב: א, ב ועוד 2');
+  it('in a Hebrew line the English names are joined outside their isolates, and the rest is counted', () => {
+    const he = (ids: string[]) => renderToStaticMarkup(h(HeldBack, { hold: { kind: 'low', ids }, name: (sub: string) => h(SubName, { sub, lang: 'he' }), lang: 'he' }));
+    expect(text(he(['fingers', 'hands']))).toBe('מה מעכב: Fingers ו־Hands apart');
+    expect(text(he(['scales', 'arpeggios', 'fingers', 'hands']))).toBe('מה מעכב: Scales, Arpeggios ועוד 2');
+    for (const m of he(['fingers', 'hands']).matchAll(/<bdi[^>]*>([^<]*)<\/bdi>/g)) expect(m[1]).not.toMatch(/,| ו/);
   });
   it("the level test's result says it under the area's level", () => {
     const src = readFileSync('src/ui/Drills.tsx', 'utf8');

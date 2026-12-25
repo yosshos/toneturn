@@ -147,9 +147,9 @@ describe('the workout plays what the plan chose', () => {
 describe('the tap is answered', () => {
   it('in one short line that says what changes, in both languages', () => {
     expect(stepLine('keys', 'hard', ['scales']).en).toBe('Next time: easier in Scales, until two clean takes.');
-    expect(stepLine('keys', 'hard', ['scales', 'reading', 'lines']).he).toBe('בפעם הבאה קל יותר: סולמות, קריאה מהדף ועוד 1, עד שני טייקים נקיים.');
+    expect(stepLine('keys', 'hard', ['scales', 'reading', 'lines']).he).toBe('בפעם הבאה קל יותר: \u2068Scales\u2069, \u2068Sight-reading\u2069 ועוד 1, עד שני טייקים נקיים.');
     expect(stepLine('keys', 'easy', ['scales', 'arpeggios']).en).toBe('Next time: harder in Scales and Arpeggios, until two clean takes. 5 minutes more.');
-    expect(stepLine('keys', 'easy', ['scales']).he).toBe('בפעם הבאה קשה יותר: סולמות, עד שני טייקים נקיים. 5 דקות יותר.');
+    expect(stepLine('keys', 'easy', ['scales']).he).toBe('בפעם הבאה קשה יותר: \u2068Scales\u2069, עד שני טייקים נקיים. 5 דקות יותר.');
     expect(stepLine('ear', 'easy', []).en).toBe('Next time: harder, for three days. 5 minutes more.');
     // the line says the minutes the answer really adds or takes
     for (const f of ['easy', 'right', 'hard', 'long'] as const) expect(/5 minutes/.test(stepLine('keys', f, ['scales']).en), f).toBe(feedbackNudge(f).delta !== 0);

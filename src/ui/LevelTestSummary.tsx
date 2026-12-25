@@ -9,6 +9,7 @@ import type { CourseId } from '../engine/courses';
 import { LEVEL_WORDS, placedLabel, stageLabel } from '../engine/levelLabel';
 import type { AreaLine } from '../engine/testPlacement';
 import { AxisName, SubName, subNameText } from './AxisName';
+import { BidiText } from './BidiText';
 import { STRINGS } from '../i18n/strings';
 import { Button } from './kit';
 import { testShortLine } from '../engine/levelTest/estimateText';
@@ -304,7 +305,7 @@ export function TestResumeCard({ lang, course, st, units, onContinue, onLater }:
       {f.next && (
         <small>
           {tx.next}: <AxisName course={course} axis={f.next.area} />
-          {f.next.sub !== f.next.area ? <> · {f.next.name[lang]}</> : null}
+          {f.next.sub !== f.next.area ? <> · <BidiText text={f.next.name[lang]} /></> : null}
         </small>
       )}
       <small>{f.placed ? tx.left(f.placed, f.toGo) : tx.leftFirst(f.toGo)}</small>

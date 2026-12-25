@@ -37,7 +37,7 @@ describe('LH foundations v0.2 §14.5: the Needs line', () => {
     const one = needsLine('k-lh-3', none)!;
     expect(one.en.startsWith('Needs: ')).toBe(true);
     expect(one.he.startsWith('צריך: ')).toBe(true);
-    expect(needName('k-sharm-71')).toEqual({ en: 'Two-note shells in the left hand (Building chords · Level 1)', he: 'שלדים בשני צלילים ביד שמאל (בניית אקורדים · רמה ⁨1⁩)' });
+    expect(needName('k-sharm-71')).toEqual({ en: 'Two-note shells in the left hand (Building chords · Level 1)', he: 'שלדים בשני צלילים ביד שמאל (⁨Building chords⁩ · רמה ⁨1⁩)' });
     // a step with many prerequisites: two names and the rest counted
     const many = needsLine('k-harm-8', none)!;
     expect(many.en).toMatch(/ and \d+ more$/);

@@ -18,8 +18,8 @@ function walk(dir: string, out: string[] = []): string[] {
 }
 
 describe('harmonize a melody: one Hebrew term', () => {
-  it('the sub-area carries the term', () => {
-    expect(SUB_AREA.reharm.name.he).toBe(TERM);
+  it('the sub-area is named in English in every language, as every sub-area', () => {
+    expect(SUB_AREA.reharm.name.he).toBe('\u2068Harmonize a melody\u2069');
   });
   it('no source file spells it another way', () => {
     const bad: string[] = [];

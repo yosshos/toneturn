@@ -6308,7 +6308,9 @@ function SectionLevelTest({ autoBegin, lang, ds, lickBook, cal, items, onTake, o
         {unit.name.en !== axisNameText(course, unit.area) && (
           <>
             <span className="sep">·</span>
-            <span>{unit.name[lang]}</span>
+            <span>
+              <BidiText text={unit.name[lang]} />
+            </span>
           </>
         )}
         <span className="lt2-lvp">{tx.lvl(probe.level)}</span>
@@ -6464,7 +6466,7 @@ function LevelTestResultView({ lang, course, units, run, takes, xp, bonus, compl
     return (
       <div key={u.key} className="lt2-srow" data-lt-unit={u.key} data-lt-how={u.how}>
         <span className="nm">
-          {nameOf(u.key)}
+          <BidiText text={nameOf(u.key)} />
           {extra}
         </span>
         {right}

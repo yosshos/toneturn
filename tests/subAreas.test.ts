@@ -26,7 +26,8 @@ describe('sub-area ids', () => {
       expect(areas, s.id).toContain(s.area);
       expect(s.name.en.trim(), s.id).not.toBe('');
       expect(s.name.he.trim(), s.id).not.toBe('');
-      expect(s.name.he, s.id).not.toBe(s.name.en);
+      // one name, English in every UI language, in its own isolate in a Hebrew line (owner 2026-12-17, 12-22)
+      expect(s.name.he, s.id).toBe(`\u2068${s.name.en}\u2069`);
     }
     for (const a of areas) expect(subsOfArea(a as never).length, a).toBeGreaterThan(0);
     expect(subsOfArea('byear')).toEqual(['melodic', 'harmonic', 'transpose', 'sing']);

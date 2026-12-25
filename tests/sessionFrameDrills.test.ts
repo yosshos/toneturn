@@ -142,8 +142,8 @@ describe('ENTRY and EXIT', () => {
 });
 
 // Owner Q5 2026-12-14: the numbered plan (approved 12-13) is back as a short list under the frame's one plan line — in the
-// frame's own Lead (one layer), names only, the closer last. Owner 2026-12-14: the Hebrew map rows read the sub-areas'
-// Hebrew names.
+// frame's own Lead (one layer), names only, the closer last. The map rows read the sub-areas' English names
+// in both languages (owner 2026-12-22; was Hebrew names, 2026-12-14).
 describe('the plan list under the plan line (Q5)', () => {
   const r = (kind: 'set' | 'short' | 'fresh' | 'closer' | 'closing', en: string, he: string) => ({ kind, title: { en, he } });
   // (SPEC-WARMUP Q6: no warm-up row)
@@ -192,14 +192,11 @@ describe('the plan list under the plan line (Q5)', () => {
     expect(renderToStaticMarkup(h(SessionFrame, { mode: 'exit', frame: exitF, lang: 'en', onBack: () => {}, onDone: () => {} }))).not.toContain('sf-steps');
   });
 
-  it('the map rows read the sub-areas\' Hebrew names in Hebrew (English in English)', () => {
+  it('the map rows read the sub-areas\' English names in both languages, in an isolate in Hebrew (owner 2026-12-22)', () => {
     grid.rows.forEach((row, i) => {
       const l = grid.rowLabels[i];
       expect(l.en).toMatch(/^[A-Z]/);
-      if (isPianoSub(row) || row === 'touch' || row === 'time') {
-        expect(l.he, row).toMatch(/[\u0590-\u05ff]/);
-        expect(l.he, row).not.toMatch(/[A-Za-z]/);
-      }
+      if (isPianoSub(row)) expect(l.he.replace(/[\u2068\u2069]/g, ''), row).toBe(l.en);
     });
   });
 });
