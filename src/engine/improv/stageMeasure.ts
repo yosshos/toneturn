@@ -612,6 +612,14 @@ const refOfLine = (g: Pick<StageGoal, 'tonic'>, line: readonly { beat: number; m
   const t = tonicMidi(g.tonic ?? 0);
   return line.map((n) => [Math.round(n.beat * 4), Math.round(n.midi) - t] as const);
 };
+/**
+ * The step a take's line is kept under for the novelty check (storage/stageLines.ts): the stage, in any key. None for a chart's block take (its own
+ * evidence) and a tune's Role take (the tune's own form).
+ */
+export function stageLineKey(d: Pick<Drill, 'spec' | 'goal'>): string | null {
+  const g = d.goal.stage;
+  return g && !g.block && !d.spec.tune ? `${d.spec.family}:${d.spec.option ?? 0}` : null;
+}
 /** What a clean take leaves for the novelty check of the takes after it: its improvised line, by `refOfLine`. */
 export function stageLineRef(g: StageGoal, bpm: number, played: readonly PlayedNote[]): LineRef {
   return refOfLine(g, topLine(stageLine(g, bpm, played)));
@@ -951,9 +959,9 @@ export function measureStage(g: StageGoal, bpm: number, played: readonly PlayedN
     const c = chordOfNote(g, last);
     endsCt = !!c && c.cts.includes(mod12(last.midi));
   }
-  // novelty (M9): against each of the step's last ten clean takes, note by note on the same beat and degree; a line under six notes is not judged alone (M10)
-  const mine = line.length >= STAGE_LIMITS.noveltyNotes ? refOfLine(g, line) : null;
+  // novelty (M9): against each of the step's last ten clean takes, note by note on the same beat and degree; judged in a take that counts, and a line under six notes is not judged alone (M10)
   const scored = scoredTake(g, meter);
+  const mine = scored && line.length >= STAGE_LIMITS.noveltyNotes ? refOfLine(g, line) : null;
   const novelty = mine && g.refs?.length ? Math.max(...g.refs.slice(-STAGE_LIMITS.noveltyTakes).map((r) => alignedShare(mine, r))) : null;
   return {
     notes: ns.length,
