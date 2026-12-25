@@ -388,7 +388,9 @@ describe('the staircase sim (§9.2a check before build)', () => {
     for (const mod of MODS) {
       const tot = { graded: { c: 0, n: 0 }, flat: { c: 0, n: 0 } };
       for (const flat of [false, true])
-        for (const seed of [1, 2, 3, 4, 5]) {
+        // (a key session is short: five runs are 500 takes, a chance of 3 points either way. Sixty: 70 % graded, 71 % flat, before and after
+        // the first-swing rule of 2026-12-24)
+        for (const seed of Array.from({ length: mod === 'key' ? 60 : 5 }, (_, k) => k + 1)) {
           const r = staircaseShare(mod, seed, 2, flat);
           const t = flat ? tot.flat : tot.graded;
           t.c += r.share * r.n;
@@ -401,7 +403,7 @@ describe('the staircase sim (§9.2a check before build)', () => {
       expect(g, `${mod}: ${out[mod]}`).toBeGreaterThanOrEqual(f - 0.02);
     }
     console.log('[staircase] long-run clean share (limit 2 nps):', JSON.stringify(out));
-  });
+  }, 120_000);
 
   // the same learner whose clean takes get worse near its limit (Q_CURVE, a placeholder until refit from calibration
   // data); and the climb speed: an always-clean learner whose quality falls toward the item's target, takes to reach it
