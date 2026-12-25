@@ -27,7 +27,7 @@ import { barChartText, IMPROV_LEVELS, parseChart, transposeChart } from '../char
 import { assignScales, bluesSpan, soundingOf, classifyForm, harmonyOf, naturalTonic, spanColours, subRootName, MENUS, modeKey, scalePcs, type Fn, type HarmonySpan, type ModeStats } from '../rotation';
 import { MODE_NAMES, type ModeId } from '../modes';
 import { pcsOfChord } from '../chordPcs';
-import { TARGET_CARDS, targetPcs, tonesOf } from '../ruleCards';
+import { RULE_CARDS, TARGET_CARDS, targetPcs, tonesOf } from '../ruleCards';
 import { applyVariant, tierDevices, type VariantDensity } from '../harmony/variant';
 import { cardsFor, LH_RHYTHM_BY_GROUP, NO_SUBS_GROUPS, MELODIC_TONIC_FROM, MODES_NAMED_FROM, STAGES, STAGE_FAMILY, STD_TONIC, stagePlayLevel, stageStepId, type ImprovStage, type StageFeel } from './stageLadder';
 import { capRung, defaultLhComp, lhRungFor, minRhythm, PIANO_LH, RHYTHM_PATTERN, rungOf, type LhComp, type LhCompProfile, type LhLearner, type LhPattern, type LhRungKind, type LhTakeCtx } from './lhRung';
@@ -104,6 +104,20 @@ export function blueNotesAllowed(o: { harris: boolean }): boolean {
 
 export function subsAllowed(o: { level: number; given: boolean; harris: boolean; part: 'head' | 'solo' }): boolean {
   return o.part === 'solo' && o.given && !o.harris && o.level >= 5;
+}
+
+/** The cards whose own rule is a shape of line that is not a singing one (arpeggio rules) or whose notes are another's (the licks: written material). */
+const OWN_SHAPE_CARDS: readonly string[] = ['pent-super', 'triad-pair', 'pivot', 'quote-head', 'todays-lick', 'use-lick', 'lick-every-4', 'lick-new-key', 'lick-varied', 'lick-three'];
+/**
+ * The line rule of a take (A5 M1, docs/research/classical-2026-12-25; fault 1, 2026-12-25): from Level 1, an improvised line of the lines sub-area is
+ * a singing line ('steps'): most moves by step, a big leap answered by a step back. None where the line has another rule of its own: a chart's block
+ * take (its chart rules), the vocabulary steps (a lick is written material), a take under an interval or rhythm card (they say how the line moves),
+ * an arpeggio rule or a lick card; and none at Level 0. Written material is never in the improvised line (the windows hold only the learner's bars).
+ */
+export function lineRuleOf(st: Pick<ImprovStage, 'sub' | 'chart'>, cards: readonly string[], level: number): StageGoal['line'] {
+  if (st.chart !== undefined || st.sub !== 'lines' || level < 1) return undefined;
+  const own = cards.some((c) => OWN_SHAPE_CARDS.includes(c) || RULE_CARDS[c]?.fam === 'interval' || RULE_CARDS[c]?.fam === 'rhythm');
+  return own ? undefined : 'steps';
 }
 
 // ───────────────────────────── the form ─────────────────────────────
@@ -698,6 +712,7 @@ export function genImprovStage(s: DrillSpec): Drill {
     code: st.code,
     level,
     tonic: key,
+    ...(lineRuleOf(st, cards, level) ? { line: lineRuleOf(st, cards, level) } : {}),
     checks: st.checks,
     feel,
     minPerBar: st.minPerBar,
