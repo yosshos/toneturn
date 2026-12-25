@@ -12,8 +12,9 @@ export type StringArt = 'sus' | 'spic' | 'pizz';
 
 export const stringSetId = (inst: StringInst, art: StringArt) => `str-${inst}-${art}`;
 /** Whether a sample-set id names one of the recorded string sets (its kind read from the id the player was given). */
-export const isStringSet = (id: string) => /^str-(vln|vla|vc|cb)-(sus|spic|pizz)$/.test(id);
-export const isSustainedStringSet = (id: string) => isStringSet(id) && id.endsWith('-sus');
+const STRING_SETS: ReadonlySet<string> = new Set((['vln', 'vla', 'vc', 'cb'] as StringInst[]).flatMap((i) => (['sus', 'spic', 'pizz'] as StringArt[]).map((a) => stringSetId(i, a))));
+export const isStringSet = (id: string) => STRING_SETS.has(id);
+export const isSustainedStringSet = (id: string) => (['vln', 'vla', 'vc', 'cb'] as StringInst[]).some((i) => stringSetId(i, 'sus') === id);
 export const stringStem = (dyn: string, midi: number, rr: number) => `${dyn}-${midi}-${rr}`;
 
 export interface StringLayer {
