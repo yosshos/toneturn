@@ -115,7 +115,7 @@ import { InlineLevel } from './pieceNeed';
 import { timingOf } from '../engine/piece/teacherMarks';
 import { progressStores } from './courseProgress';
 import { isEtudeLib } from '../engine/etudes';
-import { Button, Chip, IconButton, Reason, ResultStrip, Row, Rows, TakeLine, TakeToggle, TF, TF_KEEP, Where, BetaPill } from './kit';
+import { Button, Chip, IconButton, Reason, ResultStrip, Row, Rows, Segmented, TakeLine, TakeToggle, TF, TF_KEEP, Where, BetaPill } from './kit';
 import { leftOver, ON_WITH_WORKOUT, pieceWords, takeWords, type NextAsk, type ResultWords } from '../engine/resultWords';
 import { twoHandsOn } from '../engine/registry';
 import { StartClock } from '../engine/startClock';
@@ -137,7 +137,8 @@ import { keyName as chordKeyName } from '../engine/songChords';
 import { BarCompareButton, HearButton } from './HearDrill';
 import { PieceListen } from './PieceListen';
 import { withLibraryOrnaments } from '../engine/ornaments';
-import { heardBar, listenNoteDue, listenNoteLine, listenNoteShown, recordListen } from '../engine/piece/listen';
+import { heardBar, listenNoteDue, listenNoteLine, listenNoteShown, recordListen, twoHands } from '../engine/piece/listen';
+import { HANDS_NONE, handsNote, handsOffer, handsPick, type HandsState, type PartHand } from '../engine/piece/handsApart';
 import '../classical.css';
 import { isTypingTarget } from './typingTarget';
 import { ReportButton } from './ReportProblem';
@@ -1483,7 +1484,12 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
   const flexible = timingOf(flow.timing, !!sp.libId, plan.rep?.teacher) === 'flexible';
   // stages 1–3 are untimed: wait mode on MIDI; on the microphone a slow take with the click (measured, timing not judged)
   const untimed = !!ft.pre;
-  const hand = ft.pre === 'hands-R' ? 'R' : ft.pre === 'hands-L' ? 'L' : undefined;
+  // Hands apart (hostile review 6): the coach's untimed hand stage, or — in a timed take — the hand the player chose, or took from the
+  // coach's offer after two failed takes of one part (engine/piece/handsApart.ts). A chosen hand is practice: it never enters the plan.
+  const [hs, setHs] = useState<HandsState>(HANDS_NONE);
+  const preHand = ft.pre === 'hands-R' ? 'R' : ft.pre === 'hands-L' ? 'L' : undefined;
+  const chosenHand: PartHand | undefined = !ft.pre && !ft.memory && hs.pick && inst.hands && task && twoHands(p, task.from, task.to) ? hs.pick : undefined;
+  const hand = preHand ?? chosenHand;
   // (never under the passage's musical floor: owner 2026-12-09)
   const slow = pieceSlowStartBpm(plan.target, floorOf(plan, task ?? undefined));
   const bpm = task ? (untimed ? slow : task.tempo) : plan.target;
@@ -2175,20 +2181,23 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
     save(plan, flow);
   };
   // owner 2026-12-03 ("check the wrong-note marks again"): the right note off the beat is early / late, not wrong
-  const colour = (m: TakeMetrics, from: number): { wrong: number; wrongBars: Record<number, number> } => {
+  const colour = (m: TakeMetrics, from: number): { wrong: number; wrongBars: Record<number, number>; wrongHands: { R: number; L: number } } => {
     const t = scoreTake(p, from, m.perNote, m.extras, untimed);
     setMarks(t.marks);
     setPlayed(t.played);
     // the pink notes on the staff: the count said after the take, and their bars for the session's summary
     const wrongBars: Record<number, number> = {};
+    const wrongHands = { R: 0, L: 0 };
     let wrong = 0;
     for (const [i, mk] of t.marks) {
       if (mk !== 'wrong' && mk !== 'missed') continue;
       wrong++;
       const b = p.notes[i]?.bar;
       if (b !== undefined) wrongBars[b] = (wrongBars[b] ?? 0) + 1;
+      const h = p.notes[i]?.hand;
+      if (h) wrongHands[h]++;
     }
-    return { wrong, wrongBars };
+    return { wrong, wrongBars, wrongHands };
   };
   /** Sounding pitch → where the score writes it (guitar: an octave up). */
   // the marks on the staff now (before any clearing): a wait pass's, the last timed take's, the running take's live ones
@@ -2251,7 +2260,7 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
     kind: 'practice',
     judge: (m, d, pl) => (task ? piecePartErrors(takeInOf(d, m, pl)) : null),
     onStop: (s) => {
-      if (s.effect !== 'break' || !task) return;
+      if (s.effect !== 'break' || !task || chosenHand) return;
       const pl = planStopBreak(plan, task.from, task.to, new Date().toISOString());
       setPlan(pl);
       save(pl, flow);
@@ -2307,6 +2316,19 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
     const nTot = Object.values(out.res.barNotes ?? {}).reduce((a, b) => a + b, 0);
     // (SPEC-STOPPED-TAKES: a take made of stops says that, in the drills' own words, and not a count of its last try's bars)
     const said: AfterTake = m0.stopped ? { take: true, wrong: 0, clean: false, issue: out.why, words: takeWords(m) } : { take: true, wrong: out.res.errors?.n ?? w.wrong, clean: out.clean, ...(touchMiss ? { words: { verdict: 'clean' as const, line: touchMiss, count: null } } : {}), strip: { total: nTot || drill.notes.length, bars: out.kind !== 'pre' && worst !== null ? out.res.barErrors! : w.wrongBars, ...(out.kind !== 'pre' && worst !== null ? { worst } : {}), graded: m.verdict, timed: out.kind !== 'pre' && m.timingSD !== null && !m.latUncal }, ...(nTot > 0 ? { measure: { total: nTot, acc: out.res.acc, bar: CLEAN_ACC } } : {}) };
+    // Hands apart (hostile review 6): a timed take of the part feeds the offer; a take of ONE hand (chosen, or taken from the offer) is
+    // practice — graded and shown like any take, but the plan and the flow stay exactly as they were (no pass, no tempo, no count)
+    if (out.kind === 'rep' && !ft.pre && !ft.memory && inst.hands) {
+      const hn = handsNote(hs, { part: `${task.from}-${task.to}`, clean: out.clean && !m0.stopped, hand: chosenHand ?? null, errs: w.wrongHands });
+      setHs(hn.state);
+      if (chosenHand) {
+        noteDetail(m, played, out.res, out.clean, out.whyEn, task.tempo);
+        const alone = partAlone(inst, chosenHand, lang);
+        const twice = hn.back ? (he ? `${alone}: נקי פעמיים. חוזרים לשתי הידיים.` : `${alone}: clean twice. Both hands again.`) : null;
+        const more = !twice && out.clean && !m0.stopped && hs.viaOffer ? (he ? `${alone}: נקי. עוד פעם אחת, ואז שתי הידיים.` : `${alone}: clean. One more, then both hands.`) : null;
+        return after(plan, flow, twice ?? more, said);
+      }
+    }
     if (out.kind === 'pre') {
       noteDetail(m, played, out.res, out.clean, out.whyEn, bpm);
       // review 3 N3: a counted pass with a pink note is not "clean" here either
@@ -2612,6 +2634,30 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
           return <BarCompareButton written={written} mine={mine} bpm={missBar.bpm} lang={he ? 'he' : 'en'} label={barLabel(p, missBar.bar, missBar.bar, he ? 'he' : 'en').replace(/^./, (c) => c.toUpperCase())} />;
         })()
       : null;
+  /** Hands apart (hostile review 6): after two failed takes of one part the strip OFFERS one hand alone, the hand with the wrong notes
+   *  first. Nothing switches by itself: the bars and the tempo stay the coach's, and a take of the hand never enters the plan. */
+  const handsBothHere = !!inst.hands && !!task && !ft.pre && !ft.memory && twoHands(p, task.from, task.to);
+  const handsAsk = handsBothHere && waiting && !running && !chosenHand && result ? handsOffer(hs, { hands: !!inst.hands, both: handsBothHere }) : null;
+  const handsBtn = handsAsk && task ? (
+    <Button size="sm" variant="ghost" onClick={() => setHs(handsPick(hs, handsAsk.hand, true))} data-piece-hands-offer={handsAsk.hand}>
+      {`${partAlone(inst, handsAsk.hand, he ? 'he' : 'en')}, ${barLabel(p, task.from, task.to, he ? 'he' : 'en')}`}
+    </Button>
+  ) : null;
+  /** The player's own choice, always there on a passage written for two hands: both, right or left (the Listen sheet's control, shorter words). */
+  const handsPickBar = handsBothHere ? (
+    <Segmented
+      size="sm"
+      label={he ? 'ידיים' : 'Hands'}
+      value={hs.pick ?? 'both'}
+      onChange={(v) => !running && setHs(handsPick(hs, v === 'both' ? null : (v as PartHand), false))}
+      options={[
+        { id: 'both', label: he ? 'שתיים' : 'Both', disabled: running },
+        { id: 'R', label: he ? 'ימין' : 'Right', disabled: running },
+        { id: 'L', label: he ? 'שמאל' : 'Left', disabled: running },
+      ]}
+      data-piece-hands-pick={hs.pick ?? 'both'}
+    />
+  ) : null;
   /** The one Pause / Resume button (owner 2026-12-21): ONE button, ONE place, it toggles Pause <-> Resume (icon + label, the kit
    *  Button) — it never moves to another spot of the screen on Pause. It is the first line of the screen (the compact pill in
    *  the take frame's top corner). */
@@ -2771,6 +2817,7 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
             {/* SPEC-PRACTICE-LOOP §3.7: the learner's own tempo — always there (owner 2026-12-11): a tap during a take shows
               "next ♩88" and applies to the next take; a held stage says why */}
             {ownCtl && ownCoach > 0 && !topStep && <OwnTempo lang={lang} plan={ownCtl} coach={ownCoach} steps={ownSteps} onSteps={setOwnSteps} running={running} className="pc-own" />}
+            {handsPickBar}
             {/* owner 2026-12-13: Listen to the task's bars (or any range / the whole piece, from the bar picker), at the
               task's tempo or slower, a hand or both, once or looped — always there between takes */}
             {!ft.memory && (
@@ -3015,6 +3062,7 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
                 next={{ ask: result && waiting ? result.ask : null, how: waiting || auto ? 'auto' : 'wait', input: !hasMidi ? 'mic' : twoHandsOn(inst.id) ? 'keys' : 'strings', onGo: () => (next(), setGoNote((n) => n + 1)), label: he ? 'להתחיל' : 'Start', clock: (now) => (waiting ? (clock.current?.left(now) ?? null) : null) }}
               >
                 {waiting && barCmp}
+                {handsBtn}
               </ResultStrip>
             </div>
           )}
