@@ -4,12 +4,14 @@
 import { describe, expect, it } from 'vitest';
 import '../src/engine/topics';
 import { catalog, generate } from '../src/engine/drills/generate';
-import { analyzeTake, expTimeMs } from '../src/engine/drills/analyze';
+import { analyzeTake, expTimeMs, notesPerBeat } from '../src/engine/drills/analyze';
+import { missBpm, missGrade, noTempoPenalty } from '../src/engine/tempo/step';
 import { missWhy } from '../src/engine/diagnose/missWhy';
 import { taskBriefOf } from '../src/engine/drills/taskBrief';
 import { takeWords } from '../src/engine/resultWords';
 import { saidStraight, straightEighths } from '../src/engine/drills/straightFeel';
-import type { Drill, PlayedNote } from '../src/engine/drills/types';
+import { applyTake, newItem } from '../src/engine/drills/ladder';
+import { DEFAULT_DRILL_SETTINGS, type Drill, type PlayedNote } from '../src/engine/drills/types';
 
 const drills = (): Drill[] =>
   catalog().flatMap((f) => (/^[gbd]-/.test(String(f.id)) ? [] : f.levels.flatMap((l) => {
@@ -89,4 +91,34 @@ describe('straight eighths, said', () => {
     const real = ds.filter((d) => analyzeTake(d, 100, play(d, 100, 0.63, () => g() * 8)).swung).length;
     expect(real / ds.length).toBeGreaterThan(0.95);
   }, 160_000);
+  // Owner 2026-12-25: slower is the wrong help for a player who swung: the tempo holds and the model is on offer, as for a dotted rhythm
+  it('swung and nothing else: the tempo holds and "Show me" is offered; with wrong notes or a loose time besides, today\'s step', () => {
+    const ds = ALL.filter((d) => saidStraight(d) && d.notes.length > 20);
+    const grade = (d: Drill, p: PlayedNote[]) => {
+      const m = analyzeTake(d, 80, p);
+      const g = missGrade(m);
+      return { m, g, next: missBpm(80, notesPerBeat(d), g) };
+    };
+    let held = 0;
+    for (const d of ds)
+      for (const long of [0.6, 0.63, 0.67]) {
+        const { m, g, next } = grade(d, play(d, 80, long));
+        if (!m.swung) continue;
+        expect([d.itemId, m.verdict, m.swung.only]).toEqual([d.itemId, 'not', analyzeTake({ ...d, swingRatio: m.swung.ratio }, 80, play(d, 80, long), undefined, { swungRegrade: true }).verdict === 'clean']);
+        if (!m.swung.only) continue;
+        held++;
+        expect([d.itemId, next, g.showMe, noTempoPenalty(m)]).toEqual([d.itemId, 80, true, true]);
+      }
+    expect(held).toBeGreaterThan(60);
+    // (the item ladder: four such takes never lower the goal)
+    const d0 = ds.find((d) => analyzeTake(d, 80, play(d, 80, 0.63)).swung?.only)!;
+    let st = { ...newItem(d0), goalBpm: 80 };
+    for (let k = 0; k < 4; k++) st = applyTake(st, analyzeTake(d0, 80, play(d0, 80, 0.63)), 80, new Date(Date.UTC(2026, 11, 25, 9 + k)).toISOString(), DEFAULT_DRILL_SETTINGS).state as typeof st;
+    expect(st.goalBpm).toBe(80);
+    for (const d of ds.slice(0, 30)) {
+      const wrong = grade(d, play(d, 80, 0.63).map((n, i) => (i % 5 === 2 ? { ...n, pitch: n.pitch + 1 } : n)));
+      const loose = grade(d, play(d, 80, 0.63, (i) => [70, -60, 40, -75, 55][i % 5]));
+      for (const x of [wrong, loose]) expect([d.itemId, x.m.swung?.only ?? false, noTempoPenalty(x.m), x.next < 80]).toEqual([d.itemId, false, false, true]);
+    }
+  }, 120_000);
 });
