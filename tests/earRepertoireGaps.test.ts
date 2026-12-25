@@ -210,7 +210,7 @@ describe('the rotation\'s lead sheet from memory; the Licks page in the strong c
   it('Vocabulary\'s licks order the two ways by the profile and read the week key with its group', () => {
     const s = src('ui/VocabLicks.tsx');
     expect(s).toContain('strongOf(profileOf(items');
-    expect(s).toContain("dayKeyIfKept(inst === 'voice' ? 'piano' : inst)");
+    expect(s).toContain("dayKeyIfKept(ladderStored(inst) ?? BOUNDARY_DEFAULTS.instrumentDefault)");
     expect(s).not.toContain("weekKeyIfKept('major'");
   });
 });

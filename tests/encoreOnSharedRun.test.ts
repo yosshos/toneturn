@@ -27,7 +27,8 @@ describe('no second phrase runner', () => {
     expect(existsSync(join(SRC, 'ui', 'session', 'ListDebrief.tsx'))).toBe(false);
     const names = /\b(applyListTake|listOpen|ownListTake|listChalStart|ListChal|ListOpen|ListDebrief|listCells|LIST_RAISE_AFTER|raiseAfter)\b/;
     expect(ALL.filter((f) => names.test(f.text)).map((f) => f.rel)).toEqual([]);
-    expect(ALL.filter((f) => /export function heldBy\b/.test(f.text)).map((f) => f.rel)).toEqual([]);
+    // (its own tempo's lock; practice/planStep.ts has an unrelated function of that name: what a step leaves out of the plan)
+    expect(src('ui/OwnTempo.tsx')).not.toMatch(/\bheldBy\b/);
   });
   it('the old run address hands over to the shared run; the app opens Drills on the phrase', () => {
     expect(src('ui/encore/Encore.tsx')).toMatch(/<RunBridge\b[\s\S]{0,200}p\.onRun\(\{ lick: l\.id/);
