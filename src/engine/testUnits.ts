@@ -23,7 +23,7 @@ import { contentTier, countsTowardLevels } from './contentTier';
 import { STEP_SUB, SUB_AREAS, SUB_SCOPE, type SubAreaDef } from './subAreas';
 import { FORM_NEW_AT, keySet } from './practice/keySets';
 import { stepsOfSub } from './subAreaLevels';
-import { offeredInTrack, stepInTracks, trackCore } from './tracks';
+import { offeredInTrack, sideRank, stepInTracks, trackCore } from './tracks';
 import { areasOf, channelOfArea, familyOfLevelId, rankAreaOf } from './areaMap';
 import { EAR_AREA_DEFS } from './earAreas';
 import { earTiers } from './earPlacedTier';
@@ -76,13 +76,27 @@ export function stepShape(stepId: string): { hands: 1 | 2; voices: number } {
   }
   return s;
 }
-/** May a take of the step set the level of the sub-area in the level test? Its track's core, and what the skill needs (`testNeeds`). */
-export function setsLevel(d: Pick<SubAreaDef, 'testNeeds'>, stepId: string): boolean {
-  if (!trackCore(stepId)) return false;
+/** Does the step ask for what the sub-area's skill needs (`testNeeds`)? */
+export function asksSkill(d: Pick<SubAreaDef, 'testNeeds'>, stepId: string): boolean {
   const need = d.testNeeds;
   if (!need) return true;
   const s = stepShape(stepId);
   return s.hands >= (need.hands ?? 1) && s.voices >= (need.voices ?? 1);
+}
+/** May a take of the step set the level of the sub-area in the level test? Its track's core, and what the skill needs. */
+export const setsLevel = (d: Pick<SubAreaDef, 'testNeeds'>, stepId: string): boolean => trackCore(stepId) && asksSkill(d, stepId);
+/**
+ * The unit's steps with their part in setting a level (UnitStep.sets). A level with no core step is served by a side style that asks
+ * for the same skill, the nearest one to the core first (tracks.ts sideRank), marked 'side'; a level with neither stays a gap.
+ */
+function withSets(d: Pick<SubAreaDef, 'testNeeds'>, steps: readonly UnitStep[]): UnitStep[] {
+  const core = new Set(steps.filter((s) => setsLevel(d, s.id)).map((s) => s.level));
+  const best = new Map<number, number>();
+  for (const s of steps) if (!core.has(s.level) && !trackCore(s.id) && asksSkill(d, s.id)) best.set(s.level, Math.min(best.get(s.level) ?? 9, sideRank(s.id)));
+  return steps.map((s) => {
+    if (setsLevel(d, s.id)) return s;
+    return { ...s, sets: !trackCore(s.id) && asksSkill(d, s.id) && best.get(s.level) === sideRank(s.id) ? ('side' as const) : (false as const) };
+  });
 }
 /** The keys a step can be asked in ([] = keyless: drums, untimed by-ear calls with no key list). */
 export function stepKeys(stepId: string): number[] {
@@ -206,9 +220,9 @@ function pianoUnits(o: TestUnitOpts): TestUnit[] {
     const ids = stepsOfSub(d.id).filter((id) => ok(id) && stepInTracks(id, tracks) && (track ? offeredInTrack(id, track) : tracks.some((t) => offeredInTrack(id, t))));
     const all: UnitStep[] = ids.flatMap((id) => {
       const t = contentTier(id);
-      return t !== null && countsTowardLevels(t) ? [{ id, level: t, family: familyOf(id), load: loadOf(id), dims: dimsOf(id, d.id), ...(setsLevel(d, id) ? {} : { sets: false as const }) }] : [];
+      return t !== null && countsTowardLevels(t) ? [{ id, level: t, family: familyOf(id), load: loadOf(id), dims: dimsOf(id, d.id) }] : [];
     });
-    const steps = earRuleSteps(all, channelOfArea(d.area), o.earAnswer ?? 'any', stepAnswer);
+    const steps = withSets(d, earRuleSteps(all, channelOfArea(d.area), o.earAnswer ?? 'any', stepAnswer));
     return makeUnit(
       {
         key: track ? `${d.id}@${track}` : d.id,

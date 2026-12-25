@@ -8,7 +8,7 @@
 
 import { bracketOf, isClean, newGame, nextMove, recordOutcome, skipConfirm, type UnitGame } from './game';
 import { chooseProbe, hashOf, pickAnchor, shortestProbe, pickKey } from './probe';
-import { fittingSteps } from './fit';
+import { fittingSteps, sideLevels } from './fit';
 import { candidateOf, prereqUnits, unitOrder } from './order';
 import { candidateModes, diagrammable, strongestMode, symbolReprobeMode, type Mode } from '../presentationMode';
 import type { Outcome, Presentation, Scope, StepEdge, TestUnit, UseData } from './types';
@@ -576,7 +576,7 @@ export function nextProbe(st0: TestState, ctx: TestCtx): Step {
     let run = st.units[key];
     if (!run) {
       const s0 = startOf(st, ctx, u);
-      run = { game: newGame(u.levels.length, s0.i, { cap: capIdx, seeded: s0.seeded, confirmJump: u.confirmBy === 'tempo' }), probes: [] };
+      run = { game: newGame(u.levels.length, s0.i, { cap: capIdx, seeded: s0.seeded, confirmJump: u.confirmBy === 'tempo', side: sideLevels(u) }), probes: [] };
     }
     // §3.6 dedicated takes
     if (run.ded) {
@@ -748,6 +748,8 @@ export function recordTake(st: TestState, ctx: TestCtx, o: Outcome, obs?: Passiv
     s = { ...s, units: { ...s.units, [p.unit]: { ...run, game, probes: [...run.probes, rec] } } };
     const nm = nextMove(game);
     if (nm.kind === 'confirm') move = { kind: 'confirm', at: u.levels[nm.i] };
+    // (a side style's take sends the test to a core level the other way: said as one more check there)
+    else if (nm.kind === 'probe' && (isClean(o) ? nm.i < p.i : nm.i > p.i)) move = { kind: 'confirm', at: u.levels[nm.i] };
     else if (nm.kind === 'probe') move = isClean(o) ? { kind: 'up', room: nm.why === 'up-room', to: u.levels[nm.i] } : { kind: 'down', from: p.level, to: u.levels[nm.i], almost: o === 'almost' };
     else move = null; // the stop's line is set when the unit is placed (nextProbe)
   }

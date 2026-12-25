@@ -38,8 +38,9 @@ const walk = (ctx: TestCtx, seed: string, out: 'clean' | 'miss', n: number): { u
 };
 const TRACKS = [['jazz'], ['classical'], ['classical', 'jazz']] as const;
 /** A probe the catalogue has no easier step for at its level (a gap of the content, not of the pick): listed, never silent. (The
- *  classical Building chords lost its only Level 5 step, a broken chord, 2026-12-24: the step above Level 4 is now a short cadence.) */
-const GAPS: ReadonlySet<string> = new Set(['build|4', 'build|5', 'build@classical|4']);
+ *  classical Building chords lost its only Level 5 step, a broken chord, 2026-12-24: the step above Level 4 is now a short cadence. Jazz Bass 3 has
+ *  only the boogie, twelve bars of it.) */
+const GAPS: ReadonlySet<string> = new Set(['build|4', 'build|5', 'build@classical|4', 'bass|3', 'bass@jazz|3']);
 
 describe('"New to this" starts at the bottom', () => {
   it('the first check of every unit is its lowest level; a player who says nothing starts a level up as before', () => {
