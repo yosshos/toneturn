@@ -163,8 +163,10 @@ export function stepLine(course: CourseId, f: 'easy' | 'right' | 'hard' | 'long'
   const more = units.length - shown.length;
   const until: Bi = counts(course) && units.length ? { en: 'until two clean takes', he: 'עד שני טייקים נקיים' } : { en: 'for three days', he: 'לשלושה ימים' };
   const what: Bi = { en: hard ? 'easier' : 'harder', he: hard ? 'קל יותר' : 'קשה יותר' };
-  if (!shown.length) return { en: `Next time: ${what.en}, ${until.en}.`, he: `בפעם הבאה: ${what.he}, ${until.he}.` };
+  // "Too easy" also adds time (workout2.ts feedbackNudge): said in the same breath
+  const more5: Bi = hard ? { en: '', he: '' } : { en: ' 5 minutes more.', he: ' 5 דקות יותר.' };
+  if (!shown.length) return { en: `Next time: ${what.en}, ${until.en}.${more5.en}`, he: `בפעם הבאה: ${what.he}, ${until.he}.${more5.he}` };
   const en = more > 0 ? `${shown.map((x) => x.en).join(', ')} and ${more} more` : shown.map((x) => x.en).join(' and ');
   const he = more > 0 ? `${shown.map((x) => x.he).join(', ')} ועוד ${more}` : shown.map((x) => x.he).join(', ');
-  return { en: `Next time: ${what.en} in ${en}, ${until.en}.`, he: `בפעם הבאה ${what.he}: ${he}, ${until.he}.` };
+  return { en: `Next time: ${what.en} in ${en}, ${until.en}.${more5.en}`, he: `בפעם הבאה ${what.he}: ${he}, ${until.he}.${more5.he}` };
 }

@@ -13,7 +13,7 @@
 
 import { catalog } from './drills/generate';
 import { contentTier } from './contentTier';
-import { TRACK_COURSES, TRACK_OF_FAMILY, TRACK_OF_LEVEL, TRACK_OF_STYLE, styleOfFamily, trackOfLevel, trackOfTag, type TrackId, type TrackTag } from './styles';
+import { TRACK_COURSES, TRACK_OF_FAMILY, TRACK_OF_LEVEL, TRACK_OF_STYLE, styleOfFamily, styleOfLevel, trackOfLevel, trackOfTag, type StyleId, type TrackId, type TrackTag } from './styles';
 import { areaInTrack, scopeOf, STEP_SUB, subInTrack, subOf, SUB_SCOPE, type PianoSubId } from './subAreas';
 import { tracksOf, type TrackSettings } from './trackRecord';
 
@@ -38,6 +38,21 @@ export function stepTrackTag(levelId: string): TrackTag | undefined {
   }
   return STEP_TAG.get(levelId);
 }
+/**
+ * Is the step the core of its track, not one of its side styles: a sub-tag (`jazz:latin`, `jazz:soul`…), or a style that is no
+ * track's own (pop, reggae: jazz material only as the on-ramp)? Four Latin montuno takes had set a jazz player's Comping at
+ * Level 8, with no swing comping asked (owner 2026-12-24): a side style never sets a level in the level test.
+ */
+export function trackCore(levelId: string): boolean {
+  if (stepTrackTag(levelId)?.includes(':')) return false;
+  if (!STEP_STYLE) {
+    STEP_STYLE = new Map();
+    for (const f of catalog()) for (const l of f.levels) STEP_STYLE.set(l.id, styleOfLevel(l, f));
+  }
+  const st = STEP_STYLE.get(levelId);
+  return !st || TRACK_OF_STYLE[st] !== undefined;
+}
+let STEP_STYLE: Map<string, StyleId | null> | null = null;
 const familyTag = (fam: string): TrackTag | null => {
   const f = catalog().find((x) => x.id === fam);
   if (!f) return null;

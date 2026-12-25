@@ -333,7 +333,7 @@ const touches = (e: RatingEvent, k: SkillId) => e.skill === k || (e.tags ?? []).
  * A skill since its last placement: the placed value, answers since, and how the last `window` answers compare
  * with what the rating expected at the time (replayed for this skill alone — an approximation for multi-skill items).
  */
-export function skillForm(events: RatingEvent[], skill: SkillId, window: number = RECAL.window): { placed: number | null; placedAt: string | null; since: number; n: number; right: number; gap: number } {
+export function skillForm(events: RatingEvent[], skill: SkillId, window: number = RECAL.window, /** Only answers after this count in the window (the rating still reads all of them). */ after = ''): { placed: number | null; placedAt: string | null; since: number; n: number; right: number; gap: number } {
   const mine = [...events].filter((e) => touches(e, skill)).sort((a, b) => a.at.localeCompare(b.at) || a.id.localeCompare(b.id));
   let cur: SkillRating | undefined;
   let placed: number | null = null;
@@ -351,7 +351,7 @@ export function skillForm(events: RatingEvent[], skill: SkillId, window: number 
     } else {
       since++;
       const s = e.score !== undefined ? Math.max(0, Math.min(1, e.score)) : e.correct ? 1 : 0;
-      last.push({ s, e: expected(cur?.r ?? START_RATING, e.difficulty) });
+      if (e.at > after) last.push({ s, e: expected(cur?.r ?? START_RATING, e.difficulty) });
       if (last.length > window) last.shift();
     }
     cur = rate(cur, e);
@@ -376,6 +376,9 @@ export interface Recalibration {
 export interface DayForm {
   takes?: { day: string; n: number; clean: number } | null;
   tooHard?: boolean;
+  /** The offer to test out was taken, or a test-out was finished, then (ISO): the next offer needs new answers after it (the
+   *  test's own right answers made the offer come back the moment it was passed, reviewer 2, 2026-12-24). */
+  offerAfter?: string;
 }
 /** Is the learner told that he is above the unit now? Never after "Too hard", nor after a practice day with under half clean
  *  takes or under half right answers (the last practice day: the offer also shows the next morning). */
@@ -405,7 +408,8 @@ export function recalibration(events: RatingEvent[], ratings: Ratings, now: Date
     const r = ratings[k]?.r;
     if (f.placed !== null && r !== undefined && f.since >= RECAL.minAnswers && Math.abs(r - f.placed) >= RECAL.placementDrift) drifted.push({ skill: k, placed: f.placed, now: r, drift: r - f.placed });
     if (snoozed.includes(k) || f.n < RECAL.window) continue;
-    if (f.gap >= RECAL.promoteGap && f.right >= RECAL.promoteRight) promote.push(k);
+    const p = day.offerAfter ? skillForm(events, k, RECAL.window, day.offerAfter) : f;
+    if (p.n >= RECAL.window && p.gap >= RECAL.promoteGap && p.right >= RECAL.promoteRight) promote.push(k);
     else if (f.gap <= RECAL.demoteGap && f.right <= RECAL.demoteRight) demote.push(k);
   }
   void now;

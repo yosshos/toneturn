@@ -52,7 +52,7 @@ function reportOptions(c: CourseId, lang: Lang): { v: SelfReport; label: string;
   return [
     { v: 'new', label: he ? 'חדשים בזה' : 'New to this', sub: he ? 'מתחילים מהצעד הראשון' : 'Start from the first step' },
     { v: 'bit', label: verb[0], sub: he ? 'יש לי כמה בסיסים' : 'I have some basics' },
-    { v: 'well', label: verb[1], sub: he ? 'טעימה קצרה, ואז בדיקת רמה' : 'A short taste, then a level test' },
+    { v: 'well', label: verb[1], sub: he ? 'בדיקת רמה, או להתחיל מההתחלה' : 'A level test, or start from the beginning' },
   ];
 }
 

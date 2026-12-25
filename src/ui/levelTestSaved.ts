@@ -3,6 +3,28 @@
 import type { CourseId } from '../engine/courses';
 import type { TestState as LtState } from '../engine/levelTest/run';
 import type { Scope } from '../engine/levelTest/types';
+import type { LevelTestResult } from './levelTestWrite';
+
+/** A finished part (or test) handed over to be written: its result, and whether a whole-course test is complete (its bonus). */
+export type PartWrite = (result: LevelTestResult, whole: boolean) => void | Promise<unknown>;
+/**
+ * The one writer of a level test's parts, every course (owner: progress is never lost). A part's placement is written the moment the
+ * part ends, once; the buttons after it only lead on. It was written by "Start practicing" on the result page, so leaving that
+ * page by Back, the menu, a reload or by closing lost it (reviewer 3, 2026-12-25: 13 areas at Level 8, and Progress said Level 0).
+ * The promise is the write's: the saved test is dropped only after it. `st`: the state the part ended in; the same end (the part's screen, then its result) is one write.
+ */
+export function partWriter(write: PartWrite): (st: Pick<LtState, 'takes' | 'units'>, result: () => LevelTestResult, whole: boolean) => Promise<unknown> {
+  let last: string | null = null;
+  let running: Promise<unknown> = Promise.resolve();
+  return (st, result, whole) => {
+    const key = `${st.takes}|${Object.keys(st.units).length}|${whole ? 1 : 0}`;
+    // (a part already written, then "Done" on it: the same takes; only a whole test's end may add its bonus)
+    if (st.takes < 1 || key === last) return running;
+    last = key;
+    running = Promise.resolve(write(result(), whole));
+    return running;
+  };
+}
 
 /** What a test covers, as a key: the whole course (''), or its areas / units. */
 const scopeId = (s?: Scope): string => (!s || s.kind === 'course' ? '' : `:${s.kind}:${[...(s.kind === 'area' ? s.areas : s.units)].sort().join(',')}`);

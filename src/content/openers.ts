@@ -573,13 +573,13 @@ export const START = {
     const l = reportLabel(c, r);
     return { he: `בחרתם: ${l.he}`, en: `You chose: ${l.en}` };
   },
-  title: { new: { he: 'מתחילים מהבסיס', en: 'You start from the ground up' }, bit: { he: 'מתחילים בטעימה ברמה שלכם', en: 'You start with a taste at your level' }, well: { he: 'טעימה קצרה, ואז בדיקת רמה', en: 'A short taste, then a level test' } } as Record<SelfReport, T2>,
+  title: { new: { he: 'מתחילים מהבסיס', en: 'You start from the ground up' }, bit: { he: 'להתחיל מההתחלה, או בדיקת רמה', en: 'Start from the beginning, or take a level test' }, well: { he: 'בדיקת רמה, או להתחיל מההתחלה', en: 'A level test, or start from the beginning' } } as Record<SelfReport, T2>,
   pin: { new: { he: 'אתם כאן', en: 'You are here' }, bit: { he: 'בערך כאן', en: 'About here' }, well: { he: 'בערך כאן', en: 'About here' } } as Record<SelfReport, T2>,
   skip: { he: 'מה שכבר תדעו, הדרך תדלג עליו לבד', en: 'What you already know, the road skips for you' },
   say: {
     new: { he: 'סיפרתם שאתם חדשים בזה, אז מתחילים מהבסיס.', en: 'You told us you are new to this, so you start from the ground up.' },
-    bit: { he: 'סיפרתם שאתם יודעים קצת, אז מתחילים בטעימה ברמה שלכם.', en: 'You told us you know a bit, so you start with a taste at your level.' },
-    well: { he: 'סיפרתם שאתם יודעים טוב, אז אחרי טעימה קצרה יש בדיקת רמה.', en: 'You told us you know it well, so a short taste comes first, then a level test.' },
+    bit: { he: 'סיפרתם שאתם יודעים קצת, אז עכשיו בוחרים: להתחיל מההתחלה, או בדיקת רמה.', en: 'You told us you know a bit, so next you choose: start from the beginning, or take a level test.' },
+    well: { he: 'סיפרתם שאתם יודעים טוב, אז עכשיו בוחרים: בדיקת רמה, או להתחיל מההתחלה.', en: 'You told us you know it well, so next you choose: a level test, or start from the beginning.' },
   } as Record<SelfReport, T2>,
   skipSay: { he: 'ומה שכבר תדעו, הדרך תדלג עליו לבד.', en: 'And whatever you already know, the road skips on its own.' },
 };

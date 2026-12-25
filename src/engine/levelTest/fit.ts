@@ -53,9 +53,13 @@ export const plainStep = (steps: readonly UnitStep[], level: number): UnitStep |
 
 export const harderThan = (a: ProbeSize, b: ProbeSize): boolean => a.notes > b.notes * HARDER_NOTES && a.nps > b.nps * HARDER_SPEED;
 
+/** The steps that may set the unit's level (UnitStep.sets). */
+export const settingSteps = (steps: readonly UnitStep[]): readonly UnitStep[] => (steps.some((s) => s.sets === false) ? steps.filter((s) => s.sets !== false) : steps);
+
 /** The steps that may probe a level of the unit; a level with none that fits keeps its lightest one. */
-export function fittingSteps(u: Pick<TestUnit, 'steps' | 'levels'>, use: UseData): readonly UnitStep[] {
+export function fittingSteps(u0: Pick<TestUnit, 'steps' | 'levels'>, use: UseData): readonly UnitStep[] {
   const sizeOf = use.sizeOf;
+  const u = { steps: settingSteps(u0.steps), levels: u0.levels };
   if (!sizeOf) return u.steps;
   const out: UnitStep[] = [];
   for (const [i, L] of u.levels.entries()) {
@@ -83,7 +87,9 @@ export function levelProbeBpm(d: Drill, area: string, level: number): number {
   const target = itemTargetBpm(d);
   return testProbeBpm(levelSpeedArea(area) ? Math.min(target, rungBpm(d, level)) : target);
 }
-/** A drill's size as a probe at that tempo. */
-export function probeSize(d: Drill, bpm: number): ProbeSize {
+/** A drill's size as a probe at that tempo. Null: a melody to harmonize, whose written notes are given and whose work is the chords (the
+ *  day's melody is longer or shorter by chance, so its notes say nothing of its level). */
+export function probeSize(d: Drill, bpm: number): ProbeSize | null {
+  if (d.goal.rbr) return null;
   return { notes: d.notes.length, nps: (bpm * notesPerBeat(d)) / 60, sec: (d.beats * 60) / Math.max(1, bpm) };
 }
