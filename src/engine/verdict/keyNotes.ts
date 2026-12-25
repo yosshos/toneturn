@@ -160,10 +160,16 @@ export function colourSpans(d: Pick<Drill, 'chart' | 'chords' | 'meter' | 'beats
   const out: ColourSpan[] = [];
   let last: ReturnType<typeof coloursOfSym> = null;
   (d.chart ?? []).forEach((bar, i) => {
-    const toks = (bar ?? '').split(/\s+/).filter((x) => x && x !== '/');
+    const toks = (bar ?? '').split(/\s+/).filter(Boolean);
     toks.forEach((sym, k) => {
-      if (sym !== '%') last = coloursOfSym(sym);
-      if (last?.ints.length) out.push({ from: t0 + i * m + (k * m) / toks.length, to: t0 + i * m + ((k + 1) * m) / toks.length, ...last });
+      const to = t0 + i * m + ((k + 1) * m) / toks.length;
+      // ("/" holds the chord before it for its share of the bar)
+      if (sym === '/' && k > 0) {
+        if (last?.ints.length) out[out.length - 1].to = to;
+        return;
+      }
+      if (sym !== '%' && sym !== '/') last = coloursOfSym(sym);
+      if (last?.ints.length) out.push({ from: t0 + i * m + (k * m) / toks.length, to, ...last });
     });
   });
   if (d.chart?.length) return out;

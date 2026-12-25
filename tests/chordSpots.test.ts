@@ -12,6 +12,9 @@ import { layoutPiece } from '../src/engine/piece/layout';
 import { isDrumDrill } from '../src/engine/drills/events';
 import type { Drill } from '../src/engine/drills/types';
 import { notationHidden } from '../src/engine/drills/channel';
+import { cachedDrill, families, levelKeys } from '../src/engine/drills/plan';
+import { hasTimeline } from '../src/engine/drills/timeline';
+import { colourSpans } from '../src/engine/verdict/keyNotes';
 
 describe('chartChords: a bar shares its length among its symbols', () => {
   const at = (k: number) => k * 4;
@@ -105,6 +108,30 @@ describe('sweep: every chord symbol over a staff stands on its chord’s first n
     }
     expect(bad.slice(0, 10)).toEqual([]);
     expect(checked).toBeGreaterThan(100);
+  });
+  it('three chords in a bar stand on the beats they are played on, not on thirds of the bar (2026-12-25)', () => {
+    const drill = (family: string, kind: string, option: number, hands = 'R') => cachedDrill({ family, kind, option, hands, key: 0 } as never);
+    const spots = (d: Drill) => drillPiece(d).piece.chords!.slice(0, 4).map((c) => `${c.sym}@${c.bar * 4 + c.at}`);
+    expect(drill('k-dimcol', 'dc-lower', 1).chart![0]).toBe('B°7 G7 C6 /');
+    expect(spots(drill('k-dimcol', 'dc-lower', 1))).toEqual(['B°7@0', 'G7@1', 'C6@2', 'B°7@4']);
+    expect(spots(drill('k-gospel', 'gs-walk', 0, 'RL'))).toEqual(['C@0', 'B♭/D@2', 'C/E@3', 'Fmaj7@4']);
+    // every drill: no bar of the chart is split into lengths its beats do not have
+    const bad = new Set<string>();
+    for (const inst of ['piano', 'guitar', 'bass'] as const)
+      for (const f of families(inst)) for (const l of f.levels) for (const s of l.specs) {
+        let d: Drill;
+        try { d = cachedDrill({ ...s, key: levelKeys(l, 'fifths-up')[0] } as never); } catch { continue; }
+        if (!d.chart?.length || hasTimeline(d)) continue;
+        for (const b of d.chart) {
+          const n = (b ?? '').split(/\s+/).filter(Boolean).length;
+          if (n > 1 && ((2 * (d.meter || 4)) / n) % 1) bad.add(`${l.id} ${s.kind}: ${b}`);
+        }
+      }
+    expect([...bad]).toEqual([]);
+  }, 300_000);
+  it('the key notes of a held chord are read for as long as it is held: C7♭9 for two beats of "C7♭9 / F7♯9 B♭7♭9"', () => {
+    const sp = colourSpans({ chart: ['C7♭9 / F7♯9 B♭7♭9'], meter: 4, beats: 4, title: { en: '', he: '' }, spec: { family: 'x' } } as never);
+    expect(sp.map((s) => [s.from, s.to])).toEqual([[0, 2], [2, 3], [3, 4]]);
   });
   it('ii–V–I with triads in A♭: B♭m and E♭ over beats 1 and 3 of bars 1 and 3, A♭ over bars 2 and 4', () => {
     const d = drills.find((x) => x.itemId.includes('set:iivi-triads~root') && x.itemId.includes(':8:'));
