@@ -1228,7 +1228,7 @@ html[data-motion='reduced'] .stage-strip .ss-fill { transition: none; }
   :root:root[data-taking] .drill-run:not(.coach-run, .lt2) { --take-h: 92px; --take-slack: 0; --take-row: 20px; }
   :root:root[data-taking] .drill-run:not(.coach-run, .lt2) > .k-take-line, :root:root[data-taking] .drill-run:not(.coach-run, .lt2) > .drill-take > .k-take-line { max-width: none; margin: 0; }
   :root:root[data-taking] .drill-run:not(.coach-run, .lt2) > .staff-legend { position: absolute; inset-inline: 0; inset-block-end: calc(var(--take-h) + var(--space-1)); max-width: none; min-height: 18px; align-items: center; }
-  :root:root[data-taking] .drill-run:not(.coach-run, .lt2) > .k-res { flex: none; height: var(--take-h); max-width: none; margin: var(--take-row) 0 0; }
+  :root:root[data-taking] .drill-run:not(.coach-run, .lt2) > .k-res { flex: none; min-height: var(--take-h); max-width: none; margin: var(--take-row) 0 0; }
   :root:root[data-taking] .drill-run:not(.coach-run, .lt2) > .drill-take > .pocket { box-sizing: border-box; height: 38px; margin: var(--take-row) 0 0; }
   :root:root[data-taking] .drill-run:not(.coach-run, .lt2) > .drill-take > .take-start { box-sizing: border-box; height: 54px; margin: 0; }
   :root:root[data-taking] .drill-run:not(.coach-run, .lt2) > .drill-take.rubato > :is(.field-hint, .echo-round) { box-sizing: border-box; height: 38px; margin: var(--take-row) 0 0; }
@@ -1248,7 +1248,7 @@ html[data-motion='reduced'] .stage-strip .ss-fill { transition: none; }
   :root:root[data-taking] .coach-run:has(> .drill-take[data-take-phase='ready']) > .staff-legend { inset-block-end: calc(var(--space-9) * 6 + var(--space-1)); }
   :root:root[data-taking] .coach-run > .drill-take:not([data-take-phase='ready']) { padding-block-start: calc(var(--space-9) + var(--space-1)); }
   :root:root[data-taking] .coach-run > .coach-res { max-width: none; padding-block: calc(var(--space-9) + var(--space-1)) 0; }
-  :root:root[data-taking] .coach-run > .coach-res > .k-res { height: 100%; }
+  :root:root[data-taking] .coach-run > .coach-res > .k-res { flex: 1 1 auto; }
 }
 /* a card that is no staff (by ear, by name): its block stands at the foot too, where the strip will be */
 @media (min-width: 1024px) {
@@ -1260,7 +1260,7 @@ html[data-motion='reduced'] .stage-strip .ss-fill { transition: none; }
   :root:root[data-taking] .drills-screen[data-drills='test']:has(> .lt2) { display: flex; flex-direction: column; }
   :root:root[data-taking] .lt2 { --take-h: 92px; --take-slack: 0; --take-row: 24px; position: relative; gap: var(--space-2); }
   :root:root[data-taking] .lt2 > .drill-take { box-sizing: border-box; height: calc(var(--take-h) + var(--take-row)); align-content: end; gap: var(--space-2); margin: 0; }
-  :root:root[data-taking] .lt2 > .k-res { flex: none; height: var(--take-h); margin: var(--take-row) 0 0; }
+  :root:root[data-taking] .lt2 > .k-res { flex: none; min-height: var(--take-h); margin: var(--take-row) 0 0; }
   :root:root[data-taking] .lt2 > .drill-actions { height: 34px; margin: 0; }
   :root:root[data-taking] .lt2:has(> .k-res) > .staff-legend { position: absolute; inset-inline: 0; inset-block-end: calc(var(--take-h) + 40px); max-width: none; }
 }

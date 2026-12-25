@@ -263,6 +263,81 @@ export function touchFeedback(l: TouchLine, p: Pick<Piece, 'bars'>, from: number
   return `${l.text[lang]}${where}${aim}.`;
 }
 
+/** The dynamic marks said in plain words. */
+const DYN_WORD: Record<string, T2> = {
+  ppp: { en: 'very soft', he: 'רך מאוד' },
+  pp: { en: 'very soft', he: 'רך מאוד' },
+  p: { en: 'soft', he: 'רך' },
+  mp: { en: 'fairly soft', he: 'רך למדי' },
+  mf: { en: 'fairly loud', he: 'חזק למדי' },
+  f: { en: 'loud', he: 'חזק' },
+  ff: { en: 'very loud', he: 'חזק מאוד' },
+  fff: { en: 'very loud', he: 'חזק מאוד' },
+};
+const dynWord = (d: string, lang: Lang): string => (DYN_WORD[d]?.[lang] ?? d);
+/** A bar label from the measured text ("Bars 13–16" / "תיבות 13–16"), the range in its own isolate in Hebrew. */
+const placeOf = (where: string, lang: Lang): string => {
+  if (lang === 'en') return where;
+  const m = /^(תיבה|תיבות) (.+)$/.exec(where);
+  return m ? `${m[1]} ${iso(m[2])}` : where;
+};
+
+/**
+ * One failed touch line in plain words, from what it measured: where, what was marked and what came out. The dynamics lines are
+ * said as the music says them ("Bars 13–16 are marked soft and came out loud"); every other line keeps its own measured words and
+ * the bars of its missed notes. Never an aim in numbers (the result line is read in a breath).
+ */
+export function plainTouchMiss(l: TouchLine, p: Pick<Piece, 'bars'>, from: number, lang: Lang): string {
+  const he = lang === 'he';
+  // (the measured step of a contrast, "(step 0)", is the grader's number, not words for the player)
+  const text = l.text[lang].replace(/\.$/, '').replace(/\s*\((?:step|מדרגה) \d+\)$/, '');
+  if (l.id === 'zones') {
+    // "Bars 13–16: p played f" · "Bars 7–8: the pp was not softer than the p before it"
+    const m = he ? /^(?:(.+?): )?(\S+) נוגן (\S+)$/.exec(text) : /^(?:(.+?): )?(\w+) played (\w+)$/.exec(text);
+    if (m && DYN_WORD[m[2]] && DYN_WORD[m[3]]) {
+      const [, where, want, got] = m;
+      const w = where ? placeOf(where, lang) : he ? 'היצירה' : 'The passage';
+      const are = he ? 'כתובות' : 'are';
+      return he ? `${w} ${are} ${dynWord(want, 'he')} (${want}) ויצאו ${dynWord(got, 'he')} (${got}).` : `${w} ${where && /^Bars /.test(where) ? 'are' : 'is'} marked ${dynWord(want, 'en')} (${want}) and came out ${dynWord(got, 'en')} (${got}).`;
+    }
+    const s = he ? /^(.+?): ה־(\S+) לא היה (רך|חזק) יותר מה־(\S+) שלפניו$/.exec(text) : /^(.+?): the (\w+) was not (softer|louder) than the (\w+) before it$/.exec(text);
+    if (s) {
+      const [, where, want, dir, before] = s;
+      const soft = dir === 'softer' || dir === 'רך';
+      return he
+        ? `${placeOf(where, 'he')} כתובות ${soft ? 'רכות' : 'חזקות'} יותר (${want} אחרי ${before}) ויצאו באותה עוצמה.`
+        : `${where} ${/^Bars /.test(where) ? 'are' : 'is'} marked ${soft ? 'softer' : 'louder'} (${want} after ${before}) and came out no ${soft ? 'softer' : 'louder'}.`;
+    }
+  }
+  // the counted lines say their own bars and counts (touchFeedback); the aim that follows is cut: a number to reach is for the practice, not the result
+  if (l.id === 'stac' || l.id === 'slur' || l.id === 'melody') return `${touchFeedback(l, p, from, lang).replace(he ? /; היעד.*$/ : /; aim.*$/, '').replace(/\.$/, '')}.`;
+  const bars = lineBars(p, from, l);
+  // (a line that already names its bars says them once)
+  const named = /(?:Bars? |תיבות? )\S/.test(text);
+  return `${text}${bars && !named ? (he ? `, ${barsText(p, bars[0], bars[1], 'he', true)}` : `, ${barsText(p, bars[0], bars[1], 'en')}`) : ''}.`;
+}
+
+/**
+ * The result line of a clean take whose touch missed (hostile review, finding 1): the notes were right, and the graders also
+ * measured the dynamics and the touch the level asks for. Names the worst line that failed and where. Only what was measured:
+ * a pedal that left no trace in the take (never pressed or lifted) may be a keyboard without one, so it is not named, and the
+ * lengths only when the take counted notes held (`lengths`, the key-up of real MIDI). Null when nothing failed. Never a verdict.
+ */
+export function touchMissLine(t: TouchReport | undefined, level: number | null | undefined, voicing: boolean, p: Pick<Piece, 'bars'>, from: number): T2 | null {
+  if (!t) return null;
+  const seenPedal = !!t.pedal?.some((c) => c.ok || (c.why !== 'no-up' && c.why !== 'no-down'));
+  const measured = (l: TouchLine): boolean => {
+    if (l.id === 'pedal' || l.id === 'blur') return seenPedal;
+    if (l.id === 'lengths') return !!t.lengths && t.lengths.long >= 2;
+    if (l.id === 'release') return !!t.lengths && t.lengths.rests >= 1;
+    return true;
+  };
+  const w = touchVerdict(t, level, voicing).lines.find((l) => !l.ok && measured(l));
+  if (!w) return null;
+  const say = (lang: Lang) => `${lang === 'he' ? 'הצלילים נכונים.' : 'The notes are right.'} ${plainTouchMiss(w, p, from, lang)}`;
+  return { en: say('en'), he: say('he') };
+}
+
 /** §6.7 / §3 stages 2–4: a gross articulation miss (under half the dots short, or under half the slurred notes joined) —
  *  named, never graded. */
 export const GROSS_SHARE = 0.5;
