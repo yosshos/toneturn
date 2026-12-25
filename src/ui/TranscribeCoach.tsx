@@ -15,7 +15,7 @@ import { LineScore } from './ScoreView';
 import { chartBacking, parseChart } from '../engine/charts';
 import { keyName } from '../engine/drills/generate';
 import type { LickBook } from '../engine/licks';
-import { comparePhrase, DEGREE_NAMES, gradeDegrees, heardOfPlayed, phraseBeats, phraseByEar, phraseDegrees, phraseState, txItemId, phraseEvents, phraseFor, phraseLick, phraseStars, phraseXp, TX_LEVELS, type Phrase, type PhraseResult } from '../engine/transcribe';
+import { comparePhrase, DEGREE_NAMES, gradeDegrees, heardOfPlayed, phraseBeats, phraseByEar, phraseDegrees, phraseState, onlySlow, txItemId, phraseEvents, phraseFor, phraseLick, phraseStars, phraseXp, TX_LEVELS, type Phrase, type PhraseResult } from '../engine/transcribe';
 import { calOf, lickInstrumentOf, Stars } from './lickShared';
 import { Icon } from './icons';
 import { ReportButton } from './ReportProblem';
@@ -23,6 +23,8 @@ import { NO_COUNT_IN } from '../engine/drills/timeline';
 import { aria } from './ariaWords';
 import { profileOf, singsOn, soundOf } from '../engine/registry/owner';
 import { drillSettingsOf } from './drillSettings';
+import { reachedAt } from '../engine/drills/itemStatus';
+import { sfill } from '../i18n/studioText';
 
 type Lang = 'he' | 'en';
 const TX = {
@@ -30,14 +32,14 @@ const TX = {
     title: 'Steps for the ear', steps: ['Hear', 'Play back', 'Write', '12 keys'], play: 'Play', loop: 'Loop', stop: 'Stop', band: 'Band', speed: 'Speed',
     hearHow: 'Listen until you can sing it in your head. Slow it down if you need — the pitch stays.', backHow: 'Count-in, then play it back from memory.', backVoice: 'Count-in, then sing it back.',
     reveal: 'Show the notes', revealed: 'Shown — this phrase counts less.', write: 'Write it as degrees of the key, in order.', check: 'Check', undo: 'Undo', next: 'Next', newPhrase: 'New phrase',
-    keysHow: 'Now play it in every key — the drills measure each one.', keep: 'Keep it in my licks', kept: 'In my licks', level: 'Stage', again: 'Again', key: 'Key',
+    keysHow: 'Now play it in every key — the drills measure each one.', slowPass: 'Slowed down is practice. A pass needs full speed.', onlySlow: 'Everything right, at {p}% speed. A pass needs full speed.', keep: 'Keep it in my licks', kept: 'In my licks', level: 'Stage', again: 'Again', key: 'Key',
     pitch: 'Pitch', rhythm: 'Rhythm', octave: 'You played it an octave away — that is fine.', done: 'Phrase done', toWrite: 'Write it', to12: 'Play in 12 keys',
   },
   he: {
     title: 'צעדים לאוזן', steps: ['להקשיב', 'לנגן בחזרה', 'לכתוב', '12 סולמות'], play: 'לנגן', loop: 'בלולאה', stop: 'עצירה', band: 'להקה', speed: 'מהירות',
     hearHow: 'הקשיבו עד שתוכלו לשיר אותו בראש. האטו אם צריך — הגובה נשאר.', backHow: 'ספירה, ואז נגנו אותו בחזרה מהזיכרון.', backVoice: 'ספירה, ואז שירו אותו בחזרה.',
     reveal: 'להציג את התווים', revealed: 'הוצג — המשפט הזה נחשב פחות.', write: 'כתבו אותו בדרגות של הסולם, לפי הסדר.', check: 'בדיקה', undo: 'ביטול', next: 'הבא', newPhrase: 'משפט חדש',
-    keysHow: 'עכשיו נגנו אותו בכל הסולמות — התרגילים מודדים כל אחד.', keep: 'לשמור בליקים שלי', kept: 'בליקים שלי', level: 'שלב', again: 'שוב', key: 'סולם',
+    keysHow: 'עכשיו נגנו אותו בכל הסולמות — התרגילים מודדים כל אחד.', slowPass: 'בהאטה מתרגלים. כדי לעבור צריך מהירות מלאה.', onlySlow: 'הכול נכון, במהירות ⁨{p}%⁩. כדי לעבור צריך מהירות מלאה.', keep: 'לשמור בליקים שלי', kept: 'בליקים שלי', level: 'שלב', again: 'שוב', key: 'סולם',
     pitch: 'גובה', rhythm: 'קצב', octave: 'ניגנתם אוקטבה אחרת — זה בסדר.', done: 'המשפט הושלם', toWrite: 'לכתוב', to12: 'לנגן ב-12 סולמות',
   },
 };
@@ -225,6 +227,8 @@ function PhraseCoach({ lang, settings, level, items, onSettings, onTwelve, onPhr
   const marks: NoteMark[] | undefined = play ? play.notes.map((n) => (n.verdict === 'ok' ? 'ok' : n.verdict === 'missing' ? 'missed' : n.verdict === 'pitch' ? 'wrong' : n.verdict === 'early' ? 'early' : 'late')) : undefined;
   const clef = profileOf(inst).clef?.sign === 'F' || Math.max(...phrase.notes.map((n) => n.midi)) < 58 ? 'bass' : 'treble';
   const showNotes = revealed || !!play || !!grade;
+  // what decided comes first: with only the tempo missing, that (the stars say the phrase was right)
+  const slow = !!play && !!grade && onlySlow({ play, written: grade, revealed, bpm, phrase });
   const book: LickBook = settings.lickBook ?? {};
   return (
     <section className="tx-coach" data-tx-step={step}>
@@ -280,6 +284,7 @@ function PhraseCoach({ lang, settings, level, items, onSettings, onTwelve, onPhr
               {tx.loop}
             </button>
           </div>
+          {!reachedAt(bpm, phrase.bpm) && <p className="field-hint" data-tx-slow-hint="1">{tx.slowPass}</p>}
           <div className="drill-actions">
             {playing ? (
               <button className="btn" onClick={stop}>
@@ -352,7 +357,13 @@ function PhraseCoach({ lang, settings, level, items, onSettings, onTwelve, onPhr
       )}
       {step === 2 && (
         <>
-          <p className="field-hint">{tx.write}</p>
+          {slow ? (
+            <p className="tx-why" data-tx-only-slow="1">
+              <Icon k="close" size={14} /> {sfill(tx.onlySlow, { p: Math.round(speed * 100) })}
+            </p>
+          ) : (
+            <p className="field-hint">{tx.write}</p>
+          )}
           <ol className="tx-written" dir="ltr" data-tx-written={written.length}>
             {phrase.notes.map((n, i) => (
               <li key={i} className={grade ? (grade.marks[i] ? 'ok' : 'bad') : i === written.length ? 'now' : ''}>

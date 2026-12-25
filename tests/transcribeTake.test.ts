@@ -8,7 +8,7 @@ import { analyzeTake } from '../src/engine/drills/analyze';
 import { applyDrillTake } from '../src/engine/drills/exerciseGroup';
 import { defaultChannel } from '../src/engine/drills/channel';
 import { DEFAULT_DRILL_SETTINGS, type ItemState } from '../src/engine/drills/types';
-import { comparePhrase, heardOfPlayed, phraseByEar, phraseFor, phraseState, txItemId, type Phrase } from '../src/engine/transcribe';
+import { comparePhrase, heardOfPlayed, onlySlow, phraseByEar, phraseFor, phraseState, txItemId, type Phrase } from '../src/engine/transcribe';
 
 const at = (min: number) => new Date(Date.parse('2026-12-14T17:00:00Z') + min * 60_000).toISOString();
 /** One phrase of a stage, played back exactly at a share of its tempo. */
@@ -43,6 +43,16 @@ describe('a transcribed phrase', () => {
       const { st } = take({}, 5, 11, o);
       expect([st.takes, passes(st)], JSON.stringify(o)).toEqual([1, 0]);
     }
+  });
+  it('only the tempo missing: the result says so, exactly when the tempo is what kept the pass back', () => {
+    for (const speed of [0.5, 0.75, 0.94, 0.96, 1])
+      for (const [ok, revealed] of [[true, false], [false, false], [true, true]] as const) {
+        const { st, phrase, bpm } = take({}, 5, 11, { speed, ok, revealed });
+        const play = { verdict: 'clean', score: 1 } as never;
+        const said = onlySlow({ play, written: { ok: ok ? 4 : 0, total: 4 }, revealed, bpm, phrase });
+        expect(said, `${speed} ${ok} ${revealed}`).toBe(ok && !revealed && passes(st) === 0);
+        if (said) expect(speed).toBeLessThan(0.95);
+      }
   });
   it('what a learner has stays: the passes logged before the change, and the best clean tempo', () => {
     const id = txItemId(5);

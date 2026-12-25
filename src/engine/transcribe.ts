@@ -12,6 +12,7 @@ import type { RatingEvent } from './rating';
 import { passesScore, TRIED_SCORE, verdictOf } from './verdict/bar';
 import { countErrors, type TakeErrors } from './verdict/count';
 import { applyDrillTake } from './drills/exerciseGroup';
+import { reachedAt } from './drills/itemStatus';
 import { defaultChannel } from './drills/channel';
 
 type T2 = { en: string; he: string };
@@ -479,6 +480,10 @@ export function phraseState(items: Record<string, ItemState>, o: { level: number
   const half = o.play.verdict === 'clean' && (o.revealed || phraseStars(o.play, o.written) < 3);
   return applyDrillTake(items, { ...prev, goalBpm: o.phrase.bpm }, { ...o.metrics, verdict: half ? 'almost' : o.play.verdict, accuracy: o.play.score }, o.bpm, o.at, o.settings, { targetBpm: o.phrase.bpm, channel: defaultChannel(o.drill, prev) }).state;
 }
+
+/** Everything right in a transcription (played clean, written right, not shown) but its tempo: too slow for a pass by the shared rule's own
+ *  share (itemStatus.ts reachedAt). The result says so before anything else. */
+export const onlySlow = (o: { play: PhraseResult; written: { ok: number; total: number }; revealed: boolean; bpm: number; phrase: Phrase }): boolean => !o.revealed && phraseStars(o.play, o.written) === 3 && !reachedAt(o.bpm, o.phrase.bpm);
 
 /** Difficulty on the rating scale by level and length. */
 export const phraseDifficulty = (p: Phrase) => Math.round(820 + p.level * 95 + Math.min(80, p.notes.length * 4));
