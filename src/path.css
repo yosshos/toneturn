@@ -2247,6 +2247,8 @@ html[data-taking] .pc-practice.pc-fit > .wait-mode .pc-coach { margin: 0; paddin
 html[data-taking] .pc-practice.pc-fit > .pc-paused { display: flex; align-items: center; box-sizing: border-box; min-height: 44px; }
 html[data-taking] .pc-practice.pc-fit .pc-paused-slot { flex-direction: column; justify-content: center; gap: 0; }
 /* the reason a tempo button is locked (OwnNote), one line above End session; End session gives back height so the slot keeps its size */
+/* hostile review 6b: the hands of the next take, chosen in Pause (never during a take) */
+html[data-taking] .pc-practice.pc-fit .pc-paused-slot > [data-piece-hands-pick] { align-self: center; margin-block-end: var(--space-2); }
 html[data-taking] .pc-practice.pc-fit .pc-paused-slot > .own-note { max-width: 100%; text-align: center; font-size: 0.8125rem; color: var(--ink-dim); }
 html[data-taking] .pc-practice.pc-fit .pc-paused-slot:has(> .own-note) .pc-end { min-height: 32px; }
 html[data-taking] .pc-practice.pc-fit .pc-paused-slot .pc-end { flex: 0 1 auto; min-height: 44px; }

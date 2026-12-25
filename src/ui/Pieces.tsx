@@ -2640,7 +2640,7 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
   const handsAsk = handsBothHere && waiting && !running && !chosenHand && result ? handsOffer(hs, { hands: !!inst.hands, both: handsBothHere }) : null;
   const handsBtn = handsAsk && task ? (
     <Button size="sm" variant="ghost" onClick={() => setHs(handsPick(hs, handsAsk.hand, true))} data-piece-hands-offer={handsAsk.hand}>
-      {`${partAlone(inst, handsAsk.hand, he ? 'he' : 'en')}, ${barLabel(p, task.from, task.to, he ? 'he' : 'en')}`}
+      {bidiLine(`${partAlone(inst, handsAsk.hand, he ? 'he' : 'en')}, ${barLabel(p, task.from, task.to, he ? 'he' : 'en')}`, he ? 'he' : 'en')}
     </Button>
   ) : null;
   /** The player's own choice, always there on a passage written for two hands: both, right or left (the Listen sheet's control, shorter words). */
@@ -2817,7 +2817,7 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
             {/* SPEC-PRACTICE-LOOP §3.7: the learner's own tempo — always there (owner 2026-12-11): a tap during a take shows
               "next ♩88" and applies to the next take; a held stage says why */}
             {ownCtl && ownCoach > 0 && !topStep && <OwnTempo lang={lang} plan={ownCtl} coach={ownCoach} steps={ownSteps} onSteps={setOwnSteps} running={running} className="pc-own" />}
-            {handsPickBar}
+            {!(paused && pausedFrame) && handsPickBar}
             {/* owner 2026-12-13: Listen to the task's bars (or any range / the whole piece, from the bar picker), at the
               task's tempo or slower, a hand or both, once or looped — always there between takes */}
             {!ft.memory && (
@@ -2969,6 +2969,8 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
               <div className={`pc-paused pc-paused-slot ${TF_KEEP}`} data-piece-paused="1" aria-live="polite" style={{ minHeight: pausedFrame.slotH }}>
                 {/* owner 2026-12-21: a locked tempo button or a miss hint says why here, in words (the stepper is on the top line) */}
                 {topStep && ownCtl && <OwnNote lang={lang} plan={ownCtl} coach={ownCoach} steps={ownSteps} />}
+                {/* hostile review 6b: the hands of the next take are chosen here, in Pause (the take frame hides the row they sit in) */}
+                {handsPickBar}
                 {endBtn}
                 <span className="sr-only">{he ? 'בהשהיה' : 'Paused'}</span>
               </div>

@@ -10,20 +10,33 @@ import { goTo, jazzLearner, LANG, open } from './kit';
 //  leveltest: the level test's strip after a rough take.
 // Pictures after every take are taken by the diary (kit.ts); here the extra ones carry a name.
 /** The piece's chunks at the target tempo (the music stage: marks are graded from 80 percent of it). */
-const atTarget = (page: Page, id: string) =>
-  page.evaluate(async (id) => {
+const atTarget = (page: Page, id: string, from?: number) =>
+  page.evaluate(async ([id, from]) => {
     const imp = (x: string): Promise<any> => import(/* @vite-ignore */ x); // eslint-disable-line @typescript-eslint/no-explicit-any
     const store = await imp('/src/storage/pieceStore.ts');
     const ps = await store.loadPieces();
-    for (const sp of ps) if (sp.id === id) for (const c of sp.plan.chunks) c.tempo = sp.plan.target;
+    for (const sp of ps)
+      if (sp.id === id) {
+        for (const c of sp.plan.chunks) c.tempo = sp.plan.target;
+        // (the passage to practise: the chunks before `from` are done at the target, the next two are open)
+        if (from !== null && from !== undefined)
+          sp.plan.chunks.forEach((c: { from: number; status: string; best: number }, i: number) => {
+            const k = Math.floor(from / 4);
+            if (c.from < from) [c.status, c.best] = ['done', sp.plan.target];
+            else if (i <= k + 1) c.status = 'open';
+          });
+      }
     await store.savePieces(ps);
-  }, id);
+  }, [id, from ?? null] as const);
 
 test('chopin: loud and dry, then ordinary', async ({ page }) => {
   const run = await open(page, `chopin${LANG === 'he' ? '-he' : ''}`);
   const id = (await jazzLearner(page, { piece: 'chopin-28-04' }))!;
-  await atTarget(page, id);
+  // (the plan is made when the piece is first opened and its first take is stored: one take, then the passage and tempo are set)
   await goTo(page, `#/repertoire/score/${encodeURIComponent(id)}`);
+  await run.drive({ takes: 1, ms: 6 * 60_000, plan: () => ({ how: 'clean' }) });
+  await atTarget(page, id, 12);
+  await page.reload();
   await run.drive({ takes: 1, ms: 6 * 60_000, plan: () => ({ how: 'clean', vel: 105, dry: 0.25 }) });
   await run.shot('chopin-loud-dry-strip');
   await run.drive({ takes: 1, ms: 6 * 60_000, plan: () => ({ how: 'clean' }) });
@@ -46,7 +59,8 @@ test('invention: the left hand fails twice', async ({ page }) => {
   else {
     await offer.first().click({ timeout: 4000 }).catch((e) => run.script.push(`the offer could not be pressed: ${String(e).slice(0, 80)}`));
     run.log(`hand control after the offer: ${await page.locator('[data-piece-hands-pick]').getAttribute('data-piece-hands-pick')}`);
-    for (let i = 0; i < 2; i++) await run.drive({ takes: 1, ms: 6 * 60_000, plan: () => ({ how: 'clean' }) });
+    // (the untimed passes in between are the coach's own; the hand takes count when they are timed)
+    for (let i = 0; i < 8 && (await page.locator('[data-piece-hands-pick]').first().getAttribute('data-piece-hands-pick').catch(() => 'both')) !== 'both'; i++) await run.drive({ takes: 1, ms: 6 * 60_000, plan: () => ({ how: 'clean' }) });
     await page.waitForTimeout(800);
     const pick = await page.locator('[data-piece-hands-pick]').first().getAttribute('data-piece-hands-pick').catch(() => null);
     run.log(`hand control after two clean one-hand takes: ${pick}`);
@@ -72,7 +86,7 @@ test('leveltest: the strip after a rough take', async ({ page }) => {
   await page.locator('[data-drills-test]').first().click({ timeout: 60_000 });
   await page.locator('[data-test-start-scope], [data-scope-start], [data-test-resume]').first().click({ timeout: 20_000 }).catch(() => {});
   await page.locator('[data-test-resume]').first().click({ timeout: 5_000 }).catch(() => {});
-  await run.drive({ takes: 1, ms: 5 * 60_000, plan: () => ({ how: 'rough' }) });
+  await run.drive({ takes: 1, ms: 5 * 60_000, plan: () => ({ how: 'broken', share: 0.5 }) });
   await run.shot('level-test-strip');
   await expect(page.locator('body')).toBeVisible();
   await run.finish();
