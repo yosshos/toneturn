@@ -11,7 +11,7 @@ import { mayPromote, recalibration } from '../src/engine/placement';
 import { saidTooHard, type PlanStepStore } from '../src/engine/practice/planStep';
 import { sessionReward, type RewardInput } from '../src/engine/sessionReward';
 import { bookTime, emptyLedger } from '../src/engine/practiceTime';
-import { testOutLeft, type PathUnit } from '../src/engine/path';
+import { hasQuestions, testOutLeft, testOutSession, type PathUnit } from '../src/engine/path';
 import { LESSON_META } from '../src/game/content';
 import type { RatingEvent } from '../src/engine/rating';
 import type { Drill, ItemState, TakeMetrics } from '../src/engine/drills/types';
@@ -66,6 +66,18 @@ describe('"well above this unit" is answered by taking it (item 16)', () => {
     expect(testOutLeft(unit('current'))).toBe(true);
     for (const s of ['done', 'mastered', 'tested', 'placed']) expect(testOutLeft(unit(s))).toBe(false);
     expect(testOutLeft(unit('open', 'tech'))).toBe(false);
+  });
+  it('a unit of exercises only: its test-out would have no question, so it is not offered, and a lesson without questions never opens (item 22)', () => {
+    const unit = (kinds: string[]) => ({ id: 'u', steps: kinds.map((kind, i) => ({ step: { id: `s${i}`, kind, ...(kind === 'topic' ? { topic: 'degrees-major', level: 1, skill: 'degrees' } : {}) }, state: 'open' })) }) as unknown as PathUnit;
+    const tech = unit(['tech', 'tech', 'game', 'check']);
+    expect(testOutSession(tech, 7).def.questions).toEqual([]); // what the reviewer opened
+    expect(testOutLeft(tech)).toBe(false);
+    expect(hasQuestions(testOutSession(tech, 7).def)).toBe(false);
+    expect(hasQuestions(null)).toBe(false);
+    const app = readFileSync('src/ui/App.tsx', 'utf8');
+    expect(app).toMatch(/const openGenerated =[\s\S]{0,1600}if \(!hasQuestions\(saved\?\.lesson \?\? def\)\)[\s\S]{0,260}return;/);
+    expect(app).toMatch(/const openTestOut = \(unit: PathUnit\) => \{\s+if \(!testOutLeft\(unit\)\) return;/);
+    expect(readFileSync('src/ui/Path.tsx', 'utf8')).toMatch(/status === 'projected' && !testOutLeft\(u\) \? null/);
   });
   it('the app marks the offer when it is taken and when the test ends', () => {
     const app = readFileSync('src/ui/App.tsx', 'utf8');

@@ -366,7 +366,7 @@ import { AllLessons, newlyTicked, nodeTitle, stepTitle, useMasteryView, usePathV
 import { dayNumber, daysOf, daysRows, tickKey } from '../storage/testRows';
 import { unconfirmedOf } from '../engine/practice/unconfirmedOf';
 import { checkpointTech, checkTechStars, leadsTo, masteryLine, strengthenDrills, strengthenStep, unitMastery, UNIT_MASTERY_XP } from '../engine/pathMastery';
-import { THEMES, checkpointParts, checkpointSession, quickCheckLesson, quickCheckSeed, recordStep, stepSession, stepStars, testOutLeft, testOutPassed, testOutSession, type PathStep, type PathUnit, type UnitStep } from '../engine/path';
+import { THEMES, checkpointParts, checkpointSession, quickCheckLesson, quickCheckSeed, recordStep, stepSession, stepStars, hasQuestions, testOutLeft, testOutPassed, testOutSession, type PathStep, type PathUnit, type UnitStep } from '../engine/path';
 import { FriendsScreen } from './lazyScreens';
 import { useWakeLock } from './useWakeLock';
 import { clearPendingFriend, friendFromHash, pendingFriend, savePendingFriend, setFriendFlash } from '../engine/shareLinks';
@@ -2273,6 +2273,13 @@ export function App() {
     let def = def0;
     const key = extra.key ?? def.id;
     const saved = extra.resume ?? (extra.seed === undefined ? loadSession(key) : null);
+    // a lesson with nothing to ask is never opened (its screen reads the first question: "Something went wrong on this screen", twice of
+    // two for reviewer 3's "Test out" of a unit of exercises, 2026-12-25)
+    if (!hasQuestions(saved?.lesson ?? def)) {
+      pendingStep.current = null;
+      setAwardToast(s.uiLang === 'he' ? 'אין כאן עדיין שאלות לשאול' : 'No questions to ask here yet');
+      return;
+    }
     // Owner 2026-12-20: Continue gave the same items again. A round of a workout block never opens with the item set its
     // block's last round had: rebuilt from another seed (a session kind that cannot be rebuilt opens as it is)
     const wr0 = wrunRef.current;
@@ -3112,6 +3119,7 @@ export function App() {
   };
   const openTestOut = (unit: PathUnit) => {
     const seed = (Date.now() ^ (Math.random() * 1e9)) >>> 0;
+    if (!testOutLeft(unit)) return;
     const { def, steps } = testOutSession(unit, seed);
     pendingStep.current = { id: `testout:${unit.id}`, kind: 'check', after: lastSession(), testOut: steps };
     openGenerated(def, undefined, false, { key: `testout:${unit.id}`, title: s.uiLang === 'en' ? 'Test out' : 'מבחן מעבר' });
