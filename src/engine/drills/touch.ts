@@ -477,11 +477,13 @@ export function afterCrossing(prev: ExpNote, n: ExpNote): boolean {
  *  (`cross`), against the same step everywhere else (`rest`: the player's own unsteadiness): on average LATE_CROSS_MS more, and two
  *  and a half standard errors out. (Two steps of 20 ms, as before, came by chance in 4 to 43 % of the takes of a player of 8 to 20 ms.) */
 const LATE_CROSS_MS = 20;
-export function lateAfterCrossing(cross: readonly number[], rest: readonly number[]): boolean {
+/** A thumb late only going out (under) or only coming back (over): each kind alone is half the data, so it must stand further out. */
+const LATE_CROSS_Z_ONE = 3.2;
+export function lateAfterCrossing(cross: readonly number[], rest: readonly number[], z = 2.5): boolean {
   if (cross.length < 2 || rest.length < 6) return false;
   const more = mean([...cross]) - mean([...rest]);
   const sd = Math.sqrt(rest.reduce((s, x) => s + (x - mean([...rest])) ** 2, 0) / (rest.length - 1));
-  return more >= LATE_CROSS_MS && more >= 2.5 * sd * Math.sqrt(1 / cross.length + 1 / rest.length);
+  return more >= LATE_CROSS_MS && more >= z * sd * Math.sqrt(1 / cross.length + 1 / rest.length);
 }
 function fingersOf(drill: Drill, per: NoteResult[], span: number, add: Adder): TouchReport['fingers'] {
   // an expression combination (expr.ts): a level asked is an even take; a shape, an accent or a balance is shaped
@@ -497,7 +499,7 @@ function fingersOf(drill: Drill, per: NoteResult[], span: number, add: Adder): T
   let late: { h: Hand; pc: number; ms: number } | null = null;
   const bumps: number[] = [];
   const lateCross: number[] = [];
-  const [stepCross, stepRest]: [number[], number[]] = [[], []];
+  const [stepUnder, stepOver, stepRest]: [number[], number[], number[]] = [[], [], []];
   for (const h of hs) {
     const plain = drill.notes.map((n, i) => ({ n, i, r: per[i] })).filter((x) => x.n.hand === h && soloInHand(drill.notes, x.n) && !x.n.accent && x.r?.played && x.r.ok);
     if (plain.length < 8) continue;
@@ -530,7 +532,7 @@ function fingersOf(drill: Drill, per: NoteResult[], span: number, add: Adder): T
       const step = x.r.dev !== null && pd !== null ? x.r.dev - pd : null;
       const crossed = afterCrossing(plain[k - 1].n, x.n);
       // (the step right after a late one only comes back: it says nothing of the player's own unsteadiness)
-      if (step !== null && (crossed || k < 2 || !afterCrossing(plain[k - 2].n, plain[k - 1].n))) (crossed ? stepCross : stepRest).push(step);
+      if (step !== null && (crossed || k < 2 || !afterCrossing(plain[k - 2].n, plain[k - 1].n))) (crossed ? (x.n.finger === 1 ? stepUnder : stepOver) : stepRest).push(step);
       if (k === plain.length - 1 || !crossed) return;
       const nb = (plain[k - 1].r.played!.vel + plain[k + 1].r.played!.vel) / 2;
       if (!shaped && x.r.played!.vel >= 1.12 * nb && x.r.played!.vel - nb >= 6) bumps.push(x.i);
@@ -545,7 +547,7 @@ function fingersOf(drill: Drill, per: NoteResult[], span: number, add: Adder): T
   } else if (out.length && !shaped) add({ id: 'finger', ok: true, text: MT.notesEven }, 0, null, []);
   if (late) add({ id: 'late-finger', ok: false, text: MT.noteLate(both ? late.h : null, pcName(late.pc, key), late.ms), why: MT.whyLate, aim: { en: 'under 15 ms', he: 'מתחת ל־15 ms' } }, 0.9, `late-note:${late.h}${late.pc}`, []);
   if (bumps.length >= 2) add({ id: 'thumb', ok: false, text: MT.crossBump(bumps.length), why: MT.whyThumb, aim: { en: 'at most 1', he: 'לכל היותר 1' } }, even ? 1.2 : 0.9, 'thumb', bumps.map((i) => ({ i, mark: 'thumb' as TouchMark })));
-  if (lateCross.length >= 2 && lateAfterCrossing(stepCross, stepRest)) add({ id: 'late-finger', ok: false, text: MT.crossLate(lateCross.length), why: MT.whyThumb, aim: { en: 'at most 1', he: 'לכל היותר 1' } }, 0.9, 'cross-late', lateCross.map((i) => ({ i, mark: 'thumb' as TouchMark })));
+  if (lateCross.length >= 2 && (lateAfterCrossing([...stepUnder, ...stepOver], stepRest) || lateAfterCrossing(stepUnder, stepRest, LATE_CROSS_Z_ONE) || lateAfterCrossing(stepOver, stepRest, LATE_CROSS_Z_ONE))) add({ id: 'late-finger', ok: false, text: MT.crossLate(lateCross.length), why: MT.whyThumb, aim: { en: 'at most 1', he: 'לכל היותר 1' } }, 0.9, 'cross-late', lateCross.map((i) => ({ i, mark: 'thumb' as TouchMark })));
   return out.length ? out : undefined;
 }
 
