@@ -116,7 +116,9 @@ export function nameChart(d: Drill): Drill {
 }
 
 /** The families whose notes carry the names of a score, or of their function (an augmented 6th sounds as a 7th chord and is not one). */
-const SCORES = new Set(['k-classic', 'k-read', 'g-read', 'b-read', 'cadences']);
+const SCORES = new Set(['k-classic', 'k-read', 'g-read', 'b-read']);
+/** The cadences whose numerals name the chord's own root: the secondary dominants (V7/V in C is D F♯ A C). */
+const NUMERAL = /^cadence-(vofv|v7v|secdom2?)$/;
 /** A chord whose root cannot be heard in its notes (every inversion is the same chord): the key names it. */
 const symmetric = (iv: readonly number[]): boolean => [3, 6, 9].every((y) => iv.some((z) => mod12(z) === y)) || (iv.some((z) => mod12(z) === 8) && !iv.some((z) => mod12(z) === 7 || mod12(z) === 10));
 const TOLD = new Map<string, string>();
@@ -128,6 +130,8 @@ const TOLD = new Map<string, string>();
  */
 export function nameChordTones(d: Drill): Drill {
   if (!d.chords?.length || SCORES.has(d.spec.family)) return d;
+  const numeral = NUMERAL.test(d.spec.kind);
+  if (d.spec.family === 'cadences' && !numeral) return d;
   const key = takeKeyOf(d);
   const flat = keyPcOf(key.fifths);
   const per = d.meter || 4;
@@ -148,10 +152,14 @@ export function nameChordTones(d: Drill): Drill {
     const voicing = beside.length >= 3 && sounds(3, 4, 5) && sounds(9, 10, 11);
     const inChord = h.iv.some((y) => mod12(y) === x);
     if (!inChord && !voicing) return n;
-    const at = syms.find((c) => n.beat >= c.q - 1e-6 && n.beat < c.end - 1e-6)?.sym;
-    const own = at ? parseChord(at) : null;
-    const printed = at && own && mod12(own.root) === h.root ? std(at) : null;
-    if (!printed && !unsigned) return n;
+    // the symbol of this chord: at its place, or in its bar (three chords of a bar may stand on its beats, not at its thirds)
+    const isHere = (sym: string): boolean => {
+      const c = parseChord(sym);
+      return !!c && mod12(c.root) === h.root;
+    };
+    const at = syms.find((c) => n.beat >= c.q - 1e-6 && n.beat < c.end - 1e-6 && isHere(c.sym)) ?? syms.find((c) => Math.floor(c.q / per + 1e-6) === Math.floor(n.beat / per + 1e-6) && isHere(c.sym));
+    const printed = at ? std(at.sym) : null;
+    if (!printed && !unsigned && !numeral) return n;
     const sym = printed ?? (h.iv.some((y) => mod12(y) === 3) ? ({ 1: 'C♯', 6: 'F♯', 8: 'G♯' } as Record<number, string>)[h.root] : undefined) ?? chordRootOver(h.root, false, key);
     const k = `${key.fifths}|${key.minor}|${sym}|${h.iv.join(',')}|${inChord}|${x}`;
     let name = TOLD.get(k);

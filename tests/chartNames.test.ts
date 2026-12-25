@@ -72,4 +72,18 @@ describe('the notes of a printed chord', () => {
     expect([...names].every((x) => ['C♯', 'F♯'].includes(x)), [...names].join(' ')).toBe(true);
     expect(names.size).toBeGreaterThan(0);
   });
+  const chordsOf = (d: Drill): string[] => [...new Set(d.notes.map((n) => n.beat))].map((b) => d.notes.filter((n) => n.beat === b).map((n) => name(d, n)).join(' '));
+  it("Harris's four keys from one diminished chord: B7 and E6 in B♭, D♭7 and G♭6 in C, three chords in a bar too", () => {
+    for (const option of [0, 1]) {
+      expect(chordsOf(drill('k-dimcol-1', 10, (s) => s.option === option)).join('|')).toMatch(option ? /A B D♯ F♯\|G♯ B C♯ E/ : /A B D♯ F♯/);
+      expect(chordsOf(drill('k-dimcol-1', 0, (s) => s.option === option)).join('|')).toMatch(option ? /C♭ D♭ F A♭\|B♭ D♭ E♭ G♭/ : /C♭ D♭ F A♭/);
+    }
+  });
+  it('the secondary dominants of a cadence: V7/V in C minor has an F♯, V7/iii in C a D♯; an augmented 6th keeps its own names', () => {
+    const cad = (kind: string, key: number, minor = false) => chordsOf(cachedDrill({ family: 'cadences', kind, hands: 'RL', key, ...(minor ? { minor: true } : {}) } as never)).join('|');
+    expect(cad('cadence-v7v', 0, true)).toMatch(/F♯/);
+    expect(cad('cadence-v7v', 0, true)).not.toMatch(/G♭/);
+    expect(cad('cadence-secdom2', 0)).toMatch(/D♯/);
+    expect(cad('cadence-aug6', 0)).toMatch(/F♯/);
+  });
 });

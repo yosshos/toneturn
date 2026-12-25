@@ -22,9 +22,9 @@
 // Re-recorded 2026-12-24, the families with minor keys on every instrument (tests/minorNames.test.ts): the raised 6th and 7th are written
 // raised (G♯ in A minor on guitar and bass, B♯ in C♯ minor), and the diminished chord on that note is named with it (F♯°7 under G). With
 // `spell`, `sharps` and `title` taken off, every family's digest is the one pinned before.
-// Re-recorded 2026-12-25, 110 families (piano 42, guitar 27, bass 41), for three changes of the night, compared drill by drill over all 96,598
+// Re-recorded 2026-12-25, 122 families (piano 48, guitar 31, bass 43; with the raised notes of minor keys of 2026-12-24), for three changes of the night, compared drill by drill over all 96,598
 // drills in every key: (1) the chords of a chart and the notes under them by the key's and the root's letters (tests/chartNames.test.ts):
-// names, titles and nothing else (whole tunes too, taken again the same night: names in 872 more drills); (2) k-ctone's last chord (tests/chordFits.test.ts), 12 drills; (3) ♭9 and ♭13 on a dominant on its way
+// names, titles and nothing else (whole tunes too, taken again the same night: names in 872 more drills; the secondary dominants of the cadences and Harris's colours, 554); (2) k-ctone's last chord (tests/chordFits.test.ts), 12 drills; (3) ♭9 and ♭13 on a dominant on its way
 // to a minor chord (tests/altTensions.test.ts), other notes in 192 drills of voicings-13 and -17 and k-cadlib-6, -9, -20 and -22, and the
 // other versions of a tension listed beside the chord (`or`) in the comping drills with plain dominants.
 //

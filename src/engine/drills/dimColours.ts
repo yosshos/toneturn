@@ -12,6 +12,8 @@
 // 7 the whole run on each brother. Each row has two takes: the moves (dim → colour, round the four), then the moves into
 // the resolutions (dim → colour → its 6th chord). Close position first; drop 2 in level 6 and in the run.
 
+import { parseChord } from '../charts';
+import { span, type HarmonySpan } from './chordSymbols';
 import type { Drill, DrillGoal, DrillSpec, ExpNote, FamilyId } from './types';
 import { isoLatin, itemIdOf, type FamilyDef, type LevelDef, type SpecTemplate } from './generate';
 import { KEY_NAMES } from '../keyMoves';
@@ -246,9 +248,13 @@ export function genDimColours(s: DrillSpec): Drill {
   const p = plan({ ...s, key });
   const notes: ExpNote[] = [];
   const chordSets: NonNullable<DrillGoal['chordSets']> = [];
+  // the chords at the beats they are played (three in a bar stand on 1, 2 and 3: the chart alone reads them as thirds of the bar)
+  const chords: HarmonySpan[] = [];
   let beat = 0;
   p.chords.forEach((c, k) => {
     const id = k + 1;
+    const root = parseChord(/^[A-G][♯♭]?/u.exec(c.name)![0])!.root;
+    chords.push(span(beat, c.beats, root, parseChord(c.name)?.iv ?? c.pcs.map((x) => mod12(x - root)).sort((a, b) => a - b)));
     c.v.forEach((pitch, i) => notes.push({ pitch, beat, dur: c.beats, hand: d2 && i === 0 ? 'L' : 'R', chordId: id, ...(i === c.v.length - 1 ? { accent: true } : {}) }));
     const req = [...new Set(c.pcs)].sort((a, b) => a - b);
     chordSets.push({ chordId: id, required: req, allowed: req.slice() });
@@ -259,6 +265,7 @@ export function genDimColours(s: DrillSpec): Drill {
     itemId: itemIdOf({ ...s, key }),
     title: { en: p.title.en, he: isoLatin(p.title.he) },
     notes,
+    chords,
     beats: beat,
     meter: 4,
     keySig: SIGS[key],
