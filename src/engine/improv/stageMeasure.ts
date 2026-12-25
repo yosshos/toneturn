@@ -1091,8 +1091,8 @@ export function stageFactors(m: StageMeasure, g: StageGoal, bpm: number): StageF
   if (sh && sh.kind === 'figure' && sh.of >= L.figureBars && sh.ok / sh.of < L.figureShare - EPS)
     F.push({
       id: 'shape', sev: 1 + (L.figureShare - sh.ok / sh.of) * 4,
-      en: `One figure: ${sh.ok} of ${sh.of} bars keep the first bar's rhythm and shape on chord tones, aim ${Math.ceil(L.figureShare * sh.of)}. Play the same figure on each chord`,
-      he: `דמות אחת: ${sh.ok} מתוך ${sh.of} תיבות שומרות על הקצב והצורה של התיבה הראשונה בצלילי אקורד, היעד ${Math.ceil(L.figureShare * sh.of)}. נגנו את אותה דמות על כל אקורד`,
+      en: `One figure: ${sh.ok} of ${countNoun(sh.of, 'bars', 'en')} keep the first bar's rhythm and shape on chord tones, aim ${Math.ceil(L.figureShare * sh.of)}. Play the same figure on each chord`,
+      he: `דמות אחת: ${sh.ok} מתוך ${countNoun(sh.of, 'תיבות', 'he')} שומרות על הקצב והצורה של התיבה הראשונה בצלילי אקורד, היעד ${Math.ceil(L.figureShare * sh.of)}. נגנו את אותה דמות על כל אקורד`,
       aim: { en: `${pct(L.figureShare)}% of bars`, he: `${bdi(`${pct(L.figureShare)}%`)} מהתיבות` },
     });
   if (m.novelty !== null && m.novelty >= L.novelty)
