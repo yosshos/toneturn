@@ -8,7 +8,7 @@ import { chartKind } from '../src/engine/drills/chartDrills';
 import { cachedDrill } from '../src/engine/drills/plan';
 import { takeSpots } from '../src/engine/drills/takeSpots';
 import type { Drill, PlayedNote } from '../src/engine/drills/types';
-import { sameTension, toMinor, vchord } from '../src/engine/voicing';
+import { heardSet, sameTension, toMinor, vchord } from '../src/engine/voicing';
 
 const mod12 = (n: number) => ((n % 12) + 12) % 12;
 const comp = (ref: string, voicing: 'rootless' | 'shell' | 'drop2' | 'two-hand' = 'rootless', key = 0): Drill => cachedDrill({ family: 'voicings', kind: chartKind(ref, voicing, 'whole'), hands: 'L', key } as never);
@@ -59,5 +59,7 @@ describe('what counts', () => {
     const left = play(d, 4, 7, {}).filter((_, i) => !(d.notes[i].beat === 4 && mod12(d.notes[i].pitch - 7) === 2));
     expect(read(d, left).missing).toBe(1);
     expect(sameTension(vchord(7, [0, 4, 7, 10]), 11, {})).toEqual([]);
+    // a tension the set does not ask for (the level's colour limit took it out) has no other version either
+    expect(heardSet({ required: [11, 5, 2], allowed: [7, 11, 2, 5], or: [[9, [8, 10]]] }, [59, 65, 68, 74]).allowed).not.toContain(8);
   });
 });

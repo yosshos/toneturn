@@ -143,7 +143,8 @@ export function heardSet<S extends { required: readonly number[]; allowed: reado
   if (set.or?.length) {
     const have = new Set(pitches.map(mod12));
     for (const [p, xs] of set.or) {
-      const x = have.has(p) ? undefined : xs.find((y) => have.has(y) && !set.required.includes(y));
+      // (a set the colour limit, a part or a free instruction rewrote may not ask for it any more)
+      const x = have.has(p) || !set.required.includes(p) ? undefined : xs.find((y) => have.has(y) && !set.required.includes(y));
       if (x !== undefined) stands.set(p, x);
     }
   }
