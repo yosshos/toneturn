@@ -6,11 +6,13 @@
 // recording or published transcription is used.
 
 import { SONGBOOK, songNotes } from '../content/songbook';
-import type { Drill } from './drills/types';
+import type { Drill, DrillSettings, ItemState, TakeMetrics } from './drills/types';
 import { chordFam, lickDrill, lickFromPhrase, LICKS, lickPitches, type Lick, type LickChord, type LickInstrument } from './licks';
 import type { RatingEvent } from './rating';
 import { passesScore, TRIED_SCORE, verdictOf } from './verdict/bar';
 import { countErrors, type TakeErrors } from './verdict/count';
+import { applyDrillTake } from './drills/exerciseGroup';
+import { defaultChannel } from './drills/channel';
 
 type T2 = { en: string; he: string };
 export interface PNote {
@@ -461,6 +463,21 @@ export function phraseStars(play: PhraseResult | null, written: { ok: number; to
   if (p && w) return 3;
   if (p || w) return 2;
   return (play?.score ?? 0) >= TRIED_SCORE ? 1 : 0;
+}
+
+/** The item of a transcription stage. */
+export const txItemId = (level: number): string => `tx:L${level}`;
+/**
+ * One phrase transcribed, on its stage's item, by the one take path (applyDrillTake; owner 2026-12-22, W5: its passes follow the shared
+ * rule). The take is clean when the phrase was played back clean, written right and never shown; the material is a new phrase each time at
+ * its own tempo, so that tempo is the goal: a phrase slowed down is practice, not a pass.
+ */
+export function phraseState(items: Record<string, ItemState>, o: { level: number; phrase: Phrase; drill: Drill; metrics: TakeMetrics; play: PhraseResult; written: { ok: number; total: number }; revealed: boolean; bpm: number; at: string; settings: DrillSettings }): ItemState {
+  const id = txItemId(o.level);
+  const prev: ItemState = items[id] ?? { itemId: id, family: 'transcribe', key: o.phrase.key, hands: 'R', cleanBpm: 0, goalBpm: o.phrase.bpm, streak: 0, fails: 0, ewma: { cv: 0, sd: 0, vsd: 0, hands: 0, acc: 0 }, takes: 0, last: '', history: [], passLog: [] };
+  // the playback's own verdict; a phrase that was shown, or not written right, is no clean transcription
+  const half = o.play.verdict === 'clean' && (o.revealed || phraseStars(o.play, o.written) < 3);
+  return applyDrillTake(items, { ...prev, goalBpm: o.phrase.bpm }, { ...o.metrics, verdict: half ? 'almost' : o.play.verdict, accuracy: o.play.score }, o.bpm, o.at, o.settings, { targetBpm: o.phrase.bpm, channel: defaultChannel(o.drill, prev) }).state;
 }
 
 /** Difficulty on the rating scale by level and length. */

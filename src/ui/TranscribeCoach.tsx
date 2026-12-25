@@ -5,7 +5,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import '../licks.css';
 import type { Settings } from '../storage/progress';
-import type { Drill, ItemState, PlayedNote } from '../engine/drills/types';
+import type { Drill, ItemState, PlayedNote, TakeMetrics } from '../engine/drills/types';
 import type { RatingEvent } from '../engine/rating';
 import type { NoteEvent } from '../engine/lesson';
 import { piano } from './services';
@@ -15,12 +15,14 @@ import { LineScore } from './ScoreView';
 import { chartBacking, parseChart } from '../engine/charts';
 import { keyName } from '../engine/drills/generate';
 import type { LickBook } from '../engine/licks';
-import { comparePhrase, DEGREE_NAMES, gradeDegrees, heardOfPlayed, phraseBeats, phraseByEar, phraseDegrees, phraseEvents, phraseFor, phraseLick, phraseStars, phraseXp, TX_LEVELS, type Phrase, type PhraseResult } from '../engine/transcribe';
+import { comparePhrase, DEGREE_NAMES, gradeDegrees, heardOfPlayed, phraseBeats, phraseByEar, phraseDegrees, phraseState, txItemId, phraseEvents, phraseFor, phraseLick, phraseStars, phraseXp, TX_LEVELS, type Phrase, type PhraseResult } from '../engine/transcribe';
 import { calOf, lickInstrumentOf, Stars } from './lickShared';
 import { Icon } from './icons';
 import { ReportButton } from './ReportProblem';
 import { NO_COUNT_IN } from '../engine/drills/timeline';
 import { aria } from './ariaWords';
+import { profileOf, singsOn, soundOf } from '../engine/registry/owner';
+import { drillSettingsOf } from './drillSettings';
 
 type Lang = 'he' | 'en';
 const TX = {
@@ -40,9 +42,8 @@ const TX = {
   },
 };
 
-const levelItem = (lv: number) => `tx:L${lv}`;
 /** Stars of a level: one per phrase transcribed with 3 stars (played back clean and written right), up to 5; 3 opens the next level. */
-export const txLevelStars = (items: Record<string, ItemState>, lv: number) => Math.min(5, items[levelItem(lv)]?.passLog?.length ?? 0);
+export const txLevelStars = (items: Record<string, ItemState>, lv: number) => Math.min(5, items[txItemId(lv)]?.passLog?.length ?? 0);
 
 export interface TranscribeProps {
   lang: Lang;
@@ -61,7 +62,7 @@ export interface TranscribeProps {
   piece?: { title: string; phrases: Phrase[] } | null;
 }
 
-export function TranscribeCoachScreen({ lang, settings, items, onSettings, onPhrase, onBack, pathLevel, onPathDone, onKeys, piece }: TranscribeProps) {
+export function TranscribeCoachScreen({ lang, settings, items, onSettings, onPhrase, onBack, pathLevel, onPathDone, onKeys: onTwelve, piece }: TranscribeProps) {
   const tx = TX[lang];
   const [live, setLive] = useState<Record<string, ItemState>>({});
   const itemsNow = { ...items, ...live };
@@ -90,7 +91,7 @@ export function TranscribeCoachScreen({ lang, settings, items, onSettings, onPhr
           given={piece.phrases}
           items={itemsNow}
           onSettings={onSettings}
-          onKeys={onKeys}
+          onTwelve={onTwelve}
           onPhrase={(st, evs, xp, stars) => {
             setLive((x) => ({ ...x, [st.itemId]: st }));
             onPhrase(st, evs, xp, stars);
@@ -109,7 +110,7 @@ export function TranscribeCoachScreen({ lang, settings, items, onSettings, onPhr
           level={level}
           items={itemsNow}
           onSettings={onSettings}
-          onKeys={onKeys}
+          onTwelve={onTwelve}
           onPhrase={(st, evs, xp, stars) => {
             setLive((x) => ({ ...x, [st.itemId]: st }));
             onPhrase(st, evs, xp, stars);
@@ -117,7 +118,7 @@ export function TranscribeCoachScreen({ lang, settings, items, onSettings, onPhr
         />
       </main>
     );
-  const open = (lv: number) => lv === 1 || txLevelStars(itemsNow, lv - 1) >= 3 || (itemsNow[levelItem(lv)]?.takes ?? 0) > 0;
+  const open = (lv: number) => lv === 1 || txLevelStars(itemsNow, lv - 1) >= 3 || (itemsNow[txItemId(lv)]?.takes ?? 0) > 0;
   return (
     <main className="panel-screen lk-screen tx-screen" data-transcribe="levels">
       {head(tx.title, leave)}
@@ -144,10 +145,10 @@ export function TranscribeCoachScreen({ lang, settings, items, onSettings, onPhr
 
 const SPEEDS = [0.5, 0.75, 1];
 
-function PhraseCoach({ lang, settings, level, items, onSettings, onKeys, onPhrase, given }: { lang: Lang; settings: Settings; level: number; items: Record<string, ItemState>; onSettings: (p: Partial<Settings>) => void; onKeys?: (lickId: string) => void; onPhrase: TranscribeProps['onPhrase']; /** A piece's own phrases, in order (instead of the level's generated ones). */ given?: Phrase[] }) {
+function PhraseCoach({ lang, settings, level, items, onSettings, onTwelve, onPhrase, given }: { lang: Lang; settings: Settings; level: number; items: Record<string, ItemState>; onSettings: (p: Partial<Settings>) => void; onTwelve?: (lickId: string) => void; onPhrase: TranscribeProps['onPhrase']; /** A piece's own phrases, in order (instead of the level's generated ones). */ given?: Phrase[] }) {
   const tx = TX[lang];
   const inst = lickInstrumentOf(settings);
-  const [seed, setSeed] = useState(() => ((Date.now() >>> 10) ^ ((items[levelItem(level)]?.takes ?? 0) * 977)) % 100000);
+  const [seed, setSeed] = useState(() => ((Date.now() >>> 10) ^ ((items[txItemId(level)]?.takes ?? 0) * 977)) % 100000);
   const [gi, setGi] = useState(0);
   const phrase0 = useMemo(() => (given?.length ? given[gi % given.length] : phraseFor(level, seed)), [level, seed, given, gi]);
   const own = useMemo(() => phraseLick(phrase0, `tx-${phrase0.id}`), [phrase0]);
@@ -161,6 +162,8 @@ function PhraseCoach({ lang, settings, level, items, onSettings, onKeys, onPhras
   const [playing, setPlaying] = useState(false);
   const [revealed, setRevealed] = useState(false);
   const [play, setPlay] = useState<PhraseResult | null>(null);
+  /** The played-back take as the drill's grader read it. */
+  const metrics = useRef<TakeMetrics | null>(null);
   const [take, setTake] = useState(0);
   const [againTake, setAgainTake] = useState(false);
   const [written, setWritten] = useState<number[]>([]);
@@ -174,7 +177,7 @@ function PhraseCoach({ lang, settings, level, items, onSettings, onKeys, onPhras
   const events = (): { ev: NoteEvent[]; len: number } => {
     const total = Math.ceil(phraseBeats(phrase) / 4 - 1e-6) * 4;
     const sw = (b: number) => (phrase.swing && Math.abs(b - Math.floor(b) - 0.5) < 1e-6 ? Math.floor(b) + 2 / 3 : b);
-    const ev: NoteEvent[] = phrase.notes.map((n) => ({ midi: n.midi, start: sw(n.beat) * beatS, duration: Math.max(0.12, n.dur * beatS * 0.92), velocity: 0.78, ...(inst === 'bass' ? { inst: 'bass' as const } : {}) }));
+    const ev: NoteEvent[] = phrase.notes.map((n) => ({ midi: n.midi, start: sw(n.beat) * beatS, duration: Math.max(0.12, n.dur * beatS * 0.92), velocity: 0.78, ...soundOf(inst) }));
     if (band && phrase.chords && drill.chart) {
       // the phrase heard over its band (dictation, not a take): countIn NO_COUNT_IN
       const b = chartBacking(parseChart(drill.chart.join(' | ')), 'swing', bpm, 1, 4, { countIn: NO_COUNT_IN });
@@ -200,23 +203,11 @@ function PhraseCoach({ lang, settings, level, items, onSettings, onKeys, onPhras
     ctl.current?.abort();
     setPlaying(false);
   };
-  const finish = (res: PhraseResult | null, g: { ok: number; total: number } | null) => {
-    const stars = phraseStars(res, g);
+  const finish = (res: { r: PhraseResult; m: TakeMetrics }, g: { ok: number; total: number }) => {
+    const stars = phraseStars(res.r, g);
     const at = new Date().toISOString();
-    const id = levelItem(level);
-    const prev = items[id] ?? { itemId: id, family: 'transcribe' as const, key: phrase.key, hands: 'R' as const, cleanBpm: 0, goalBpm: phrase.bpm, streak: 0, fails: 0, ewma: { cv: 0, sd: 0, vsd: 0, hands: 0, acc: 0 }, takes: 0, last: '', history: [], passLog: [] };
-    const clean = res?.verdict === 'clean' && !revealed;
-    const st: ItemState = {
-      ...prev,
-      takes: prev.takes + 1,
-      last: at,
-      cleanBpm: clean ? Math.max(prev.cleanBpm, bpm) : prev.cleanBpm,
-      streak: stars === 3 ? prev.streak + 1 : 0,
-      ewma: { ...prev.ewma, acc: Math.round((0.7 * prev.ewma.acc + 0.3 * (res?.score ?? 0)) * 1000) / 1000 },
-      history: [...prev.history, { at, bpm, cv: 0 }].slice(-30),
-      passLog: stars === 3 && !revealed ? [...(prev.passLog ?? []), { at, bpm }].slice(-30) : prev.passLog,
-    };
-    onPhrase(st, phraseEvents(phrase, res, g, at, Date.now().toString(36), 0, revealed), phraseXp(revealed ? Math.min(1, stars) : stars), stars);
+    const st = phraseState(items, { level, phrase, drill, metrics: res.m, play: res.r, written: g, revealed, bpm, at, settings: drillSettingsOf(settings) });
+    onPhrase(st, phraseEvents(phrase, res.r, g, at, Date.now().toString(36), 0, revealed), phraseXp(revealed ? Math.min(1, stars) : stars), stars);
   };
   const next = () => {
     stop();
@@ -232,7 +223,7 @@ function PhraseCoach({ lang, settings, level, items, onSettings, onKeys, onPhras
     setTake((t) => t + 1);
   };
   const marks: NoteMark[] | undefined = play ? play.notes.map((n) => (n.verdict === 'ok' ? 'ok' : n.verdict === 'missing' ? 'missed' : n.verdict === 'pitch' ? 'wrong' : n.verdict === 'early' ? 'early' : 'late')) : undefined;
-  const clef = inst === 'bass' || Math.max(...phrase.notes.map((n) => n.midi)) < 58 ? 'bass' : 'treble';
+  const clef = profileOf(inst).clef?.sign === 'F' || Math.max(...phrase.notes.map((n) => n.midi)) < 58 ? 'bass' : 'treble';
   const showNotes = revealed || !!play || !!grade;
   const book: LickBook = settings.lickBook ?? {};
   return (
@@ -307,7 +298,7 @@ function PhraseCoach({ lang, settings, level, items, onSettings, onKeys, onPhras
       )}
       {step === 1 && (
         <>
-          {!play && <p className="field-hint">{inst === 'voice' ? tx.backVoice : tx.backHow}</p>}
+          {!play && <p className="field-hint">{singsOn(inst) ? tx.backVoice : tx.backHow}</p>}
           {!play && (
             <DrillTake hear={false}
               stops={{ kind: 'free' }}
@@ -318,7 +309,10 @@ function PhraseCoach({ lang, settings, level, items, onSettings, onKeys, onPhras
               lang={lang}
               cal={calOf(settings)}
               drumsOk={settings.headphones}
-              onDone={(_m, played: PlayedNote[]) => setPlay(comparePhrase(phrase, heardOfPlayed(played), bpm))}
+              onDone={(m, played: PlayedNote[]) => {
+                metrics.current = m;
+                setPlay(comparePhrase(phrase, heardOfPlayed(played), bpm));
+              }}
             />
           )}
           {play && (
@@ -388,7 +382,7 @@ function PhraseCoach({ lang, settings, level, items, onSettings, onKeys, onPhras
                   onClick={() => {
                     const g = gradeDegrees(phrase, written);
                     setGrade(g);
-                    finish(play, g);
+                    if (play && metrics.current) finish({ r: play, m: metrics.current }, g);
                   }}
                   data-tx-check="1"
                 >
@@ -425,14 +419,14 @@ function PhraseCoach({ lang, settings, level, items, onSettings, onKeys, onPhras
           >
             {saved ? tx.kept : tx.keep}
           </button>
-          {onKeys && (
+          {onTwelve && (
             <button
               className="btn primary"
               onClick={() => {
                 // the 12 keys are a lick run in Drills › Vocabulary: the phrase goes into my licks first (its page lives there)
                 if (!saved) onSettings({ lickBook: { ...book, own: [...(book.own ?? []).filter((l) => l.id !== own.id), own].slice(-60), mine: [...new Set([...(book.mine ?? []), own.id])] } });
                 setSaved(true);
-                onKeys(own.id);
+                onTwelve(own.id);
               }}
               data-tx-keys-open="1"
             >
