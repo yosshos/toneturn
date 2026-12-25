@@ -23,7 +23,7 @@ import { itemIdOf } from '../drills/generate';
 import { withSig } from '../drills/exerciseSig';
 import { servesLeftHand } from '../drills/handsServed';
 import { chordLabel } from '../drills/chartCells';
-import { IMPROV_LEVELS, parseChart, transposeChart } from '../charts';
+import { barChartText, IMPROV_LEVELS, parseChart, transposeChart } from '../charts';
 import { assignScales, bluesSpan, soundingOf, classifyForm, harmonyOf, naturalTonic, spanColours, subRootName, MENUS, modeKey, scalePcs, type Fn, type HarmonySpan, type ModeStats } from '../rotation';
 import { MODE_NAMES, type ModeId } from '../modes';
 import { pcsOfChord } from '../chordPcs';
@@ -571,8 +571,8 @@ export function genImprovStage(s: DrillSpec): Drill {
   // the chart: one entry per bar (a sustained chord's name again in its next bars)
   const chart: string[] = [];
   for (let b = 0; b < beats / meter - 1e-6; b++) {
-    const inBar = all.filter((x) => x.at >= b * meter - 1e-6 && x.at < (b + 1) * meter - 1e-6).map((x) => x.sym);
-    chart.push(inBar.length ? inBar.join(' ') : all.filter((x) => x.at < b * meter).pop()?.sym ?? '%');
+    const inBar = all.filter((x) => x.at >= b * meter - 1e-6 && x.at < (b + 1) * meter - 1e-6).map((x) => ({ sym: x.sym, beats: Math.min(x.beats, (b + 1) * meter - x.at) }));
+    chart.push(inBar.length ? barChartText(inBar) : all.filter((x) => x.at < b * meter).pop()?.sym ?? '%');
   }
   const spans = all.map((x) => ({ at: x.at, beats: x.beats, root: x.root, iv: x.iv }));
   const rand = stream(`mat:${s.salt ?? ''}:${st.code}:${key}`);

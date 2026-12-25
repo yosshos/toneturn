@@ -1,7 +1,7 @@
 // What sounds is the chord printed over it (reviewer 3, 2026-12-25: "G7sus4" sounded G B♭ D F, a Gm7). Every generated drill with a
 // chart: at each onset of three notes or more, a sus chord has its 4th and no minor 3rd, a major or minor chord has its own 3rd, and a 7th
 // chord its own 7th. A chord pushed before its bar is read against the next one. ALLOWED: the families whose blocks are not their
-// symbol's chord on purpose, each with its reason, and what waits for a decision.
+// symbol's chord on purpose, each with its reason.
 import { describe, expect, it } from 'vitest';
 import '../src/engine/topics';
 import { cachedDrill, families, levelKeys } from '../src/engine/drills/plan';
@@ -37,7 +37,6 @@ const ALLOWED: [RegExp, string][] = [
   [/^k-comp:cp-leadin|^k-brazil:bz-(ant|vary)/, 'the next chord, or a chord a half step above it, comes before its bar over the old bass'],
   [/^g-theory:tp-ust/, 'an altered triad over a dominant (♭9 ♯9 ♭13)'],
   [/^[kg]-ear:prog-|^g-gig:prog-ending/, 'progressions by ear: the chart lists the chords, not bar by bar'],
-  [/^g-ctone:gct-phrase/, 'WAITS: the guitar phrase hangs its shapes from the held note at the wrong degree (Fmaj7 sounds D♭ A♭ B♭ F)'],
 ];
 
 describe('the notes fit the symbol over them', () => {
@@ -54,6 +53,30 @@ describe('the notes fit the symbol over them', () => {
     const last = d.notes.filter((n) => n.beat === 12);
     expect(misfits(last.map((n) => n.pitch), 'G7sus4')).toEqual([]);
     expect(Math.max(...last.map((n) => n.pitch)) % 12, 'the held note stays on top').toBe(5);
+  });
+  it('the common-tone phrase on the guitar: each chord whole, the held note on one string and fret, one hand position, in every key', () => {
+    const lv = families('guitar').flatMap((f) => f.levels).find((l) => l.id === 'g-ctone-5')!;
+    expect(lv.specs.map((s) => s.option ?? 0)).toEqual([0, 1, 2]);
+    for (const s of lv.specs)
+      for (let key = 0; key < 12; key++) {
+        const d = cachedDrill({ ...s, key } as never);
+        const tops = d.chart!.map((sym, i) => {
+          const ns = d.notes.filter((n) => n.beat === i * 4).sort((a, b) => a.pitch - b.pitch);
+          const p = parseChord(sym)!;
+          const has = new Set(ns.map((n) => mod12(n.pitch - p.root)));
+          const at = `${s.option ?? 0} key ${key} ${sym}: ${[...has]}`;
+          expect(misfits(ns.map((n) => n.pitch), sym), at).toEqual([]);
+          // the tones that name it: its 3rd (or 4th) and its 7th (or 6th); nothing foreign
+          for (const deg of [[3, 4, 5], [9, 10, 11]]) expect(deg.filter((x) => p.iv.map(mod12).includes(x)).some((x) => has.has(x)), at).toBe(true);
+          expect([...has].filter((x) => !p.iv.map(mod12).includes(x) && ![2, 9].includes(x) && !(/sus/.test(sym) && x === 2)), at).toEqual([]);
+          const f = ns.map((n) => n.fret!).filter((x) => x > 0);
+          expect(Math.max(...f) - Math.min(...f), at).toBeLessThanOrEqual(4);
+          expect(new Set(ns.map((n) => n.string)).size, at).toBe(4);
+          const top = ns[ns.length - 1];
+          return `${top.pitch} ${top.string}/${top.fret}`;
+        });
+        expect(new Set(tops).size, `the held note stays: ${tops}`).toBe(1);
+      }
   });
   it('every generated drill with a chart', () => {
     const bad = new Map<string, string>();

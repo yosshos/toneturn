@@ -907,11 +907,13 @@ function genGCtone(s: DrillSpec, tu: Tuning): Drill {
       /** Four notes (or three) under and including the held pitch, on one string set, one hand position. */
       const fitChord = (H: number, iv: number, q: CtQ): { s: number; f: number }[] | null => {
         if (s.kind === 'gct-free') return rootedHeld(tu, H, mod12(heldOf(key) - iv), q);
-        const shape = TENSION_RH[q] ?? RHQ[q].slice().sort((a, b) => a - b);
-        const top = shape[shape.length - 1];
-        const close = shape.map((x) => H - (top - x));
-        const pcs = [...new Set([...close.map(mod12), mod12(H)])];
-        const four = [close, ...closeShapes(pcs, H - 24, H).filter((v) => v[v.length - 1] === H && v.length === 4)].map((v) => v.slice().sort((a, b) => a - b));
+        // a tension's shape hangs from the held note where that note is its top degree (E♭9 under F); any other chord is its own
+        // four notes with the held one on top (Fmaj7, D♭maj7, B♭m6 and G7sus4 under F)
+        const rh = TENSION_RH[q];
+        const shape = rh && mod12(rh[rh.length - 1]) === mod12(iv) ? rh : CT_Q[q].ints;
+        const pcs = shape.map((x) => mod12(H - iv + x));
+        const hung = shape === rh ? [rh.map((x) => H - (rh[rh.length - 1] - x))] : [];
+        const four = [...hung, ...closeShapes(pcs, H - 24, H).filter((v) => v[v.length - 1] === H && v.length === 4)].map((v) => v.slice().sort((a, b) => a - b));
         const drops = four.map((v) => [v[2] - 12, v[0], v[1], v[3]].sort((a, b) => a - b));
         for (const v of [...four, ...drops]) {
           const f = fitOnSet(v, [4, 3, 2, 1], tu.id) ?? fitOnSet(v, [5, 4, 3, 2], tu.id);

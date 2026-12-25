@@ -35,6 +35,9 @@
 // names, titles and nothing else (whole tunes too, taken again the same night: names in 872 more drills; the secondary dominants of the cadences and Harris's colours, 554); (2) k-ctone's last chord (tests/chordFits.test.ts), 12 drills; (3) ♭9 and ♭13 on a dominant on its way
 // to a minor chord (tests/altTensions.test.ts), other notes in 192 drills of voicings-13 and -17 and k-cadlib-6, -9, -20 and -22, and the
 // other versions of a tension listed beside the chord (`or`) in the comping drills with plain dominants.
+// Re-recorded 2026-12-25 again, six families: g-ctone (the common-tone phrase sounds its chords, tests/chordFits.test.ts); k-dimcol,
+// k-istage, k-gospel, k-odd and b-soul (a bar's chords written with their lengths, "C / B♭/D C/E", tests/chordSpots.test.ts). In all
+// 96,598 drills no other chart, and no note outside g-ctone-5, moved.
 //
 // The second half checks the small replaced pieces against the straightforward versions they replaced (kept here as the
 // oracle, not in src): pcOptimum's numeric memo key, the guitar placement and drop-2 searches with early pruning.
