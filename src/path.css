@@ -1569,7 +1569,7 @@ button.chip.on {
 .charts .ch-list li:first-child .ch-row { border-top: 0; }
 .charts .ch-row small { color: var(--ink-dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 .ch-play { display: flex; flex-direction: column; gap: 10px; }
-.ch-play .ch-title { flex: 1; min-width: 0; font: inherit; font-size: 1.15rem; font-weight: 700; background: transparent; border: 0; border-bottom: 1px solid var(--line); color: inherit; padding: 4px 2px; }
+.ch-play .ch-title { flex: 1; min-width: 0; font: inherit; font-size: 1.15rem; font-weight: 700; background: transparent; border: 0; border-bottom: 1px solid var(--line); color: inherit; padding: 4px 2px; text-overflow: ellipsis; }
 .ch-grid { display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); gap: 4px; max-height: 38vh; overflow-y: auto; }
 .ch-bar { display: flex; gap: 6px; justify-content: space-around; align-items: center; min-height: 44px; padding: 4px; border: 1px solid var(--line); border-radius: 8px; font-size: 0.95rem; }
 .ch-bar.now { border-color: var(--accent, var(--mint)); background: color-mix(in srgb, var(--accent, var(--mint)) 12%, transparent); }
