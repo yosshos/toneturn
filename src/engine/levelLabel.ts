@@ -15,7 +15,7 @@
 
 import { gradeHint } from './progressModel';
 import type { CourseId } from './courses';
-import { oneCount } from './plural';
+import { countNoun, oneCount } from './plural';
 
 export type Lang = 'he' | 'en';
 export type TermLocale = 'en' | 'he' | 'es' | 'pt' | 'fr' | 'de' | 'it' | 'ja' | 'ko' | 'zh';
@@ -248,6 +248,11 @@ export const levelLabel = (n: number, lang: Lang): string => (n <= 0 ? LEVEL_WOR
 export const placedLabel = (n: number, lang: Lang): string => (n <= 0 ? LEVEL_WORDS.placedFirst[lang] : lw('placed', lang, { n }));
 /** "Level n, placed by the test" (owner 2026-12-22: the hollow mark on an area's bar; never a level reached). */
 export const placedByLabel = (n: number, lang: Lang): string => (n <= 0 ? LEVEL_WORDS.placedByFirst[lang] : lw('placedBy', lang, { n }));
+/** What the level test placed so far and what it has not reached: "6 areas placed, 4 still to test" (never a zero for what waits). */
+export const partialLabel = (p: { placed: number; left: number }, lang: Lang): string =>
+  lang === 'he'
+    ? `${countNoun(p.placed, 'תחומים', 'he')} ${p.placed === 1 ? 'שובץ' : 'שובצו'}, ${p.left === 1 ? 'עוד אחד' : `עוד ${p.left}`} לבדיקה`
+    : `${countNoun(p.placed, 'areas', 'en')} placed, ${p.left} still to test`;
 export const formLabel = (n: number, lang: Lang): string => lw('form', lang, { n });
 export const reachedLabel = (n: number, lang: Lang): string => lw('reached', lang, { n });
 export const readyLabel = (n: number, lang: Lang): string => lw('ready', lang, { n });

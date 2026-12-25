@@ -26,7 +26,7 @@ import { Legend } from './kit/charts/Frame';
 import { KIND_COLOR, KIND_NAME, IN_APP } from './kit/charts/palette';
 import { chartWeekday, tipDay } from './kit/charts/format';
 import { useDark } from './ProgressOverTime';
-import { LevelName, PlacedLevel } from './LevelName';
+import { LevelName, PartialPlaced, PlacedLevel } from './LevelName';
 import { isPlacedLevel } from '../engine/workingLevel';
 import { LevelText } from './LevelText';
 import { NextStepName } from './NextStepName';
@@ -52,7 +52,7 @@ function LevelHero({ lang, progress, promotion, onOpenGap }: { lang: Lang; progr
   const tv = useTrackLevels(course, progress);
   const c = courseOf(view.course);
   const lv = view.level;
-  const shown = view.interim ? null : lv.level;
+  const shown = view.interim || view.partial ? null : lv.level;
   const top = view.areas[0]?.top ?? 8;
   const bar = courseBarOf(view);
   const he = lang === 'he';
@@ -85,6 +85,10 @@ function LevelHero({ lang, progress, promotion, onOpenGap }: { lang: Lang; progr
           {view.placed !== undefined ? (
             <small>
               <PlacedLevel n={view.placed} lang={lang} />
+            </small>
+          ) : view.partial ? (
+            <small>
+              <PartialPlaced p={view.partial} lang={lang} />
             </small>
           ) : shown !== null ? (
             <small>
