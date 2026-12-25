@@ -85,6 +85,13 @@ export function barRoles(d: Drill): BarRole[] {
 }
 export const ROLE_WORD: Record<BarRole, T2> = { improvise: T('IMPROVISE', 'אלתור'), rest: T('REST', 'מנוחה'), written: T('AS WRITTEN', 'כמו שכתוב'), listen: T('LISTEN', 'האזנה') };
 
+/** The left hand's part of a take that says it note for note (a tune's own left hand: its walking bass, its shells), the learner's to play
+ *  as written: on the sheet's bass staff. Empty where the hand has a job in words (a step's voicing, one note a bar). */
+export function givenLeft(d: Drill): { beat: number; dur: number; midi: number }[] {
+  const job = leftJob(d);
+  return job && job.en === AS_WRITTEN.en ? d.notes.filter((x) => x.hand === 'L').map((x) => ({ beat: x.beat, dur: x.dur, midi: x.pitch })) : [];
+}
+
 /** The notes shown in the bars that are not the learner's: a written passage, the app's call, the motif. */
 export function givenNotes(d: Drill): { beat: number; dur: number; midi: number }[] {
   const g = d.goal.stage;
@@ -294,5 +301,6 @@ export function leftJob(d: Drill): T2 | null {
     const r = lhStepRhythm(g.lh, PIANO_LH);
     return T(`${n.en}${r ? `, ${r.en}` : ''}`, `${isoLatin(n.he)}${r ? `, ${isoLatin(r.he)}` : ''}`);
   }
-  return ls.length ? T('the marked notes, as written', 'הצלילים המסומנים, כמו שכתוב') : null;
+  return ls.length ? AS_WRITTEN : null;
 }
+const AS_WRITTEN: T2 = T('the marked notes, as written', 'הצלילים המסומנים, כמו שכתוב');

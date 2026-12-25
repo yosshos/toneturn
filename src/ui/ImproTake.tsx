@@ -8,7 +8,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Drill } from '../engine/drills/types';
-import { barRoles, extraRule, givenNotes, keysNeeded, leftJob, passLines, takeKeys, taskSentence } from '../engine/improv/stageTask';
+import { barRoles, extraRule, givenLeft, givenNotes, keysNeeded, leftJob, passLines, takeKeys, taskSentence } from '../engine/improv/stageTask';
 import { landResults, type LandResult } from '../engine/landing';
 import { todayLickView } from '../engine/improv/namedLick';
 import { splitName } from '../engine/improv/stageSay';
@@ -142,6 +142,7 @@ export function ImproTake({ drill, heard, landed: after, beat, lang, colours, on
   const taking = beat >= 0;
   const roles = useMemo(() => barRoles(drill), [drill]);
   const given = useMemo(() => givenNotes(drill), [drill]);
+  const left = useMemo(() => givenLeft(drill), [drill]);
   const src = useMemo(() => txSourceOf(drill), [drill]);
   const pass = useMemo(() => passLines(drill), [drill]);
   const extra = extraRule(drill);
@@ -170,7 +171,7 @@ export function ImproTake({ drill, heard, landed: after, beat, lang, colours, on
         </div>
       {drill.goal.improv?.today && <LickCard drill={drill} lang={lang} once={lickOnce} taking={taking || held} />}
       </div>
-      <LiveLeadSheet src={src} heard={heard} beat={beat} lang={lang} colours={colours || held} landed={landed} held={held} onColours={onColours} roles={roles} given={given} bass={!!leftJob(drill)} />
+      <LiveLeadSheet src={src} heard={heard} beat={beat} lang={lang} colours={colours || held} landed={landed} held={held} onColours={onColours} roles={roles} given={given} left={left} bass={!!leftJob(drill)} />
       <div className="impro-foot">
         <div className="impro-line">
           <LiveLegend src={src} heard={heard} landed={landed} colours={held || (colours && taking)} lang={lang} />
