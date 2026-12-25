@@ -2,7 +2,8 @@
 // 0.4 of a beat and the page engraved that length to the letter. The page writes an eighth; the drill's own length is what is graded.
 import { describe, expect, it } from 'vitest';
 import '../src/engine/topics';
-import { generate } from '../src/engine/drills/generate';
+import { catalog, generate } from '../src/engine/drills/generate';
+import { guitarCatalog } from '../src/engine/drills/guitar';
 import { drillPiece, writtenLengths } from '../src/engine/notation/drillPiece';
 import { layoutPiece } from '../src/engine/piece/layout';
 import type { DrillSpec } from '../src/engine/drills/types';
@@ -31,4 +32,37 @@ describe('a note let go early is written as the value it falls short of', () => 
     // (five in the time of four: 0.8 each, the next one 0.8 on)
     expect([len(0.8, 0, 0.8), len(0.4, 0, 0.4), len(0.4, 0, 0.5)]).toEqual([0.8, 0.4, 0.5]);
   });
+  // coordinator 2026-12-25: the 32nd rests that were left, two other causes
+  const all = (d: ReturnType<typeof D>) => layoutPiece(drillPiece(d).piece);
+  const row = (b: ReturnType<typeof all>[number]) => b.hands.R.map((e) => `${e.midis.length ? '' : 'r'}${e.dur}${e.tup ? `t${e.tup.n}` : ''}`).join(' ');
+  it('a last note that rings a third of a beat past the bar line ends at it: no bar of its own', () => {
+    const d = generate({ family: 'g-picking', kind: '3nps', key: 7, hands: 'R', option: 0, perBeat: 3, instrument: 'guitar' } as unknown as DrillSpec);
+    const last = d.notes[d.notes.length - 1];
+    expect([last.beat + last.dur > 12, last.dur]).toEqual([true, 1]);
+    const bars = all(d);
+    expect(bars.length).toBe(3);
+    expect(row(bars[2])).not.toMatch(/0\.125|0\.375/);
+  });
+  it('a quarter-note triplet whose first note is let go early is a triplet; a lone 32nd before a rest stays a 32nd', () => {
+    const d = D('k-tune', 'em-pivot', { hands: 'RL', option: 320 });
+    const bars = all(d);
+    expect(row(bars[19])).toBe('1t3 1t3 1t3 1t3 1t3 1t3');
+    const bar1 = (notes: [number, number][]) => layoutPiece({ title: '', source: 'midi', fifths: 0, bars: [{ number: '1', start: 0, beats: 4, sig: [4, 4] }], notes: notes.map(([start, dur]) => ({ midi: 60, start, dur, bar: 0, hand: 'R' })) } as never)[0];
+    expect(row(bar1([[0, 0.125], [1, 1], [2, 2]]))).not.toMatch(/t\d/);
+  });
+  it('no drill is left with a 32nd rest', () => {
+    const left: string[] = [];
+    for (const f of [...catalog(), ...guitarCatalog()])
+      for (const l of f.levels)
+        for (const x of l.specs) {
+          if (String(f.id).startsWith('d-')) continue;
+          try {
+            const d = generate({ ...x, key: Array.isArray(l.keys) ? l.keys[0] : 0 } as unknown as DrillSpec);
+            if (all(d).some((b) => [...b.hands.R, ...b.hands.L].some((e) => !e.midis.length && e.dur === 0.125))) left.push(d.itemId);
+          } catch {
+            continue;
+          }
+        }
+    expect(left).toEqual([]);
+  }, 120_000);
 });

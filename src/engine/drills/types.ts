@@ -1396,7 +1396,7 @@ export interface TakeMetrics {
   ratio?: { ratio: number; target: number; only: boolean; line: { en: string; he: string }; aim: { en: string; he: string } };
   /** An item in straight eighths whose off-beats were all late by a swing's ratio, and nothing else kept the take from clean (graded again
    *  as swung it is better): the line says so in place of "late" (played review 2026-12-24). The verdict is the straight item's. */
-  swung?: { ratio: number; line: { en: string; he: string }; aim: { en: string; he: string } };
+  swung?: { ratio: number; /** Graded as swung it is clean: the swing was its only fault (the tempo holds, tempo/step.ts). */ only: boolean; line: { en: string; he: string }; aim: { en: string; he: string } };
   /** Display only (takeSpots.ts, owner 2026-12-05): the take's first fault named — "Bar 2, E♭: you played G♭ instead of G". Set by the screen after grading; never read by the grade. */
   mistake?: { en: string; he: string };
   /** Display only (takeSpots spotWhy, SPEC-VOICING-ENGINE §8.2): the Why? sheet's lines for the first voicing fault — the
