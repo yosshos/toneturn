@@ -2,6 +2,8 @@
 // 12-key heat map, the run loop with the tempo ladder, drills settings, calibration and the drill creator.
 
 import { RunGuard, WaitingScreen } from './ErrorBoundary';
+import { HeldBack } from './HeldBack';
+import { areaHold } from '../engine/areaHold';
 import { handsServed, lineOnly } from '../engine/drills/handsServed';
 import { subGapShares } from '../engine/practice/subGate';
 import { activeSteps } from '../engine/practice/planStep';
@@ -6481,6 +6483,7 @@ function LevelTestResultView({ lang, course, units, run, takes, xp, bonus, compl
           {before && a.t !== null && (before[a.area] ?? null) !== null && before[a.area] !== a.t && <span className="lt2-chg">{tx.was(before[a.area]!)}</span>}
         </div>
         {w?.extra && <p className="lt2-wmark">{w.extra}</p>}
+        <HeldBack hold={areaHold(a.t, (byArea.get(a.area) ?? []).filter((u) => u.how !== 'just').map((u) => ({ id: u.key, level: isPlacedHow(u.how) ? u.level : null })))} name={nameOf} lang={lang === 'he' ? 'he' : 'en'} className="lt2-wmark" />
         {rows}
         {rm}
       </div>
