@@ -5,7 +5,7 @@
 // block (D2: 15–20 % of the technique share). Cells resting after a plateau are skipped (matrixOrder). Pure.
 
 import type { FamilyDef } from './generate';
-import { cellItemIds, cellKey, fillMinutes, matrixOrder, type MatrixCell, type MatrixGroup, type MatrixView } from './keyMatrix';
+import { cellItemIds, cellKey, fillMinutes, sharedMaterial, matrixOrder, type MatrixCell, type MatrixGroup, type MatrixView } from './keyMatrix';
 import { allocateSlots, drawStyle, seedOf, tierShares, type StyleFocus, type StyleTier } from '../styleFocus';
 import { type WeightedFocus } from '../trackRecord';
 import type { StyleId } from '../styles';
@@ -112,7 +112,17 @@ export function todayTechPlan(all: MatrixCell[], o: TechPlanOpts): PlanCell[] {
   const minutes = Math.max(1, o.minutes);
   const order = o.keyOrder ?? DEFAULT_ORDER;
   const taken = new Set<string>();
-  const take = (cs: MatrixCell[], why: CellWhy): PlanCell[] => cs.filter((c) => !taken.has(cellKey(c))).map((c) => (taken.add(cellKey(c)), { cell: c, why }));
+  // (one exercise in one key is one cell: a cell whose items another cell taken already holds is not taken again — sharedMaterial)
+  const shared = sharedMaterial(cells);
+  const takenMat = new Set<string>();
+  const fresh = (c: MatrixCell): boolean => !taken.has(cellKey(c)) && !takenMat.has(shared.get(cellKey(c)) ?? '');
+  const take = (cs: MatrixCell[], why: CellWhy): PlanCell[] =>
+    cs.filter(fresh).map((c) => {
+      taken.add(cellKey(c));
+      const m = shared.get(cellKey(c));
+      if (m) takenMat.add(m);
+      return { cell: c, why };
+    });
   // Maintenance: closed cells revisited at growing intervals (the FSRS) — the most overdue first.
   const closed = dueClosed(cells, o.day, order);
   const maintBudget = closed.length ? minutes * MAINT_SHARE : 0;

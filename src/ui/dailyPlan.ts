@@ -13,7 +13,7 @@ import type { Settings } from '../storage/progress';
 import type { FamilyDef, LevelDef } from '../engine/drills/generate';
 import { techDifficulty, testedLevelIds } from '../engine/ladderFacts';
 import { families, currentLevel, itemKinds, levelDone, levelDrills, levelOfDrill, levelPlayed } from '../engine/drills/plan';
-import { keyMatrix, cellKey, type MatrixCell } from '../engine/drills/keyMatrix';
+import { keyMatrix, cellKey, sharedMaterial, type MatrixCell } from '../engine/drills/keyMatrix';
 import { ladderRungs, laterRungs, prereqEstablished, rungIdOf, styleRungTier, type LadderInst } from '../engine/drills/keyIndex';
 import { areaName, areaOf, areasOf, daHostOf } from '../engine/areaMap';
 import { lickPool } from '../engine/vocab';
@@ -422,6 +422,8 @@ export function matrixSource(c: Ctx): DaSource | null {
   // §6.6: the placed steps no take has played yet ("Not yet checked") — quick confirmation takes through the one selector
   const uc = unconfirmedOf({ inst, starts: startsOfCtx(c), items: c.items, order: c.ds.keyOrder, mic: !c.midi, ...(c.testClean ? { testClean: c.testClean } : {}) });
   // every cell through the gate: open cells in 'plan', closed cells due for review are E4 ('retained')
+  // (one exercise in one key is one cell of a plan: the cells sharing their items with another carry that material, keyMatrix.ts sharedMaterial)
+  const shared = sharedMaterial(cells);
   const cands0: CandCell[] = cells.map((cell) => {
     const item = cellItem(cell, inst, licks);
     // cells already entered (started or closed: due reviews) pass (review decision); new cells face the whole gate
@@ -442,7 +444,8 @@ export function matrixSource(c: Ctx): DaSource | null {
     const lvl = gates ? (it0.kind === 'rung' ? stepOverGate(it0.levelId, gates, tier) : it0.kind === 'lick' ? stepOverGate(null, gates, tier, { sub: 'vocabulary', tier: it0.level ?? 1 }) : undefined) : undefined;
     // confirm by the harder step: an open cell whose clean take confirms unchecked placed steps carries them
     const carries = it0.kind === 'rung' && !confirm && cell.need.s < 2 ? uc.confirms(it0.levelId) : [];
-    return { ...(placedBelow ? { placed: true } : {}), ...(confirm ? { confirm } : {}), ...(lvl !== undefined ? { lvl } : {}), ...(carries.length ? { carries } : {}), key: cellKey(cell), tier: it0.kind === 'rung' ? (contentTier(it0.levelId) ?? 0) : it0.kind === 'lick' ? (it0.level ?? 1) : 0, axis: home ?? '', fam: cellFam(cell), ...(it0.kind === 'rung' ? { level: it0.levelId } : {}), rung: cell.rung, root: cell.root, group: cell.group, i: cell.i, offered: v.ok && !exposure && !cell.outKey && home !== null, s: cell.need.s, share: cell.need.share, last: cell.need.last, minutes: cell.minutes, ...(cell.need.cool ? { cool: true } : {}), ...(cell.need.check ? { check: true } : {}), ...(cell.need.due ? { due: cell.need.due } : {}) };
+    const mat = shared.get(cellKey(cell));
+    return { ...(mat ? { mat } : {}), ...(placedBelow ? { placed: true } : {}), ...(confirm ? { confirm } : {}), ...(lvl !== undefined ? { lvl } : {}), ...(carries.length ? { carries } : {}), key: cellKey(cell), tier: it0.kind === 'rung' ? (contentTier(it0.levelId) ?? 0) : it0.kind === 'lick' ? (it0.level ?? 1) : 0, axis: home ?? '', fam: cellFam(cell), ...(it0.kind === 'rung' ? { level: it0.levelId } : {}), rung: cell.rung, root: cell.root, group: cell.group, i: cell.i, offered: v.ok && !exposure && !cell.outKey && home !== null, s: cell.need.s, share: cell.need.share, last: cell.need.last, minutes: cell.minutes, ...(cell.need.cool ? { cool: true } : {}), ...(cell.need.check ? { check: true } : {}), ...(cell.need.due ? { due: cell.need.due } : {}) };
   });
   const cellsByKey = new Map(cells.map((x) => [cellKey(x), x]));
   const cands = steppedCells(cands0, steps, (k) => cellLoad(cellsByKey.get(k)), (u) => windowTop(gates, u, tier));
@@ -952,10 +955,12 @@ function planOf(c: Ctx, src: DaSource): DaPlan | null {
   const plan: Planned[] = [];
   const usedFam = new Set<string>();
   const usedRung = new Set<string>();
+  /** The materials the session's blocks hold (one exercise in one key is one cell: CandCell.mat). */
+  const usedMat = new Set<string>();
   const famOf = (k: string) => cands.find((x) => x.key === k)?.fam ?? '';
   // SPEC-LEVEL-TEST-ADAPTIVE §6.6: the session's quick confirmation takes, at most confirmCap(T) over all its blocks
   let confirmLeft = confirmCap(T);
-  const pickOf = (axis: string, minutes: number, confirmMax: number): string[] => pickCells(cands.filter((x) => !usedRung.has(x.rung) && !usedFam.has(x.fam ?? '')), axis, minutes, { weekRoot: week?.root ?? null, weekGroup: week?.group ?? 'major', day: c.day, ...(src.subGap ? { subGap: src.subGap } : {}), ...(src.unitLevels ? { unitLevels: src.unitLevels } : {}), ...(src.roundFocus ? { roundFocus: src.roundFocus } : {}), ...(c.pieceLinks?.length ? { pieceLinks: c.pieceLinks } : {}), confirmMax });
+  const pickOf = (axis: string, minutes: number, confirmMax: number): string[] => pickCells(cands.filter((x) => !usedRung.has(x.rung) && !usedFam.has(x.fam ?? '') && !usedMat.has(x.mat ?? '')), axis, minutes, { weekRoot: week?.root ?? null, weekGroup: week?.group ?? 'major', day: c.day, ...(src.subGap ? { subGap: src.subGap } : {}), ...(src.unitLevels ? { unitLevels: src.unitLevels } : {}), ...(src.roundFocus ? { roundFocus: src.roundFocus } : {}), ...(c.pieceLinks?.length ? { pieceLinks: c.pieceLinks } : {}), confirmMax });
   const pick = (axis: string, minutes: number): string[] => {
     const ks = pickOf(axis, minutes, confirmLeft);
     confirmLeft -= ks.filter((k) => (cands.find((x) => x.key === k)?.confirm ?? 0) > 0).length;
@@ -965,6 +970,7 @@ function planOf(c: Ctx, src: DaSource): DaPlan | null {
     for (const k of ks) {
       const x = cands.find((y) => y.key === k);
       if (x) usedRung.add(x.rung);
+      if (x?.mat) usedMat.add(x.mat);
     }
     for (const k of ks) usedFam.add(famOf(k));
   };

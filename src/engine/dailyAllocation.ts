@@ -319,6 +319,9 @@ export interface CandCell {
   carries?: readonly string[];
   /** Owner 2026-12-22: at its target, still owes checks and back for one (keyMatrix `need.check`): it leads its area's block. */
   check?: boolean;
+  /** The cell's items when another cell holds the very same ones (keyMatrix.ts sharedMaterial: an exercise with no minor form
+   *  of its own in its minor row, a keyless one in every key): a plan takes one of them, never a second. Absent: its own. */
+  mat?: string;
 }
 /** The frontier: an offered open cell (never played or in progress) above its sub-area's level. */
 export const isFrontier = (c: Pick<CandCell, 'offered' | 's' | 'lvl' | 'cool'>): boolean => c.offered && !c.cool && c.s < 2 && (c.lvl ?? 0) >= 1;
@@ -395,7 +398,39 @@ export function cellUnits(cells: readonly CandCell[], axis: string, today: strin
   return { byUnit, units };
 }
 
+/**
+ * The block's cells (pickCellsOnce), and one exercise in one key is one cell (2026-12-25, the repeats simulation): two cells with
+ * the very same items (CandCell.mat: an exercise with no minor form of its own in its major and its minor row, a keyless one
+ * in every key) are never both in a block. The first one picked stands; its twins leave the pool and the block is picked again,
+ * so its minutes stay full. A block that picked no twins is exactly pickCellsOnce's.
+ */
 export function pickCells(cands: readonly CandCell[], axis: string, minutes: number, o: { weekRoot?: number | null; weekGroup?: 'major' | 'minor'; day?: string; /** SPEC-REPERTOIRE-READING §2.9 (c): the pieces in progress' drill links (extra need, select.ts). */ pieceLinks?: readonly PieceLinkLike[]; /** The level-gap term (owner 2026-12-17 late): each sub-area's share (practice/subGate.ts subGapShares). */ subGap?: Partial<Record<string, number>>; /** §6.6: the confirmation takes this block may still hold (the session's confirmCap less those planned). */ confirmMax?: number; /** §4.1's level term: each sub-area's level L_u and its area's next level (src/ui/dailyPlan.ts unitLevels). */ unitLevels?: Readonly<Partial<Record<string, { level: number; next: number }>>>; /** Owner 2026-12-20: the items a failed round missed (roundPlan.ts roundFocusOf): ROUND_FOCUS_NEED each. */ roundFocus?: ReadonlySet<string> } = {}): string[] {
+  let pool = cands;
+  let ids: string[] = [];
+  for (let n = 0; n < 8; n++) {
+    ids = pickCellsOnce(pool, axis, minutes, o);
+    const matOf = new Map(pool.map((c) => [c.key, c.mat]));
+    const seen = new Set<string>();
+    const twins = new Set<string>();
+    for (const id of ids) {
+      const m = matOf.get(id);
+      if (!m) continue;
+      if (seen.has(m)) twins.add(id);
+      else seen.add(m);
+    }
+    if (!twins.size) return ids;
+    const kept = new Set(ids.filter((id) => !twins.has(id)));
+    pool = pool.filter((c) => !c.mat || !seen.has(c.mat) || kept.has(c.key));
+  }
+  // (not met in practice: the last pick, its twins left out)
+  const seen = new Set<string>();
+  return ids.filter((id) => {
+    const m = cands.find((c) => c.key === id)?.mat;
+    return !m || (!seen.has(m) && !!seen.add(m));
+  });
+}
+/** One pick of a block's cells (pickCells keeps one cell of each material). */
+function pickCellsOnce(cands: readonly CandCell[], axis: string, minutes: number, o: { weekRoot?: number | null; weekGroup?: 'major' | 'minor'; day?: string; /** SPEC-REPERTOIRE-READING §2.9 (c): the pieces in progress' drill links (extra need, select.ts). */ pieceLinks?: readonly PieceLinkLike[]; /** The level-gap term (owner 2026-12-17 late): each sub-area's share (practice/subGate.ts subGapShares). */ subGap?: Partial<Record<string, number>>; /** §6.6: the confirmation takes this block may still hold (the session's confirmCap less those planned). */ confirmMax?: number; /** §4.1's level term: each sub-area's level L_u and its area's next level (src/ui/dailyPlan.ts unitLevels). */ unitLevels?: Readonly<Partial<Record<string, { level: number; next: number }>>>; /** Owner 2026-12-20: the items a failed round missed (roundPlan.ts roundFocusOf): ROUND_FOCUS_NEED each. */ roundFocus?: ReadonlySet<string> } = {}): string[] {
   const pool = cellPool(cands, axis, o.day);
   if (!pool.length) return [];
   const today = o.day ?? new Date().toISOString().slice(0, 10);
