@@ -26,6 +26,7 @@ import { ALMOST_SEV, errorsAllowed, notesClean, verdictOf } from '../verdict/bar
 import { driftOf, errorNotes, FAR_SDS, onsetSpread, takeErrors } from '../verdict/take';
 import { errorsSay, spreadSay } from '../verdict/say';
 import type { TakeErrors } from '../verdict/count';
+import { straightEighths, SWUNG_FROM } from './straightFeel';
 import { TOP_ADVICE, topLeads, topVoiceIsAdvice } from '../verdict/topVoice';
 import { levelLimits, sdLimOf, spreadRoom, type LevelLimits } from '../verdict/levelLimits';
 import { measureSwitches, switchWait, switchWhy, WAIT_LINE } from './switchMeasure';
@@ -767,7 +768,13 @@ export function onsetDrift(exp: readonly ExpNote[], T: readonly number[], dev: r
 }
 
 const RANK: Record<Verdict, number> = { not: 0, almost: 1, clean: 2 };
-export type AnalyzeOpts = { /** A take of the level test. */ test?: boolean; /** The top voice is advice here, no measure (analyzeTake sets it: verdict/topVoice.ts). */ topAdvice?: boolean; /** The exercise's level (takeMode.ts gradedLevelOf): Levels 0-3 have room in time (verdict/levelLimits.ts). */ level?: number | null; /** …that room, on the second grading (analyzeTake sets it). */ room?: LevelLimits; thresholds?: { cv: number; sd: number }; mic?: boolean; voice?: boolean; /** Untimed take: notes only (voice leading: each voicing when ready). */ rubato?: boolean; /** MEASUREMENT-AUDIT G6: the take's CC64 events (any MIDI take); pedal drills are graded on them. */ pedal?: PedalEvent[]; /** G13: the take's CC67 (soft pedal) events. */ softPedal?: PedalEvent[]; /** The piano by microphone: the take's energy (micTouch.ts). */ frames?: EnvFrame[]; /** Internal (owner 2026-12-22): the learner's own comping has left the take. */ compOut?: boolean; /** Internal: the octave-only re-grade (no second one inside it). */ octaveRegrade?: boolean; /** Internal (owner 2026-12-20): graded again with a dotted item's pairs as played (the share of the pair the second onset fell at): the ratio-only re-grade. */ pairRatio?: number; /** Internal: graded again with the take's steady offset removed (steadyOffset). */ offsetDone?: boolean; /** Internal (SPEC-VARIATION-STEPS §10.5 guard 1): the take's notes unshifted, the route's stored delay added back — the time-feel cards read only these. */ rawPlayed?: PlayedNote[]; /** SPEC-REPERTOIRE-READING §2.8: the keyboard's velocity map (velMap.ts); a score's dynamics by contrast on it. */ velMap?: readonly number[] | null; /** Owner 2026-12-21 (the cursor lagging on a long piece): the live marks' tick, which reads only the per-note results (liveGrade). The touch layer (dynamics, chords, pedal, lengths: 8 of 14 ms on a 76-bar run, every 120 ms) is not measured, so the metrics are NOT a verdict: never record or show them. */ live?: boolean };
+/** A swing's long eighth at the most, and its spread over the take (shares of the beat). */
+const SWUNG_MOST = 0.8;
+const SWUNG_SD = 0.09;
+/** …and what is left of the long eighth once its own scatter is taken off. */
+const SWUNG_SURE = 0.575;
+const VERDICT_RANK = { not: 0, almost: 1, clean: 2 } as const;
+export type AnalyzeOpts = { /** Graded once more as swung (analyzeTake's own). */ swungRegrade?: boolean; /** A take of the level test. */ test?: boolean; /** The top voice is advice here, no measure (analyzeTake sets it: verdict/topVoice.ts). */ topAdvice?: boolean; /** The exercise's level (takeMode.ts gradedLevelOf): Levels 0-3 have room in time (verdict/levelLimits.ts). */ level?: number | null; /** …that room, on the second grading (analyzeTake sets it). */ room?: LevelLimits; thresholds?: { cv: number; sd: number }; mic?: boolean; voice?: boolean; /** Untimed take: notes only (voice leading: each voicing when ready). */ rubato?: boolean; /** MEASUREMENT-AUDIT G6: the take's CC64 events (any MIDI take); pedal drills are graded on them. */ pedal?: PedalEvent[]; /** G13: the take's CC67 (soft pedal) events. */ softPedal?: PedalEvent[]; /** The piano by microphone: the take's energy (micTouch.ts). */ frames?: EnvFrame[]; /** Internal (owner 2026-12-22): the learner's own comping has left the take. */ compOut?: boolean; /** Internal: the octave-only re-grade (no second one inside it). */ octaveRegrade?: boolean; /** Internal (owner 2026-12-20): graded again with a dotted item's pairs as played (the share of the pair the second onset fell at): the ratio-only re-grade. */ pairRatio?: number; /** Internal: graded again with the take's steady offset removed (steadyOffset). */ offsetDone?: boolean; /** Internal (SPEC-VARIATION-STEPS §10.5 guard 1): the take's notes unshifted, the route's stored delay added back — the time-feel cards read only these. */ rawPlayed?: PlayedNote[]; /** SPEC-REPERTOIRE-READING §2.8: the keyboard's velocity map (velMap.ts); a score's dynamics by contrast on it. */ velMap?: readonly number[] | null; /** Owner 2026-12-21 (the cursor lagging on a long piece): the live marks' tick, which reads only the per-note results (liveGrade). The touch layer (dynamics, chords, pedal, lengths: 8 of 14 ms on a 76-bar run, every 120 ms) is not measured, so the metrics are NOT a verdict: never record or show them. */ live?: boolean };
 
 /**
  * Grade one take (the one grader of drills, the piece coach, licks and guitar). Owner 2026-12-13 (G♭ session: every take a
@@ -1399,8 +1406,9 @@ function analyzeTakeCore(drill: Drill, bpm: number, played0: PlayedNote[], cal: 
   if ((goal.dynamics === 'cresc' || goal.dynamics === 'dim-cresc') && r2 !== null && !touch.report.shape && !opts.mic) {
     F.push({
       sev: Math.max((1 - r2) / 0.2, 40 / Math.max(1, crescRange)),
-      en: `Crescendo not smooth: ${steadyShare(r2)} steady, a change of ${Math.round(crescRange)}`,
-      he: `הקרשנדו לא חלק: יציב ב־${steadyShare(r2)}, שינוי של ${Math.round(crescRange)}`,
+      // (nothing changed at all: said so, never a bare zero)
+      en: crescRange < 0.5 ? 'No crescendo: the loudness did not change' : `Crescendo not smooth: ${steadyShare(r2)} steady, a change of ${Math.round(crescRange)}`,
+      he: crescRange < 0.5 ? 'אין קרשנדו: העוצמה לא השתנתה' : `הקרשנדו לא חלק: יציב ב־${steadyShare(r2)}, שינוי של ${Math.round(crescRange)}`,
       aim: { en: `80% steady, a change of 40 or more`, he: `יציב ב־80%, שינוי של 40 ומעלה` },
     });
   }
@@ -1701,6 +1709,14 @@ function analyzeTakeCore(drill: Drill, bpm: number, played0: PlayedNote[], cal: 
       })()
     : null;
   if (ratioInfo?.only) ((why = ratioInfo.line), (whyAim = ratioInfo.aim));
+  // Played review 2026-12-24 (an advanced player swung a bebop line written straight: "every note came late", and slower the next time): the
+  // off-beats of a straight item all late by a swing's ratio (straightFeel.ts SWUNG_FROM), and the same take graded as swung is better.
+  const pairs = verdict !== 'clean' && !opts.swungRegrade && !opts.live && !opts.rubato && !opts.voice && straightEighths(drill) ? measureSwing(drill, (i) => (match[i] !== null ? played[match[i]!].on : null)) : null;
+  // (sure of it: a slight lilt whose loose timing carried the middle pair over the line is no swing)
+  const swungAt = pairs && pairs.ratio / (1 - pairs.ratio) >= SWUNG_FROM && pairs.ratio <= SWUNG_MOST && pairs.sd <= SWUNG_SD && pairs.ratio - (2 * pairs.sd) / Math.sqrt(pairs.n) >= SWUNG_SURE ? pairs.ratio : null;
+  const swungRe = swungAt !== null ? analyzeTake({ ...drill, swingRatio: swungAt }, bpm, played0, cal, { ...opts, swungRegrade: true }) : null;
+  const swungInfo = swungRe && VERDICT_RANK[swungRe.verdict] > VERDICT_RANK[verdict] ? { ratio: swungAt!, line: MT.swungStraight(Math.round(100 * swungAt!)), aim: { en: 'straight eighths', he: 'שמיניות ישרות' } } : null;
+  if (swungInfo) ((why = swungInfo.line), (whyAim = swungInfo.aim));
   // owner 2026-12-22: an improvisation stage's take says what happened and what to do, with the bars (improv/stageSay.ts);
   // the verdict, its factors and `why` stay the grader's
   const say = keyLed && goal.stage ? { line: { en: `${key.line!.en}. ${key.todo!.en}`, he: `${key.line!.he}. ${key.todo!.he}` }, aim: { en: 'the note of the mode', he: 'הצליל של המודוס' }, bars: key.at ?? [] } : goal.stage && !goal.stage.block && stageM && verdict !== 'clean' ? stageSay(drill, { bpm, played: played0, stage: stageM, worst: led && led.sev > 1 ? led : null, checks: improv, playRestMiss }) : null;
@@ -1866,6 +1882,7 @@ function analyzeTakeCore(drill: Drill, bpm: number, played0: PlayedNote[], cal: 
     ...(timingFail || looseSev > 1 ? { timingFail: true as const } : {}),
     ...(drift ? { drift: { ms: Math.round(drift.ms), dir: drift.dir, only: driftOnly } } : {}),
     ...(ratioInfo ? { ratio: ratioInfo } : {}),
+    ...(swungInfo ? { swung: swungInfo } : {}),
     ...(cal?.uncal ? { latUncal: true, ...(timeAlone ? { timeAlone: true as const } : {}) } : {}),
     ...(octOnly ? { octave: octOnly } : octave ? { octave: { shift: octave.shift, scope: octave.scope, hand: octave.hand, bar: octave.bar, line: octave.line } } : octaveShift !== undefined && verdict !== 'clean' ? { octave: { shift: octaveShift, scope: 'all' as const, hand: null, bar: 1, line: why } } : {}),
     ...(unmeasured.length ? { unmeasured } : {}),
