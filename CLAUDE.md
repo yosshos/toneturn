@@ -44,7 +44,7 @@ ToneTurn ("The 7th Sense") is a music-practice PWA built with React, TypeScript 
   - text fits its button;
   - an exercise fits one screen.
 - **Screenshots:** each display change gets at least one Hebrew and one English screenshot (390 px, and 1280 where relevant). Review them critically.
-- **Content:** verified theory only. Public-domain music only, under US law. No Claude-composed music.
+- **Content:** verified theory only. Public-domain music only, under US law. No Claude-composed pieces or melodies; rule-written backings over given progressions are allowed (owner 2026-12-25).
 - **Pass rules are frozen.** Change one only on an owner decision.
 
 ## Agent types (`.claude/agents/`)
