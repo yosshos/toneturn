@@ -37,6 +37,8 @@ import { LevelText } from './LevelText';
 import '../progress-levels.css';
 import type { Intake } from '../engine/intake';
 import { LESSON_META } from '../game/content';
+import { twoHandsOn } from '../engine/registry';
+import { courseKind, profileOf } from '../engine/registry/owner';
 const withNoteText = (s: string, n: string) => s.replace(/{[nk]}/g, n);
 import { TOPIC_GEN } from '../engine/topicKit';
 import { displayNote, pc } from '../engine/pitch';
@@ -363,7 +365,7 @@ import { aria } from './ariaWords';
 
 /** A step's own Paper symbol on the road (undefined: it shows a plain node icon). Also used by the unit opener. */
 export function stepGlyphOf(step: PathStep): GlyphKind | null {
-  return (step.ladder ? (FAMILY_GLYPH[step.ladder.family] ?? (step.kind === 'vocal' ? 'sing' : step.ladder.instrument === 'piano' ? 'keys' : step.ladder.instrument === 'drums' ? 'drums' : 'guitar')) : step.topic ? TOPIC_GLYPH[step.topic] : step.lesson ? LESSON_GLYPH[step.lesson] : step.kind === 'game' && step.game ? ((step.bonus ? BONUS_STEP_GLYPH[step.game] : undefined) ?? GAME_STEP_GLYPH[step.game]) : undefined) ?? null;
+  return (step.ladder ? (FAMILY_GLYPH[step.ladder.family] ?? (step.kind === 'vocal' ? 'sing' : twoHandsOn(step.ladder.instrument ?? '') ? 'keys' : profileOf(step.ladder.instrument).range === null ? 'drums' : 'guitar')) : step.topic ? TOPIC_GLYPH[step.topic] : step.lesson ? LESSON_GLYPH[step.lesson] : step.kind === 'game' && step.game ? ((step.bonus ? BONUS_STEP_GLYPH[step.game] : undefined) ?? GAME_STEP_GLYPH[step.game]) : undefined) ?? null;
 }
 
 function StepIcon({ step }: { step: PathStep }) {
@@ -730,7 +732,7 @@ export function PathView2({
 
       {top}
       {/* 0.66 (owner): the drums course is built for an e-kit by MIDI — said at the top until one is set up. */}
-      {(settings.activeCourse ?? 'ear') === 'drums' && <KitNotice kit={settings.drumKit} lang={lang} className="path-kit-notice" />}
+      {courseKind(settings.activeCourse) === 'kit' && <KitNotice kit={settings.drumKit} lang={lang} className="path-kit-notice" />}
 
       {onTechTest && (
         <div className="path-techtest" data-tech-test="1">

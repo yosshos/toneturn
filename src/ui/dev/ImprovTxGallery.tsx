@@ -75,7 +75,7 @@ export function ImprovTxGallery() {
   const played = pattern(g, bpm, { lh: g.split !== undefined, chromatic: true });
   const notes: CapturedNote[] = capturedNotes(g, bpm, played);
   const [colours, setColours] = useState(false);
-  const sent = (sel: [number, number]): SentPhrase => ({ id: 'enc-demo', chords: (drill.chart ?? []).slice(sel[0] - 1, sel[1]).flatMap((c) => c.split(/\s+/)).filter((c, i, a) => c && a.indexOf(c) === i), key: 0, keepsOut: [], twoHands: g.split !== undefined, onKeys: () => {}, onFix: () => {}, onNow: () => {} });
+  const sent = (sel: [number, number]): SentPhrase => ({ id: 'enc-demo', chords: (drill.chart ?? []).slice(sel[0] - 1, sel[1]).flatMap((c) => c.split(/\s+/)).filter((c, i, a) => c && a.indexOf(c) === i), key: 0, keepsOut: [], twoHands: g.split !== undefined, onAllKeys: () => {}, onFix: () => {}, onNow: () => {} });
   const beatMs = 60000 / bpm;
   // §14.4: the left hand graded as the learner's own accompaniment (the split only reads the hands here); &lh=late: a left
   // hand a third of a beat late (the time measure under its aim)
@@ -147,7 +147,7 @@ export function ImprovTxGallery() {
     const chart = Array.from({ length: p.bars }, (_, i) => p.chords.filter((c) => c.bar === i).map((c) => c.sym).join(' '));
     const pnotes = capturedNotes(og, bpm, pattern(og, bpm, { lh: false, chromatic: false })).filter((n) => n.beat >= 4);
     const src = { g: og, meter: 4, key: home, drill: undefined, band: () => [] };
-    const sentPa = (sel: [number, number]): SentPhrase => ({ id: 'enc-demo', chords: chart.slice(sel[0] - 1, sel[1]).flatMap((c) => c.split(/\s+/)).filter((c, i, a) => c && a.indexOf(c) === i), key: home.key, keepsOut: [], twoHands: false, onKeys: () => {}, onFix: () => {}, onNow: () => {} });
+    const sentPa = (sel: [number, number]): SentPhrase => ({ id: 'enc-demo', chords: chart.slice(sel[0] - 1, sel[1]).flatMap((c) => c.split(/\s+/)).filter((c, i, a) => c && a.indexOf(c) === i), key: home.key, keepsOut: [], twoHands: false, onAllKeys: () => {}, onFix: () => {}, onNow: () => {} });
     return (
       <div dir={lang === 'he' ? 'rtl' : 'ltr'} lang={lang}>
         <main data-shot={v} className="panel-screen charts ch-play" style={{ maxWidth: 1180, marginInline: 'auto' }}>

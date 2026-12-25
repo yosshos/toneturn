@@ -15,6 +15,7 @@ import { countInBeats } from '../engine/drills/timeline';
 import { missWhy } from '../engine/diagnose/missWhy';
 import { notesSummary, verdictWord } from './TakeReview';
 import { chordEvents, freeTake, timedTake } from './ngTake';
+import { profileOf } from '../engine/registry/owner';
 
 type Lang = 'he' | 'en';
 /** The letter steps of a phrase note above the chord root (semitones mod 12 → letters: E♭ on E, C♯ on C). */
@@ -56,7 +57,7 @@ const callNotes = (it: CallItem, root: number) => phrase5432(root, it.q, it.n, 0
 
 async function take(c: TakeCtx<CallItem>): Promise<TakeOutcome | 'mic-error' | null> {
   const it = c.item;
-  const bass = instOf(c.settings) === 'bass';
+  const bass = profileOf(instOf(c.settings)).bassLine;
   let played;
   if (it.time === 'free') {
     const { pcs } = callPcs(it);

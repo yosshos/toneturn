@@ -26,6 +26,7 @@ import { SungStaff } from './SungStaff';
 import type { NoteMark } from '../engine/noteMarks';
 import { ReportButton } from './ReportProblem';
 import { clickRun, countInBeats } from '../engine/drills/timeline';
+import { singsOn } from '../engine/registry/owner';
 
 const VIEW_KEY = 'toneturn.singalongView.v1';
 const loadView = (): 'roll' | 'staff' => {
@@ -252,7 +253,7 @@ export function SingAlongScreen({ t, settings, onBack }: { t: Strings; settings:
       </button>
       <div className="vocal-actions">
         <button className="k-take k-take-lg k-take-go k-block" disabled={phase === 'count' || phase === 'singing'} onClick={() => void run()}>
-          {phase === 'done' ? t.vocalRetry : settings.instrument && settings.instrument !== 'voice' ? t.playNow : t.vocalSing}
+          {phase === 'done' ? t.vocalRetry : settings.instrument && !singsOn(settings.instrument) ? t.playNow : t.vocalSing}
         </button>
       </div>
     </main>

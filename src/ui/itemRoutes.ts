@@ -13,6 +13,7 @@ import { lickInstrumentOf } from './lickInstrument';
 import { dayKeyIfKept } from './todayTech';
 import { weekKeyForLevel } from '../engine/drills/todayPlan';
 import { keyIndexKey, keyIndexState } from './keyIndexStore';
+import { profileOf } from '../engine/registry/owner';
 
 /** The index the app's one shared job holds (keyIndexStore.ts: idle build, device save), or null while it is not there. */
 const sharedIndex = (ds: DrillSettings, bassTuning?: string | null): KeyIndex | null => {
@@ -26,8 +27,8 @@ const onPage = (idx: KeyIndex, root: number, levelId: string): FacetGroup | null
 };
 
 const instOf = (ds: DrillSettings) => ds.instrument ?? 'piano';
-/** The drums have no key pages. */
-const hasKeyPages = (ds: DrillSettings) => instOf(ds) !== 'drums';
+/** An instrument with no pitched part (a kit) has no key pages. */
+const hasKeyPages = (ds: DrillSettings) => profileOf(instOf(ds)).range !== null;
 
 /** The key whose page shows a technique level's rung (the week's key first), or null (no key page: drums, key-free levels). A click (a
  *  path step, an assignment) needs it now: with no shared index yet it is read from the level's own items (levelPageKey), never from

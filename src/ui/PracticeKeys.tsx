@@ -39,6 +39,8 @@ import { drillCourseOf } from './drillAreas';
 import { hasKeySets } from '../engine/practice/keyState';
 import type { CourseId } from '../engine/courses';
 import { keySubGates } from './courseProgress';
+import { BOUNDARY_DEFAULTS, ladderStored, neckStored, profileOf } from '../engine/registry/owner';
+import { twoHandsOn } from '../engine/registry';
 
 type Lang = 'he' | 'en';
 export type PracticeView = 'topic' | 'key';
@@ -257,10 +259,11 @@ export function KeyPage({ loading, resumable, prior, gatePrior, onRung, gained =
   const session = keySession(idx, root, g, items, 6, 2, (d) => gateDrills([d], 'key.tab', ds.instrument ?? 'piano', items).length > 0);
   // the coach over the key's ladder: the scale at the player's tier, then 3rds, triads and 7ths along the whole scale
   // phase 7: the guitar and the bass have their own ladders (drums: no keys)
-  const inst = ds.instrument ?? 'piano';
-  const li = inst === 'piano' || inst === 'guitar' || inst === 'bass' ? inst : null;
+  const inst = ds.instrument ?? BOUNDARY_DEFAULTS.instrumentDefault;
+  const li = ladderStored(inst);
+  const neck = neckStored(ds.instrument);
   const lTier = tier >= 0 ? tier : prior ?? (advanced ? 2 : 0);
-  const lOpts = { jazz, instrument: li ?? undefined, ...(li === 'piano' ? { licks, gates: keySubGates(items, gatePrior ?? 0) } : {}), tracks, keyRound: ds.keyRound, keyLead: ds.keyLead, closerN: ds.keyCloser?.n ?? 0 };
+  const lOpts = { jazz, instrument: li ?? undefined, ...(li && profileOf(li).keySession?.bySubArea ? { licks, gates: keySubGates(items, gatePrior ?? 0) } : {}), tracks, keyRound: ds.keyRound, keyLead: ds.keyLead, closerN: ds.keyCloser?.n ?? 0 };
   const ladder = li ? keyLadder(familiesOf(li), root, g, lTier, items, lOpts) : null;
   const focus = ladder ? ladderFocus(ladder, items) : null;
   // SPEC-KEY-SESSION §1c / §2: the ceilings for now in this key (where the coach's limit rule stopped a rung's climb)
@@ -388,12 +391,12 @@ export function KeyPage({ loading, resumable, prior, gatePrior, onRung, gained =
           </section>
         );
       })}
-      {(g === 'major' || g === 'minor') && (ds.instrument === 'guitar' || ds.instrument === 'bass') && onImproviseLick && (() => {
+      {(g === 'major' || g === 'minor') && neck && onImproviseLick && (() => {
         // guitar and bass: the licks practise in Licks (their own items); a lick closed here lately → "now improvise with it"
-        const fresh = freshInKey(licks.filter((l) => lickGroup(l) === g), root, items, ds.instrument, Date.now(), tier >= 0 ? tier : undefined);
+        const fresh = freshInKey(licks.filter((l) => lickGroup(l) === g), root, items, neck, Date.now(), tier >= 0 ? tier : undefined);
         return fresh ? <ImproviseNow lick={fresh} lang={lang} onGo={() => onImproviseLick(fresh, root)} /> : null;
       })()}
-      {(g === 'major' || g === 'minor') && (ds.instrument ?? 'piano') === 'piano' && <LanguageRow licks={licks.filter((l) => lickGroup(l) === g)} root={root} items={items} lang={lang} today={today} open={open === 'lang'} onOpen={(o) => setOpen(o ? 'lang' : null)} onRun={run} onImprovise={onImproviseLick ? (l) => onImproviseLick(l, root) : undefined} />}
+      {(g === 'major' || g === 'minor') && twoHandsOn(inst) && <LanguageRow licks={licks.filter((l) => lickGroup(l) === g)} root={root} items={items} lang={lang} today={today} open={open === 'lang'} onOpen={(o) => setOpen(o ? 'lang' : null)} onRun={run} onImprovise={onImproviseLick ? (l) => onImproviseLick(l, root) : undefined} />}
     </div>
   );
 }

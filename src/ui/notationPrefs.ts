@@ -11,6 +11,7 @@ import type { Settings } from '../storage/progress';
 import type { ItemState } from '../engine/drills/types';
 import { readingArea } from '../engine/progressView';
 import { progressStores } from './courseProgress';
+import { courseKind } from '../engine/registry/owner';
 
 export interface NotationPrefs {
   cursor: boolean;
@@ -47,7 +48,7 @@ export function pianoReadingLevel(items: Record<string, ItemState>): number | nu
 
 /** The hint shows: piano course (keys), cursor still on, reading level at the threshold, not dismissed. */
 export function cursorHintDue(o: { course: string | undefined; readingLevel: number | null; cursor: boolean; dismissed: boolean }): boolean {
-  return o.course === 'keys' && o.cursor && !o.dismissed && o.readingLevel !== null && o.readingLevel >= CURSOR_HINT_LEVEL;
+  return courseKind(o.course) === 'keyboard' && o.cursor && !o.dismissed && o.readingLevel !== null && o.readingLevel >= CURSOR_HINT_LEVEL;
 }
 
 /** The hint's one line (EN / HE). */

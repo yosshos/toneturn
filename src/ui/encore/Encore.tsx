@@ -55,6 +55,7 @@ import { BOUNDARY_DEFAULTS } from '../../engine/registry/owner';
 import { INSTRUMENT_NAME } from '../../engine/instrumentRanges';
 import { localDayOf } from '../../engine/localDay';
 import { countNoun } from '../../engine/plural';
+import { twoHandsOn } from '../../engine/registry';
 
 export interface EncoreProps {
   lang: Lang;
@@ -603,7 +604,7 @@ function initialTrim(take: EncoreTake, from?: number, to?: number): { s: TrimSta
   }
   const sp = clampSpan(f, t, m, MAX_BARS);
   const key = over?.key ?? caught.key.best;
-  return { s: { takeId: take.id, from: sp.from, to: sp.to, view: 'roll', key: key.tonic, minor: key.minor, chordsOn: true, quant: caught.swing > 0.54 ? 'swing' : 'grid', split: take.instrument !== 'piano' || take.source === 'mic' ? -1 : null, name: '', bpm, meter: m, swing: caught.swing, edits: {}, t0, spanKey }, caught };
+  return { s: { takeId: take.id, from: sp.from, to: sp.to, view: 'roll', key: key.tonic, minor: key.minor, chordsOn: true, quant: caught.swing > 0.54 ? 'swing' : 'grid', split: !twoHandsOn(take.instrument) || take.source === 'mic' ? -1 : null, name: '', bpm, meter: m, swing: caught.swing, edits: {}, t0, spanKey }, caught };
 }
 
 function TrimInner({ lang, head, take, from, to, step, settings, onSave }: { lang: Lang; head: Head; take: EncoreTake; from?: number; to?: number; step: 'trim' | 'context'; settings: Settings; onSave: (l: Lick) => void }) {

@@ -45,6 +45,7 @@ import { GameDebrief } from './session/GameDebrief';
 import { piano } from './services';
 import { TierStage, stageOfTier } from './TierStage';
 import { countInBeats } from '../engine/drills/timeline';
+import { chordsOnNeck, courseProfile } from '../engine/registry/owner';
 
 type Lang = 'he' | 'en';
 type Bi = { en: string; he: string };
@@ -116,7 +117,7 @@ export function CompCaller({ lang, settings, saved, onSave, onExit, onResult, be
   const calm = prefersCalm(settings);
   const resumable = isCompSave(saved) ? saved : null;
   const [tier, setTier] = useState<DynName>(() => (resumable?.tier && tierInfo && tierAllowed(tierInfo, resumable.tier) ? resumable.tier : tierInfo ? startTier(tierInfo) : 'pp'));
-  const [input, setInput] = useState<Input>(() => (settings.midiInput ? 'midi' : settings.activeCourse === 'guitar' ? 'mic' : 'touch'));
+  const [input, setInput] = useState<Input>(() => (settings.midiInput ? 'midi' : chordsOnNeck(courseProfile(settings.activeCourse)) ? 'mic' : 'touch'));
   const [phase, setPhase] = useState<Phase>('setup');
   const [run, setRun] = useState<CompSave | null>(null);
   // SPEC-CHART-PLAYER §1.4: the one take clock (count-in, click, band, cursor); the screen owns no timer
@@ -254,7 +255,7 @@ export function CompCaller({ lang, settings, saved, onSave, onExit, onResult, be
       const res = compResult(next, input);
       // key mastery: each MIDI take in its chart's key
       const keyTakes = input === 'midi' ? next.takes.map((acc, i) => ({ key: compItem(next.seed, i, next.level).key, acc, bpm: compItem(next.seed, i, next.level).bpm })) : [];
-      const inst = settings.activeCourse === 'guitar' ? 'guitar' : 'piano';
+      const inst = chordsOnNeck(courseProfile(settings.activeCourse)) ? 'guitar' : 'piano';
       onResult(keyTakes.length ? { ...res, detail: { ...res.detail, keyInst: inst, keyTakes } } : res);
     } else onSave(next);
     setPhase('review');

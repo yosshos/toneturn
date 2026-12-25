@@ -15,6 +15,7 @@ import { BeatDots, JAZZ_CLICK, Sym, WhyLine, bandEvents, defaultInput, instOf } 
 import { countInBeats } from '../engine/drills/timeline';
 import { chordEvents, freeTake, timedTake } from './ngTake';
 import { IsoMix } from './Iso';
+import { profileOf } from '../engine/registry/owner';
 
 type Lang = 'he' | 'en';
 const itemOf = (s: TakeSave, i: number) => encItem(takeSeed(s, i), s.level, i);
@@ -57,7 +58,7 @@ async function hear(c: { item: EncItem; save: TakeSave; signal: AbortSignal; set
 
 async function take(c: TakeCtx<EncItem>): Promise<TakeOutcome | 'mic-error' | null> {
   const it = c.item;
-  const bass = instOf(c.settings) === 'bass';
+  const bass = profileOf(instOf(c.settings)).bassLine;
   const played =
     it.time === 'free'
       ? await freeTake({ signal: c.signal, input: c.input, settings: c.settings, bass, setPhase: c.setPhase, chord: it.chords[0], need: it.targets[0].semis.length + 1, ...ENC_FREE })

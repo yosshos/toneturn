@@ -26,10 +26,10 @@ import { burnOpenLook, notePassageMet, openLook, passageMet, takeBurn } from '..
 import { isReadingCall } from './freshReading';
 import { isFreshCall } from '../storage/freshCall';
 import { phoneBarUnits, ScoreView } from './ScoreView';
-import { isBassDrill } from './DrillTake';
 import { lookLayout, type LookPlan } from './lookLayout';
 import { Button } from './kit';
 import { Icon } from './icons';
+import { specProfile } from '../engine/registry/owner';
 
 type Lang = 'en' | 'he';
 
@@ -300,7 +300,7 @@ function LookAnnounce({ left, lang }: { left: number; lang: Lang }) {
 
 /** The whole passage, engraved to fit the room (ui/lookLayout.ts); a passage too long for one screen shows whole lines and says which. */
 function LookScore({ drill, lang, fingers }: { drill: Drill; lang: Lang; fingers: boolean }) {
-  const bass = isBassDrill(drill);
+  const bass = specProfile(drill.spec).bassLine;
   const clef = bass ? (drill.spec.kind === 'tenor' ? 'tenor' : drill.spec.kind === 'treble' ? 'treble' : 'bass') : undefined;
   const dp = useMemo(() => drillPiece(drill, bass ? 12 : 0), [drill, bass]);
   const labels = useMemo(() => (fingers ? new Map([...fingersShown(drill)].map(([i, f]) => [dp.noteOf[i], String(f)])) : undefined), [fingers, drill, dp]);

@@ -22,12 +22,13 @@ import type { LookPlan } from './lookLayout';
 import { landLegend, type LandLayer } from './LandingPatches';
 import { headResults, landMarks, type LandMark } from '../engine/landing';
 import { fingersShown } from './LookPage';
-import { AlongLegend, isBassDrill, OrnamentLegend, PlayProgress, useLineWindow, type MarkKind } from './DrillTake';
+import { AlongLegend, OrnamentLegend, PlayProgress, useLineWindow, type MarkKind } from './DrillTake';
 import { ExprLabel } from './ExprTake';
 import { VelGraph } from './VelGraph';
 import { RbrChordRow } from './RbrChordRow';
 import { useDemoSounding } from './demoStore';
 import '../measure.css';
+import { specProfile } from '../engine/registry/owner';
 
 type Lang = 'he' | 'en';
 const KINDS = ['ok', 'early', 'late', 'wrong', 'missed'] as const;
@@ -82,7 +83,7 @@ export function TakeStaff({ drill: drill0, result, live, beat = -1, upTo, cue = 
   const drill = useMemo(() => (upTo === undefined ? drillSame : { ...drillSame, notes: drillSame.notes.filter((n) => n.beat < upTo - 1e-6) }), [drillSame, upTo]);
   // B1 (0.64): bass is written in the bass clef an octave above where it sounds; the upright's upper register in the tenor
   // clef, its thumb position in the treble clef (ABRSM Gr 8), also an octave up
-  const bass = !rhythmOnly && isBassDrill(drill);
+  const bass = !rhythmOnly && specProfile(drill.spec).bassLine;
   const written = bass ? 12 : 0;
   const clef = bass ? (drill.spec.kind === 'tenor' ? 'tenor' : drill.spec.kind === 'treble' ? 'treble' : 'bass') : undefined;
   const dp = useMemo(() => drillPiece(drill, written), [drill, written]);

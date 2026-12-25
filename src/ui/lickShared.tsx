@@ -27,6 +27,9 @@ import { liveRouteMs, reopenRouteCalibration, saveRouteCalibration, skipRouteCal
 import { inputSource } from '../speech/inputSource';
 import { UNCAL_PLAY_LINE } from '../engine/drills/notMeasured';
 import { lickInstrumentOf } from './lickInstrument';
+import { twoHandsOn } from '../engine/registry';
+import { lowPitchOpts } from '../engine/yin';
+import { profileOf } from '../engine/registry/owner';
 
 type Lang = 'he' | 'en';
 /** A drill take reported up (the item's new state, its rated events, XP and the take's facts). */
@@ -92,7 +95,7 @@ export function UseIt({ lang, settings, lick, inst, onResult, vocab }: { lang: L
   // ZOOMOUT-B (measurement trust), as DrillTake: the take over the band is timed, so its route (input x output) is
   // calibrated once before the first one; the on-screen keys (piano without MIDI) have no route to calibrate.
   const midiOn = useHasMidi();
-  const gateSrc: 'midi' | 'mic' | null = midiOn ? 'midi' : inst !== 'piano' ? 'mic' : null;
+  const gateSrc: 'midi' | 'mic' | null = midiOn ? 'midi' : !twoHandsOn(inst) ? 'mic' : null;
   const gateDev = gateSrc === 'midi' ? inputSource('keys').device : null;
   const routeSt = useRouteStatus(gateSrc ?? 'mic', gateDev);
   const calNeeded = gateSrc !== null && routeSt === 'needed';
@@ -117,7 +120,7 @@ export function UseIt({ lang, settings, lick, inst, onResult, vocab }: { lang: L
     notes.current = [];
     t0.current = 0;
     // The microphone for the instruments without MIDI: a stable new pitch is a new note.
-    if (!midiOn && inst !== 'piano') {
+    if (!midiOn && !twoHandsOn(inst)) {
       let cand: number | null = null;
       let since = 0;
       let last: number | null = null;
@@ -138,7 +141,7 @@ export function UseIt({ lang, settings, lick, inst, onResult, vocab }: { lang: L
           last = m;
           onNote(m, since);
         }
-      }, undefined, inst === 'bass' ? { minHz: 28, fftSize: 4096 } : {});
+      }, undefined, lowPitchOpts(profileOf(inst).mic) ?? {});
     }
     await clock.play({ bpm, events: b.events, length: b.length, zeroBeat: b.startBeat, beats: chart.beats, onZero: (perf) => (t0.current = perf) });
     const aborted = c.signal.aborted;
@@ -186,7 +189,7 @@ export function UseIt({ lang, settings, lick, inst, onResult, vocab }: { lang: L
           {tx.start} · <span dir="ltr">♩ {bpm}</span>
         </button>
       )}
-      {inst === 'piano' && !midiOn && (
+      {twoHandsOn(inst) && !midiOn && (
         <>
           <small className="field-hint">{tx.keysOnScreen}</small>
           <KeyStrip

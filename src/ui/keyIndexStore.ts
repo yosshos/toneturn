@@ -17,11 +17,12 @@ import { indexedKV, memoryKV, type KV } from '../storage/kv';
 import { APP_BUILT, APP_COMMIT, APP_VERSION } from '../version';
 import { practiceBusy } from './activity';
 import { reportBackgroundError, runSliced, type IdleJob } from './idleWork';
+import { profileOf } from '../engine/registry/owner';
 
 type Order = DrillSettings['keyOrder'];
 
 /** The settings key of an index (null: drums have no key pages). Every drill setting, as the screen always keyed it. */
-export const keyIndexKey = (ds: DrillSettings, bassTuning: string | undefined | null): string | null => (ds.instrument === 'drums' ? null : `${JSON.stringify(ds)}|${bassTuning ?? ''}`);
+export const keyIndexKey = (ds: DrillSettings, bassTuning: string | undefined | null): string | null => (profileOf(ds.instrument).range === null ? null : `${JSON.stringify(ds)}|${bassTuning ?? ''}`);
 
 /** No step for this long while a screen waits (the page visible, no take on): the slices start again. */
 export const WATCHDOG_MS = 2500;

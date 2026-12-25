@@ -10,7 +10,6 @@ import type { LickInstrument } from '../../engine/licks';
 import { audioNotes, firstSound, gateOf, noiseFloor, UNCLEAR, type AFrame, type AudioNote } from '../../engine/encore/audio';
 import { catchTake, dotsOf } from '../../engine/encore/detect';
 import { putMemoryTake, type EncoreTake } from '../../engine/encore/takeSource';
-import { bassPitchOpts } from '../../engine/yin';
 import { BrowserPitchCapture } from '../../speech/pitchCapture';
 import { addCaptureTap, type CaptureSegment } from '../../speech/captureTap';
 import { recordingPrefs, saveTake } from '../../storage/recordings';
@@ -18,6 +17,9 @@ import { listenLoop } from '../listenLoop';
 import { piano } from '../services';
 import { Conf, KeyB, Tempo, type Lang } from './bits';
 import { INSTRUMENT_NAME } from '../../engine/instrumentRanges';
+import { twoHandsOn } from '../../engine/registry';
+import { profileOf, singsOn } from '../../engine/registry/owner';
+import { lowPitchOpts } from '../../engine/yin';
 
 type Head = (title: React.ReactNode, sub?: React.ReactNode, back?: () => void, extra?: React.ReactNode) => React.ReactNode;
 
@@ -47,7 +49,7 @@ export function AudioRecordMode({ lang, head, inst, onMidi }: { lang: Lang; head
   const done = useRef(false);
   const seg = useRef<CaptureSegment | null>(null);
   const stop = useRef<AbortController | null>(null);
-  const topLine = inst === 'piano';
+  const topLine = twoHandsOn(inst);
 
   const caughtNow = (): ReturnType<typeof audioNotes> => {
     const from = t0.current ?? 0;
@@ -78,7 +80,7 @@ export function AudioRecordMode({ lang, head, inst, onMidi }: { lang: Lang; head
     const durationMs = Math.round(Math.max(...ns.map((n) => n.off ?? n.on)));
     const s = seg.current;
     const audio = s ? await Promise.race([s.done.then(() => s.audio()), new Promise<null>((r) => setTimeout(() => r(null), 1500))]).catch(() => null) : null;
-    void saveTake({ durationMs, course: null, instrument: inst, kind: 'record', title, sung: inst === 'voice', source: 'mic', played: ns }, audio).catch(() => {});
+    void saveTake({ durationMs, course: null, instrument: inst, kind: 'record', title, sung: singsOn(inst), source: 'mic', played: ns }, audio).catch(() => {});
     nav(`caught/${encodeURIComponent(id)}`);
   };
   const finishRef = useRef(finish);
@@ -87,7 +89,7 @@ export function AudioRecordMode({ lang, head, inst, onMidi }: { lang: Lang; head
   const start = () => {
     const c = new AbortController();
     stop.current = c;
-    const bass = inst === 'bass';
+    const low = lowPitchOpts(profileOf(inst).mic);
     void listenLoop(
       new BrowserPitchCapture(),
       c.signal,
@@ -97,7 +99,7 @@ export function AudioRecordMode({ lang, head, inst, onMidi }: { lang: Lang; head
         frames.current.push({ t, hz: f.hz, conf: f.confidence, rms: f.rms, ...(f.chroma ? { chroma: f.chroma } : {}) });
       },
       undefined,
-      { chroma: true, ...(bass ? bassPitchOpts(false) : {}) },
+      { chroma: true, ...(low ?? {}) },
     ).then((e) => {
       if (e && !done.current) setErr(e.code === 'permission-denied' || e.code === 'os-blocked' ? (he ? 'אין גישה למיקרופון. אפשרו אותו בהגדרות הדפדפן.' : 'No microphone access. Allow it in the browser settings.') : he ? 'המיקרופון לא זמין.' : 'The microphone is not available.');
     });
@@ -169,7 +171,7 @@ export function AudioRecordMode({ lang, head, inst, onMidi }: { lang: Lang; head
       )}
       <div className="enc-card-flat enc-rec-bar row">
         <span className={`enc-recdot ${state === 'listening' ? 'on' : ''}`} aria-hidden="true" />
-        <b className="grow">{state === 'listening' ? (he ? 'מקליט' : 'Recording') : inst === 'voice' ? (he ? 'שירו כשתרצו' : 'Sing when you like') : he ? 'נגנו כשתרצו' : 'Play when you like'}</b>
+        <b className="grow">{state === 'listening' ? (he ? 'מקליט' : 'Recording') : singsOn(inst) ? (he ? 'שירו כשתרצו' : 'Sing when you like') : he ? 'נגנו כשתרצו' : 'Play when you like'}</b>
         <span className="enc-level" aria-hidden="true">
           <i style={{ width: `${Math.round(level * 100)}%` }} />
         </span>

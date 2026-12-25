@@ -111,7 +111,7 @@ export function HeldLine({ view, lang }: { view: TrackLevelsView; lang: Lang }) 
 
 /** The table's areas: every area shown in any track (not "not measured"), in the area map's order. */
 function tableRows(view: TrackLevelsView): { area: string; shared: boolean; cells: { track: TrackId; row: AreaRow | null }[] }[] {
-  const S = new Set(sharedAreas());
+  const S = new Set(sharedAreas(view.course));
   const order = view.tracks[0]?.areas.map((a) => a.area) ?? [];
   return order
     .map((area) => ({
@@ -223,7 +223,7 @@ export function TrackTable({ view, lang, compact = false, held = true, legend = 
  *  `row`: side by side (1280), else stacked (390). One line names the shared areas. */
 export function TrackRadars({ view, lang, row = false }: { view: TrackLevelsView; lang: Lang; row?: boolean }) {
   const he = lang === 'he';
-  const S = sharedAreas();
+  const S = sharedAreas(view.course);
   const shared = (view.tracks[0]?.areas ?? []).filter((a) => S.includes(a.area) && a.status !== 'not-measured').map((a) => a.area);
   return (
     <div className="trk-radars-wrap" data-track-radars={view.tracks.length}>
@@ -326,7 +326,7 @@ export function TrackNextCards({ view, lang, onOpenGap, onArea }: { view: TrackL
   if (!cards.length) return null;
   const n = view.tracks.length;
   // one track: every practice counts in it, so "shared" says nothing
-  const S = new Set(n > 1 ? sharedAreas() : []);
+  const S = new Set(n > 1 ? sharedAreas(view.course) : []);
   const tag = (
     <span className="trk-tag" data-shared-tag="1">
       {n === 2 ? (he ? 'משותף · נספר בשניהם' : 'Shared · counts for both') : he ? 'משותף · נספר בכולם' : 'Shared · counts for all'}

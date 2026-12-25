@@ -4,6 +4,7 @@
 import { courseOf, type CourseId } from '../engine/courses';
 import { MAX_PICKS, picksOf, togglePick, type StyleFocus } from '../engine/styleFocus';
 import { GUITAR_ADDON_STYLES, STYLE_TEXT, stylesFor } from '../engine/styles';
+import { chordsOnNeck, courseProfile } from '../engine/registry/owner';
 
 type Lang = 'en' | 'he';
 
@@ -11,7 +12,7 @@ export function StyleChips({ course, lang, focus, onChange, hints = false, title
   const he = lang === 'he';
   const picks = picksOf(focus);
   const main = stylesFor(course, { main: true });
-  const extra = course === 'guitar' ? GUITAR_ADDON_STYLES : [];
+  const extra = chordsOnNeck(courseProfile(course)) ? GUITAR_ADDON_STYLES : [];
   const chip = (st: (typeof main)[number]) => {
     const i = picks.indexOf(st);
     const on = i >= 0;

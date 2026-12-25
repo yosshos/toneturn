@@ -3,16 +3,16 @@
 // practice coach plays a new step once by itself before asking for it.
 import { useEffect, useRef, useState } from 'react';
 import type { Drill } from '../engine/drills/types';
-import { isDrumDrill } from '../engine/drills/events';
 import { piano } from './services';
 import { Icon } from './icons';
 import { Button } from './kit';
 import { demoEvents, demoFrame, demoPulse, demoOnGrand, demoTimeline, soundingKey, type DemoNote } from '../engine/demoTimeline';
 import { demoProgress, demoSounding } from './demoStore';
 import { frameLead } from '../engine/playhead';
+import { onKit } from '../engine/drills/events';
 
 /** Items with written pitches to hear (not drums, singing, untimed note finding, or empty). */
-export const hearable = (d: Drill): boolean => d.notes.length > 0 && !isDrumDrill(d) && !d.sung && !d.untimed && !d.listen;
+export const hearable = (d: Drill): boolean => d.notes.length > 0 && !onKit(d) && !d.sung && !d.untimed && !d.listen;
 
 /** The notes sounding in a preview (null when none is playing): a key lit for exactly its note's duration. */
 export type Sounding = readonly DemoNote[] | null;

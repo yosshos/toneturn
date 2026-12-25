@@ -32,7 +32,7 @@ describe('the audit leftovers', () => {
     const app = readFileSync('src/ui/App.tsx', 'utf8');
     expect(app).toMatch(/drumStyleBlock\(families\('drums'\), items, weightedFocus\(s, 'drums', day\)/);
     const tech = readFileSync('src/ui/todayTech.ts', 'utf8');
-    expect(tech).toMatch(/const focusNow = weightedFocus\(a\.settings, inst === 'piano' \? 'keys' : inst, a\.day\)/);
+    expect(tech).toMatch(/const focusNow = weightedFocus\(a\.settings, storedCourse\(inst\), a\.day\)/);
     expect(tech.match(/focus: focusNow/g)).toHaveLength(2); // the plan and what the block goes on to
     const rot = readFileSync('src/ui/ScaleRotation.tsx', 'utf8');
     expect(rot).toContain('inSet: g.m.inSet');

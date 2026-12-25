@@ -23,6 +23,7 @@ import { startsTierOf } from '../engine/testPlacement';
 import { inJazz, planRecordOf, weightedFocus } from '../engine/trackRecord';
 import { courseOfInstrument } from '../engine/channelPlan';
 import { freezePlan, openedByTier, resizePlan, thawPlan, todayTechPlan, weekGroupFor, weekKeyFromMatrix, type FrozenPlan, type PlanCell } from '../engine/drills/todayPlan';
+import { BOUNDARY_DEFAULTS, courseStored, ladderStored, profileOf, storedCourse } from '../engine/registry/owner';
 
 const lsGet = (k: string): string | null => {
   try {
@@ -112,13 +113,12 @@ function placedTierOf(ds: Pick<DrillSettings, 'instrument'>, starts0: Starts): n
 /** SPEC-PRACTICE-BY-SUBAREA §3.3 (B3): the piano's key-session gate per sub-area (courseProgress keySubGates, never
  *  under the placement); undefined off the piano (the guitar and the bass keep the tier rule). */
 export const pianoGatesOf = (settings: Pick<Settings, 'courseStart'>, ds: DrillSettings, items: Record<string, ItemState>, _starts: Starts, now?: number) =>
-  matrixInst(ds.instrument) === 'piano' ? keySubGates(items, selfTier(settings, ds), now) : undefined;
+  profileOf(matrixInst(ds.instrument)).keySession?.bySubArea && matrixInst(ds.instrument) ? keySubGates(items, selfTier(settings, ds), now) : undefined;
 
 /** The course self-report's tier (new T0, "a bit" T2, "well" T4): what a sub-area with no level and no placement of its own
  *  is gated at (practice/subGate.ts subGatesFrom `placed`). */
 export function selfTier(settings: Pick<Settings, 'courseStart'>, ds: Pick<DrillSettings, 'instrument'>): number {
-  const inst = ds.instrument ?? 'piano';
-  const report = (settings.courseStart as Record<string, { report?: string } | undefined> | undefined)?.[inst === 'piano' ? 'keys' : inst]?.report;
+  const report = (settings.courseStart as Record<string, { report?: string } | undefined> | undefined)?.[storedCourse(ds.instrument)]?.report;
   return report === 'well' ? 4 : report === 'bit' ? 2 : 0;
 }
 /**
@@ -190,10 +190,10 @@ export function ensureDayKey(settings: Pick<Settings, 'courseStart'> & Partial<P
   if (!inst) return null;
   const kept = dayKeyIfKept(inst, `${day}T12:00:00`);
   if (kept) return kept;
-  const cells = keyMatrix(families(inst), matrixTierOf(settings, ds, items, starts), items, { jazz: inJazz(settings, courseOfInstrument(inst)), day, instrument: inst, ...(inst === 'piano' ? { licks: lickPool(items, settings.lickBook), gates: pianoGatesOf(settings, ds, items, starts) } : {}), tracks: planRecordOf(settings, courseOfInstrument(inst)) });
+  const cells = keyMatrix(families(inst), matrixTierOf(settings, ds, items, starts), items, { jazz: inJazz(settings, courseOfInstrument(inst)), day, instrument: inst, ...(profileOf(inst).keySession?.bySubArea ? { licks: lickPool(items, settings.lickBook), gates: pianoGatesOf(settings, ds, items, starts) } : {}), tracks: planRecordOf(settings, courseOfInstrument(inst)) });
   const order = keysInOrder(ds.keyOrder, false);
   const group = keptWeekGroup(inst, () => weekGroupFor(cells, weekOf(`${day}T12:00:00`)), `${day}T12:00:00`);
-  const root = keptWeekKey(group, inst, () => weekKeyFromMatrix(cells, group, order, inst === 'piano' ? keyPreferOf(items, group === 'minor') : undefined), `${day}T12:00:00`);
+  const root = keptWeekKey(group, inst, () => weekKeyFromMatrix(cells, group, order, profileOf(inst).keySession?.bySubArea ? keyPreferOf(items, group === 'minor') : undefined), `${day}T12:00:00`);
   return root === null ? null : { root, group };
 }
 
@@ -273,7 +273,7 @@ export interface TodayTech {
 }
 
 /** The instruments whose technique block runs the key × exercise matrix (phase 7: guitar and bass too; drums have no keys). */
-export const matrixInst = (instrument?: string): LadderInst | null => (instrument === 'guitar' || instrument === 'bass' ? instrument : (instrument ?? 'piano') === 'piano' ? 'piano' : null);
+export const matrixInst = (instrument?: string): LadderInst | null => ladderStored(instrument ?? BOUNDARY_DEFAULTS.instrumentDefault);
 
 /**
  * What the workout's technique block runs in a course (one today, BUILD-PLAN phase 2 + 7): on the piano, the guitar and
@@ -281,7 +281,7 @@ export const matrixInst = (instrument?: string): LadderInst | null => (instrumen
  * on the drums (no keys) the opened levels' drills — grooves, fills and trading are the drums' other share.
  */
 export function techBlockRuns(course: string | undefined, instrument: string | undefined): 'matrix' | 'drills' {
-  const byCourse = course === 'keys' ? 'piano' : course === 'guitar' || course === 'bass' ? course : null;
+  const byCourse = ladderStored(courseStored(course));
   return byCourse && matrixInst(instrument) === byCourse ? 'matrix' : 'drills';
 }
 
@@ -326,17 +326,17 @@ export function todayTech(a: { settings: Pick<Settings, 'courseStart'> & Partial
   const view = readMatrixView();
   // SPEC-STYLE-FOCUS §4–5: block H by the course's focus (60/30/10 in the plan's style slice)
   const crs = courseOfInstrument(inst);
-  const cells = steppedMatrix(a.cells ?? keyMatrix(families(inst), matrixTierOf(a.settings, a.ds, a.items, a.starts), a.items, { jazz: inJazz(a.settings, crs), day: a.day, instrument: inst, ...(inst === 'piano' ? { licks: lickPool(a.items, a.settings.lickBook), gates: pianoGatesOf(a.settings, a.ds, a.items, a.starts) } : {}), tracks: planRecordOf(a.settings, crs) }), a.settings, a.items, crs, a.day, () => ({ gates: pianoGatesOf(a.settings, a.ds, a.items, a.starts), tier: matrixTierOf(a.settings, a.ds, a.items, a.starts) }));
+  const cells = steppedMatrix(a.cells ?? keyMatrix(families(inst), matrixTierOf(a.settings, a.ds, a.items, a.starts), a.items, { jazz: inJazz(a.settings, crs), day: a.day, instrument: inst, ...(profileOf(inst).keySession?.bySubArea ? { licks: lickPool(a.items, a.settings.lickBook), gates: pianoGatesOf(a.settings, a.ds, a.items, a.starts) } : {}), tracks: planRecordOf(a.settings, crs) }), a.settings, a.items, crs, a.day, () => ({ gates: pianoGatesOf(a.settings, a.ds, a.items, a.starts), tier: matrixTierOf(a.settings, a.ds, a.items, a.starts) }));
   // D3: the key of the week — a major or (T2+, alternating weeks) a harmonic-minor row
   const group: MatrixGroup = keptWeekGroup(inst, () => weekGroupFor(cells, weekOf(`${a.day}T12:00:00`)), `${a.day}T12:00:00`);
   const order = keysInOrder(a.ds.keyOrder, false);
-  const weekRoot = keptWeekKey(group, inst, () => weekKeyFromMatrix(cells, group, order, inst === 'piano' ? keyPreferOf(a.items, group === 'minor') : undefined), `${a.day}T12:00:00`);
+  const weekRoot = keptWeekKey(group, inst, () => weekKeyFromMatrix(cells, group, order, profileOf(inst).keySession?.bySubArea ? keyPreferOf(a.items, group === 'minor') : undefined), `${a.day}T12:00:00`);
   const kept = keptPlan(a.day);
   const sameInst = !!kept && (kept.inst ?? 'piano') === inst;
   const keptCells = kept && sameInst ? thawPlan(kept, cells) : [];
   // owner 2026-12-23: what the block goes on to after the plan — the same planner asked for twice the minutes, less the exercises
   // the plan holds (an exercise in another key is the same exercise)
-  const focusNow = weightedFocus(a.settings, inst === 'piano' ? 'keys' : inst, a.day);
+  const focusNow = weightedFocus(a.settings, storedCourse(inst), a.day);
   const reserveOf = (plan: PlanCell[]): PlanCell[] => {
     const own = new Set(plan.map((p) => p.cell.rung));
     const seen = new Set<string>();
@@ -361,7 +361,7 @@ export function projectionInput(settings: Pick<Settings, 'courseStart'> & Partia
   const inst = matrixInst(ds.instrument);
   if (!inst) return null;
   const tier = matrixTierOf(settings, ds, items, starts);
-  const cells = keyMatrix(families(inst), tier, items, { jazz: inJazz(settings, courseOfInstrument(inst)), instrument: inst, ...(inst === 'piano' ? { licks: lickPool(items, settings.lickBook), gates: planGatesOf(settings, ds, items, starts, tier, steps) } : {}), tracks: planRecordOf(settings, courseOfInstrument(inst)) });
+  const cells = keyMatrix(families(inst), tier, items, { jazz: inJazz(settings, courseOfInstrument(inst)), instrument: inst, ...(profileOf(inst).keySession?.bySubArea ? { licks: lickPool(items, settings.lickBook), gates: planGatesOf(settings, ds, items, starts, tier, steps) } : {}), tracks: planRecordOf(settings, courseOfInstrument(inst)) });
   const wk = dayKeyIfKept(inst);
   return { cells, items, weekRoot: wk?.root ?? null, ...(wk ? { weekGroup: wk.group } : {}) };
 }

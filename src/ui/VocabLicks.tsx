@@ -20,7 +20,7 @@ import type { Hand } from '../engine/encore/phrase';
 import { CONTEXTS, contextOf, dueLicks, isMinorLick, LICK_KEYS, LICK_KNOWN_STARS, lickById, lickGrid, lickStars, lickTempoItem, LICKS, lineLicks, nextLickKey, reviewKey, type Lick, type LickBook, type LickContext, type LickInstrument } from '../engine/licks';
 import { canComplete, completeStep, LICK_CONCEPTS, LICK_STEPS, loadLickFlows, newLickFlow, saveLickFlows, stepCards, withKeyStars, type LickConcept, type LickFlow, type LickStepN } from '../engine/practiceMethod';
 import { RULE_CARDS } from '../engine/ruleCards';
-import { courseOfInstrument, profileOf, strongOf } from '../engine/channelPlan';
+import { profileOf as channelsOf, strongOf } from '../engine/channelPlan';
 import { kName } from './encore/bits';
 import { inMyLanguage, usesOf } from '../engine/vocab';
 import { lickLadder } from '../engine/statusLadder';
@@ -40,6 +40,8 @@ import { Icon } from './icons';
 import { aria } from './ariaWords';
 import { ReportButton } from './ReportProblem';
 import type { CourseId } from '../engine/courses';
+import { BOUNDARY_DEFAULTS, ladderStored, profileOf, storedCourse } from '../engine/registry/owner';
+import { twoHandsOn } from '../engine/registry';
 
 type Lang = 'he' | 'en';
 export type VocabTab = LickContext | 'all' | 'review' | 'mine' | 'phrases' | 'ear';
@@ -119,14 +121,14 @@ export function VocabLicks({ lang, settings, items, onSettings, at, onAt, onBack
   const tx = TX[lang];
   const inst = lickInstrumentOf(settings);
   // SPEC-EAR-AND-READING §2.2: a lick is learned in the player's strong channel first (by ear or from the page)
-  const chCourse = courseOfInstrument(inst === 'voice' ? 'piano' : inst);
-  const strongCh = strongOf(profileOf(items, settings.channelSelf?.[chCourse], courseFamilies(chCourse)));
+  const chCourse = storedCourse(inst);
+  const strongCh = strongOf(channelsOf(items, settings.channelSelf?.[chCourse], courseFamilies(chCourse)));
   const book: LickBook = settings.lickBook ?? {};
   const ownAll = book.own ?? [];
   const own = ownAll.filter((l) => !isPhraseLick(l));
   const phrases = ownAll.filter(isPhraseLick);
   // the line families' lines are licks too (one progress with their levels) — on the piano, where they live
-  const all = [...LICKS, ...(inst === 'piano' ? lineLicks() : []), ...own];
+  const all = [...LICKS, ...(twoHandsOn(inst) ? lineLicks() : []), ...own];
   const due = dueLicks(book.review).filter((id) => lickById(id, own));
   const tab = at.tab;
   const set = (p: Partial<VocabAt>) => onAt({ ...at, ...p });
@@ -137,7 +139,7 @@ export function VocabLicks({ lang, settings, items, onSettings, at, onAt, onBack
   const assignedSet = assignedKeys(myAssigns);
   const teaching = useTeaching();
   const ladderOfLick = (l: Lick) => lickLadder(l, inst, items, inMyLanguage(book.uses, l.id));
-  const opts = { range: settings.voiceRange ?? null, tuning: inst === 'bass' ? bassTuningOf(settings) : undefined };
+  const opts = { range: settings.voiceRange ?? null, tuning: profileOf(inst).bassLine ? bassTuningOf(settings) : undefined };
   const drillOf = (l: Lick, k: number) => vocabDrill(l, k, inst, opts);
   const find = (id: string) => lickById(id, ownAll);
   const pathStars = () => {
@@ -341,7 +343,7 @@ export function VocabLicks({ lang, settings, items, onSettings, at, onAt, onBack
             {k === 'review' && due.length ? ` · ${due.length}` : ''}
           </button>
         ))}
-        {CONTEXTS.filter((c) => c.id !== 'lines' || inst === 'piano').map((c) => (
+        {CONTEXTS.filter((c) => c.id !== 'lines' || twoHandsOn(inst)).map((c) => (
           <button key={c.id} role="tab" aria-selected={tab === c.id} className={`chip ${tab === c.id ? 'on' : ''}`} onClick={() => set({ tab: c.id })} data-lick-tab={c.id}>
             {c.short[lang]}
           </button>
@@ -369,7 +371,7 @@ export function VocabLicks({ lang, settings, items, onSettings, at, onAt, onBack
           {tx.review} · {due.length}
         </button>
       )}
-      {tab === 'ear' && <EarVocab lang={lang} items={items} licks={all} library={LICKS} inst={inst} dayKey={dayKeyIfKept(inst === 'voice' ? 'piano' : inst)?.root ?? 0} opts={opts} onRun={earRun} onFound={(evs, xp) => onUsed(evs, xp)} />}
+      {tab === 'ear' && <EarVocab lang={lang} items={items} licks={all} library={LICKS} inst={inst} dayKey={dayKeyIfKept(ladderStored(inst) ?? BOUNDARY_DEFAULTS.instrumentDefault)?.root ?? 0} opts={opts} onRun={earRun} onFound={(evs, xp) => onUsed(evs, xp)} />}
       {tab !== 'ear' && !shown.length && <p className="field-hint">{tab === 'review' ? tx.none : tab === 'phrases' ? tx.nonePhrases : tx.noneMine}</p>}
       {tab === 'phrases' && onEncore && (
         <button className="btn ghost small" onClick={onEncore} data-vocab-encore="1">

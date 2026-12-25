@@ -19,6 +19,8 @@ import '../reharm.css';
 import { Icon } from './icons';
 import { ExitLevelUp } from './session/ExitLevelUp';
 import { aria } from './ariaWords';
+import { BOUNDARY_DEFAULTS, familyPrefixStored, instField, profileOf } from '../engine/registry/owner';
+import { twoHandsOn } from '../engine/registry';
 
 type Lang = 'en' | 'he';
 const FAMS: FamilyId[] = ['k-tune', 'g-tune', 'b-tune'];
@@ -49,10 +51,11 @@ export function ReharmStudio({ family, lang, onRun }: { family: FamilyId; lang: 
   if (!FAMS.includes(family)) return null;
   const L = (en: string, he: string) => (lang === 'he' ? he : en);
   const pages = Math.ceil(hi.bars.length / PER);
-  const inst = family === 'g-tune' ? 'guitar' : family === 'b-tune' ? 'bass' : 'piano';
+  const inst = familyPrefixStored(family) ?? BOUNDARY_DEFAULTS.instrumentDefault;
+  const { bassLine } = profileOf(inst);
   const play = (mode: boolean | 'solo') => {
     const kind = `${mode === 'solo' ? 'tn-ownsolo' : mode ? 'tn-ownmel' : 'tn-own'}~${planCode(plan)}`;
-    const d = generate({ family, kind, key, hands: inst === 'piano' ? 'RL' : 'R', option: idx * 16, ...(inst === 'piano' ? {} : { instrument: inst }), ...(inst === 'bass' ? { perBeat: 1 } : {}), tempo: 60 });
+    const d = generate({ family, kind, key, hands: twoHandsOn(inst) ? 'RL' : 'R', option: idx * 16, ...instField(inst), ...(bassLine ? { perBeat: 1 } : {}), tempo: 60 });
     onRun([d]);
   };
   const choose = (bar: number, d: Device | null) => {
@@ -175,14 +178,14 @@ export function ReharmStudio({ family, lang, onRun }: { family: FamilyId; lang: 
       </p>
       <div className="rh-go">
         <button className="btn" disabled={!r.changed.length} onClick={() => play(false)} data-rh-play="comp">
-          {inst === 'bass' ? L('Walk it', 'לנגן עליו בס מהלך') : L('Comp it', 'ליווי')}
+          {bassLine ? L('Walk it', 'לנגן עליו בס מהלך') : L('Comp it', 'ליווי')}
         </button>
-        {inst !== 'bass' && (
+        {!bassLine && (
           <button className="btn ghost" disabled={!r.changed.length} onClick={() => play(true)} data-rh-play="melody">
             {L('Melody over it', 'המנגינה מעליו')}
           </button>
         )}
-        {inst !== 'bass' && (
+        {!bassLine && (
           <button className="btn ghost" disabled={!r.changed.length} onClick={() => play('solo')} data-rh-play="solo">
             {L('Solo over it', 'סולו עליו')}
           </button>

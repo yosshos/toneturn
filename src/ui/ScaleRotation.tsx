@@ -29,6 +29,7 @@ import '../rotation.css';
 import { countNoun } from '../engine/plural';
 import { STANDARDS, chartText } from '../engine/standardsLib';
 import { isModalTask } from '../engine/verdict/keyTable';
+import { neckStored, profileOf } from '../engine/registry/owner';
 
 type Lang = 'en' | 'he';
 /** The charts the rotation runs on (the improvisation levels in one key, moved to the key of the day). */
@@ -139,10 +140,10 @@ function MarkedKeys({ onKey, pcs, colour, avoid, fam }: { onKey: (m: number) => 
  *  to standard), null for everyone else (the keyboard). */
 export function rotationNeckTuning(s: Pick<Settings, 'instrument' | 'activeCourse' | 'tuning' | 'bassTuning'>): Tuning | null {
   const inst = courseInstrumentOf(s);
-  if (inst === 'bass') return tuningById(bassTuningOf(s) ?? 'bass');
-  if (inst !== 'guitar') return null;
+  if (profileOf(inst).bassLine) return tuningById(bassTuningOf(s) ?? 'bass');
+  if (!neckStored(inst)) return null;
   const t = tuningById(s.tuning);
-  return t.instrument === 'guitar' ? t : tuningById('standard');
+  return t.instrument === inst ? t : tuningById('standard');
 }
 
 /** The "same notes as G altered" note shows only the first time the sub comes up on this device (SPEC-RBI-ROTATION §2). */

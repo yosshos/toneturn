@@ -38,6 +38,7 @@ import { WeeklySummaryCard } from './PlaceCharts';
 import { WeekLevelLine } from './AreaProgress';
 import { resultMinutesByDay } from '../engine/resultMinutes';
 import { areaLabel } from './Stats';
+import { courseStored } from '../engine/registry/owner';
 
 /** The learner's week start (Sunday for he / IL unless set). */
 export function weekStartOfSettings(s: Pick<Settings, 'weekStart' | 'weekStartLog' | 'uiLang'> | undefined, day: string): number {
@@ -138,7 +139,7 @@ function LevelHero({ lang, progress, promotion, onOpenGap }: { lang: Lang; progr
 function RadarCard({ lang, progress, onAll }: { lang: Lang; progress: Progress; onAll: () => void }) {
   const he = lang === 'he';
   const { active: course, jazzOn } = useCourse();
-  const gated = (course === 'ear' || course === 'voice') && !jazzOn;
+  const gated = !courseStored(course) && !jazzOn;
   const view = useCourseView(course, progress, gated);
   const tv = useTrackLevels(course, progress);
   const areas = view.areas.filter((a) => isShownArea(a, gated));

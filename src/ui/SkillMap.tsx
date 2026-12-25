@@ -11,8 +11,7 @@ import { countNoun } from '../engine/plural';
 import type { CourseId } from '../engine/courses';
 import { inFingersShare } from '../engine/channelPlan';
 import { STYLE_TEXT, styleOfLevel, type StyleId } from '../engine/styles';
-import { catalog, type LevelDef } from '../engine/drills/generate';
-import { guitarCatalog } from '../engine/drills/guitar';
+import { type LevelDef } from '../engine/drills/generate';
 import { useCourse } from './courseContext';
 import { useEffect, useMemo, useState } from 'react';
 import { VOICE_FAMILIES } from '../engine/voiceFamilies';
@@ -22,7 +21,7 @@ import type { DomainId } from '../engine/rating';
 import type { Strings } from '../i18n/strings';
 import type { Progress } from '../storage/progress';
 import { Bar, Button, Card, GroupLabel, Row, RowIcon, Rows } from './kit';
-import { familyById, levelDrills } from '../engine/drills/plan';
+import { families, familyById, levelDrills } from '../engine/drills/plan';
 import { TECH_DONE_STARS, techStars } from '../engine/ladderFacts';
 import { DEFAULT_DRILL_SETTINGS, type FamilyId } from '../engine/drills/types';
 import { weakestLine } from '../engine/rotationSheet';
@@ -60,6 +59,7 @@ import { NextStepName } from './NextStepName';
 import { keptSteps } from '../engine/practice/keptSteps';
 import { ETUDE_CHOICE_MIN } from '../engine/etudes';
 import { isMulti, TrackRadars, TrackTable } from './TrackParts';
+import { courseProfile, courseStored, singsIn } from '../engine/registry/owner';
 
 /** Progress → Skills for the active course (SPEC-DESIGN-PASS §5.8 + the 2026-12-08 amendment): the full radar with
  *  labels and levels (distance from the centre = the measured level, radarValue), then one card of area rows (the
@@ -105,7 +105,7 @@ export function SkillMap({
   const { active: course, jazzOn } = useCourse();
   const he = lang === 'he';
   // SM §2.6: Improvisation on Voice and Ear shows when a style with improvisation is on (display only, no locks)
-  const gated = (course === 'ear' || course === 'voice') && !jazzOn;
+  const gated = !courseStored(course) && !jazzOn;
   const view = useCourseView(course, progress, gated);
   // SPEC-MULTI-TRACK §2.1 (option A, owner 2026-12-16): two or more tracks — the table (a column per track) and one radar
   // per track replace the one-shape radar; one track looks exactly as before
@@ -126,7 +126,7 @@ export function SkillMap({
   // SPEC-VOICE-2 §4.3.1 (:147): Voice lists its families too — done = passed here or a sticky pass record (placed is not)
   const vocal = progress.vocal;
   const axisRows = progress.axisRows;
-  const voiceDoneRefs = useMemo(() => (course === 'voice' ? new Set([...(vocal?.passed ?? []), ...voiceStickyRefs(axisRows)]) : null), [course, vocal, axisRows]);
+  const voiceDoneRefs = useMemo(() => (singsIn(course) ? new Set([...(vocal?.passed ?? []), ...voiceStickyRefs(axisRows)]) : null), [course, vocal, axisRows]);
   // the one next step (engine/nextStep.ts), the same one the overview, What's next and Today name
   const next = useNextSteps(course, progress, gated)[0] ?? null;
   // owner 2026-12-12 (docs/mock-level-progress.html): the piano's segmented bars, a step chart per area, the pace line
@@ -160,7 +160,7 @@ export function SkillMap({
   }, []);
   const anyLevel = areas.some((a) => a.level !== null);
   const practise = (a: AreaRow) =>
-    course === 'ear' ? () => onPractice((EAR_AXIS_SKILLS[a.area]?.[0] ?? 'intervals') as SkillId) : course !== 'voice' ? () => (location.hash = '/drills') : onPracticeVocal ? () => onPracticeVocal(a.area) : null;
+    !courseProfile(course) ? () => onPractice((EAR_AXIS_SKILLS[a.area]?.[0] ?? 'intervals') as SkillId) : !singsIn(course) ? () => (location.hash = '/drills') : onPracticeVocal ? () => onPracticeVocal(a.area) : null;
   return (
     <div className="skillmap k-skills" data-skillmap-course={course} aria-label={t.skillMap}>
       {/* owner: no empty displays — the Ear radar waits for the first Ear level (a passed round) */}
@@ -265,7 +265,7 @@ export function SkillMap({
                     {he ? 'ליקים בשפה שלי' : 'licks in my language'}
                   </p>
                 )}
-                {a.def.families.length > 0 && course === 'voice' && voiceDoneRefs && (
+                {a.def.families.length > 0 && singsIn(course) && voiceDoneRefs && (
                   <ul className="sm-fams">
                     {a.def.families.map((id) => {
                       const f = VOICE_FAMILIES.find((x) => x.id === id);
@@ -286,7 +286,7 @@ export function SkillMap({
                     })}
                   </ul>
                 )}
-                {a.def.families.length > 0 && course !== 'voice' && (
+                {a.def.families.length > 0 && !singsIn(course) && (
                   <ul className="sm-fams">
                     {a.def.families.map((id) => {
                       const fam = familyById(id as FamilyId);
@@ -721,10 +721,9 @@ function WeakestScale({ stats, lang }: { stats?: ModeStats; lang: Lang }) {
 
 /** A course's styled technique levels, by style (styles.ts tags). */
 function styleLevels(course: CourseId, style: StyleId): LevelDef[] {
-  const inst = course === 'keys' ? 'piano' : course === 'guitar' || course === 'bass' || course === 'drums' ? course : null;
+  const inst = courseStored(course);
   if (!inst) return [];
-  const fams = inst === 'piano' ? catalog() : guitarCatalog().filter((f) => f.instruments.includes(inst) && !f.retired);
-  return fams.flatMap((f) => f.levels.filter((l) => styleOfLevel(l, f) === style));
+  return families(inst).flatMap((f) => f.levels.filter((l) => styleOfLevel(l, f) === style));
 }
 
 /**

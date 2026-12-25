@@ -22,7 +22,6 @@ import { chordAt, CHORD_CONFIDENT, segPcs, trackChordParts, type ChordTrack } fr
 import { chordLabel } from '../engine/drills/chartCells';
 import { acousticOnsets } from '../engine/drumAcoustic';
 import { segmentNotes } from '../engine/memory';
-import { bassPitchOpts } from '../engine/yin';
 import { inputLatency } from '../engine/latency';
 import { comparePhrase, heardOfPlayed, type PhraseResult } from '../engine/transcribe';
 import { DEGREE_NAMES, gradeDegrees, phraseByEar, phraseStars } from '../engine/transcribe';
@@ -38,6 +37,8 @@ import type { PieceInstrumentId } from '../engine/piece/instrument';
 import { pieceInstOfCourse } from '../engine/registry';
 import { PdfGuide, PdfGuideLink } from './PdfGuide';
 import { HeText } from './BidiText';
+import { courseKind, courseStored, profileOf } from '../engine/registry/owner';
+import { lowPitchOpts } from '../engine/yin';
 
 type Lang = 'he' | 'en';
 type T2 = { en: string; he: string };
@@ -530,8 +531,8 @@ function PlayAlong({ lang, settings, course, o, session, onSession, onFinish, on
           const tt = (performance.now() - zero) / 1000 - lat;
           if (tt >= -0.2) frames.push({ ...raw, t: tt });
         },
-        ...(course === 'drums' ? { bands: true } : {}),
-        ...(course === 'bass' ? bassPitchOpts() : {}),
+        ...(courseKind(course) === 'kit' ? { bands: true } : {}),
+        ...lowPitchOpts(profileOf(courseStored(course)).mic),
         ...(chordTrack ? { chroma: true } : {}),
       });
       const first = await Promise.race([ready.then(() => 'ok' as const), cap.then(() => 'done' as const)]);
@@ -556,9 +557,9 @@ function PlayAlong({ lang, settings, course, o, session, onSession, onFinish, on
     c.abort();
     // Onsets and notes on the song's clock.
     const toSong = (tt: number) => from + tt * speed;
-    const drumOns = course === 'drums' && frames.some((f) => f.bands) ? acousticOnsets(frames.map((f) => ({ t: f.t * 1000, bands: f.bands }))).map((a) => a.t / 1000) : null;
+    const drumOns = courseKind(course) === 'kit' && frames.some((f) => f.bands) ? acousticOnsets(frames.map((f) => ({ t: f.t * 1000, bands: f.bands }))).map((a) => a.t / 1000) : null;
     const onsets = (drumOns ?? takeOnsets(frames)).map(toSong);
-    const notes = course === 'drums' ? [] : segmentNotes(frames, { minSec: 0.08 }).map((n) => ({ midi: n.midi, start: toSong(n.start) }));
+    const notes = courseKind(course) === 'kit' ? [] : segmentNotes(frames, { minSec: 0.08 }).map((n) => ({ midi: n.midi, start: toSong(n.start) }));
     const chromaFrames = chordTrack ? frames.filter((f) => f.chroma).map((f) => ({ t: toSong(f.t), chroma: f.chroma })) : undefined;
     const g = gradePlayAlong({ start: S.start, end: S.end, speed, beats, notes: chordTrack ? null : line, chords: chordTrack }, { onsets, notes, frames: chromaFrames });
     setGrade(g);

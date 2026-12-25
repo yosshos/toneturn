@@ -281,24 +281,14 @@ const CONCERNS: Concern[] = [
       'engine/measure/readingRef.ts': 'generated measurements (tests/readingTier.test.ts writes it), one measured row per instrument with reading items; an instrument without one reads the piano\'s',
       'engine/measure/sim/realCatalogue.ts': 'simulation harness',
     },
-    // engine/ and storage/ are empty since 2026-12-24 (W6, engine half); what is left is the screens'
+    // engine/ and storage/ are empty since 2026-12-24 (W6, engine half); the ui half (2026-12-25) did the screens nobody else held. Left:
+    // the three big screens and the level test (next step), the pieces' files, icon drawings named after instruments (LineIcon), the partner
+    // page's own names (Depth) and, in recKeep, a band note's recorded voice, which is not the learner's instrument
     debt: {
-      'partner/Depth.tsx': 1, 'ui/App.tsx': 86, 'ui/Arcade.tsx': 5, 'ui/axisWriters.ts': 1, 'ui/Call5432.tsx': 1,
-      'ui/CaseShell.tsx': 3, 'ui/ChordBuilder.tsx': 3, 'ui/ClassicalLibrary.tsx': 1, 'ui/CoachTilt.tsx': 3,
-      'ui/CompCaller.tsx': 2, 'ui/dailyPlan.ts': 4, 'ui/drillAreas.ts': 1, 'ui/DrillCreator.tsx': 3, 'ui/Drills.tsx': 67,
-      'ui/drillSettings.ts': 2, 'ui/DrillTake.tsx': 25, 'ui/EarVocab.tsx': 1, 'ui/EnclosureTarget.tsx': 1,
-      'ui/encore/AudioRecord.tsx': 4, 'ui/encore/Challenge.tsx': 1, 'ui/encore/Encore.tsx': 1, 'ui/encore/EncoreToday.tsx': 1,
-      'ui/fakeTake.ts': 2, 'ui/Flight.tsx': 1, 'ui/GuideToneRunner.tsx': 1, 'ui/HearDrill.tsx': 1, 'ui/HearPlay.tsx': 6,
-      'ui/Highway.tsx': 1, 'ui/ImprovTranscript.tsx': 1, 'ui/Instrument.tsx': 6, 'ui/itemRoutes.ts': 1,
-      'ui/keyIndexStore.ts': 1, 'ui/Lesson.tsx': 5, 'ui/levelTestMigrate.ts': 2, 'ui/LevelTestSummary.tsx': 1,
-      'ui/levelTestUnits.ts': 7, 'ui/levelTestWrite.ts': 5, 'ui/LevelUp.tsx': 1, 'ui/lickShared.tsx': 4, 'ui/LineIcon.tsx': 1,
-      'ui/LookPage.tsx': 1, 'ui/MySong.tsx': 4, 'ui/notationPrefs.ts': 1, 'ui/noteViewPref.ts': 5, 'ui/Opener.tsx': 1,
-      'ui/Path.tsx': 3, 'ui/pieceLinks.ts': 2, 'ui/Pieces.tsx': 2, 'ui/PracticeKeys.tsx': 6, 'ui/ProgressOverTime.tsx': 1,
-      'ui/ProgressOverview.tsx': 1, 'ui/recKeep.ts': 7, 'ui/ReharmStudio.tsx': 6, 'ui/Repertoire.tsx': 4, 'ui/RiffEcho.tsx': 3,
-      'ui/RubatoTake.tsx': 3, 'ui/Rush.tsx': 5, 'ui/ScaleRotation.tsx': 3, 'ui/SettingsScreen.tsx': 10, 'ui/SingAlong.tsx': 1,
-      'ui/SkillMap.tsx': 10, 'ui/snapshotInputs.ts': 1, 'ui/StyleChips.tsx': 1, 'ui/StyleTaster.tsx': 2, 'ui/TakeStaff.tsx': 1,
-      'ui/TeacherLoop.tsx': 1, 'ui/TeachPhrase.tsx': 2, 'ui/todayTech.ts': 14, 'ui/TranscribeCoach.tsx': 4, 'ui/Tuner.tsx': 2,
-      'ui/TuneUp.tsx': 3, 'ui/VocabLicks.tsx': 5, 'ui/Vocal.tsx': 1,
+      'partner/Depth.tsx': 1, 'ui/App.tsx': 86, 'ui/ClassicalLibrary.tsx': 1, 'ui/dailyPlan.ts': 4, 'ui/Drills.tsx': 67,
+      'ui/DrillTake.tsx': 25, 'ui/levelTestMigrate.ts': 2, 'ui/LevelTestSummary.tsx': 1, 'ui/levelTestUnits.ts': 7,
+      'ui/levelTestWrite.ts': 5, 'ui/LineIcon.tsx': 1, 'ui/pieceLinks.ts': 2, 'ui/Pieces.tsx': 2, 'ui/recKeep.ts': 4,
+      'ui/TranscribeCoach.tsx': 4,
     },
   },
   {

@@ -11,6 +11,7 @@ import { TierChips } from './TierChips';
 import { startTier, tierAllowed, tierDef, type DynName } from '../engine/gameTiers';
 import { piano } from './services';
 import { Icon } from './icons';
+import { BOUNDARY_DEFAULTS, neckCourse, profileOf } from '../engine/registry/owner';
 
 const TEXT = {
   en: {
@@ -154,7 +155,7 @@ export function TuneUp({ lang, settings, saved, onSave, onExit, onResult, best, 
   const [tier, setTier] = useState<DynName>(() => (sv?.tier && tierInfo && tierAllowed(tierInfo, sv.tier) ? sv.tier : tierInfo ? startTier(tierInfo) : 'pp'));
   const pair = useRef<StringPair | null>(null);
   // Final bass check: the bass course tunes the four bass strings.
-  const inst: TuneInst = settings.activeCourse === 'bass' ? 'bass' : 'guitar';
+  const inst: TuneInst = neckCourse(settings.activeCourse) ?? BOUNDARY_DEFAULTS.neckDefault;
   const rounds = useMemo(() => {
     if (!game) return [];
     const p = game.tier ? tierDef('tuneup', game.tier)?.params : undefined;
@@ -253,7 +254,7 @@ export function TuneUp({ lang, settings, saved, onSave, onExit, onResult, best, 
               ))}
             </ul>
             <a className="btn" href="#/tuner">
-              {inst === 'bass' ? tx.tunerBass : tx.tuner}
+              {profileOf(inst).bassLine ? tx.tunerBass : tx.tuner}
             </a>
           </section>
         }
@@ -279,7 +280,7 @@ export function TuneUp({ lang, settings, saved, onSave, onExit, onResult, best, 
       {phase === 'intro' && (
         <section className="g2-card">
           <TuneUpArt />
-          <p>{inst === 'bass' ? tx.blurbBass : tx.blurb}</p>
+          <p>{profileOf(inst).bassLine ? tx.blurbBass : tx.blurb}</p>
           <p className="g2-dim">{tx.headphones}</p>
           {tierInfo && !sv && <TierChips lang={lang} info={tierInfo} value={tier} onChange={setTier} game="tuneup" />}
           {!!best && (

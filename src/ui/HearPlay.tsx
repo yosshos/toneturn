@@ -11,7 +11,7 @@ import { listenNotes, type Heard } from './instCapture';
 import { midiName } from './Instrument';
 import { piano } from './services';
 import { TakeShell, type TakeCtx, type TakeGameCfg, type TakeLegend, type TakeOutcome, type TakePhase } from './TakeShell';
-import { BOUNDARY_DEFAULTS, neckCourse } from '../engine/registry/owner';
+import { BOUNDARY_DEFAULTS, courseKind, neckCourse, profileOf } from '../engine/registry/owner';
 import { countInBeats, countInClicks } from '../engine/drills/timeline';
 import { missWhy } from '../engine/diagnose/missWhy';
 import { notesSummary, verdictWord } from './TakeReview';
@@ -40,7 +40,7 @@ async function hearItem(c: { item: HearItem; save: TakeSave; signal: AbortSignal
 async function takeItem(c: TakeCtx<HearItem>): Promise<TakeOutcome | 'mic-error' | null> {
   const { item, save, signal, settings, lang } = c;
   const heard: Heard[] = [];
-  const bass = item.game === 'rootsear' || item.inst === 'bass';
+  const bass = item.game === 'rootsear' || profileOf(item.inst).bassLine;
   try {
     await piano.unlock();
   } catch {
@@ -142,12 +142,13 @@ const HEAR_LEGEND: TakeLegend = {
 };
 /** Play It Back on the course's instrument (owner 2026-11-14): keys, guitar or bass. */
 const playbackInstOf = (course: string | undefined): PlaybackInst => neckCourse(course) ?? BOUNDARY_DEFAULTS.soundCourseDefault;
-const PB_ON: Record<PlaybackInst, { en: string; he: string }> = {
+const PB_ON: { readonly [C in PlaybackInst]: { en: string; he: string } } = {
   keys: { en: 'on your keyboard (MIDI) or piano (microphone)', he: 'על הקלידים (MIDI) או על הפסנתר (מיקרופון)' },
   guitar: { en: 'on your guitar (microphone or MIDI)', he: 'על הגיטרה (מיקרופון או MIDI)' },
   bass: { en: 'on your bass (microphone or MIDI)', he: 'על הבס (מיקרופון או MIDI)' },
 };
 export function playbackCfg(inst: PlaybackInst): TakeGameCfg<HearItem> {
+  const onKeys = courseKind(inst) === 'keyboard';
   return {
     game: 'playback',
     className: 'playback',
@@ -159,16 +160,18 @@ export function playbackCfg(inst: PlaybackInst): TakeGameCfg<HearItem> {
       playing: { en: 'Your turn — play it', he: 'תורכם — נגנו' },
     },
     legend: HEAR_LEGEND,
-    inputs: inst === 'keys' ? ['midi', 'mic'] : ['mic', 'midi'],
-    defaultInput: () => (inst === 'keys' ? 'midi' : 'mic'),
+    inputs: onKeys ? ['midi', 'mic'] : ['mic', 'midi'],
+    defaultInput: () => (onKeys ? 'midi' : 'mic'),
     item: (s, i) => playbackItem(takeSeed(s, i), playbackLevelAt(s, i), inst),
     hear: (c) => hearItem(c),
     take: takeItem,
     board: (p) => <HearBoard {...p} />,
-    keyOf: (it) => ({ key: it.key, inst: inst === 'keys' ? 'piano' : inst }),
+    keyOf: (it) => ({ key: it.key, inst: neckCourse(inst) ?? BOUNDARY_DEFAULTS.instrumentDefault }),
   };
 }
 
+/** Whose take a run of roots is for a player of no neck: a bass line's. */
+const ROOTS_INST = 'bass';
 const ROOTS: TakeGameCfg<HearItem> = {
   game: 'rootsear',
   className: 'rootsear',
@@ -186,7 +189,7 @@ const ROOTS: TakeGameCfg<HearItem> = {
   hear: (c) => hearItem(c),
   take: takeItem,
   board: (p) => <HearBoard {...p} />,
-  keyOf: (it, settings) => ({ key: it.key, inst: settings.activeCourse === 'guitar' ? 'guitar' : 'bass' }),
+  keyOf: (it, settings) => ({ key: it.key, inst: neckCourse(settings.activeCourse) ?? ROOTS_INST }),
 };
 
 export function PlayItBack(p: GameScreenProps) {

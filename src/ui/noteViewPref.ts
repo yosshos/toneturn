@@ -2,16 +2,17 @@
 // player's general preference says "keyboard" — a piano keyboard under a guitar question is the wrong instrument.
 import type { NoteView } from '../engine/aids';
 import type { Settings } from '../storage/progress';
+import { chordsOnNeck, courseProfile, neckCourse, profileOf } from '../engine/registry/owner';
 
 export function noteViewsOf(s: Pick<Settings, 'noteViews' | 'activeCourse'>): NoteView[] {
   const v = s.noteViews ?? ['keyboard', 'staff'];
-  if (s.activeCourse !== 'guitar') return v;
+  if (!chordsOnNeck(courseProfile(s.activeCourse))) return v;
   return [...new Set(v.map((x): NoteView => (x === 'keyboard' ? 'tab' : x)))];
 }
 
 /** The instrument a player plays right now: the guitar / bass course's own, else the profile's. */
 export function courseInstrument(s: Pick<Settings, 'instrument' | 'activeCourse'>): Settings['instrument'] {
-  return s.activeCourse === 'guitar' || s.activeCourse === 'bass' ? s.activeCourse : s.instrument;
+  return neckCourse(s.activeCourse) ?? s.instrument;
 }
 
 /**
@@ -20,5 +21,5 @@ export function courseInstrument(s: Pick<Settings, 'instrument' | 'activeCourse'
  * (fretboard.noteAt: low E = 40, what the microphone hears) and is never shifted.
  */
 export function playedShift(inst: Settings['instrument'], surface: 'keys' | 'neck' | 'staff'): number {
-  return (inst === 'guitar' || inst === 'bass') && surface !== 'neck' ? 12 : 0;
+  return profileOf(inst).clef?.octave === -1 && surface !== 'neck' ? 12 : 0;
 }

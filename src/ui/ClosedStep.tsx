@@ -5,7 +5,7 @@
 
 import { useState } from 'react';
 import { closedSteps, opensWith, stepNames, type ClosedBy } from '../engine/needs';
-import { STEP_SUB, SUB_AREAS } from '../engine/subAreas';
+import { STEP_SUB, SUB_AREA } from '../engine/subAreas';
 import type { ItemState } from '../engine/drills/types';
 import { countNoun } from '../engine/plural';
 import { BidiText } from './BidiText';
@@ -122,7 +122,7 @@ export function RunOpens({ items, stepId, lang }: { items: Record<string, ItemSt
   const he = lang === 'he';
   if (opened.length) {
     const names = stepNames(opened);
-    const sub = SUB_AREAS.find((s) => s.id === STEP_SUB[opened[0]])?.name;
+    const sub = SUB_AREA[STEP_SUB[opened[0]]]?.name;
     return (
       <div className="cs-openline" data-run-opened={opened.join(' ')}>
         <span className="cs-g" aria-hidden="true">

@@ -65,6 +65,8 @@ export function courseKind(c: string | null | undefined): InstrumentDef['kind'] 
 export const courseTop = (c: string): number => (COURSE_DEFS as Partial<Record<string, CourseEntry>>)[c]?.topTier ?? 8;
 /** A course whose takes are sung. */
 export const singsIn = (c: string | null | undefined): boolean => courseProfile(c)?.counts.skill === 'singing';
+/** Chords are held and strummed on its neck (guitar): what a chord question, a chord box or a strummed answer asks. */
+export const chordsOnNeck = (p: InstrumentProfile | null): boolean => !!p?.neck && p.voices === 'many';
 /** The strings of an instrument on a neck (guitar, bass), or null. */
 export const neckOf = (v: string | null | undefined): NeckProfile | null => profileOf(v).neck;
 /** The neck a tuning belongs to; a bowed string's tuning (violin, viola, cello: no row yet) reads as the shared play-back
@@ -373,6 +375,9 @@ export function courseLick(c: string | null | undefined): LickInst | null {
 }
 /** A stored value that is a lick instrument (piano, guitar, bass, voice), or null. */
 export const lickStored = (v: string | null | undefined): LickInst | null => (v != null && LICK_KEYS.includes(v) ? (v as LickInst) : null);
+const LADDER_KEYS: readonly string[] = idsIn('inLadderInst');
+/** A stored value that has key ladders (piano, guitar, bass), or null. */
+export const ladderStored = (v: string | null | undefined): IdsIn<'inLadderInst'> | null => (v != null && LADDER_KEYS.includes(v) ? (v as IdsIn<'inLadderInst'>) : null);
 /** A stored value naming a main strings-on-neck instrument (guitar, bass), or null. */
 export function neckStored(v: string | null | undefined): NeckStored | null {
   const i = storedRow(v ?? undefined);

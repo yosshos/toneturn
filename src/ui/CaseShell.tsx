@@ -102,8 +102,8 @@ export function CaseShell<G extends string>({ cfg, lang, settings, saved, onSave
   const asked = useRef(0);
 
   const level = levelOf(tier);
-  const plays = cfg.inputFor(level) === 'keys';
-  const input: CaseInput = cfg.inputFor(run?.level ?? level) === 'keys' ? (run?.input === 'touch' ? 'touch' : run?.input === 'midi' ? 'midi' : keysInput) : 'choice';
+  const plays = cfg.inputFor(level) !== 'choice';
+  const input: CaseInput = cfg.inputFor(run?.level ?? level) !== 'choice' ? (run?.input === 'touch' ? 'touch' : run?.input === 'midi' ? 'midi' : keysInput) : 'choice';
 
   useEffect(() => {
     asked.current = performance.now();
@@ -112,7 +112,7 @@ export function CaseShell<G extends string>({ cfg, lang, settings, saved, onSave
   const begin = (resume: boolean) => {
     const d = tierDef(cfg.game, tier);
     const n = Number(d?.params?.run ?? d?.params?.cases ?? 8);
-    const inp = cfg.inputFor(level) === 'keys' ? keysInput : 'choice';
+    const inp = cfg.inputFor(level) !== 'choice' ? keysInput : 'choice';
     const r = resume && resumable ? resumable : newCaseRun(cfg.game, (Date.now() ^ Math.floor(Math.random() * 1e9)) >>> 0, tierInfo ? tier : 'pp', level, n, inp);
     prevBest.current = best ?? 0;
     keyLog.current = [];

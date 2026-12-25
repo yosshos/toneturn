@@ -9,7 +9,7 @@ import { subDrill } from '../engine/drills/stages';
 import { analyzeTake, expTimeMs } from '../engine/drills/analyze';
 import { analyzeGuitarTake } from '../engine/drills/guitarAnalyze';
 import { analyzeDrumTake, drumWindow, type DrumTakeHit } from '../engine/drills/drumAnalyze';
-import { isDrumDrill, isGuitarDrill } from '../engine/drills/events';
+import { onKit, onNeck } from '../engine/drills/events';
 
 type Pattern = 'clean' | 'near' | 'mixed' | 'weak' | 'as' | 'loudNote' | 'loud';
 /** DEV ONLY (SPEC-DIAGNOSTIC-FEEDBACK smoke tests): with `__fakeTake = 'as'`, the take plays `__fakeAs` (a spec patch:
@@ -73,7 +73,7 @@ export function fakeTake(drill: Drill, bpm: number, cal: DrillCalibration, patte
     // a keyboard's take (MIDI): the exact-match fast path is live on MIDI
     return { m: { ...analyzeTake(drill, bpm, played, cal), src: 'midi' }, played };
   }
-  if (isDrumDrill(drill)) {
+  if (onKit(drill)) {
     const hits: DrumTakeHit[] = [];
     // The early / late hits land just outside the drum timing window but inside its match window (1.6 × W), so they
     // are matched and marked early / late (a tick), never missed + extra.
@@ -113,7 +113,7 @@ export function fakeTake(drill: Drill, bpm: number, cal: DrillCalibration, patte
   // 'mixed' plays it 6% fast with a non-chord tone on every third beat, 'weak' leaves bars empty (dev screenshots only)
   if (drill.goal.stage) played.push(...fakeStageLine(drill, bpm, pattern));
   played.sort((a, b) => a.on - b.on);
-  return { m: isGuitarDrill(drill) ? analyzeGuitarTake(drill, bpm, played, cal) : analyzeTake(drill, bpm, played, cal), played };
+  return { m: onNeck(drill) ? analyzeGuitarTake(drill, bpm, played, cal) : analyzeTake(drill, bpm, played, cal), played };
 }
 
 function fakeStageLine(drill: Drill, bpm: number, pattern: Pattern): PlayedNote[] {

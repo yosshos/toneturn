@@ -12,6 +12,7 @@ import { sourcesOf } from './courseProgress';
 import { repSnapOf } from './repSnap';
 import { COURSES } from '../engine/courses';
 import { pieceInstOfCourse } from '../engine/repertoireArea';
+import { singsIn } from '../engine/registry/owner';
 
 /** SPEC-REPERTOIRE-READING §6.1: the teacher's repertoire and reading summary of the piece courses the player has. */
 function repSnaps(s: Settings, p: Progress): RecordExtra['rep'] {
@@ -39,7 +40,7 @@ function voiceLevels(p: Progress): Record<string, number> {
 export function snapshotExtra(s: Settings, p: Progress): RecordExtra {
   const earFacts = s.activeCourse === 'ear' ? s.pathFacts : s.pathFactsBy?.ear;
   const hasEar = (s.courses ?? ['ear']).includes('ear') || s.activeCourse === 'ear';
-  const voice = (s.courses ?? []).includes('voice') || s.activeCourse === 'voice' ? voiceLevels(p) : null;
+  const voice = [...(s.courses ?? []), s.activeCourse].some(singsIn) ? voiceLevels(p) : null;
   return {
     book: s.lickBook ? { own: s.lickBook.own, uses: s.lickBook.uses } : undefined,
     modeStats: s.rotationStats,

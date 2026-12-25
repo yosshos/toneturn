@@ -46,6 +46,7 @@ import { setDated } from '../engine/datedLog';
 import { NotationSettings } from './NotationSettings';
 import { HAND_SPAN_DEFAULT, HAND_SPAN_NAME, HAND_SPANS, type HandSpan } from '../engine/piece/accept';
 import { keyboardPiecesIn } from '../engine/registry';
+import { BOUNDARY_DEFAULTS, chordsOnNeck, courseProfile, neckCourse, neckStored } from '../engine/registry/owner';
 
 interface Props {
   t: Strings;
@@ -512,7 +513,7 @@ export function SettingsScreen({ t, settings: s, onChange, onBack, account, onIn
                           onChange={(answerSurface) => onChange({ answerSurface })}
                         />
                         <p className="field-hint">{t.answerOnHint}</p>
-                        {(s.instrument === 'guitar' || s.instrument === 'bass' || (s.noteViews ?? []).includes('tab')) && (
+                        {(neckStored(s.instrument) || (s.noteViews ?? []).includes('tab')) && (
                           <>
                             <label className="toggle-row">
                               <input type="checkbox" checked={!!s.leftHanded} onChange={(e) => onChange({ leftHanded: e.target.checked })} />
@@ -521,7 +522,7 @@ export function SettingsScreen({ t, settings: s, onChange, onBack, account, onIn
                             {(() => {
                               // Bass: 4-string, 5-string, 6-string or drop D (the bass-course drills follow it); guitar: its tunings.
                               // 0.64 (B12): the bass tuning is its own setting (bassTuning); the guitar keeps `tuning`.
-                              const neck = s.instrument === 'bass' ? 'bass' : 'guitar';
+                              const neck = neckStored(s.instrument) ?? BOUNDARY_DEFAULTS.neckDefault;
                               const list = TUNINGS.filter((x) => x.instrument === neck);
                               const cur = neck === 'bass' ? bassTuningOf(s) : s.tuning;
                               const value = list.some((x) => x.id === cur) ? cur! : list[0].id;
@@ -539,7 +540,7 @@ export function SettingsScreen({ t, settings: s, onChange, onBack, account, onIn
                               );
                             })()}
                             {/* GUITAR_DEEPENING §5: the guitar course's add-ons, changeable here any time. */}
-                            {(s.activeCourse === 'guitar' || (s.courses ?? []).includes('guitar')) && (
+                            {[s.activeCourse, ...(s.courses ?? [])].some((c) => chordsOnNeck(courseProfile(c))) && (
                               <>
                                 {/* GUITAR_DEEPENING §8: the modelled guitar's voice (auto follows the guitar's styles, SPEC-STYLE-FOCUS). */}
                                 <label className="field-row">
@@ -1115,7 +1116,7 @@ function MidiPanel({ t, lang, pref, onPref, naming, s, onSettings }: { t: String
             <input type="checkbox" checked={!!s.midiPedalInvert} onChange={(e) => onSettings({ midiPedalInvert: e.target.checked })} data-pedal-invert="1" />
             <span>{he ? 'הפדל הפוך (לוחץ כשהוא למעלה)' : 'Pedal works backwards (reverse it)'}</span>
           </label>
-          {(s.activeCourse === 'guitar' || s.activeCourse === 'bass' || s.instrument === 'guitar' || s.instrument === 'bass') && (
+          {(neckCourse(s.activeCourse) || neckStored(s.instrument)) && (
             <>
               <Seg
                 label={GT.setChannels[lang]}
@@ -1179,7 +1180,7 @@ function SoundSetting({ t, s, onChange }: { t: Strings; s: Settings; onChange: (
     onChange({ sound: id });
     preview();
     // The guitar course keeps its guitar sound: the chosen piano sound is heard, then plays in the other courses.
-    if (s.activeCourse === 'guitar') setTimeout(() => void piano.setSound('guitar'), 2600);
+    if (chordsOnNeck(courseProfile(s.activeCourse))) setTimeout(() => void piano.setSound('guitar'), 2600);
   };
   // Listen without choosing (0.61): load that sound, play the preview, then return to the chosen one.
   const listen = async (id: string) => {
@@ -1191,7 +1192,7 @@ function SoundSetting({ t, s, onChange }: { t: Strings; s: Settings; onChange: (
     setBusy(null);
     if (!ok) return setFailed(true);
     preview();
-    setTimeout(() => void piano.setSound(s.activeCourse === 'guitar' ? 'guitar' : value), 2600);
+    setTimeout(() => void piano.setSound(chordsOnNeck(courseProfile(s.activeCourse)) ? 'guitar' : value), 2600);
   };
   // Preview: a short voicing then a line, soft and loud (so the dynamics are heard too).
   const preview = () =>

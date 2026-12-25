@@ -49,6 +49,7 @@ import { G2Head } from './Flight';
 import { useStudioFrame } from './GameCover';
 import { GameDebrief } from './session/GameDebrief';
 import { isTypingTarget } from './typingTarget';
+import { courseKind } from '../engine/registry/owner';
 
 /** A tier sets the level of each song chip (its levels in turn), the tempo and the pitch lanes (GAMES_TIERS_PLAN). */
 function withTier(o: HighwayOptions, t: DynName | undefined): HighwayOptions {
@@ -304,7 +305,7 @@ export function Highway({
   const reduced = useReducedMotion(settings);
   const useMidi = !!settings.midiInput;
   // 0.65: in the drums course the highway has kit lanes (hi-hat, snare, kick, tom, cymbal) played on the e-kit.
-  const drumsCourse = settings.activeCourse === 'drums';
+  const drumsCourse = courseKind(settings.activeCourse) === 'kit';
   const MODES: HighwayMode[] = drumsCourse ? ['kit', 'tap'] : ['tap', 'pitch'];
 
   const [opts, setOpts] = useState<HighwayOptions>(

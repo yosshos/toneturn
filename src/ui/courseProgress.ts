@@ -19,7 +19,7 @@ import { knownLevelsOf, registerKnownLevels, type KnownLevels } from '../engine/
 import { keySuggestRank } from '../engine/practice/keyRound';
 import type { KeysLeft } from '../engine/practice/keyState';
 import { areaWorking, subWorking, workingLevel, type WorkingRow } from '../engine/workingLevel';
-import { SUB_AREAS, SUB_SCOPE, type PianoAreaId, type PianoSubId } from '../engine/subAreas';
+import { SUB_COURSE, SUB_SCOPE, subAreasOf, type PianoAreaId, type PianoSubId } from '../engine/subAreas';
 import { withSelfPrior } from '../engine/selfPrior';
 
 export interface ProgressStores {
@@ -183,7 +183,7 @@ export function keySubGates(items: Progress['drillItems'], placed?: number | nul
   knownBusy = true;
   try {
     // the gates read the main track's own rows; every other track's V gates below (byTrack)
-    const v = courseView('keys', { ...sourcesOf({ drillItems: items, vocal: undefined }), ...(now !== undefined ? { now } : {}) });
+    const v = courseView(SUB_COURSE, { ...sourcesOf({ drillItems: items, vocal: undefined }), ...(now !== undefined ? { now } : {}) });
     const sub = new Map<PianoSubId, number | null>();
     const area = new Map<string, number | null>();
     const placedSub = new Map<PianoSubId, number>();
@@ -198,7 +198,7 @@ export function keySubGates(items: Progress['drillItems'], placed?: number | nul
     g = subGatesFrom({ subLevel: (s) => sub.get(s), areaLevel: (a: PianoAreaId) => area.get(a), placedSub: (s) => placedSub.get(s), placedRest: (s) => placedRest.get(s), placed: p });
     // SPEC-TRACKS §3, §5: a second track's V sub-areas open at that track's own level
     for (const t of (STORES.tracks ?? []).filter((x) => x !== (STORES.track ?? 'jazz'))) {
-      const vt = courseView('keys', { ...sourcesOf({ drillItems: items, vocal: undefined }), track: t, ...(now !== undefined ? { now } : {}) });
+      const vt = courseView(SUB_COURSE, { ...sourcesOf({ drillItems: items, vocal: undefined }), track: t, ...(now !== undefined ? { now } : {}) });
       const subT = new Map<PianoSubId, number | null>();
       const areaT = new Map<string, number | null>();
       for (const r of vt.areas) {
@@ -206,7 +206,7 @@ export function keySubGates(items: Progress['drillItems'], placed?: number | nul
         for (const [k, x] of Object.entries(r.subs ?? {})) subT.set(k as PianoSubId, x ?? null);
       }
       const gt = subGatesFrom({ subLevel: (s) => subT.get(s), areaLevel: (a: PianoAreaId) => areaT.get(a), placedSub: (s) => placedSub.get(s), placedRest: (s) => placedRest.get(s), placed: p });
-      g.byTrack = { ...(g.byTrack ?? {}), [t]: Object.fromEntries(SUB_AREAS.filter((s) => SUB_SCOPE[s.id].kind === 'V').map((s) => [s.id, gt[s.id]])) };
+      g.byTrack = { ...(g.byTrack ?? {}), [t]: Object.fromEntries(subAreasOf(SUB_COURSE).filter((s) => SUB_SCOPE[s.id].kind === 'V').map((s) => [s.id, gt[s.id]])) };
     }
   } catch {
     g = null;

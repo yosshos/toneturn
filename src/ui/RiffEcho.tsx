@@ -18,6 +18,7 @@ import { TierChips } from './TierChips';
 import { InputCheck, InputWatchdog } from './InputCheck';
 import { piano } from './services';
 import { GameDebrief } from './session/GameDebrief';
+import { courseKind, courseProfile } from '../engine/registry/owner';
 
 type Lang = 'he' | 'en';
 type Input = 'mic' | 'midi';
@@ -69,7 +70,7 @@ export function RiffEcho({ lang, settings, saved, onSave, onExit, onResult, best
   const inst = riffInstrument(settings.activeCourse);
   const resumable = isRiffSave(saved) ? saved : null;
   const [tier, setTier] = useState<DynName>(() => (resumable?.tier && tierInfo && tierAllowed(tierInfo, resumable.tier) ? resumable.tier : tierInfo ? startTier(tierInfo) : 'mp'));
-  const [input, setInput] = useState<Input>(inst === 'keys' ? 'midi' : 'mic');
+  const [input, setInput] = useState<Input>(courseKind(inst) === 'keyboard' ? 'midi' : 'mic');
   const [phase, setPhase] = useState<Phase>('setup');
   // Input check: the watchdog is armed when the riff's play phase begins.
   const [armAt, setArmAt] = useState(0);
@@ -172,7 +173,7 @@ export function RiffEcho({ lang, settings, saved, onSave, onExit, onResult, best
       ac.signal.addEventListener('abort', unsub, { once: true });
     } else {
       setPhase('open');
-      const tracker = new OnsetTracker({ minMidi: inst === 'bass' ? 26 : 38 });
+      const tracker = new OnsetTracker({ minMidi: courseProfile(inst)?.bassLine ? 26 : 38 });
       let capStart = 0;
       const lat = settings.micLatencyMs ?? MIC_PITCH_LAG_MS;
       const total = (c.endAt + 2) * 1000;
@@ -184,7 +185,7 @@ export function RiffEcho({ lang, settings, saved, onSave, onExit, onResult, best
             silenceMs: total + 4000,
             endSilenceMs: 1e9,
             hopMs: 20,
-            minHz: inst === 'bass' ? 35 : undefined,
+            minHz: courseProfile(inst)?.bassLine ? 35 : undefined,
             onCapturing: () => {
               capStart = performance.now();
               resolve(true);

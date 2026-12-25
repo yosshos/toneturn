@@ -26,6 +26,7 @@ import { axesOf, daTiltPlan, daTiltShareLine } from '../engine/dailyAllocation';
 import { tracksOf } from '../engine/trackRecord';
 import '../progress-time.css';
 import { countNoun } from '../engine/plural';
+import { courseProfile } from '../engine/registry/owner';
 
 type Lang = 'he' | 'en';
 
@@ -40,7 +41,7 @@ export function CoachTilt({ settings: s, starts, lang, course, today, weak, onSe
   const prev = s.aiTilt && s.aiTilt.week !== week ? s.aiTilt : null;
   const tilt = useMemo(() => (snaps ? proposeTilt({ snaps, today, course, stats: s.rotationStats, prev }) : null), [snaps, today, course, s.rotationStats, prev?.week]); // eslint-disable-line react-hooks/exhaustive-deps
   const nudge = useMemo(() => tasterNudge(s, course, today, weak), [s.styleTaste, s.styleFocus, course, today, weak]); // eslint-disable-line react-hooks/exhaustive-deps
-  const tier = useMemo(() => (course === 'keys' || course === 'guitar' || course === 'bass' ? matrixTierOf(s, drillSettingsOf(s), {}, starts) : 2), [course, s.courseStart, starts]); // eslint-disable-line react-hooks/exhaustive-deps
+  const tier = useMemo(() => (courseProfile(course)?.keySession ? matrixTierOf(s, drillSettingsOf(s), {}, starts) : 2), [course, s.courseStart, starts]); // eslint-disable-line react-hooks/exhaustive-deps
   const base = 1 - (tier <= 1 ? DAY_SHARES.techBeginner : DAY_SHARES.tech);
   // owner 2026-12-11: on the new daily plan the tilt moves the Technique / Improvisation time (dailyAllocation
   // daTiltPlan / allocate); the card speaks of that pair's shares. A track record without both areas (classical-only piano) has nothing to tilt.

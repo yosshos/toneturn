@@ -5,10 +5,10 @@
 
 import type { CourseId } from '../engine/courses';
 import { areaName, areaOf, areasOf } from '../engine/areaMap';
-import { BOUNDARY_DEFAULTS } from '../engine/registry/owner';
 import type { CourseWith, HubInst } from '../engine/registry';
 import type { TrackId } from '../engine/styles';
 import { hasTracks, soleTrack } from '../engine/tracks';
+import { storedCourse } from '../engine/registry/owner';
 
 type L = { en: string; he: string };
 export type DrillInst = HubInst;
@@ -35,8 +35,7 @@ export const drillsBlurb = (course: DrillCourse | 'voice', tracks?: readonly Tra
   return (only && DRILLS_BLURB_TRACK[only]) || DRILLS_BLURB[course];
 };
 
-const COURSE_OF: Record<DrillInst, DrillCourse> = { piano: 'keys', guitar: 'guitar', bass: 'bass', drums: 'drums' };
-export const drillCourseOf = (inst: DrillInst | undefined): DrillCourse => COURSE_OF[inst ?? 'piano'] ?? BOUNDARY_DEFAULTS.drillCourseDefault;
+export const drillCourseOf = (inst: DrillInst | undefined): DrillCourse => storedCourse(inst) as DrillCourse;
 
 /**
  * The skill-map area a family's chip sits under: the family's area in the area map (SKILLS-FIX §2.2; tunes, gigs, pop

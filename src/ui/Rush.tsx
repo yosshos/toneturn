@@ -45,6 +45,7 @@ import { judgeStrum } from '../engine/chordFinder';
 import { useStrums } from './strumListen';
 import { Icon } from './icons';
 import { isTypingTarget } from './typingTarget';
+import { chordsOnNeck, courseKind, courseProfile } from '../engine/registry/owner';
 
 type Lang = 'he' | 'en';
 type Bi = { en: string; he: string };
@@ -161,9 +162,9 @@ export function Rush({ lang, settings, mode, saved, onSave, onExit, onResult, be
 
   const [stage, setStage] = useState<'setup' | 'play' | 'over'>('setup');
   // Note Rush in the bass course starts on the bass clef (level 2).
-  const [startLevel, setStartLevel] = useState(mode === 'note' && settings.activeCourse === 'bass' ? 2 : 1);
+  const [startLevel, setStartLevel] = useState(mode === 'note' && courseProfile(settings.activeCourse)?.bassLine ? 2 : 1);
   // The course's own instrument first: chords on the neck in the guitar course, on the keys in the piano course.
-  const [picture, setPicture] = useState<RushPicture>(settings.activeCourse === 'guitar' ? 'neck' : settings.activeCourse === 'keys' ? 'keys' : 'mixed');
+  const [picture, setPicture] = useState<RushPicture>(chordsOnNeck(courseProfile(settings.activeCourse)) ? 'neck' : courseKind(settings.activeCourse) === 'keyboard' ? 'keys' : 'mixed');
   // Played Chord Rush (guitar course): its own ladder, no level tiers.
   const played = isPlayed({ mode, picture });
   const shownLadder = played ? ladderOf({ mode, picture }) : ladder;
@@ -250,7 +251,7 @@ export function Rush({ lang, settings, mode, saved, onSave, onExit, onResult, be
   const tierRungs = () => {
     const rs = tierDef(`rush-${mode}`, tier)?.rungs ?? [];
     // Note Rush in the bass course: its first tier reads the bass clef.
-    return mode === 'note' && settings.activeCourse === 'bass' && tier === 'pp' ? [{ topic: 'note-reading', level: 2 }] : rs;
+    return mode === 'note' && courseProfile(settings.activeCourse)?.bassLine && tier === 'pp' ? [{ topic: 'note-reading', level: 2 }] : rs;
   };
   const startNew = () =>
     begin(newRush({ mode, seed: (Date.now() ^ Math.floor(Math.random() * 1e9)) >>> 0, startLevel: tierInfo && !played ? 1 : Math.min(startLevel, shownLadder.length), picture: mode === 'chord' ? picture : undefined, tuning: tuningId, ...(tierInfo && !played ? { tier, rungs: tierRungs() } : {}) }));
@@ -381,7 +382,7 @@ export function Rush({ lang, settings, mode, saved, onSave, onExit, onResult, be
             <fieldset className="rush-field">
               <legend>{tx(T.picture, lang)}</legend>
               <div className="rush-seg" role="radiogroup">
-                {(['keys', 'staff', 'neck', 'mixed', ...(settings.activeCourse === 'guitar' ? ['play'] : [])] as RushPicture[]).map((p) => (
+                {(['keys', 'staff', 'neck', 'mixed', ...(chordsOnNeck(courseProfile(settings.activeCourse)) ? ['play'] : [])] as RushPicture[]).map((p) => (
                   <button key={p} type="button" role="radio" aria-checked={picture === p} className={`rush-opt ${picture === p ? 'on' : ''}`} onClick={() => setPicture(p)} data-picture={p}>
                     {tx(T.pics[p], lang)}
                   </button>

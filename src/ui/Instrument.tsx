@@ -22,6 +22,7 @@ import { OPEN_QUALITIES, heardMidis, judgeStrum } from '../engine/chordFinder';
 import { useStrums } from './strumListen';
 import { Icon } from './icons';
 import { GT } from '../i18n/guitarText';
+import { chordsOnNeck, courseKind, neckStored, profileOf, singsOn } from '../engine/registry/owner';
 
 type Lang = 'he' | 'en';
 const T = {
@@ -284,9 +285,9 @@ export function boxOfNotes(notes: { string?: number; fret?: number; finger?: num
 /** A choice question's picture: neck, chord box or keys (spec AE). */
 export function DiagramView({ d: d0, settings }: { d: Diagram; settings: Settings }) {
   // B12: bass diagrams on the player's bass tuning (5 / 6-string, drop D); the dots, written for EADG, keep their pitch.
-  const bassTu = d0.instrument === 'bass' ? tuningById(bassTuningOf(settings) ?? 'bass') : null;
+  const bassTu = profileOf(d0.instrument).bassLine ? tuningById(bassTuningOf(settings) ?? 'bass') : null;
   const d: Diagram = bassTu && d0.dots ? { ...d0, dots: remapDots(defaultTuning('bass'), bassTu, d0.dots) } : d0;
-  const tuning = bassTu ?? (d.instrument ? (d.instrument === 'guitar' ? tuningById(settings.tuning) : defaultTuning(d.instrument)) : tuningById(neckTuningOf(settings)));
+  const tuning = bassTu ?? (d.instrument ? (neckStored(d.instrument) ? tuningById(settings.tuning) : defaultTuning(d.instrument)) : tuningById(neckTuningOf(settings)));
   if (d.kind === 'box') return <ChordBox d={d} tuning={tuning} leftHanded={settings.leftHanded} />;
   if (d.kind === 'keys') return <KeysPad marks={(d.midis ?? []).map((m) => ({ m, tone: 'given' }))} lo={Math.min(48, ...(d.midis ?? [60]))} hi={Math.max(72, ...(d.midis ?? [60]))} />;
   const frets = (d.dots ?? []).map((p) => p.fret);
@@ -560,7 +561,7 @@ export function surfaceFor(q: PlaceQuestion, s: Settings): PlaceSurface {
 }
 
 function neckTuning(q: PlaceQuestion, s: Settings): Tuning {
-  const inst = (q.instrument && q.instrument !== 'keys' ? q.instrument : courseInstrumentOf(s) === 'bass' ? 'bass' : s.instrument === 'strings' ? 'violin' : 'guitar') as NeckInstrument;
+  const inst = (q.instrument && courseKind(q.instrument) !== 'keyboard' ? q.instrument : profileOf(courseInstrumentOf(s)).bassLine ? 'bass' : s.instrument === 'strings' ? 'violin' : 'guitar') as NeckInstrument;
   // Topic items are written for standard tuning (guitar) and EADG (bass); the player's tuning is for the views only.
   return defaultTuning(inst);
 }
@@ -604,7 +605,7 @@ export function PlaceSurfaceView({ q, settings, lang, disabled, onSubmit, result
   // Owner 2026-11-13: a chord question on the keys could only be answered with the mouse. With MIDI on, the keys are
   // always live (no button) for chords and lines alike; a full answer submits itself.
   const midiLive = !disabled && !!settings.midiInput;
-  const canPlay = !disabled && q.as === 'seq' && !settings.midiInput && (sung || (!!inst && inst !== 'voice'));
+  const canPlay = !disabled && q.as === 'seq' && !settings.midiInput && (sung || (!!inst && !singsOn(inst)));
   const [playing, setPlaying] = useState(false);
   const addRef = useRef(add);
   addRef.current = add;
@@ -685,7 +686,7 @@ export function PlaceSurfaceView({ q, settings, lang, disabled, onSubmit, result
   // GUITAR_DEEPENING §6: a chord on the neck (a set of 3+ notes) can be answered by strumming it — the closed-set
   // recognizer decides whether the asked chord sounded (any voicing; an inversion question checks the bass too).
   const target = useMemo(() => (q.as === 'set' && q.target.length >= 3 ? readChord(q.target, { exact: OPEN_QUALITIES }) : null), [q]);
-  const canStrum = !disabled && surface === 'neck' && !!target && inst === 'guitar' && !settings.midiInput;
+  const canStrum = !disabled && surface === 'neck' && !!target && chordsOnNeck(profileOf(inst)) && !settings.midiInput;
   const needBass = /inversion|root position|היפוך|מצב יסודי/.test(q.ask.en + q.ask.he) && !/any inversion|כל היפוך/.test(q.ask.en + q.ask.he);
   const [strumming, setStrumming] = useState(false);
   const [strumMsg, setStrumMsg] = useState<'again' | 'mic' | null>(null);

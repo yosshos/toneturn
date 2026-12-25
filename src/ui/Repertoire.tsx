@@ -60,6 +60,7 @@ import { localDayOf } from '../engine/localDay';
 
 import { TunePage, type TuneCtx } from './TunePage';
 import { standardById } from '../engine/standardsLib';
+import { chordsOnNeck, courseKind, courseProfile } from '../engine/registry/owner';
 
 
 type Lang = 'he' | 'en';
@@ -786,9 +787,9 @@ function actionLabel(a: PieceAction, course: CourseId, ref: LibEntry['ref']): Bi
     case 'melody':
       return a.mode === 'ear' ? { en: 'Learn the melody by ear', he: 'ללמוד את המנגינה בשמיעה' } : { en: 'Learn the melody from the page', he: 'ללמוד את המנגינה מהתווים' };
     case 'comp':
-      if (ref.kind === 'tune' && course === 'drums') return { en: 'Play its song form with the band', he: 'לנגן את מבנה השיר עם הלהקה' };
-      if (ref.kind === 'tune' && course === 'guitar') return { en: 'Strum the chords', he: 'לפרוט את האקורדים' };
-      return course === 'bass' ? { en: 'Comp it: walk the changes', he: 'ללוות: בס מהלך' } : { en: 'Comp it', he: 'ללוות אותו' };
+      if (ref.kind === 'tune' && courseKind(course) === 'kit') return { en: 'Play its song form with the band', he: 'לנגן את מבנה השיר עם הלהקה' };
+      if (ref.kind === 'tune' && chordsOnNeck(courseProfile(course))) return { en: 'Strum the chords', he: 'לפרוט את האקורדים' };
+      return courseProfile(course)?.bassLine ? { en: 'Comp it: walk the changes', he: 'ללוות: בס מהלך' } : { en: 'Comp it', he: 'ללוות אותו' };
     case 'voicings':
       return { en: 'Its voicings', he: 'הווייסינגים שלו' };
     case 'transcribe':
@@ -904,7 +905,7 @@ function PiecePage(props: RepertoireProps & { entry: LibEntry; status: ItemStatu
                 <bdi dir="ltr">{KEY_NAME[k.root] + (k.minor ? 'm' : '')}</bdi>
               </button>
             ))}
-            {course === 'keys' && (
+            {courseKind(course) === 'keyboard' && (
               <button className="chip" onClick={() => props.onAction(entry, { k: 'voicings' })} data-rep-tech-voicings="1">
                 {actionLabel({ k: 'voicings' }, course, entry.ref)[lang]}
               </button>

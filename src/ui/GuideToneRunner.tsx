@@ -18,6 +18,7 @@ import { GameDebrief } from './session/GameDebrief';
 import { IsoMix } from './Iso';
 import { BeatDots, InputPick, JAZZ_CLICK, Sym, WhyLine, bandEvents, clickTimeline, defaultInput, instOf } from './NewGameBits';
 import { clickNotice } from '../engine/drills/timeline';
+import { profileOf } from '../engine/registry/owner';
 
 const TX = {
   en: {
@@ -155,7 +156,7 @@ export function GuideToneRunner({ lang, settings, saved, onSave, onExit, onResul
     };
     if (input === 'mic') setPhase('open');
     const ok = await listenNotes(a.signal, input, settings, heard, {
-      bass: instOf(settings) === 'bass',
+      bass: profileOf(instOf(settings)).bassLine,
       maxMs: 600_000,
       onNote: (h) => {
         if (ended || a.signal.aborted) return;

@@ -76,6 +76,7 @@ import { studioShareCardSvg, svgToPng } from '../studio/shareCard';
 import { EncoreHead } from '../EncoreHead';
 import { INSTRUMENT_NAME } from '../../engine/instrumentRanges';
 import { countNoun } from '../../engine/plural';
+import { singsOn } from '../../engine/registry/owner';
 
 const L = (lang: Lang, en: string, he: string) => (lang === 'he' ? he : en);
 const mod = (n: number) => ((n % 12) + 12) % 12;
@@ -299,7 +300,7 @@ function ShareSheet({ lang, settings, onSettings, head, phraseId }: ChallengePro
   const [title, setTitle] = useState(() => (l ? T(l.name, lang) : ''));
   const auto = l ? shareLevel(l) : 1;
   const [level, setLevel] = useState(auto);
-  const [style, setStyle] = useState<Style | null>(() => (l ? (DEFAULT_STYLE[l.ctx] ?? (l.instrument === 'voice' ? 'voice' : null)) : null));
+  const [style, setStyle] = useState<Style | null>(() => (l ? (DEFAULT_STYLE[l.ctx] ?? (singsOn(l.instrument) ? 'voice' : null)) : null));
   const [vis, setVis] = useState<Visibility>('friends');
   const [attested, setAttested] = useState(false);
   const [audio, setAudio] = useState(false);

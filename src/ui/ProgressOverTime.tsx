@@ -27,6 +27,7 @@ import { RangePicker, useProgressRange } from './kit/charts/RangePicker';
 import { rangeDays } from '../engine/progressTime';
 import { weekStartOf } from '../engine/streak';
 import { MAJOR_KEY_NAMES } from '../engine/keyNames';
+import { courseStored } from '../engine/registry/owner';
 
 /** What the projection needs (the app builds the matrix the same way the key screen does). */
 export interface ProjectionInput {
@@ -172,7 +173,7 @@ const writeFrame = (f: Frame) => {
 /** The Ear course's areas and the instrument courses' own (an instrument course shows only its sections and the licks). */
 export const ownArea = (course: string | undefined) => (a: string): boolean => {
   if (course === 'ear') return a.startsWith('ear:');
-  if (course && ['keys', 'guitar', 'bass', 'drums'].includes(course)) return a === 'lick' || a.startsWith(`${course}:`);
+  if (courseStored(course)) return a === 'lick' || a.startsWith(`${course}:`);
   return !a.startsWith('ear:');
 };
 

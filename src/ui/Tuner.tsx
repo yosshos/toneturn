@@ -12,6 +12,7 @@ import { piano } from './services';
 import type { AccessError } from '../game/adapters';
 import { Icon } from './icons';
 import { ReportButton } from './ReportProblem';
+import { neckStored } from '../engine/registry/owner';
 
 type Lang = 'he' | 'en';
 const TX = {
@@ -26,7 +27,7 @@ export function Tuner({ lang, settings, onChange, onBack }: { lang: Lang; settin
   const tx = TX[lang];
   // idle work (idleWork.ts) waits while the tuner listens
   useEffect(() => holdPracticeScreen(), []);
-  const preset = presetById(settings.tunerPreset ?? (courseInstrumentOf(settings) === 'bass' ? 'bass' : courseInstrumentOf(settings) === 'guitar' ? 'guitar' : 'chromatic'));
+  const preset = presetById(settings.tunerPreset ?? (neckStored(courseInstrumentOf(settings)) ?? 'chromatic'));
   const a4 = settings.a4 ?? 440;
   const sol = settings.naming === 'solfege' || (settings.naming === 'auto' && lang === 'he');
   const [lock, setLock] = useState<number | null>(null);

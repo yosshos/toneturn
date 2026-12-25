@@ -35,6 +35,7 @@ import { creditTold } from '../engine/piece/creditSeen';
 import { segsNode } from './PieceCredit';
 import { trackName } from './TrackParts';
 import '../progress-levels.css';
+import { courseTop } from '../engine/registry/owner';
 
 const SEEN_KEY = 'tt.levelUpSeen';
 function seenIds(): Set<string> {
@@ -276,7 +277,7 @@ export function LevelUpMoment({ records, lang, onContinue, alsoBadges = [], xp }
             <AreaLeftLine course={lead.course} area={lead.area} left={left} lang={lang} />
           </p>
         )}
-        {!lead.sub && lead.to < (lead.course === 'voice' ? 7 : 8) && (
+        {!lead.sub && lead.to < courseTop(lead.course) && (
           <p className="lu-line">
             <LevelText k="nextLevel" lang={lang} vars={{ n: lead.to + 1 }} />
           </p>

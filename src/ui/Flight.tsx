@@ -42,6 +42,7 @@ import { Icon } from './icons';
 import { CoverHero, docLang, HudSegs, useGameFrame } from './GameCover';
 import { isTypingTarget } from './typingTarget';
 import { listenLoop } from './listenLoop';
+import { singsOn } from '../engine/registry/owner';
 
 export type Game2 = 'flight' | 'pitch-memory' | 'name-tune' | 'tune-up';
 export interface Game2Result {
@@ -230,7 +231,7 @@ function cssVar(name: string, fallback: string) {
 export function Flight({ lang, settings, saved, onSave, onExit, onResult, best, tier: tierInfo }: Game2Props) {
   const tx = TEXT[lang];
   const calm = prefersCalm(settings);
-  const input = settings.midiInput ? 'midi' : settings.instrument && settings.instrument !== 'voice' ? 'instrument' : 'voice';
+  const input = settings.midiInput ? 'midi' : settings.instrument && !singsOn(settings.instrument) ? 'instrument' : 'voice';
   const range = useMemo(() => flightRange(settings.voiceRange ?? null, input), [settings.voiceRange, input]);
   const cp = isCheckpoint(saved) ? saved : null;
 

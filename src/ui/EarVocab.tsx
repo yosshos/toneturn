@@ -10,7 +10,6 @@ import type { NoteEvent } from '../engine/lesson';
 import type { RatingEvent } from '../engine/rating';
 import { lickDrill, lickSound, type Lick, type LickInstrument } from '../engine/licks';
 import { channelProfile } from '../engine/drills/channel';
-import { courseOfInstrument } from '../engine/channelPlan';
 import { courseFamilies } from '../engine/areaMap';
 import { combinedSentence, findEvents, gradeFind, learnedChannel, learnedLicks, passage, pickPair, sentenceChannel, sentenceDebrief, transposePlan, type FindResult, type Joined } from '../engine/earVocab';
 import { piano } from './services';
@@ -20,6 +19,7 @@ import { TakeButton } from './kit/exercise';
 import { BeatDots } from './NewGameBits';
 import { kName } from './encore/bits';
 import { clickRun, countInBeats } from '../engine/drills/timeline';
+import { storedCourse } from '../engine/registry/owner';
 
 type Lang = 'he' | 'en';
 type Tab = 'sentence' | 'find' | 'transpose';
@@ -94,7 +94,7 @@ function SentencePanel({ lang, learned, items, inst, dayKey, opts, seed, onSeed,
   if (!pair) return <p className="field-hint" data-ev-locked="sentence">{tx.needTwo}</p>;
   const [a, b] = pair;
   const ca = learnedChannel(items, a), cb = learnedChannel(items, b);
-  const prof = channelProfile(items, {}, courseFamilies(courseOfInstrument(inst === 'voice' ? 'piano' : inst))); // this instrument's takes only (AUDIT-SKILL-MAP F7)
+  const prof = channelProfile(items, {}, courseFamilies(storedCourse(inst))); // this instrument's takes only (AUDIT-SKILL-MAP F7)
   const weak = prof.ear !== null && prof.reading !== null ? (prof.ear < prof.reading ? 'ear' : 'reading') : null;
   const ch = sentenceChannel(ca, cb, weak);
   const why = ca === 'page' && cb === 'page' ? tx.byEarNow : ca === 'ear' && cb === 'ear' ? tx.pageNow : ch === 'ear' ? tx.mixedEar : tx.mixedPage;

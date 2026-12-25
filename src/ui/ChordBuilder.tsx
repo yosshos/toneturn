@@ -20,6 +20,7 @@ import { piano } from './services';
 import { useStrums } from './strumListen';
 import { Icon } from './icons';
 import { ReportButton } from './ReportProblem';
+import { chordsOnNeck, courseProfile } from '../engine/registry/owner';
 
 type Lang = 'he' | 'en';
 const STD = TUNINGS[0];
@@ -91,7 +92,7 @@ function ChordPane({ lang, settings, course }: { lang: Lang; settings: Settings;
   // On the neck: one fret per string (string → fret), as a guitarist would hold it.
   const [neck, setNeck] = useState<Record<number, number>>({});
   const picked = useMemo(() => buildChord(root, quality), [root, quality]);
-  const tapOnNeck = mode === 'tap' && course === 'guitar';
+  const tapOnNeck = mode === 'tap' && chordsOnNeck(courseProfile(course));
   const neckNotes = Object.entries(neck).map(([str, f]) => noteAt(STD, Number(str), f));
   const notes = mode === 'pick' ? picked : [...(tapOnNeck ? neckNotes : tapped)].sort((a, b) => a - b);
   const named = mode === 'pick' ? { root, quality } : notes.length >= 2 ? readChord(notes, { exact: BUILD_QUALITIES }) : null;
@@ -179,6 +180,7 @@ function ChordPane({ lang, settings, course }: { lang: Lang; settings: Settings;
 // ───────────────────────────── cadence ─────────────────────────────
 
 function CadencePane({ lang, settings, course, onResult }: { lang: Lang; settings: Settings; course: 'keys' | 'guitar'; onResult: (r: { score: number; detail: Record<string, unknown> }) => void }) {
+  const strums = chordsOnNeck(courseProfile(course));
   const tx = (k: keyof typeof TX) => TX[k][lang];
   const [tonic, setTonic] = useState(0);
   const [minor, setMinor] = useState(false);
@@ -283,13 +285,13 @@ function CadencePane({ lang, settings, course, onResult }: { lang: Lang; setting
           return (
             <div key={k} className={`cb-card ${st}`} data-cb-state={st || 'idle'}>
               <b>{c.symbol}</b>
-              {course === 'guitar' && c.shape ? (
+              {strums && c.shape ? (
                 <ChordBox d={{ kind: 'box', instrument: 'guitar', ...c.shape.box, frets: Math.max(4, Math.max(0, ...c.shape.box.dots.map((d) => d.fret)) - c.shape.box.baseFret + 1) }} tuning={STD} leftHanded={settings.leftHanded} />
               ) : (
                 <KeysPad lo={53} hi={76} marks={c.upper.map((m) => ({ m, tone: 'mine' }))} />
               )}
               <small>
-                {course === 'guitar' ? (
+                {strums ? (
                   <KeysMini upper={c.upper} />
                 ) : (
                   <>

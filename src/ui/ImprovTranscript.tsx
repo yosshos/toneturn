@@ -924,7 +924,7 @@ export interface SentPhrase {
   key: number;
   keepsOut: { bar: number; midi: number }[];
   twoHands: boolean;
-  onKeys: (all: boolean) => void;
+  onAllKeys: (all: boolean) => void;
   onFix: () => void;
   onNow: () => void;
 }
@@ -975,7 +975,7 @@ export const encoreSender =
       key: home,
       keepsOut: e.keepsOut,
       twoHands: e.twoHands,
-      onKeys: (all) => phrases.save(withKeys(e.lick, all, home)),
+      onAllKeys: (all) => phrases.save(withKeys(e.lick, all, home)),
       onFix: () => (phrases.drop(e.lick.id), (location.hash = encoreHashFor(takeId, e.span))),
       onNow: () => (location.hash = `#/encore/run/${e.lick.id}~${home}`),
     };
@@ -1372,7 +1372,7 @@ export function TakeTranscript({
               )}
             </dd>
           </dl>
-          <Toggle checked={all12} onChange={(v) => (setAll12(v), sent.onKeys(v))} label={tx('keys12', lang)} hint={tx('keys12h', lang)} data-tx-keys="1" />
+          <Toggle checked={all12} onChange={(v) => (setAll12(v), sent.onAllKeys(v))} label={tx('keys12', lang)} hint={tx('keys12h', lang)} data-tx-keys="1" />
           <Tap className="tx-back" onClick={() => (setSent(null), setSelecting(false), setSel(null))} data-tx-back="1">
             {tx('backTake', lang)}
           </Tap>

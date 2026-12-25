@@ -102,6 +102,7 @@ import { SessionOffNote } from './CrossCredit';
 import { endSitting, noteAudience } from './dayCreditStore';
 import { sungCountIn } from '../engine/singPulse';
 import { countInEvents } from '../engine/drills/timeline';
+import { singsOn } from '../engine/registry/owner';
 
 const fill = (s: string, v: Record<string, string | number>) => Object.entries(v).reduce((a, [k, x]) => a.replaceAll(`{${k}}`, String(x)), s);
 
@@ -231,7 +232,7 @@ const HOLD_KINDS: VocalItem['kind'][] = ['hold', 'straight', 'vibrato-delayed', 
 /** A take at or above this reads as strong: no correction line, no "Why?". */
 const STRONG = 0.8;
 
-const isInstrument = (s: Settings) => !!s.instrument && s.instrument !== 'voice';
+const isInstrument = (s: Settings) => !!s.instrument && !singsOn(s.instrument);
 
 /** Sung passages from memory: scales, melodies, leaps, rhythmic lines (reference requests count, spec P.9). */
 const memoryItem = (it: VocalItem) => ['scale', 'melody', 'leap', 'rhythmic'].includes(it.kind);

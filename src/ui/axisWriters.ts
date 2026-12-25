@@ -31,6 +31,7 @@ import { startPieceStores } from './pieceProgress';
 import { improvMode } from '../engine/workout2';
 import { store } from './services';
 import { ensureVoiceLegacy } from './voiceLegacy';
+import { singsIn } from '../engine/registry/owner';
 
 const DEVICE_KEY = 'tt.axisDevice';
 let DEVICE: string | null = null;
@@ -145,7 +146,7 @@ export async function markSubUpsShown(records: readonly LevelUp[]): Promise<void
  */
 export async function writeAxisSession(course: CourseId, opts: { improvGated?: boolean; silent?: boolean } = {}): Promise<{ progress: Progress; result: AxisWriteResult; changed: boolean }> {
   // SPEC-VOICE-2 §6 item 3: the one-time legacy records are in before the voice course's first write (its silent seed)
-  if (course === 'voice') await ensureVoiceLegacy();
+  if (singsIn(course)) await ensureVoiceLegacy();
   const p = await store.loadProgress();
   const now = new Date();
   const takes = takesOf(p);

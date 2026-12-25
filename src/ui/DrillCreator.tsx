@@ -19,7 +19,6 @@ import {
   guitarTonic,
   handsModeOf,
   handsOfMode,
-  isGuitarCustom,
   parseRow,
   pitchToDegree,
   presetDrill,
@@ -49,6 +48,8 @@ import { useHasMidi } from './useHasMidi';
 import { Icon } from './icons';
 import type { IdsIn } from '../engine/registry';
 import { notchUnder } from '../engine/tempo/start';
+import { instField, profileOf } from '../engine/registry/owner';
+import { customOnNeck } from '../engine/drills/custom';
 
 type Lang = 'he' | 'en';
 export type Inst = IdsIn<'inDrillCreatorInst'>;
@@ -265,8 +266,7 @@ type Opts = Omit<CustomDrill, 'pattern' | 'marks' | 'lh' | 'lhMarks'>;
 /** The editable state of a drill: options + the two rows as text. */
 function initial(edit: CustomDrill | undefined, inst: Inst, lang: Lang): { o: Opts; rh: string; lh: string } {
   if (!edit) {
-    const o: Opts = { id: `c${Date.now().toString(36)}`, name: '', scale: 'major', sequenceSteps: 2, hands: 'R', createdAt: new Date().toISOString(), v: 2, handsMode: 'R', direction: 'updown' };
-    if (inst !== 'piano') o.instrument = inst;
+    const o: Opts = { id: `c${Date.now().toString(36)}`, name: '', scale: 'major', sequenceSteps: 2, hands: 'R', createdAt: new Date().toISOString(), v: 2, handsMode: 'R', direction: 'updown', ...instField(inst) };
     return { o, rh: '1/8 2 3 4 5 4 3 2', lh: '1/2 5' };
   }
   let src = edit;
@@ -298,7 +298,7 @@ export function DrillCreator({ lang, edit, onSave, onDelete, onTry, instrument, 
   const order: KeyOrder = settings?.keyOrder ?? 'fifths-up';
   const set = (p: Partial<Opts>) => setO((x) => ({ ...x, ...p }));
 
-  const guitar = isGuitarCustom(o);
+  const guitar = customOnNeck(o);
   const mode: HandsMode = guitar ? 'R' : (o.handsMode ?? 'R');
   const indep = mode === 'independent';
   const sc = creatorScaleOf(o);
@@ -501,7 +501,7 @@ export function DrillCreator({ lang, edit, onSave, onDelete, onTry, instrument, 
   const tu = tuningOfCustom(o);
   const nStr = tu.open.length;
   const stringSet = o.strings?.length ? o.strings : tu.open.map((_, i) => i + 1);
-  const rootChoices = guitar ? (inst === 'bass' ? [4, 3] : [6, 5, 4]) : [];
+  const rootChoices = guitar ? (profileOf(inst).bassLine ? [4, 3] : [6, 5, 4]) : [];
 
   return (
     <div className="dc drill-opts" data-creator="2">

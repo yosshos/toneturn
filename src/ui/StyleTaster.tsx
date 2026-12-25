@@ -8,8 +8,6 @@
 // No toasts, no change notices: the card is the whole message.
 import { useEffect, useMemo, useState } from 'react';
 import type { CourseId } from '../engine/courses';
-import { catalog } from '../engine/drills/generate';
-import { guitarCatalog } from '../engine/drills/guitar';
 import type { LevelDef } from '../engine/drills/generate';
 import { techDifficulty } from '../engine/ladderFacts';
 import { LICKS } from '../engine/licks';
@@ -18,17 +16,17 @@ import { STYLE_TEXT, styleOfLevel, type StyleId } from '../engine/styles';
 import type { Settings } from '../storage/progress';
 import { StyleChips } from './StyleChips';
 import { Icon } from './icons';
+import { courseKind, courseStored } from '../engine/registry/owner';
+import { families } from '../engine/drills/plan';
 
 type Lang = 'en' | 'he';
 type Part = 'groove' | 'lick' | 'band';
-const INST: Record<CourseId, 'piano' | 'guitar' | 'bass' | 'drums' | null> = { keys: 'piano', guitar: 'guitar', bass: 'bass', drums: 'drums', ear: null, voice: null };
 
 /** The taste's first part: the easiest technique level of the style in the course (a groove or a comping pattern). */
 export function tasteLevel(course: CourseId, style: StyleId): LevelDef | null {
-  const inst = INST[course];
+  const inst = courseStored(course);
   if (!inst) return null;
-  const fams = inst === 'piano' ? catalog() : guitarCatalog().filter((f) => f.instruments.includes(inst) && !f.retired);
-  const lv = fams.flatMap((f) => f.levels.filter((l) => styleOfLevel(l, f) === style));
+  const lv = families(inst).flatMap((f) => f.levels.filter((l) => styleOfLevel(l, f) === style));
   return lv.sort((a, b) => (techDifficulty(a.id) ?? 9999) - (techDifficulty(b.id) ?? 9999))[0] ?? null;
 }
 /** The taste's lick: the first lick tagged with the style (none yet: the part opens the library on the style instead). */
@@ -39,7 +37,7 @@ export const tasteLick = (style: StyleId) => LICKS.find((l) => l.style === style
 export function tasteParts(course: CourseId, style: StyleId): Part[] {
   const out: Part[] = [];
   if (tasteLevel(course, style)) out.push('groove');
-  if (course !== 'drums') out.push('lick');
+  if (courseKind(course) !== 'kit') out.push('lick');
   out.push('band');
   return out;
 }
@@ -79,7 +77,7 @@ export function styleRowLine(p: Pick<StyleCardsProps, 'settings' | 'lang' | 'cou
   const heavy = heavyStyle(s, course, today);
   if (heavy && !cur) return T[lang].heavy(name(heavy));
   if (!cur && prefsDue(taste, today)) return T[lang].still;
-  const style = cur?.style ?? (INST[course] ? tasterFor(s, course, today, p.weak ?? null)?.style : undefined);
+  const style = cur?.style ?? (courseStored(course) ? tasterFor(s, course, today, p.weak ?? null)?.style : undefined);
   if (!style) return null;
   return he ? `לנסות ${name(style)}, כ־5 דק׳` : `Try ${name(style)}, about 5 min`;
 }
@@ -98,7 +96,7 @@ export function StyleCards(p: StyleCardsProps) {
   const focus = focusOf(s, course);
   const name = (x: StyleId) => STYLE_TEXT[x][lang];
   const setTaste = (t: StyleTaste, extra: Partial<Settings> = {}) => onSettings({ styleTaste: t, ...extra });
-  const offer = useMemo(() => (INST[course] ? tasterFor(s, course, today, p.weak ?? null) : null), [s.styleTaste, s.styleFocus, course, today, p.weak]); // eslint-disable-line react-hooks/exhaustive-deps
+  const offer = useMemo(() => (courseStored(course) ? tasterFor(s, course, today, p.weak ?? null) : null), [s.styleTaste, s.styleFocus, course, today, p.weak]); // eslint-disable-line react-hooks/exhaustive-deps
   const heavy = useMemo(() => heavyStyle(s, course, today), [s.styleMinutes, s.styleFocus, s.styleTaste, course, today]); // eslint-disable-line react-hooks/exhaustive-deps
   const [changing, setChanging] = useState(false);
   const [swapFor, setSwapFor] = useState<StyleId | null>(null);

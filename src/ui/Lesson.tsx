@@ -89,6 +89,7 @@ import { longPad, noHyphenBreak, tileCols } from './answerFit';
 import { Handoff, HANDOFF_HOLD_MS } from './handoff';
 import { countNoun } from '../engine/plural';
 import { AnswerGrid, AnswerTile, Button, Chip, IconButton, Reason, Tap, TakeButton } from './kit';
+import { chordsOnNeck, profileOf, singsIn, singsOn } from '../engine/registry/owner';
 
 /** §11.5: the answer tilt per area of the active course (the ledger's last 7 days; never blocks a lesson). */
 function lessonAreaTilt(course: CourseId | undefined, ratings: Ratings | undefined): Partial<Record<string, number>> {
@@ -209,7 +210,7 @@ export function LessonScreen({ t, lessonId, settings, autoStart, onMode, onExit,
       },
     );
     // My recordings (SPEC-PHRASE-STUDIO §6.1): each sung / played-back answer is kept (notes; the microphone's audio).
-    adapters.pitch = keepingPitch(adapters.pitch, () => lessonTakeInfo(c?.getView().question, isMidiEnabled(), !!settings.instrument && settings.instrument !== 'voice'));
+    adapters.pitch = keepingPitch(adapters.pitch, () => lessonTakeInfo(c?.getView().question, isMidiEnabled(), !!settings.instrument && !singsOn(settings.instrument)));
     c = new LessonController(
       lesson,
       adapters,
@@ -860,13 +861,13 @@ export function LessonScreen({ t, lessonId, settings, autoStart, onMode, onExit,
               })}
             </AnswerGrid>
           )}
-          {showButtons && q.kind === 'choice' && q.strum && courseInstrument(settings) === 'guitar' && !settings.midiInput && (
+          {showButtons && q.kind === 'choice' && q.strum && chordsOnNeck(profileOf(courseInstrument(settings))) && !settings.midiInput && (
             // Song chords (GUITAR_DEEPENING): strum the answer; the buttons above stay as the fallback.
             <StrumChoice q={q} lang={lang} disabled={!awaiting} onAnswer={(c) => ctrl.answer(c)} />
           )}
-          {showButtons && q.kind === 'choice' && q.strum && (courseInstrument(settings) === 'bass' || settings.midiInput) && (
+          {showButtons && q.kind === 'choice' && q.strum && (profileOf(courseInstrument(settings)).bassLine || settings.midiInput) && (
             // Song chords on bass (the root, by microphone or MIDI) and on keys (the chord, by MIDI); tapping stays.
-            <ChordPlayChoice q={q} lang={lang} disabled={!awaiting} bass={courseInstrument(settings) === 'bass'} useMidi={!!settings.midiInput} onAnswer={(c) => ctrl.answer(c)} />
+            <ChordPlayChoice q={q} lang={lang} disabled={!awaiting} bass={profileOf(courseInstrument(settings)).bassLine} useMidi={!!settings.midiInput} onAnswer={(c) => ctrl.answer(c)} />
           )}
           {showKeypad && q.kind === 'name-seq' && (
             <NameKeypad key={`${v.index}-${v.session.turn}`} t={t} length={q.degrees.length} keys={q.choices.map(String)} lang={lang} nm={nm} disabled={!awaiting} onSubmit={(a) => ctrl.answer(a)} />
@@ -1353,7 +1354,7 @@ function FeedbackBanner({ v, t, lang, settings, onExplain }: { v: LessonView; t:
     case 'correct':
     case 'correct-retry':
       // Ear (engine/sungRule.ts): a counted note a little off is the right note; the cents are the information line.
-      text = f.sung ? (settings.activeCourse !== 'voice' && (f.sung.status === 'sharp' || f.sung.status === 'flat') ? t.singCounted : sungText) : performed ? t.correct : `${t.correct} ${ansText}`;
+      text = f.sung ? (!singsIn(settings.activeCourse) && (f.sung.status === 'sharp' || f.sung.status === 'flat') ? t.singCounted : sungText) : performed ? t.correct : `${t.correct} ${ansText}`;
       break;
     case 'retry':
       // Grid dictation: one line — the parts right so far (the fix-it pass opens on the grid).

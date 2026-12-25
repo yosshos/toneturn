@@ -16,7 +16,6 @@ import { armCapture, beginCaptureTake } from '../speech/practiceCapture';
 import { analyzeFree, freeProgress, playedGroups } from '../engine/drills/rubato';
 import { ECHO_ROUND_PAUSE_MS, echoCallOf, echoRoundOk, echoRounds, isEchoCall } from '../engine/drills/echoFree';
 import { captureOptsFor, detectOnsets, onsetOptsFor, type GFrame } from '../engine/drills/guitarAnalyze';
-import { isGuitarDrill } from '../engine/drills/events';
 import type { Drill, DrillCalibration, PlayedNote, TakeMetrics } from '../engine/drills/types';
 import { midi } from '../speech/midi';
 import { inputState, watchMidiLoss } from '../speech/inputSource';
@@ -25,7 +24,6 @@ import { analyzeGuitarFree, guitarFreeProgress } from '../engine/drills/guitarFr
 import { logGuitarTake } from '../engine/drills/guitarCalib';
 import { bendTrace, placeMidiGuitar, type BendEvent, type ChannelNote } from '../engine/midiGuitar';
 import { tuningById } from '../engine/fretboard';
-import { isBassDrill } from '../engine/drills/guitarAnalyze';
 import { BrowserPitchCapture } from '../speech/pitchCapture';
 import { listenLoop } from './listenLoop';
 import { piano } from './services';
@@ -37,6 +35,8 @@ import { BRIEF_ARM_MS, BriefCard, BriefLine, type BriefProp } from './TaskBrief'
 import { briefAutoArmed } from '../engine/drills/taskBrief';
 import { theoryForDrill, type TheoryTarget } from './TheoryHelp';
 import { useLessonLink } from './LessonLink';
+import { onNeck } from '../engine/drills/events';
+import { specProfile } from '../engine/registry/owner';
 
 type Lang = 'en' | 'he';
 const TX = {
@@ -106,13 +106,13 @@ export function RubatoTake({ stops, drill, lang, cal, onDone, onBeat, autoStart 
     const notes: PlayedNote[] = [];
     const open = new Map<number, PlayedNote>();
     const frames: GFrame[] = [];
-    const guitar = isGuitarDrill(drill);
+    const guitar = onNeck(drill);
     const abort = new AbortController();
     let lastAt = zero;
     let finished = false;
     const chNotes: ChannelNote[] = [];
     const bends: BendEvent[] = [];
-    const tuningOpen = () => tuningById(drill.spec.tuning ?? (isBassDrill(drill) ? 'bass' : 'standard')).open;
+    const tuningOpen = () => tuningById(drill.spec.tuning ?? (specProfile(drill.spec).neck?.tuning ?? 'standard')).open;
     const current = (): PlayedNote[] => (guitar && !byMidi && frames.length ? detectOnsets(frames, onsetOptsFor(drill)) : guitar && byMidi ? placeMidiGuitar(chNotes, midi.opts.guitarChannels, tuningOpen()).played : notes);
     // B5: a guitar take in free time keeps the guitar checks (strums, unclear onsets, bends) — guitarFree.ts.
     const guitarFree = (d: Drill, played: PlayedNote[]) => analyzeGuitarFree(d, played, byMidi ? [] : frames, byMidi && bends.length ? { pitchTrace: bendTrace(chNotes, bends) } : {});
@@ -359,7 +359,7 @@ export function RubatoTake({ stops, drill, lang, cal, onDone, onBeat, autoStart 
       {on && <InputWatchdog lang={lang} mode={checkMode} arm={armAt ? { start: armAt, due: armAt + 2000 } : null} />}
       {/* 2026-12-09: the strip is the take's ONE input line (it names the source; the microphone's MIDI link asks for the
           keyboard at once where the browser could use one) — no second chip under it */}
-      {!on && (midiMissing ? <MidiGuardLine lang={lang} expected={inputState().expected} lost={lostMidi} onMic={() => (setLostMidi(false), setMicPick((x) => x + 1))} /> : <InputCheck mode={checkMode} lang={lang} alsoMidi={checkMode === 'mic' && !isGuitarDrill(drill)} onConnect={input.src === 'mic' && input.reason === 'no-keyboard' && midi.supported && !midi.enabled ? () => void connectKeyboard() : undefined} />)}
+      {!on && (midiMissing ? <MidiGuardLine lang={lang} expected={inputState().expected} lost={lostMidi} onMic={() => (setLostMidi(false), setMicPick((x) => x + 1))} /> : <InputCheck mode={checkMode} lang={lang} alsoMidi={checkMode === 'mic' && !onNeck(drill)} onConnect={input.src === 'mic' && input.reason === 'no-keyboard' && midi.supported && !midi.enabled ? () => void connectKeyboard() : undefined} />)}
       {/* how it starts, as every take says it: at a first meeting the keys are free to try (a note starts nothing, owner 2026-12-22) */}
       {!on && look.firstMeet && !look.on && !look.pending && !midiMissing && !(autoLeft > 0) && <StartWay first pedal={byMidi} lang={lang === 'he' ? 'he' : 'en'} passage={look.passage} />}
       {(() => {

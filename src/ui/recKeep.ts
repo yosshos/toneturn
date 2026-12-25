@@ -15,7 +15,6 @@ import type { NoteEvent, PercKind } from '../engine/lesson';
 import { segmentNotes } from '../engine/memory';
 import { drillBandHits, drillDrumHits, unisonLine } from '../engine/drills/bandTimeline';
 import { bandBass } from '../engine/drills/bassBand';
-import { isDrumDrill, isGuitarDrill } from '../engine/drills/events';
 import { midi } from '../speech/midi';
 import { addCaptureTap, type CaptureSegment } from '../speech/captureTap';
 import type { PitchCapture } from '../game/adapters';
@@ -27,6 +26,7 @@ import { takeTrace } from '../engine/drills/tendency';
 import { pianoTouch } from '../engine/drills/touch';
 import { recordStop, recordTrace } from '../storage/takeTraces';
 import { syncCalibTraces } from '../cloud/calibUpload';
+import { onKit, onNeck } from '../engine/drills/events';
 
 type T2 = { en: string; he: string };
 /** Takes kept by a screen's own keeper (drill, vocal, chart): a game on screen then keeps no second take of them. */
@@ -135,8 +135,8 @@ export function keepDrillTake(drill: Drill, m: TakeMetrics, played: PlayedNote[]
   ownSaves++;
   const mic = takeSegment();
   try {
-    const drum = isDrumDrill(drill);
-    const instrument: RecTake['instrument'] = drum ? 'drums' : drill.sung ? 'voice' : (drill.spec.instrument ?? (isGuitarDrill(drill) ? 'guitar' : instrumentNow()));
+    const drum = onKit(drill);
+    const instrument: RecTake['instrument'] = drum ? 'drums' : drill.sung ? 'voice' : (drill.spec.instrument ?? (onNeck(drill) ? 'guitar' : instrumentNow()));
     const beatMs = 60000 / Math.max(20, bpm);
     const last = played.reduce((a, n) => Math.max(a, n.off ?? n.on + 300), 0);
     const kind: RecKind = recKindNow();
@@ -190,7 +190,7 @@ export function keepStop(p: StoppedPart, o: { drill: Drill; why: StopWhy; kind: 
     // (its notes are work of the hand too; a stop is never read as a cause)
     const hl = p.m && o.bpm > 0 ? noteHandLoad({ drill: p.drill, m: p.m, bpm: o.bpm, stop: true }) : null;
     emitDetail(stoppedDetailOf(rec, p.m, { course: courseNow, ctx: recKindNow(), hl }));
-    if (!p.m || !(o.bpm > 0) || isDrumDrill(o.drill) || o.drill.sung || o.drill.itemId.startsWith('piece:')) return;
+    if (!p.m || !(o.bpm > 0) || onKit(o.drill) || o.drill.sung || o.drill.itemId.startsWith('piece:')) return;
     const t = takeTrace(p.drill, p.m, { at, src: o.src, ...(o.nc ? { nc: true } : {}), kind: 'stopped', piano: pianoTouch(o.drill), st: stopMark(p, o.why) });
     if (t) void recordTrace(t).then(() => syncCalibTraces());
   } catch {

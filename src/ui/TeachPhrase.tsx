@@ -44,6 +44,8 @@ import { Icon } from './icons';
 import { dueText, progressOf, useCached } from './TeachPhraseToday';
 import { intlTag } from '../i18n/translate';
 import { countNoun } from '../engine/plural';
+import { twoHandsOn } from '../engine/registry';
+import { BOUNDARY_DEFAULTS } from '../engine/registry/owner';
 
 const TX = {
   en: {
@@ -239,7 +241,7 @@ export function TeachPhraseSheet({ lang, classId, settings, onBack, onDone }: { 
   const goal = s.goal ?? def?.goalBpm ?? 100;
   const home = l?.homeKey ?? 0;
   // hands are a piano matter: off the piano the phrase is one line
-  const two = l && inst === 'piano' ? twoHands(l) : false;
+  const two = l && twoHandsOn(inst) ? twoHands(l) : false;
   const hands = two ? (s.hands ?? def?.hands ?? 'R-then-RL') : l && !l.notes.length ? 'L' : 'R';
   const keys: PhraseAssignPlan['keys'] = s.keys === 'all' ? 'all' : s.keys === 'home' ? [home] : s.picked.length ? s.picked : [home];
   const plan: PhraseAssignPlan = { goalBpm: goal, ...(s.start ? { startBpm: Math.min(s.start, goal) } : {}), keys, order: s.order, hands, band: s.band };
@@ -553,7 +555,7 @@ export function StudentPhraseAssignment({ lang, id, book, items, onBack }: { lan
         <span className="ch gh" data-locked="keys">
           <LockGlyph /> {a.plan.keys === 'all' ? tx.all12 : a.plan.keys.length === 1 ? <KeyB k={a.plan.keys[0]} minor={a.minor} /> : <bdi dir="ltr">{a.plan.keys.length}</bdi>}
         </span>
-        {a.instrument !== 'piano' ? (
+        {a.instrument !== BOUNDARY_DEFAULTS.instrumentDefault ? (
           <span className="ch gh" data-locked="inst">
             <LockGlyph /> {tx[a.instrument]}
           </span>

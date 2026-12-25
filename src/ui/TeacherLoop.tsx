@@ -55,6 +55,7 @@ import { intlTag } from '../i18n/translate';
 import { INSTRUMENT_NAME } from '../engine/instrumentRanges';
 import { HeText } from './BidiText';
 import { STANDARDS } from '../engine/standardsLib';
+import { BOUNDARY_DEFAULTS } from '../engine/registry/owner';
 
 type Lang = 'en' | 'he';
 const TX = {
@@ -107,7 +108,7 @@ export function itemTitle(a: Pick<AssignItem, 'kind' | 'lessonId' | 'ref'>, lang
   }
   if (a.kind === 'phrase') {
     const p = decodePhraseRef(a.ref);
-    return p ? `${assignTitle(p, lang)} · ${kName(p.homeKey, p.minor)}${p.instrument !== 'piano' ? ` · ${PHRASE_INST[p.instrument][lang]}` : ''}` : TX[lang].phrase;
+    return p ? `${assignTitle(p, lang)} · ${kName(p.homeKey, p.minor)}${p.instrument !== BOUNDARY_DEFAULTS.instrumentDefault ? ` · ${PHRASE_INST[p.instrument][lang]}` : ''}` : TX[lang].phrase;
   }
   if (a.kind === 'piece') {
     // owner 2026-12-07: a section of the teacher's own score ("Minuet · bars 1–8")

@@ -295,33 +295,27 @@ const HUB_TX = {
 
 /** The Practice page (SPEC-IA-2, owner 2026-11-09): four groups by what you do — play, train, study — and the tools. */
 export { PRACTICE_GROUPS } from './navRegistry';
-/** An instrument course's own words on shared game cards (the shared text is the piano's: Hanon, Barry Harris, MIDI). */
-const COURSE_BLURB: Record<CourseId, Record<string, { en: string; he: string }> | null> = {
-  guitar: { drills: { en: 'Scales, chords, picking and legato — measured on your guitar.', he: 'סולמות, אקורדים, פריטה ולגאטו — נמדדים בגיטרה שלכם.' } },
-  bass: { drills: { en: 'Grooves, scales and walking lines — measured on your bass.', he: 'גרובים, סולמות וקווי הליכה — נמדדים בבס שלכם.' } },
+/** A course's own words, and drawing, on shared game cards and rows (the shared text is the piano's: Hanon, Barry Harris, MIDI). */
+const COURSE_BLURB: Record<CourseId, Record<string, { en: string; he: string; glyph?: GlyphKind }> | null> = {
   ear: null,
   voice: null,
   keys: null,
-  drums: null,
-};
-/** The drums course's own words on shared game cards. */
-const DRUMS_BLURB: Record<string, { en: string; he: string }> = {
-  drills: { en: 'Strokes, rudiments, grooves and fills — measured on your kit.', he: 'מכות, רודימנטים, גרובים ומעברים — נמדדים על המערכת שלכם.' },
-  highway: { en: 'Kit lanes: hi-hat, snare, kick, tom, cymbal.', he: 'מסלולים של מערכת: היי־האט, סנר, קיק, טום, מצילה.' },
-};
-/** The bass course's own words on shared game cards and rows (final bass check). */
-const BASS_BLURB: Record<string, { en: string; he: string }> = {
-  drills: { en: 'Plucking, groove, walking and reading — measured on your bass.', he: 'פריטה, גרוב, בס מהלך וקריאה — נמדדים על הבס שלכם.' },
-  'rush-fretboard': { en: 'Find the note on the bass neck — 60 seconds.', he: 'מצאו את התו על צוואר הבס — 60 שניות.' },
-  'rush-note': { en: 'Read bass-clef notes as fast as you can.', he: 'קראו תווים במפתח פה הכי מהר שאפשר.' },
-  tuneup: { en: 'Tune the four bass strings by ear.', he: 'מכוונים את ארבעת מיתרי הבס בשמיעה.' },
+  guitar: { drills: { en: 'Scales, chords, picking and legato — measured on your guitar.', he: 'סולמות, אקורדים, פריטה ולגאטו — נמדדים בגיטרה שלכם.' } },
+  bass: {
+    drills: { en: 'Plucking, groove, walking and reading — measured on your bass.', he: 'פריטה, גרוב, בס מהלך וקריאה — נמדדים על הבס שלכם.', glyph: 'pluck' },
+    'rush-fretboard': { en: 'Find the note on the bass neck — 60 seconds.', he: 'מצאו את התו על צוואר הבס — 60 שניות.', glyph: 'fretboard' },
+    'rush-note': { en: 'Read bass-clef notes as fast as you can.', he: 'קראו תווים במפתח פה הכי מהר שאפשר.' },
+    tuneup: { en: 'Tune the four bass strings by ear.', he: 'מכוונים את ארבעת מיתרי הבס בשמיעה.' },
+  },
+  drums: {
+    drills: { en: 'Strokes, rudiments, grooves and fills — measured on your kit.', he: 'מכות, רודימנטים, גרובים ומעברים — נמדדים על המערכת שלכם.', glyph: 'sticks' },
+    highway: { en: 'Kit lanes: hi-hat, snare, kick, tom, cymbal.', he: 'מסלולים של מערכת: היי־האט, סנר, קיק, טום, מצילה.' },
+  },
 };
 /** A game card's one line for this course and learner: the course's own words, and for a piano learner with ONE track the Drills card
  *  names that track's material (the shared text is the piano's: Hanon, Barry Harris, MIDI; owner 2026-12-19). */
 export function gameBlurb(g: { id: string; en: readonly [string, string]; he: readonly [string, string] }, course: CourseId, tracks: readonly TrackId[] | undefined, lang: 'he' | 'en'): string {
   if (g.id === 'drills' && hasTracks(course) && soleTrack(tracks)) return drillsBlurb('keys', tracks)[lang];
-  if (course === 'drums' && DRUMS_BLURB[g.id]) return DRUMS_BLURB[g.id][lang];
-  if (course === 'bass' && BASS_BLURB[g.id]) return BASS_BLURB[g.id][lang];
   return COURSE_BLURB[course]?.[g.id]?.[lang] ?? g[lang][1];
 }
 /** The weekly puzzle and the live quiz rooms are ear & theory things. */
@@ -557,7 +551,7 @@ export function PlayScreen({ t, progress, onGame, onTrueFalse, onDuel, onOnline,
               {list.map((c) => (
                 <button key={c.key} className={`play-card game-card ${c.key}`} style={{ ['--hue' as string]: c.hue }} onClick={c.onClick}>
                   <span className="pc-icon" aria-hidden="true">
-                    <Glyph kind={course === 'drums' && c.key === 'drills' ? 'sticks' : course === 'bass' && c.key === 'drills' ? 'pluck' : course === 'bass' && c.key === 'rush-fretboard' ? 'fretboard' : (GAME_GLYPH[c.key] ?? 'contour')} color={CAT_COLOR[c.cat ?? CAT_OF[c.key] ?? 'social']} size={52} />
+                    <Glyph kind={COURSE_BLURB[course]?.[c.key]?.glyph ?? GAME_GLYPH[c.key] ?? 'contour'} color={CAT_COLOR[c.cat ?? CAT_OF[c.key] ?? 'social']} size={52} />
                   </span>
                   <b>{c.title}</b>
                   <small>{c.blurb}</small>

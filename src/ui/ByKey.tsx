@@ -28,7 +28,7 @@ import { keyRoundState, roundWindow, type KeyRoundState } from '../engine/practi
 import { keyLabel, type KeyRef } from '../engine/practice/keySets';
 import { oneCount } from '../engine/plural';
 import type { KeyLearner } from '../engine/practice/keyState';
-import { SUB_AREA, SUB_AREAS, aheadOf, firstLevelOf, isPianoSub, subTrackFor, type PianoSubId } from '../engine/subAreas';
+import { SUB_AREA, aheadOf, firstLevelOf, isPianoSub, subAreasOf, subTrackFor, type PianoSubId, type SubId } from '../engine/subAreas';
 import { progressStores, useCourseView } from './courseProgress';
 import type { CourseId } from '../engine/courses';
 import { LevelName } from './LevelName';
@@ -375,16 +375,16 @@ export function EntryStatusLine({ st, lang }: { st: EntryStatus; lang: Lang }) {
 
 /** The key-based sub-areas that gate at the level their area works towards (the key page's header reads them all), in
  *  every chosen track (SPEC-MULTI-TRACK §2.4: each row reads its own track, subTrackFor). */
-const gatingSubs = (levelOf: (s: PianoSubId) => number) => {
+const gatingSubs = (course: CourseId, levelOf: (s: SubId) => number) => {
   const st = progressStores();
   const tracks = st.tracks ?? (st.track ? [st.track] : undefined);
-  return SUB_AREAS.filter((s) => s.keyKind === 'key' && firstLevelOf(s.id, subTrackFor(s.id, tracks)) !== null && aheadOf(s.id, levelOf(s.id), subTrackFor(s.id, tracks)) === null).map((s) => ({ sub: s.id, level: levelOf(s.id) }));
+  return subAreasOf(course).filter((s) => s.keyKind === 'key' && firstLevelOf(s.id, subTrackFor(s.id, tracks)) !== null && aheadOf(s.id, levelOf(s.id), subTrackFor(s.id, tracks)) === null).map((s) => ({ sub: s.id, level: levelOf(s.id) }));
 };
 
 /** §4.5 the key page's header: what the key's state (its weakest required sub-area) means, in one short line. */
 export function KeyPageLine({ course, items, keyRef, lang }: { /** The course whose areas carry key sets (hasKeySets): its learner and levels. */ course: CourseId; items: Record<string, ItemState>; keyRef: KeyRef; lang: Lang }) {
   const m = useKeyModel(course, items);
-  const st = useMemo(() => (m ? keyEntryStatus(keyRef, gatingSubs(m.levelOf), m.learner) : null), [m, keyRef]);
+  const st = useMemo(() => (m ? keyEntryStatus(keyRef, gatingSubs(course, m.levelOf), m.learner) : null), [m, keyRef, course]);
   if (!st) return null;
   const L = <LevelName n={st.level} lang={lang} />;
   const N = <LevelName n={Math.min(8, st.level + 1)} lang={lang} />;

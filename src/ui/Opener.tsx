@@ -25,6 +25,7 @@ import { piano, tts } from './services';
 import { automated, readingMs } from '../speech/talk';
 import { Cancelled } from '../game/adapters';
 import { isTypingTarget } from './typingTarget';
+import { courseKind } from '../engine/registry/owner';
 
 type Lang = 'he' | 'en';
 
@@ -362,7 +363,7 @@ const HOW: SceneDef = {
                 ))}
               </div>
             ) : (
-              <div className="o-chips" dir={spec.course === 'drums' ? undefined : 'ltr'}>
+              <div className="o-chips" dir={courseKind(spec.course) === 'kit' ? undefined : 'ltr'}>
                 {(h.chips ?? []).map((t, i) => (
                   <span key={i} className="o-chip" data-o={i}>
                     {LT(lang, t)}
