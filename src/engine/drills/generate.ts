@@ -76,6 +76,7 @@ import { familyOnNeck, isKitFamily, neckOf, profileOf } from '../registry/owner'
 import { withSig } from './exerciseSig';
 import { INTERVALS_FIRST_POOL } from '../intervalPool';
 import { nameRaised } from './minorNames';
+import { nameChart, nameChordTones } from './chartNames';
 import { leadingName } from '../improv/spelling';
 
 type T2 = { en: string; he: string };
@@ -2733,8 +2734,8 @@ function genHarris(s: DrillSpec): Drill {
         } else beat += 0;
       }
       const ttl = up
-        ? title([H(13, `${keyName(dimRoot)}°7: raise one note — four minor 6 chords`, `${keyName(dimRoot)}°7: מעלים צליל אחד — ארבעה אקורדי מינור 6`)], s)
-        : title([H(13, `${keyName(dimRoot)}°7: lower one note — a dominant, then home, in four keys`, `${keyName(dimRoot)}°7: מורידים צליל אחד — דומיננט ואז הביתה, בארבעה סולמות`)], s);
+        ? title([H(13, `${leadingName(keyName(key), keyName(dimRoot))}°7: raise one note — four minor 6 chords`, `${leadingName(keyName(key), keyName(dimRoot))}°7: מעלים צליל אחד — ארבעה אקורדי מינור 6`)], s)
+        : title([H(13, `${leadingName(keyName(key), keyName(dimRoot))}°7: lower one note — a dominant, then home, in four keys`, `${leadingName(keyName(key), keyName(dimRoot))}°7: מורידים צליל אחד — דומיננט ואז הביתה, בארבעה סולמות`)], s);
       return chordDrill(s, evs, ttl, 60, {}, SIG[key]);
     }
   }
@@ -5330,7 +5331,8 @@ function harrisPivot(s: DrillSpec): Drill {
     const root = pitchIn(key, 55);
     const up = pivotArp(root, q);
     push([...up, up[0], ...straightArp(root, q).slice(1).reverse(), root], 0, true);
-    const nm = `${kn}${ARP_SYM[q]}`;
+    // (a diminished 7th or m7♭5 stands a half step under the tonic of its signature: F♯°7 under G)
+    const nm = `${q === 'dim7' || q === 'm7b5' ? leadingName(keyName(key + 1), kn) : kn}${ARP_SYM[q]}`;
     return lineDrill(s, line, title([H(19, `${nm} pivot: the root on top, drop to the 3rd, climb — then down`, `פיבוט ${nm}: השורש למעלה, ירידה לטרצה, עלייה — ואז למטה`)], s), { chordTonesOnBeats: true }, SIG[mod(key + ARP_SIG[q], 12)]);
   }
   if (s.kind === 'h20-pivotrot') {
@@ -5554,7 +5556,7 @@ function sixDimDrill(s: DrillSpec): Drill {
         evs.push(evOf(beat + 2, 2, res));
         beat += 4;
       }
-      return chordDrill(s, evs, title([t(`${keyName(dRoot)}°7: raise one note a whole step — a dominant 7♭9, then its 6th chord, in four keys`, `${keyName(dRoot)}°7: מעלים צליל אחד בטון — דומיננט 7♭9 ואז אקורד השישית שלו, בארבעה סולמות`)], s), 60, {}, SIG[key]);
+      return chordDrill(s, evs, title([t(`${leadingName(keyName(key), keyName(dRoot))}°7: raise one note a whole step — a dominant 7♭9, then its 6th chord, in four keys`, `${leadingName(keyName(key), keyName(dRoot))}°7: מעלים צליל אחד בטון — דומיננט 7♭9 ואז אקורד השישית שלו, בארבעה סולמות`)], s), 60, {}, SIG[key]);
     }
     case 'sd-iivi': {
       // ii–V–I the 6th-diminished way. Major: Dm7 = F6 / E°7, G7 = Dm6 / C♯°7, C6 / B°7. Minor (op 1): Dø = Fm6 / E°7,
@@ -7168,7 +7170,7 @@ export function generate(spec: DrillSpec): Drill {
   // SPEC-LH-FOUNDATIONS Q8 (owner 2026-12-19): a from-symbols item's voicing instruction at its level, and its demand
   // SPEC-EXERCISE-GLYPHS: the exercise signature, last (it reads the finished drill's own fields and notes)
   // SPEC-FOCUS-NOTES: the key notes, on the finished notes
-  const d0 = withSig(withKeyNotes(unvalued(askedOf(withInstruction(capColours(withHarmony(generateNoIso(spec)), spec), INSTRUCTION[specCore(spec)]), spec))));
+  const d0 = withSig(withKeyNotes(unvalued(askedOf(withInstruction(nameChordTones(capColours(withHarmony(generateNoIso(spec)), spec)), INSTRUCTION[specCore(spec)]), spec))));
   return lfItem(spec) ? { ...d0, title: { en: d0.title.en, he: isoTokens(d0.title.he) } } : d0;
 }
 /**
@@ -7231,6 +7233,8 @@ function generateNoIso(spec: DrillSpec): Drill {
   // improv mode: only the comping LH is led, below the split (the free right hand above `freeAbove` is not graded)
   else if (lead && d.freeAbove !== undefined) leadNotes(d.notes, { ...lead, hands: ['L'], lhHi: d.freeAbove - 1 });
   if ((spec.family === 'k-read' || spec.family === 'k-classic' || LENGTH_KINDS.has(spec.kind)) && !d.goal.lengths && !neckOf(d.spec.instrument)) d.goal = { ...d.goal, lengths: true };
+  // the chords by the key's own letters (chartNames.ts), then the notes, which read them
+  nameChart(d);
   // S7: a minor key's raised degrees are written raised (G♯ in A minor, not A♭), on every instrument
   if (!isKitFamily(spec.family)) nameRaised(d);
   // SPEC-EAR-AND-READING §3.1: hear and continue (the key session's block R) — the first two segments heard, the rest by ear

@@ -19,7 +19,7 @@
 // Pure and deterministic. Own exercises generated from the rules; nothing copied.
 
 import { HARRIS_SCALES, HARRIS_SCALE_IDS, isHarrisScale, type HarrisScaleId } from '../harrisEngine'; // canon wave 6: the one Harris engine
-import { harrisAsk, harrisAsks, type AskedScale } from '../verdict/keyNotes';
+import { harrisAsk, harrisAsks, spellDegree, type AskedScale } from '../verdict/keyNotes';
 import { isVerified } from '../verifiedContent';
 import { pcsAbove, pcsOfPitches } from '../chordPcs';
 import type { Drill, DrillGoal, DrillSpec, ExpNote, FamilyId } from './types';
@@ -1728,7 +1728,7 @@ export function partDEvents(key: number, kind: string, option: number): { evs: D
       const pc = (v: number[]) => [...new Set(v.map((p) => mod(p, 12)))];
       seq.push({ pcs: pc(up), v: up.slice().sort((x, y) => x - y) }, { pcs: pc(dim), v: dim }, { pcs: pc(dn), v: dn.slice().sort((x, y) => x - y) }, { pcs: pc(dim), v: dim });
     }
-    return { evs: chain(seq), title: t(`${MAJ_N[mod(k + 3, 12)]}6 → ${MAJ_N[k]}°7 → ${MAJ_N[mod(k + 8, 12)]}6: ${NAMED_T.next.en}`, `${MAJ_N[mod(k + 3, 12)]}6 ← ${MAJ_N[k]}°7 ← ${MAJ_N[mod(k + 8, 12)]}6: ${NAMED_T.next.he}`), sig: 0 };
+    return { evs: chain(seq), title: t(`${MAJ_N[mod(k + 3, 12)]}6 → ${spellDegree(MAJ_N[mod(k + 8, 12)], 4, '3')}°7 → ${MAJ_N[mod(k + 8, 12)]}6: ${NAMED_T.next.en}`, `${MAJ_N[mod(k + 3, 12)]}6 ← ${spellDegree(MAJ_N[mod(k + 8, 12)], 4, '3')}°7 ← ${MAJ_N[mod(k + 8, 12)]}6: ${NAMED_T.next.he}`), sig: 0 };
   }
   if (kind === 'mv-mmm') {
     const I6 = pcsAbove(k, [0, 4, 7, 9]);
