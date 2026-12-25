@@ -398,7 +398,8 @@ if (r.kind === 'timed' && r.verdict === true && item === r.item && bpm > 0 && de
     if (!r.item.startsWith('piece:') || !item.startsWith('piece:')) return;
     const n = spokenNumber(r.said);
     this.log(`  SAID "${r.said || '(nothing heard)'}" | SHOWN "${r.line}" | NEXT ${item.split(':').pop()} at ${bpm || 'free time'}`);
-    if (!r.said) return this.fault(`Toni was not heard after take ${r.n} of the piece (${r.voiceWhy}); shown "${r.line}"`);
+    // (Hebrew has no voice: the line is read on the screen, the learner's own setting, not a fault: workoutPiece does the same)
+    if (!r.said) return r.voiceWhy === 'language' ? undefined : this.fault(`Toni was not heard after take ${r.n} of the piece (${r.voiceWhy}); shown "${r.line}"`);
     if (/^(Passed|Clean|Not yet|Almost|Nearly)\.?$/i.test(r.said.trim())) this.fault(`Toni said only "${r.said}" after take ${r.n}, not what comes next`);
     if (n !== null && bpm > 0 && n !== Math.round(bpm)) this.fault(`Toni said ${n} after take ${r.n} and the next take is at ${bpm}: "${r.said}"`);
     if (n === null && bpm > 0 && (item !== r.item || bpm !== r.bpm)) this.fault(`Toni named no tempo after take ${r.n} though the next take is another one, at ${bpm}: "${r.said}"`);
