@@ -670,7 +670,7 @@ export function TxLegend({ t, mode, lang, inline, more = [], before = [], only }
     ...more.filter((x) => !Object.values(twin).includes(x.id ?? '')),
     ...items.filter((it) => it.id === 'appr'),
   ];
-  const voiced = t.lh === 'voicings';
+  const voiced = t.lh === 'voicings' && t.voicings.length > 0;
   if (inline) return <Legend lang={lang} items={[...before, ...joined((voiced ? [...rh, ...lh] : rh).filter((x) => !only || only.has(x.id)))]} inline data-tx-legend={voiced ? 'both' : 'rh'} />;
   // the desk (SPEC-LH-COMP-AXIS B4 mockup): one card — the right hand, the left hand, the bar map, each with its title
   return (

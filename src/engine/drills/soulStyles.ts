@@ -28,7 +28,7 @@ import type { FamilyDef, LevelDef, SpecTemplate } from './generate';
 import { generate, itemIdOf } from './generate';
 import { all12 } from './keys12';
 import { closeVoicingsOf, rootlessForms, voiceLead } from '../voicing/build';
-import { parseChart, type ChartChordEv } from '../charts';
+import { chartBars, parseChart, type ChartChordEv } from '../charts';
 import { chartKind } from './chartDrills';
 import { motion as planMotion } from './voicePlan';
 import { noteNameIn, transposeTextIn } from '../stdKey';
@@ -164,17 +164,8 @@ function fill(steps: Step[], bars: number): Step[] {
   }
   return out;
 }
-/** Chart bars from steps: the chords that start in each bar. */
-function chartOf(key: number, steps: Step[]): string[] {
-  const bars: string[][] = [];
-  let at = 0;
-  for (const [c, b] of steps) {
-    const bar = Math.floor(at / 4 + 1e-9);
-    (bars[bar] ??= []).push(nameOf(key, c));
-    at += b;
-  }
-  return bars.map((x) => x?.join(' ') ?? '%');
-}
+/** Chart bars from steps, each chord at its beat. */
+const chartOf = (key: number, steps: Step[]): string[] => chartBars(steps.map(([c, beats]) => ({ sym: nameOf(key, c), beats })));
 
 /** One of the three positions of a triad on `root` with its lowest note near the 4th octave: inversion k (0, 1, 2; 3 = root position an octave up). */
 function position(rootPc: number, iv: number[], k: number): number[] {
@@ -604,7 +595,7 @@ export function generateBassSoul(s: DrillSpec, tu: Tuning): Drill {
     // The gospel walk-ups ([V] Hear and Play): op 0 1–2–3–4 under I – ♭VII/2 – I/3 – IVmaj7; op 1 2–3–♯4–5 under
     // ii – I/3 – II/♯4 – V. The root a half note, then two quarters, the target a whole note.
     const cells: [number, number][] = op ? [[2, 2], [4, 1], [6, 1], [7, 4]] : [[0, 2], [2, 1], [4, 1], [5, 4]];
-    const names = op ? [`${nameIn(mod(key + 2), key)}m ${nameIn(key, key)}/${nameIn(mod(key + 4), key)} ${nameIn(mod(key + 2), key)}/${nameIn(mod(key + 6), key)}`, nameIn(mod(key + 7), key)] : [`${nameIn(key, key)} ${nameIn(mod(key + 10), key)}/${nameIn(mod(key + 2), key)} ${nameIn(key, key)}/${nameIn(mod(key + 4), key)}`, `${nameIn(mod(key + 5), key)}maj7`];
+    const names = op ? [`${nameIn(mod(key + 2), key)}m / ${nameIn(key, key)}/${nameIn(mod(key + 4), key)} ${nameIn(mod(key + 2), key)}/${nameIn(mod(key + 6), key)}`, nameIn(mod(key + 7), key)] : [`${nameIn(key, key)} / ${nameIn(mod(key + 10), key)}/${nameIn(mod(key + 2), key)} ${nameIn(key, key)}/${nameIn(mod(key + 4), key)}`, `${nameIn(mod(key + 5), key)}maj7`];
     const base = R(key + (op ? 2 : 0));
     for (let rep = 0; rep < 4; rep++) {
       let at = rep * 8;

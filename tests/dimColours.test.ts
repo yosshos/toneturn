@@ -38,8 +38,8 @@ const KIND: Record<ColourId, [string, number]> = {
   ...(Object.fromEntries(TWO_NOTE.map((c, r) => [c, ['dc-two', r * 10]])) as Record<string, [string, number]>),
 } as Record<ColourId, [string, number]>;
 
-/** The chord names an item plays, in order (from its chart). */
-const played = (d: Drill): string[] => d.chart!.flatMap((b) => b.split(' '));
+/** The chord names an item plays, in order (from its chart; "/" holds the one before). */
+const played = (d: Drill): string[] => d.chart!.flatMap((b) => b.split(' ')).filter((x) => x !== '/');
 
 describe('colours of the diminished (k-dimcol)', () => {
   const fam = catalog().find((f) => f.id === 'k-dimcol')!;

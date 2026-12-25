@@ -1,6 +1,7 @@
 // Played review 2026-12-24 (1371 x 738): improvising over Autumn Leaves, the lead sheet showed bars 1-2 while the band played bars 3-8, and
 // jumped to 9-10; Blue Bossa the same. Whatever the window: the bar being played and the one after it are on the page, all of its lines
 // drawn.
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
@@ -53,4 +54,10 @@ describe('the live lead sheet shows the bar being played and the next one', () =
         expect([boxH, bars, one(true).paged]).toEqual([boxH, bars, false]);
       }
   });
+});
+// Seen in the played run 2026-12-25 (Cherokee): bars 5-8 stood on one line and bars 9-12 on two. What was measured of a sheet written as it
+// is played is the sheet's, whatever page of it is up: the source is held, since only a browser draws it.
+it('every page of a live sheet is set by the same measures', () => {
+  const line = readFileSync('src/ui/ScoreView.tsx', 'utf8').split('\n').find((l) => l.includes('const music = '))!;
+  expect(line).toMatch(/writing \? `w\$\{piece\.fifths\}\|\$\{piece\.bars\.length\}` : pieceSig/);
 });

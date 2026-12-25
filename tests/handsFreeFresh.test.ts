@@ -102,9 +102,9 @@ describe('the strip names the tempo of the take that comes', () => {
 describe('the Drills run reads it', () => {
   const src = readFileSync('src/ui/Drills.tsx', 'utf8');
   it('both hands-free exits of a list (clean, and the move-on) go through the one goNext, never straight to go(i + 1)', () => {
-    expect(src).toMatch(/listTail\(nextD\?\.title, isFreshCall\(drill\.spec\), !!nextD \|\| drawsAnew\(drill, generate\)\)/);
+    expect(src).toMatch(/listTail\(nextD\?\.title, isFreshCall\(drill\.spec\), !!nextD \|\| \(!earOver && drawsAnew\(drill, generate\)\)\)/);
     expect(src).toMatch(/hfSchedule\(RUN_LINES\.clean\(nextTx\), true, goNext, \{ \.\.\.\(passage \? \{ bpm \} : \{\}\), \.\.\.saidGoOn\(nextD, passage, same\) \}\)/);
-    expect(src).toMatch(/hfSchedule\(same \? retryLine\(ml, \{ from: bpm, to: bpm, grade: rg\?\.grade, almost, gl \}\) : RUN_LINES\.comeBack\(nextTx\), false, goNext, \{ \.\.\.\(passage \? \{ bpm \} : \{\}\), \.\.\.saidGoOn\(nextD, passage, same\) \}\)/);
+    expect(src).toMatch(/hfSchedule\(same \? retryLine\(ml, \{ from: bpm, to: bpm, grade: rg\?\.grade, almost, gl \}\) : RUN_LINES\.comeBack\(nextTx\), false, goNext, \{ almost, \.\.\.\(passage \? \{ bpm \} : \{\}\), \.\.\.saidGoOn\(nextD, passage, same\) \}\)/);
     expect(src).not.toMatch(/RUN_LINES\.clean\(nextTx\), true, \(\) => go\(i \+ 1, true\)/);
   });
 });

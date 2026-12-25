@@ -15,9 +15,9 @@ describe('one result element', () => {
     for (const re of [/\bk-toast\b/, /<Toast\b/, /\bpc-toast\b/, /data-hf-bar/, /data-hf-toast/, /data-hf-next/, /data-piece-toast/, /\bGoOnBar\b/, /\bgo-on\b(?!')/, /\blt2-rev\b/, /\blt2-areacard\b/, /\btr-verdict\b/, /\btr-medal\b/]) expect(has(re), String(re)).toEqual([]);
   });
   it('the strip is drawn by the kit alone, and used by the drills\' result and the piece coach', () => {
-    expect(has(/className=\{?[`"']k-res\b/)).toEqual(['src/ui/kit/result.tsx']);
-    // (StepDownGallery: a dev page; SessionGraph's own ResultStrip is a chart of a session's takes at its end)
-    expect(has(/<ResultStrip\b/).sort()).toEqual(['src/ui/Pieces.tsx', 'src/ui/TakeReview.tsx', 'src/ui/dev/StepDownGallery.tsx', 'src/ui/session/SessionGraph.tsx'].sort());
+    expect(has(/className=\{?[`"']k-res\b/)).toEqual(['src/ui/dev/PauseMock.tsx', 'src/ui/kit/result.tsx']);
+    // (PauseMock: the mockup of the pause strip, a dev page; StepDownGallery: a dev page; SessionGraph's own ResultStrip is a chart of a session's takes at its end)
+    expect(has(/<ResultStrip\b/).sort()).toEqual(['src/ui/Pieces.tsx', 'src/ui/TakeReview.tsx', 'src/ui/dev/PauseMock.tsx', 'src/ui/dev/StepDownGallery.tsx', 'src/ui/session/SessionGraph.tsx'].sort());
     // (the drills' runs, the coach session, the loop, the level test: all through TakeReview; the galleries: dev pages)
     expect(has(/<TakeReview\b/).sort()).toEqual(['src/ui/Drills.tsx', 'src/ui/dev/ExprGallery.tsx', 'src/ui/dev/MarksGallery.tsx']);
   });

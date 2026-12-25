@@ -12,7 +12,7 @@
 // 7 the whole run on each brother. Each row has two takes: the moves (dim → colour, round the four), then the moves into
 // the resolutions (dim → colour → its 6th chord). Close position first; drop 2 in level 6 and in the run.
 
-import { parseChord } from '../charts';
+import { chartBars, parseChord } from '../charts';
 import { span, type HarmonySpan } from './chordSymbols';
 import type { Drill, DrillGoal, DrillSpec, ExpNote, FamilyId } from './types';
 import { isoLatin, itemIdOf, type FamilyDef, type LevelDef, type SpecTemplate } from './generate';
@@ -229,18 +229,6 @@ function plan(s: DrillSpec): Plan {
   return { chords, title: t(`${head.en} · ${takeT.en} · ${voicing.en}`, `${head.he} · ${takeT.he} · ${voicing.he}`) };
 }
 
-/** The chord names per 4-beat bar (the chart above the staff). */
-function chartOf(chords: Plan['chords']): string[] {
-  const bars: string[] = [];
-  let beat = 0;
-  for (const c of chords) {
-    const b = Math.floor(beat / 4);
-    bars[b] = bars[b] ? `${bars[b]} ${c.name}` : c.name;
-    beat += c.beats;
-  }
-  return Array.from({ length: Math.ceil(beat / 4) }, (_, i) => bars[i] ?? '%');
-}
-
 /** A k-dimcol item: the voicings to play, each chord graded on its pitch classes (drop 2: the lowest voice in the LH). */
 export function genDimColours(s: DrillSpec): Drill {
   const key = mod12(s.key);
@@ -248,7 +236,7 @@ export function genDimColours(s: DrillSpec): Drill {
   const p = plan({ ...s, key });
   const notes: ExpNote[] = [];
   const chordSets: NonNullable<DrillGoal['chordSets']> = [];
-  // the chords at the beats they are played (three in a bar stand on 1, 2 and 3: the chart alone reads them as thirds of the bar)
+  // the chords at the beats they are played (a colour the chart parser does not know, 7♭5, has its place too)
   const chords: HarmonySpan[] = [];
   let beat = 0;
   p.chords.forEach((c, k) => {
@@ -272,7 +260,7 @@ export function genDimColours(s: DrillSpec): Drill {
     goal: { evenness: false, hands: d2, chordSets },
     startBpm: Math.round(s.tempo ?? 60),
     tonic: { key },
-    chart: chartOf(p.chords),
+    chart: chartBars(p.chords.map((c) => ({ sym: c.name, beats: c.beats }))),
   };
 }
 

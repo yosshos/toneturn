@@ -112,7 +112,8 @@ export function detectable(c: CaseId, src: 'midi' | 'mic', ht: boolean): { ok: b
  * §9 the Line stage (Phase 1b): the matcher-path cases whose calibration met the Line-stage entry — scripted 18 / 20,
  * ≥ 150 labelled candidate takes with 0 false fires, precision ≥ 90 % over ≥ 20 labelled fires. Only these show the
  * line in place of "Not yet" (every take still graded normally). EMPTY until the calibration counts say so: no case has
- * passed yet, so the matcher path stays shadow. The exact-match fast path (§5.5) is outside the stages.
+ * passed yet, so the matcher path stays shadow. (Eighths swung on a straight item are said by the grader itself, analyze.ts `swung`: there the
+ * take graded as swung proves it.) The exact-match fast path (§5.5) is outside the stages.
  */
 export const LINE_LIVE: ReadonlySet<CaseId> = new Set<CaseId>([]);
 

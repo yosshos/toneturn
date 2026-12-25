@@ -164,7 +164,7 @@ describe('the take\'s own errors (verdict/count.ts)', () => {
     const play = (f: (i: number) => number) => d.notes.map((n, i) => ({ pitch: n.pitch, on: n.beat * ms + f(i), off: n.beat * ms + f(i) + 200, vel: 70 }));
     const m = analyzeTake(d, 80, play((i) => off[i % off.length]));
     expect(m.verdict).toBe('not');
-    const said = /by about (\d+) ms/.exec(missWhy(m).en);
+    const said = /unsteady by (\d+) ms/.exec(missWhy(m).en);
     expect(said, missWhy(m).en).not.toBeNull();
     expect(Number(said![1])).toBe(Math.round(reviewOf(m).time!.sd!));
     const src = (function walk(dir: string): string[] { return readdirSync(dir, { withFileTypes: true }).flatMap((x) => (x.isDirectory() ? walk(`${dir}/${x.name}`) : /\.tsx?$/.test(x.name) ? [`${dir}/${x.name}`] : [])); })('src');

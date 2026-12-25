@@ -18,7 +18,7 @@ import { all12 } from './keys12';
 import { guideTonePairs, voiceLead } from '../voicing/build';
 import { withBarPlan } from './timeline';
 import { noteNameIn } from '../stdKey';
-import type { ChartChordEv } from '../charts';
+import { barChartText, type ChartChordEv } from '../charts';
 
 type T2 = { en: string; he: string };
 const t = (en: string, he: string): T2 => ({ en, he });
@@ -73,7 +73,7 @@ function genOdd(s: DrillSpec): Drill {
       add(at, cut, [lh(a)], 'L');
       add(at + cut, len - cut, voice(b), 'R');
       if (b !== a) add(at + cut, len - cut, [lh(b)], 'L');
-      chart.push(b !== a ? `${a.sym} ${b.sym}` : a.sym);
+      chart.push(b !== a ? barChartText([{ sym: a.sym, beats: cut }, { sym: b.sym, beats: len - cut }]) : a.sym);
     } else {
       const v = voice(c);
       add(at, starts[1] ?? len, [lh(c)], 'L');
