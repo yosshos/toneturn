@@ -6,7 +6,7 @@
 // is plain data (saved before every probe: a reload shows the same pending probe). The course's registry is passed in
 // as data and lookups (`TestCtx`); nothing here names a course, an area, a level id, a family or a key. Pure.
 
-import { bracketOf, isClean, newGame, nextMove, recordOutcome, skipConfirm, type UnitGame } from './game';
+import { bracketOf, firstAsked, isClean, newGame, nextMove, recordOutcome, skipConfirm, skipLevel, type UnitGame } from './game';
 import { chooseProbe, hashOf, pickAnchor, shortestProbe, pickKey } from './probe';
 import { fittingSteps, sideLevels } from './fit';
 import { candidateOf, prereqUnits, unitOrder } from './order';
@@ -576,7 +576,7 @@ export function nextProbe(st0: TestState, ctx: TestCtx): Step {
     let run = st.units[key];
     if (!run) {
       const s0 = startOf(st, ctx, u);
-      run = { game: newGame(u.levels.length, s0.i, { cap: capIdx, seeded: s0.seeded, confirmJump: u.confirmBy === 'tempo', side: sideLevels(u) }), probes: [] };
+      run = { game: newGame(u.levels.length, s0.i, { cap: capIdx, seeded: s0.seeded, confirmJump: u.confirmBy === 'tempo', side: sideLevels(u), empty: u.levels.flatMap((l, i) => (view.steps.some((s) => s.level === l) ? [] : [i])) }), probes: [] };
     }
     // §3.6 dedicated takes
     if (run.ded) {
@@ -597,13 +597,13 @@ export function nextProbe(st0: TestState, ctx: TestCtx): Step {
     }
     const mv = nextMove(run.game);
     if (mv.kind === 'stop') {
-      const how: ResultHow = mv.placed < 0 ? 'just' : mv.seedStop ? 'seed' : 'own';
+      const how: ResultHow = mv.placed < 0 ? (firstAsked(run.game) ? 'just' : 'notMeasured') : mv.seedStop ? 'seed' : 'own';
       // capped: what it builds on (its prerequisites); a prerequisite asked first (§2.2, preTop) is bounded by its dependents
       const capBy = !mv.capped ? [] : st.preTop[key] !== undefined ? st.queue.filter((k2) => k2 !== key && prereqUnits(ctx.units, probeEdges(unitMap(ctx).get(k2)!, ctx.edges), k2).includes(key)) : prereqUnits(ctx.units, ctx.edges, key);
       const r: UnitResult = { level: mv.placed < 0 ? null : u.levels[mv.placed], how, ...(mv.capped ? { capped: true as const } : {}), ...(capBy.length ? { with: capBy } : {}), ...(run.game.borderline ? { borderline: true as const } : {}), ...(st.preTop[key] !== undefined ? { pre: true as const } : {}) };
       st = { ...st, units: { ...st.units, [key]: { ...run, result: r } } };
-      const ag = how === 'just' ? { st, move: null } : applyAgreement(st, ctx, u);
-      st = { ...ag.st, last: ag.move ?? { kind: 'placed', unit: key, level: r.level, how, ...(r.capped ? { capped: true as const } : {}) } };
+      const ag = r.level === null ? { st, move: null } : applyAgreement(st, ctx, u);
+      st = { ...ag.st, last: ag.move ?? (how === 'notMeasured' ? null : { kind: 'placed', unit: key, level: r.level, how, ...(r.capped ? { capped: true as const } : {}) }) };
       if (st.sitting.usedSec >= sittingSec()) {
         st = advance(st, ctx);
         if (st.done) return { kind: 'done', state: st };
@@ -633,8 +633,8 @@ export function nextProbe(st0: TestState, ctx: TestCtx): Step {
         st = { ...st, units: { ...st.units, [key]: { ...run, game: skipConfirm(run.game) } } };
         continue;
       }
-      // no step at that level for this learner: the level counts as missed (never a probe on an empty level)
-      st = { ...st, units: { ...st.units, [key]: { ...run, game: recordOutcome(run.game, i, 'miss') } } };
+      // no step at that level for this learner: out of the search, never a miss (owner 2026-12-25)
+      st = { ...st, units: { ...st.units, [key]: { ...run, game: skipLevel(run.game, i) } } };
       continue;
     }
     const keyAsked = Object.values(st.units).flatMap((r) => r.probes.filter((p) => p.step === pick.step.id).map((p) => p.key ?? -1));

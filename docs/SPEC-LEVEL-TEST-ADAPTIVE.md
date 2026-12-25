@@ -113,7 +113,7 @@ The nine levels are nine equal bands of the scale: level L covers D ∈ [100·L/
 
 **Why the test only needs band middles:** the goal is the level band, not the position inside it (owner). A clean at L's middle and a miss at (L+1)'s middle decide the band; a probe between them could only tell where inside band L the learner sits, which the test does not need. So the bisection's midpoints are always whole levels, and the owner's example reads as levels: 0–100 → probe 50 (L4) clean → bracket 50–100 → probe 72 (L6) miss → probe 61 (L5) … The in-band order still decides **which** realisation each level's probe uses (its middle), the confirmation take (§4.2 item 6: another realisation at the same level) and what a jump changes (several dimensions at once: key and tempo, then hands, then range and motion, as in the owner's example).
 
-**Snap:** a level with no content in the unit (`KNOWN_EMPTY`) is skipped by the scale (the next level's band follows directly); a probe never lands on an empty level.
+**Snap:** a level with no content in the unit (`KNOWN_EMPTY`) is skipped by the scale (the next level's band follows directly); a probe never lands on an empty level. A level whose exercises this player cannot be given (his setup, what they build on, their size) is out of the search in the same way: it is never a miss (owner 2026-12-25). When nothing is placed and the unit's first level itself was not asked, the unit is "not checked", never "just starting".
 
 ### 3.3 The probe tempo (approved 2026-12-18)
 
