@@ -185,7 +185,7 @@ describe('what is made ready before a take ends', () => {
 // middle of one.
 describe('the voice and the screen say one thing', () => {
   it('"almost" on the screen is "Almost" in the voice, whatever the line', () => {
-    for (const l of ['Not yet — again at ♩ 60.', 'Timing unsteady, by about 48 ms; aim: under 35 ms.', 'Not clean yet.', 'Bar 3: F instead of E.']) {
+    for (const l of ['Not yet — again at ♩ 60.', 'Timing unsteady by 48 ms; aim: under 35 ms.', 'Not clean yet.', 'Bar 3: F instead of E.']) {
       expect(spokenTake([l], has, { ...verdictSaid('almost'), next: { again: true } })[0], l).toBe(PHRASES.almost.en);
       expect(spokenTake([l], has, { ...verdictSaid('almost'), last: true }), l).toEqual([PHRASES.almost.en]);
       expect(spokenTake([l], has, { ...verdictSaid('not'), next: { again: true } }), l).not.toContain(PHRASES.almost.en);

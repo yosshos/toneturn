@@ -601,7 +601,8 @@ function StaffScore({
   const pitchRef = useRef(0);
   // (what was played never changes the drawing: played heads and rings are a layer over it. A sheet written as it is played is
   // one sheet from its first bar to its last: its form, with room kept for eighths)
-  const music = `${writing ? `w${piece.fifths}|${piece.bars.length}|${from}` : pieceSig}|${labelKey}|${grand}|${staffClef}|${perc}|${chordRow}|${octaveClef}`;
+  // (nor does another page of it: one page was set on one line and the next on two)
+  const music = `${writing ? `w${piece.fifths}|${piece.bars.length}` : pieceSig}|${labelKey}|${grand}|${staffClef}|${perc}|${chordRow}|${octaveClef}`;
   const { plan, mid, fit: fitSoFar, measured, settled } = useTakePlan({ on: wideOn, writing, plain: !labels?.size, box: wrap, whole: fitNext === 'whole', running: fadeAhead || running, bars: pageOf ?? last - from + 1, ...(part ? { part: { from: part.from - from, to: part.to - from } } : {}), barU: writing ? Math.max(barGuess, takeBarUnits(8)) : barGuess, fifths: perc ? 0 : piece.fifths, id: music });
   const smallFig = !!labels?.size && smallOf(plan);
   const planKey = plan ? `${plan.k}|${plan.lines}|${plan.shown}` : '';

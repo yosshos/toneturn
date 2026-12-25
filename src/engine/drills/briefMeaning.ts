@@ -11,7 +11,7 @@ export function briefMeaning(seg: string): 'hands' | 'octaves' | 'motion' | 'per
   if (/^(?:\d+\s*(?:אוק['׳]?|אוקטבות|אוקטבה|oct\.?|octaves?)|אוקטבה אחת|שתי אוקטבות|one octave|two octaves)$/i.test(x)) return 'octaves';
   if (/^(?:תנועה (?:מקבילה|נגדית)|parallel(?: motion)?|contrary(?: motion)?|in contrary motion|in parallel|בהפרש (?:טרצה|סקסטה|דצימה)|a (?:3rd|6th|10th) apart|תבנית פורמולה|formula pattern)$/i.test(x)) return 'motion';
   if (/^(?:ב?(?:רבעים|שמיניות|טריולות|חצאים|שש־עשריות)|(?:in )?(?:quarters|eighths|triplets|half notes|sixteenths))$/i.test(x)) return 'per';
-  if (/^(?:סווינג|ישר|swing|straight)$/i.test(x)) return 'feel';
+  if (/^(?:סווינג|ישר|שמיניות ישרות|swing|straight|straight eighths)$/i.test(x)) return 'feel';
   return null;
 }
 

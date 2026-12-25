@@ -13,6 +13,7 @@
 // Pure (no React).
 
 import { handsServed } from './handsServed';
+import { saidStraight } from './straightFeel';
 import { defaultChannel, notationHidden } from './channel';
 import type { Drill, DrillSpec } from './types';
 import { profileOf } from '../registry/owner';
@@ -337,6 +338,11 @@ export function taskBriefOf(drill: Drill, ctx: TaskCtx = {}): TaskBrief {
   // B7 (rule B1): the variant on the how line — hands together the motion is always named ("parallel" too), the octaves
   // of a scale or arpeggio, and every default a neighbouring item differs on (straight, even notes, the note value)
   parts.push(...variantParts(drill.spec, ctx.prev ? [ctx.prev] : [], !ctx.per && !ctx.free));
+  // (a jazz player swings a bebop line, a lick, a triad pair: where such an item is judged in straight eighths, that is said before it)
+  if (!ctx.free && (!ctx.per || ctx.per === 2) && saidStraight(drill)) {
+    const k = parts.findIndex((p) => p.en === 'straight');
+    parts.splice(k < 0 ? parts.length : k, k < 0 ? 0 : 1, { en: 'straight eighths', he: 'שמיניות ישרות' });
+  }
   if (ctx.free) parts.push({ en: 'free time, no click', he: 'בקצב חופשי, בלי קליק' });
   else {
     const bpm = Math.round(ctx.bpm ?? drill.startBpm);

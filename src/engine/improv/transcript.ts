@@ -421,7 +421,9 @@ export function transcriptOf(g: StageGoal, notes: readonly CapturedNote[], o: { 
   const graded = o.mode === 'graded' || (o.mode === 'live' && !!o.colours);
   const colour: NoteColour[] = src.map((n) => (o.comp && n.hand === 'L' ? 'ink' : o.mode === 'open' ? (n.ct ? 'in' : 'ink') : graded ? n.rule : 'ink'));
   const voicings: Voicing[] =
-    lh === 'voicings'
+    // (judged by a take's rules: an open jam has none, and a voicing's 9th or 13th is no fault. Played run 2026-12-25: a red cross under
+    // every left-hand chord. And while a take is played, only with the colours on)
+    lh === 'voicings' && g.code !== 'open' && (o.mode !== 'live' || !!o.colours)
       ? groups.map((grp) => {
           const bad = grp.filter((i) => src[i].rule === 'out');
           const s = pnotes[grp[0]].start;
