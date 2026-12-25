@@ -14,6 +14,8 @@ export interface ScoreGeometry {
   height: number;
   /** The least drawing units the busiest bar's music takes (a wide screen's take: its layout gives every bar that room). */
   minBar?: number;
+  /** Drawn again this many times with wider bars (the music needed more room than the bars had): its notes are smaller on the screen. */
+  widened?: number;
   /** A wide screen's take: the spacing it was drawn with (ScoreView TightFit). */
   fit?: { above: number; apart: number; below: number };
   /** A system's staves under its top (y0), where they are not the usual 40 and 100 units: the top staff's first line, and

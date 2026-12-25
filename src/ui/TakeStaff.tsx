@@ -64,10 +64,17 @@ export function takeMarks(drill: Drill, dp: DrillPiece, rs: readonly NoteResult[
   return { marks, played, devs };
 }
 
-/** The height left for the music over what stands under it on a phone's result: the pager, the legend, the strip (at the screen's foot). */
+/** What stands under the music: the rows that follow it, to where the last one ends, and the heights of what stands at the screen's foot. */
+export const underMusic = (musicBottom: number, rowBottoms: readonly number[], foot: readonly number[]): number =>
+  Math.max(0, ...rowBottoms.map((b) => b - musicBottom)) + foot.reduce((h, x) => h + x, 0);
+/** The height left for the music over what stands under it on a phone's result: the pager, Clear marks, the legend, the strip (at the
+ *  screen's foot). The rows count where they stand, their gaps too: summed by a list of names, Clear marks was left out and lay under
+ *  the strip (the level test, 390 px, 2026-12-25). */
 const roomOver = (view: HTMLElement): number => {
   const run = view.closest('.drill-run');
-  const under = [...(run?.querySelectorAll<HTMLElement>('.tab-pager, .staff-legend, .score-marks, .k-res, .drill-actions') ?? [])].reduce((h, e) => h + e.offsetHeight, 0);
+  const all = (sel: string) => [...(run?.querySelectorAll<HTMLElement>(sel) ?? [])];
+  const rows = all('.tab-pager, .staff-legend, .ml-clear').filter((e) => e.offsetHeight > 0);
+  const under = underMusic(view.getBoundingClientRect().bottom, rows.map((e) => e.getBoundingClientRect().bottom), all('.k-res, .drill-actions').map((e) => e.offsetHeight));
   return innerHeight - view.getBoundingClientRect().top - window.scrollY - under - 2 * FIT_SLACK;
 };
 /** A system's own margin inside the box (px). */

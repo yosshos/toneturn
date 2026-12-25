@@ -6,7 +6,7 @@
 import type { Starts } from '../storage/testRows';
 import type { DrillSettings, ItemState } from '../engine/drills/types';
 import type { Settings } from '../storage/progress';
-import { activeSteps, heldBy, type StepForm } from '../engine/practice/planStep';
+import { activeSteps, heldForStep, type StepForm } from '../engine/practice/planStep';
 import { isPianoSub, subOf } from '../engine/subAreas';
 import { gateOf, raisedGates, subWindow, type SubGates } from '../engine/practice/subGate';
 import { contentTier } from '../engine/contentTier';
@@ -317,7 +317,7 @@ function steppedMatrix(cells: readonly MatrixCell[], settings: Partial<Pick<Sett
     return { id: cellKey(c), unit: subOf(id) ?? areaOf(crs, String((c.level.specs[0] as { family?: string } | undefined)?.family ?? ''), id) ?? '', tier: contentTier(id) ?? 0, open: c.need.s < 2 && !c.need.cool, rung: c.rung };
   });
   const { gates, tier } = gatesNow();
-  const { held, form } = heldBy(cands, steps, (k) => cellLoad(by.get(k)), (u) => windowTop(gates, u, tier));
+  const { held, form } = heldForStep(cands, steps, (k) => cellLoad(by.get(k)), (u) => windowTop(gates, u, tier));
   return cells.filter((c) => !held.has(cellKey(c))).map((c) => formCell(c, form.get(cellKey(c))));
 }
 export function todayTech(a: { settings: Pick<Settings, 'courseStart'> & Partial<Pick<Settings, 'lickBook' | 'styleFocus' | 'drills' | 'planStep'>>; starts: Starts; ds: DrillSettings; items: Record<string, ItemState>; minutes: number; day: string; cells?: MatrixCell[] }): TodayTech | null {

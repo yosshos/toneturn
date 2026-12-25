@@ -13,7 +13,7 @@
 
 import { catalog } from './drills/generate';
 import { contentTier } from './contentTier';
-import { TRACK_COURSES, TRACK_OF_FAMILY, TRACK_OF_LEVEL, TRACK_OF_STYLE, styleOfFamily, styleOfLevel, trackOfLevel, trackOfTag, type StyleId, type TrackId, type TrackTag } from './styles';
+import { isJazzForm, TRACK_COURSES, TRACK_OF_FAMILY, TRACK_OF_LEVEL, TRACK_OF_STYLE, styleOfFamily, styleOfLevel, trackOfLevel, trackOfTag, type StyleId, type TrackId, type TrackTag } from './styles';
 import { areaInTrack, scopeOf, STEP_SUB, subInTrack, subOf, SUB_SCOPE, type SubId } from './subAreas';
 import { tracksOf, type TrackSettings } from './trackRecord';
 
@@ -172,9 +172,23 @@ export function stepInTracks(levelId: string, tracks: readonly TrackId[] | undef
   const t = tagTrack(levelId);
   return t === undefined || t === null || tracks.includes(t);
 }
-/** A family's steps in the learner's tracks (a family with none left is not listed by its callers). */
+type Formed = { specs?: readonly Parameters<typeof isJazzForm>[0][] };
+/** Is a form of a step (one of its specs) left out for these tracks: a jazz form, for a classical-only player (styles.ts `isJazzForm`)? `all`: the
+ *  step's forms; a step with no other form is whole, its tag alone decides. */
+export const formOutOfTracks = (sp: Parameters<typeof isJazzForm>[0], all: readonly Parameters<typeof isJazzForm>[0][], tracks: readonly TrackId[] | undefined): boolean =>
+  !!tracks?.length && tracks.every((t) => t === 'classical') && isJazzForm(sp) && !all.every(isJazzForm);
+const TRIMMED = new WeakMap<object, object>();
+/** A step as the learner's tracks see it: without the forms that are another track's (the step itself when nothing goes). One object a step. */
+export function formsInTracks<L extends object>(level: L, tracks: readonly TrackId[] | undefined): L {
+  const specs = (level as Formed).specs;
+  if (!specs?.some((sp) => formOutOfTracks(sp, specs, tracks))) return level;
+  let t = TRIMMED.get(level);
+  if (!t) TRIMMED.set(level, (t = { ...level, specs: specs.filter((sp) => !formOutOfTracks(sp, specs, tracks)) }));
+  return t as L;
+}
+/** A family's steps in the learner's tracks, each with the forms that are theirs (a family with none left is not listed by its callers). */
 export function levelsInTracks<L extends { id: string }>(levels: readonly L[], tracks: readonly TrackId[] | undefined, kept?: ReadonlySet<string>): L[] {
-  return tracks?.length ? levels.filter((l) => stepInTracks(l.id, tracks, kept)) : [...levels];
+  return tracks?.length ? levels.filter((l) => stepInTracks(l.id, tracks, kept)).map((l) => formsInTracks(l, tracks)) : [...levels];
 }
 /** The one track a single-track learner follows (the track the course's own text, games and lists lean on); null = none
  *  recorded or two or more (the course's default preset). */

@@ -74,6 +74,16 @@ export const worstBar = (barErrors: Record<number, number>): number | null => {
   return es.length ? Number(es.sort((a, b) => b[1] - a[1] || Number(a[0]) - Number(b[0]))[0][0]) : null;
 };
 
+/**
+ * THE bar a missed take names: the one the coach's own count settles (`errorBar`, the bar with the most errors, the lowest on a
+ * tie), whenever that bar holds an error, else the bar with the most errors. The result strip, the "listen to this bar" button
+ * and the next task all read it here, never each from its own count (a take once said "Bar 9 needs work" over a button for bar 10).
+ */
+export const missedBar = (r: { errorBar?: number | null; barErrors?: Record<number, number> }): number | null => {
+  const be = r.barErrors ?? {};
+  return typeof r.errorBar === 'number' && (be[r.errorBar] ?? 0) > 0 ? r.errorBar : worstBar(be);
+};
+
 /** The bars (piece indexes) the player stopped in: a gap over 1.5 × the written one before a note (analyze's hesitations). */
 export function stopBarsOf(p: Piece, from: number, m: Pick<TakeMetrics, 'perNote'>): number[] {
   const t0 = p.bars[from]?.start ?? 0;

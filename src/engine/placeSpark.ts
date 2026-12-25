@@ -36,7 +36,9 @@ export function placeSeries(snaps: Record<string, Snapshot>, place: SparkPlace, 
     .filter((s) => s.day >= from && s.day <= today)
     .sort((a, b) => a.day.localeCompare(b.day));
   if (list.length < SPARK_MIN_DAYS) return null;
-  return list.map((s) => valueOf(s, place, course));
+  const series = list.map((s) => valueOf(s, place, course));
+  // nothing yet: no line at all, never "0 closed · +0 this month"
+  return series.some((v) => v > 0) ? series : null;
 }
 
 /** The line's words: "closed this month" (a level, the last value) or "minutes a day" (a rate, the total). */
@@ -45,7 +47,8 @@ export function sparkLabel(place: SparkPlace, series: number[], lang: 'en' | 'he
   if (place === 'technique' || place === 'licks') {
     const last = series[series.length - 1] ?? 0;
     const gain = last - (series[0] ?? 0);
-    return he ? `${last} סגורים · ${gain >= 0 ? '+' : ''}${gain} בחודש` : `${last} closed · ${gain >= 0 ? '+' : ''}${gain} this month`;
+    const change = gain ? ` · ${gain > 0 ? '+' : ''}${gain} ${he ? 'בחודש' : 'this month'}` : '';
+    return `${last} ${he ? 'סגורים' : 'closed'}${change}`;
   }
   const total = Math.round(sum(series));
   return he ? `${total} דק׳ בחודש` : `${total} min this month`;

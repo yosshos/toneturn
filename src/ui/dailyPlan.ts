@@ -83,7 +83,7 @@ import type { ReturnPart } from '../engine/comeback';
 import { confirmCap, confirmWindow, nextVisit, type PieceLinkLike, type VisitCand } from '../engine/drills/select';
 import { unconfirmedOf } from '../engine/practice/unconfirmedOf';
 import { easySongNow } from '../engine/easySongs';
-import { activeSteps, heldBy } from '../engine/practice/planStep';
+import { activeSteps, heldForStep } from '../engine/practice/planStep';
 import { instrumentOfCourse } from '../engine/testPlacement';
 
 const COVER_KEY = 'toneturn.daCover';
@@ -736,7 +736,7 @@ export const RETURN_EASY_CELLS = 3;
  */
 export function steppedCells(cands: CandCell[], steps: Readonly<Record<string, -1 | 1>>, load: (key: string) => number, cap?: (unit: string) => number): CandCell[] {
   if (!Object.keys(steps).length) return cands;
-  const { held, form } = heldBy(cands.filter((c) => c.offered).map((c) => ({ id: c.key, unit: subOf(c.rung.slice(c.rung.indexOf(':') + 1)) ?? c.axis, tier: c.tier ?? 0, open: c.s < 2 && !c.cool, rung: c.rung })), steps, load, cap);
+  const { held, form } = heldForStep(cands.filter((c) => c.offered).map((c) => ({ id: c.key, unit: subOf(c.rung.slice(c.rung.indexOf(':') + 1)) ?? c.axis, tier: c.tier ?? 0, open: c.s < 2 && !c.cool, rung: c.rung })), steps, load, cap);
   return cands.map((c) => (held.has(c.key) ? { ...c, offered: false } : form.has(c.key) ? { ...c, form: form.get(c.key)! } : c));
 }
 /** The forms the block's cells are played in (none: the field is left out). */

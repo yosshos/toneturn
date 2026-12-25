@@ -1569,7 +1569,7 @@ button.chip.on {
 .charts .ch-list li:first-child .ch-row { border-top: 0; }
 .charts .ch-row small { color: var(--ink-dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 .ch-play { display: flex; flex-direction: column; gap: 10px; }
-.ch-play .ch-title { flex: 1; min-width: 0; font: inherit; font-size: 1.15rem; font-weight: 700; background: transparent; border: 0; border-bottom: 1px solid var(--line); color: inherit; padding: 4px 2px; }
+.ch-play .ch-title { flex: 1; min-width: 0; font: inherit; font-size: 1.15rem; font-weight: 700; background: transparent; border: 0; border-bottom: 1px solid var(--line); color: inherit; padding: 4px 2px; text-overflow: ellipsis; }
 .ch-grid { display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); gap: 4px; max-height: 38vh; overflow-y: auto; }
 .ch-bar { display: flex; gap: 6px; justify-content: space-around; align-items: center; min-height: 44px; padding: 4px; border: 1px solid var(--line); border-radius: 8px; font-size: 0.95rem; }
 .ch-bar.now { border-color: var(--accent, var(--mint)); background: color-mix(in srgb, var(--accent, var(--mint)) 12%, transparent); }
@@ -2247,6 +2247,8 @@ html[data-taking] .pc-practice.pc-fit > .wait-mode .pc-coach { margin: 0; paddin
 html[data-taking] .pc-practice.pc-fit > .pc-paused { display: flex; align-items: center; box-sizing: border-box; min-height: 44px; }
 html[data-taking] .pc-practice.pc-fit .pc-paused-slot { flex-direction: column; justify-content: center; gap: 0; }
 /* the reason a tempo button is locked (OwnNote), one line above End session; End session gives back height so the slot keeps its size */
+/* hostile review 6b: the hands of the next take, chosen in Pause (never during a take) */
+html[data-taking] .pc-practice.pc-fit .pc-paused-slot > [data-piece-hands-pick] { align-self: center; margin-block-end: var(--space-2); }
 html[data-taking] .pc-practice.pc-fit .pc-paused-slot > .own-note { max-width: 100%; text-align: center; font-size: 0.8125rem; color: var(--ink-dim); }
 html[data-taking] .pc-practice.pc-fit .pc-paused-slot:has(> .own-note) .pc-end { min-height: 32px; }
 html[data-taking] .pc-practice.pc-fit .pc-paused-slot .pc-end { flex: 0 1 auto; min-height: 44px; }
@@ -2311,8 +2313,8 @@ html[data-taking] .pc-practice.pc-fit > .pc-task:has(.own-reset) .pc-top-tempo s
   /* (an untimed pass has the same block, so the music has one size in time and out of it) */
   html[data-taking] .pc-practice.pc-fit > .wait-mode { box-sizing: border-box; min-height: var(--take-h); padding-inline-end: 14rem; }
   html[data-taking] .pc-practice.pc-fit > .pc-take { height: var(--take-h); overflow: visible; }
-  html[data-taking] .pc-practice.pc-fit > .pc-res { position: absolute; inset-inline: 0; inset-block-end: 0; z-index: 5; height: var(--take-h); }
-  html[data-taking] .pc-practice.pc-fit > .pc-res > .k-res { height: 100%; }
+  html[data-taking] .pc-practice.pc-fit > .pc-res { position: absolute; inset-inline: 0; inset-block-end: 0; z-index: 5; min-height: var(--take-h); display: flex; flex-direction: column; }
+  html[data-taking] .pc-practice.pc-fit > .pc-res > .k-res { flex: 1 1 auto; }
   html[data-taking] .pc-practice.pc-fit:has(> .pc-res) > :is(.pc-take, .wait-mode) { visibility: hidden; }
   /* (beside the strip only Clear marks stays, on the score's own corner) */
   html[data-taking] .pc-practice.pc-fit:has(> .pc-res) > .score-clear-row { inset-block-end: calc(var(--take-h) + var(--space-4)); inset-inline: auto var(--space-2); height: 22px; }
@@ -2336,7 +2338,10 @@ html[data-taking] .pc-practice.pc-fit > .pc-task:has(.own-reset) .pc-top-tempo s
    their height, so the music stays where it is while the bar's words change */
 @media (min-width: 1024px) {
   html[data-taking] .coach-run > .coach-bar { box-sizing: border-box; height: calc(var(--space-9) * 4 + var(--space-2)); margin-bottom: var(--space-3); overflow: visible; z-index: 3; position: relative; }
-  html[data-taking] .coach-run > :is(.drill-take, .coach-res) { flex: none; box-sizing: border-box; height: calc(var(--space-9) * 6); padding-block: var(--space-3); overflow: visible; align-content: start; }
+  html[data-taking] .coach-run > :is(.drill-take, .coach-res) { flex: none; box-sizing: border-box; padding-block: var(--space-3); overflow: visible; align-content: start; }
+  html[data-taking] .coach-run > .drill-take { height: calc(var(--space-9) * 6); }
+  /* (the strip's block: this tall at least, and as tall as its words need: hostile review 20) */
+  html[data-taking] .coach-run > .coach-res { min-height: calc(var(--space-9) * 6); display: flex; flex-direction: column; }
   html[data-taking] .coach-run > .drill-take[data-take-phase='ready'] { display: grid; grid-template-columns: minmax(0, 1.4fr) auto minmax(0, 1fr); gap: var(--space-1) var(--space-8); }
   html[data-taking] .coach-run > .drill-take[data-take-phase='ready'] > * { grid-column: 3; min-width: 0; margin: 0; text-align: start; }
   html[data-taking] .coach-run > .drill-take[data-take-phase='ready'] > :is(.task-brief, .task-brief-line) { grid-column: 1; grid-row: 1 / span 4; }

@@ -517,8 +517,9 @@
 :root:root .lt2-offer-row { display: flex; gap: var(--space-4); flex-wrap: wrap; }
 :root:root .lt2-pills { display: flex; gap: var(--space-3); flex-wrap: wrap; margin: var(--space-3) 0 0; }
 :root:root .k-pill.lt2-pn { color: var(--ink-soft); background: var(--bg-2); }
-/* the improvisation test's runner title (mockup frame 8's top bar, 1.15rem on a phone): one line at 390 px */
-:root:root .drills-screen[data-drills='test'] .screen-head h1 .lt2-ititle { font-size: clamp(1rem, 4.2vw, var(--st-title)); line-height: 1.15; white-space: nowrap; }
+/* the improvisation test's runner title (mockup frame 8's top bar, 1.15rem on a phone): one line where it fits; beside the sound and report buttons
+   a phone leaves it 169 px and the name needs 204, so it takes a second line, never goes under a button (played run 2026-12-25) */
+:root:root .drills-screen[data-drills='test'] .screen-head h1 .lt2-ititle { font-size: clamp(1rem, 4.2vw, var(--st-title)); line-height: 1.15; white-space: normal; overflow-wrap: anywhere; }
 :root:root .lt2-iline { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-2) var(--space-4); }
 :root:root .lt2-iline .lt2-lbl { display: inline; margin: 0; }
 :root:root .lt2-stage { font-size: var(--fs-base); font-weight: 600; line-height: 1.3; }
@@ -891,13 +892,14 @@
 :root:root .lt-sheet .row .btn.primary { flex: 1; }
 
 /* Owner 2026-12-22 (level test, sight-reading): while a take runs the probe's chips and their legend step aside and the
-   score keeps two whole systems (ScoreView --sys2-h), so the next line is always in view before it is reached. */
+   score keeps two whole systems (ScoreView --sys2-h), so the next line is always in view before it is reached. Not after it: the
+   result shows the systems that fit (TakeStaff --res-h), and two kept there pushed Clear marks and the legend under the strip. */
 :root:root .drill-run.lt2[data-lt-taking] > .lt2-chips,
 :root:root .drill-run.lt2[data-lt-taking] > .lt2-why, /* (read before the take; gone with it, so its result moves nothing) */
 :root:root .drill-run.lt2[data-lt-taking] > .lt2-pclg {
   display: none;
 }
-:root:root .drill-run.lt2[data-lt-taking] .score-view[data-score] {
+:root:root .drill-run.lt2[data-lt-taking] .score-view[data-score]:not([data-review='1'] > *) {
   min-height: min(var(--sys2-h, var(--sys-h, 150px)), 62vh);
 }
 /* (a wide screen: the probe's score is drawn to fit the room the chrome leaves — ScoreView fits two systems into its
