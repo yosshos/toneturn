@@ -12,7 +12,8 @@ import { passLines } from '../src/engine/improv/stageTask';
 import { keepCleanLine, stageLinesOf, STAGE_LINES_KEY } from '../src/storage/stageLines';
 import { freshStartIfNeeded, PROGRESS_EPOCH } from '../src/storage/freshStart';
 import { DEFAULT_SETTINGS, emptyProgress } from '../src/storage/progress';
-import { played, singingLine, type LineNote } from './helpers/stagePerfect';
+import { chordToneLine, played, singingLine, type LineNote } from './helpers/stagePerfect';
+import { missGrade, noTempoPenalty, stepVerdict } from '../src/engine/tempo/step';
 import type { Drill, PlayedNote } from '../src/engine/drills/types';
 
 class MemLS {
@@ -173,5 +174,42 @@ describe('device only', () => {
     // (the engine files name it in a comment: the options hand the lines in, the engine never reads the store)
     expect(users.sort()).toEqual(['src/engine/drills/analyze.ts', 'src/engine/improv/stageMeasure.ts', 'src/storage/freshStart.ts', 'src/storage/stageLines.ts', 'src/ui/DrillTake.tsx', 'src/ui/Drills.tsx']);
     expect(users.some((f) => /cloud|sync|upload/i.test(f))).toBe(false);
+  });
+});
+
+describe('the tempo holds when the shape of the line, or the same line again, is the only fault (slower writes neither)', () => {
+  const d = stage('3d');
+  const grade = (ls: LineNote[], lines: ReturnType<typeof stageLinesOf> = []) => analyzeTake(d, d.startBpm, [...lh(d), ...played(d, ls)].sort((a, b) => a.on - b.on), undefined, { lines });
+  it('chord tones on every beat: not clean, the shape the only fault, the tempo held and the coach does not drop it', () => {
+    const m = grade(chordToneLine(d));
+    expect(m.verdict).not.toBe('clean');
+    expect(m.why.en).toMatch(/singing line/);
+    expect(m.lineOnly).toBe(true);
+    expect(noTempoPenalty(m)).toBe(true);
+    const g = missGrade(m);
+    expect(g.grade).toBe('hold');
+    expect(g.why).toBe('line');
+    expect(stepVerdict(m, g)).toBe('almost');
+  });
+  it('the same line again: held too (it is "almost", and lineOnly says why)', () => {
+    take(d, line(d, 0));
+    const m = grade(line(d, 0), stageLinesOf(d));
+    expect(m.verdict).not.toBe('clean');
+    expect(m.lineOnly).toBe(true);
+    expect(missGrade(m).grade).toBe('hold');
+  });
+  it('a clean take has no lineOnly; a take with a wrong note besides the shape is a miss as before', () => {
+    expect(grade(line(d, 1)).lineOnly).toBeUndefined();
+    const wrong = chordToneLine(d).map((n, i) => (i % 3 === 0 ? { ...n, pitch: n.pitch + 1 } : n));
+    const m = grade(wrong);
+    expect(m.verdict).not.toBe('clean');
+    expect(m.lineOnly).toBeUndefined();
+    expect(noTempoPenalty(m)).toBe(false);
+    expect(missGrade(m).grade).not.toBe('hold');
+  });
+  it('a take short of the line rule (a quarter-note arpeggio on a step with no line rule) is not marked', () => {
+    const e = stage('2b');
+    const m = analyzeTake(e, e.startBpm, played(e, chordToneLine(e).filter((n) => Math.floor(n.beat / 4) % 4 !== 3)), undefined, {});
+    expect(m.lineOnly).toBeUndefined();
   });
 });

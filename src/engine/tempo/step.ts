@@ -72,9 +72,10 @@ export const varyNps = (straight: number, reentry?: number): number => Math.min(
  * It counts as not clean; the coaches hold the tempo as after "almost" ("X wrong, again").
  * On a route whose timing was not calibrated, right notes whose time alone wavered (`timeAlone`): it counts by its notes.
  * An improvisation that filled its rest bars, or left its own empty (`playRestMiss`): slower is no cure for that.
+ * An improvisation whose only fault was the shape of its line or the same line again (`lineOnly`): slower writes neither a singing line nor a new one.
  * L-134 (owner 2026-12-07): one hand played cleanly where both were asked (`oneHand`) is another exercise, not a miss: held.
  */
-export const noTempoPenalty = (m: Partial<Pick<TakeMetrics, 'octave' | 'slip' | 'drift' | 'ratio' | 'swung' | 'oneHand' | 'timeAlone' | 'playRestMiss'>> & Pick<TakeMetrics, 'verdict'>): boolean => m.verdict !== 'clean' && (!!m.octave?.only || !!m.slip || !!m.drift?.only || !!m.ratio?.only || !!m.swung?.only || !!m.oneHand || !!m.timeAlone || !!m.playRestMiss);
+export const noTempoPenalty = (m: Partial<Pick<TakeMetrics, 'octave' | 'slip' | 'drift' | 'ratio' | 'swung' | 'oneHand' | 'timeAlone' | 'playRestMiss' | 'lineOnly'>> & Pick<TakeMetrics, 'verdict'>): boolean => m.verdict !== 'clean' && (!!m.octave?.only || !!m.slip || !!m.drift?.only || !!m.ratio?.only || !!m.swung?.only || !!m.oneHand || !!m.timeAlone || !!m.playRestMiss || !!m.lineOnly);
 
 // ── SPEC-CLIMB-SYNC §9.2a (owner 2026-12-06): the size of the drop follows the size of the miss ───────────────────────────
 // "2 right notes out of 17 is not the same miss as 16 out of 17", and a fast tempo deserves more forgiveness. One pure
@@ -155,7 +156,7 @@ export interface MissGrade {
   /** The grade from the take alone (its notes right, its other factors). */
   base: MissGradeName;
   /** Why the grade is what it is. */
-  why: 'clean' | 'almost' | 'warm' | 'octave' | 'drift' | 'ratio' | 'hand' | 'time' | 'pattern' | 'free' | 'size' | 'repeat' | 'mastered' | 'spot' | 'rest';
+  why: 'clean' | 'almost' | 'warm' | 'octave' | 'drift' | 'ratio' | 'hand' | 'time' | 'pattern' | 'line' | 'free' | 'size' | 'repeat' | 'mastered' | 'spot' | 'rest';
   /** The share of written notes played right. */
   right: number;
   /** The free slips this take was allowed. */
@@ -189,7 +190,7 @@ export function missBars(m: Partial<Pick<TakeMetrics, 'perNote'>>, barOf: (beat:
   return [...out].sort((a, b) => a - b);
 }
 
-export type GradeMetrics = Pick<TakeMetrics, 'verdict' | 'accuracy' | 'wrong' | 'missing'> & Partial<Pick<TakeMetrics, 'hesitations' | 'nps' | 'octave' | 'slip' | 'drift' | 'ratio' | 'swung' | 'oneHand' | 'timeAlone' | 'playRestMiss' | 'worst' | 'timingFail' | 'perNote'>>;
+export type GradeMetrics = Pick<TakeMetrics, 'verdict' | 'accuracy' | 'wrong' | 'missing'> & Partial<Pick<TakeMetrics, 'hesitations' | 'nps' | 'octave' | 'slip' | 'drift' | 'ratio' | 'swung' | 'oneHand' | 'timeAlone' | 'playRestMiss' | 'lineOnly' | 'worst' | 'timingFail' | 'perNote'>>;
 
 /**
  * SPEC-CLIMB-SYNC §9.2a: the grade of a take that was not clean. Pure.
@@ -217,6 +218,7 @@ export function missGrade(m: GradeMetrics, ctx: MissCtx = {}): MissGrade {
   if (m.oneHand) return held('hand');
   if (m.timeAlone) return held('time');
   if (m.playRestMiss) return held('pattern');
+  if (m.lineOnly) return held('line');
   const slips = Math.max(m.wrong ?? 0, m.missing ?? 0);
   // analyze.ts `worst`; absent on older / synthetic metrics, a "not" take is read as past "almost" unless analyze called it
   // a slip (the rule before §9.2a)
@@ -267,7 +269,7 @@ export function missGrade(m: GradeMetrics, ctx: MissCtx = {}): MissGrade {
  * The take's verdict as the tempo reads it (AUDIT-UNIFY §2): clean climbs, "almost" — and a miss graded hold (a slip, the
  * octave, one hand alone, a spot fix, a break) — holds, a counted miss drops. Every coach reads this, never a remap of its own.
  */
-export function stepVerdict(m: Pick<TakeMetrics, 'verdict'> & Partial<Pick<TakeMetrics, 'octave' | 'slip' | 'drift' | 'ratio' | 'swung' | 'oneHand' | 'timeAlone' | 'playRestMiss'>>, g: Pick<MissGrade, 'grade'> | null | undefined): 'clean' | 'almost' | 'miss' {
+export function stepVerdict(m: Pick<TakeMetrics, 'verdict'> & Partial<Pick<TakeMetrics, 'octave' | 'slip' | 'drift' | 'ratio' | 'swung' | 'oneHand' | 'timeAlone' | 'playRestMiss' | 'lineOnly'>>, g: Pick<MissGrade, 'grade'> | null | undefined): 'clean' | 'almost' | 'miss' {
   if (m.verdict === 'clean') return 'clean';
   if (m.verdict === 'almost') return 'almost';
   return (g ? g.grade === 'hold' : noTempoPenalty(m)) ? 'almost' : 'miss';

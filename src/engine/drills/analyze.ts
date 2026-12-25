@@ -1662,6 +1662,8 @@ function analyzeTakeCore(drill: Drill, bpm: number, played0: PlayedNote[], cal: 
   const worst = F.reduce<Factor | null>((a, b) => (!a || b.sev > a.sev ? b : a), null);
   // THE verdict (verdict/bar.ts): the notes right, the worst other measure; a stop or a missed key note keeps it from clean
   const verdict: Verdict = verdictOf({ right: accuracy, errors, worst: worst?.sev ?? 0, faults: hesitations + key.faults });
+  // A5 M1 / M9: the shape of the line, or the same line again, is the take's only fault (the notes right, every other measure and rule within its limit): slower is no cure
+  const lineOnly = verdict !== 'clean' && !!stageM && clean && wrong === 0 && missing === 0 && hesitations === 0 && F.some((f) => f.sev > 1 && (f.id === 'shape' || f.id === 'novelty')) && F.every((f) => f.sev <= 1 || f.id === 'shape' || f.id === 'novelty');
   // the line of the notes, when they are what kept the take from clean: the closest name for the errors
   const noteWhy = clean ? null : gathered.reduce<Factor | null>((a, b) => (!a || b.sev > a.sev ? b : a), noteF);
   const led = noteWhy && !(worst && worst.sev > Math.max(1, noteWhy.sev)) ? noteWhy : worst;
@@ -1873,6 +1875,7 @@ function analyzeTakeCore(drill: Drill, bpm: number, played0: PlayedNote[], cal: 
     ...(slip ? { slip: true as const } : {}),
     ...(topAdvice && verdict === 'clean' ? { advice: TOP_ADVICE } : {}),
     ...(playRestMiss && verdict !== 'clean' ? { playRestMiss: true as const } : {}),
+    ...(lineOnly ? { lineOnly: true as const } : {}),
     ...(oneHand ? { oneHand } : {}),
     // SPEC-CLIMB-SYNC §9.2a: the worst non-note factor (tempoRule missGrade sizes the drop by it and by the notes right)
     worst: Math.round(Math.max(worst?.sev ?? 0, looseSev) * 100) / 100,

@@ -1258,6 +1258,8 @@ export interface TakeMetrics {
   advice?: { en: string; he: string };
   /** An improvisation with rest bars: it played in them, or left its own bars empty (goal.playRest), so the tempo is not the matter. */
   playRestMiss?: true;
+  /** An improvisation stage whose only fault was the shape of its line (a singing line) or its novelty (the same line again), every note and every other rule right: slower writes neither, so the tempo holds (tempo/step.ts noTempoPenalty). */
+  lineOnly?: true;
   /** Owner 2026-12-13 (latency.ts steadyOffset): the take sat at a steady offset from the click (a sound delay, not
    *  rushing) and was judged with it removed: `timingMean`, `perNote[].dev` and the marks are the corrected ones; the raw
    *  mean is timingMean + ms. */
