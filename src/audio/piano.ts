@@ -16,7 +16,7 @@ import type { NoteEvent, PercKind } from '../engine/lesson';
 import { Cancelled, type AudioEngine, type CueKind, type RhythmAudio, type RhythmTimelineLike } from '../game/adapters';
 import { renderFx } from './fx';
 import { layerGain, layerOf, RoundRobin, WURLI_LAYERS, wurliGain } from './layers';
-import { MAX_STRETCH, nearestNote, planBows, STRING_RELEASE, stringRate, stringSetId, stringStem, type StringArt, type StringInst, type StringSetInfo } from './strings';
+import { isStringSet, isSustainedStringSet, MAX_STRETCH, nearestNote, planBows, STRING_RELEASE, stringRate, stringSetId, stringStem, type StringArt, type StringInst, type StringSetInfo } from './strings';
 import { Leslie, organKey, PercussionGate, REGISTRATIONS, swellGain, type Registration } from './organ';
 import { autoPan, epKey } from './epiano';
 import { damperTau, layerFor, nearestLoaded, NO_DAMPER_FROM, releaseNoiseGain, releaseResGain, targetDb, vel127, type GrandLayer } from './grand';
@@ -378,7 +378,7 @@ export class PianoEngine implements AudioEngine, RhythmAudio {
     if (id.startsWith('grand-')) return { rate: T.rate, tail: T.bandTail, mono: T.monoRelease };
     if (id === 'drums-jazz' || id === 'bass-pizz' || id === 'bass') return { rate: T.rate, tail: T.bandTail, mono: T.monoBand };
     // the recorded strings: a sustained note is 8 s and is re-bowed (planBows), so a tier may keep less of it
-    if (id.startsWith('str-')) return { rate: T.rate, tail: id.endsWith('-sus') ? T.stringTail : T.bandTail, mono: T.monoBand };
+    if (isStringSet(id)) return { rate: T.rate, tail: isSustainedStringSet(id) ? T.stringTail : T.bandTail, mono: T.monoBand };
     return { rate: T.rate, tail: Infinity, mono: false };
   }
   private decoders = new Map<number, BaseAudioContext>();
