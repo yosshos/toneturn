@@ -2311,8 +2311,8 @@ html[data-taking] .pc-practice.pc-fit > .pc-task:has(.own-reset) .pc-top-tempo s
   /* (an untimed pass has the same block, so the music has one size in time and out of it) */
   html[data-taking] .pc-practice.pc-fit > .wait-mode { box-sizing: border-box; min-height: var(--take-h); padding-inline-end: 14rem; }
   html[data-taking] .pc-practice.pc-fit > .pc-take { height: var(--take-h); overflow: visible; }
-  html[data-taking] .pc-practice.pc-fit > .pc-res { position: absolute; inset-inline: 0; inset-block-end: 0; z-index: 5; height: var(--take-h); }
-  html[data-taking] .pc-practice.pc-fit > .pc-res > .k-res { height: 100%; }
+  html[data-taking] .pc-practice.pc-fit > .pc-res { position: absolute; inset-inline: 0; inset-block-end: 0; z-index: 5; min-height: var(--take-h); display: flex; flex-direction: column; }
+  html[data-taking] .pc-practice.pc-fit > .pc-res > .k-res { flex: 1 1 auto; }
   html[data-taking] .pc-practice.pc-fit:has(> .pc-res) > :is(.pc-take, .wait-mode) { visibility: hidden; }
   /* (beside the strip only Clear marks stays, on the score's own corner) */
   html[data-taking] .pc-practice.pc-fit:has(> .pc-res) > .score-clear-row { inset-block-end: calc(var(--take-h) + var(--space-4)); inset-inline: auto var(--space-2); height: 22px; }
@@ -2336,7 +2336,10 @@ html[data-taking] .pc-practice.pc-fit > .pc-task:has(.own-reset) .pc-top-tempo s
    their height, so the music stays where it is while the bar's words change */
 @media (min-width: 1024px) {
   html[data-taking] .coach-run > .coach-bar { box-sizing: border-box; height: calc(var(--space-9) * 4 + var(--space-2)); margin-bottom: var(--space-3); overflow: visible; z-index: 3; position: relative; }
-  html[data-taking] .coach-run > :is(.drill-take, .coach-res) { flex: none; box-sizing: border-box; height: calc(var(--space-9) * 6); padding-block: var(--space-3); overflow: visible; align-content: start; }
+  html[data-taking] .coach-run > :is(.drill-take, .coach-res) { flex: none; box-sizing: border-box; padding-block: var(--space-3); overflow: visible; align-content: start; }
+  html[data-taking] .coach-run > .drill-take { height: calc(var(--space-9) * 6); }
+  /* (the strip's block: this tall at least, and as tall as its words need: hostile review 20) */
+  html[data-taking] .coach-run > .coach-res { min-height: calc(var(--space-9) * 6); display: flex; flex-direction: column; }
   html[data-taking] .coach-run > .drill-take[data-take-phase='ready'] { display: grid; grid-template-columns: minmax(0, 1.4fr) auto minmax(0, 1fr); gap: var(--space-1) var(--space-8); }
   html[data-taking] .coach-run > .drill-take[data-take-phase='ready'] > * { grid-column: 3; min-width: 0; margin: 0; text-align: start; }
   html[data-taking] .coach-run > .drill-take[data-take-phase='ready'] > :is(.task-brief, .task-brief-line) { grid-column: 1; grid-row: 1 / span 4; }

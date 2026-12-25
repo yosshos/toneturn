@@ -735,11 +735,11 @@ html[data-taking] .k-tf > :not(.k-tf-keep):not(.score-view):not(.take-staff):not
 /* The result strip (owner-approved 2026-12-23, ui/kit/result.tsx): one card at the bottom in the place of the take's Play / Stop, the
    same height as that block on a wide screen (its host sets --take-h), so the music stays where it is. Readable at 70 cm: the verdict
    38 px, the line 25 px. Narrow (a phone): the parts stand under each other and nothing is cut. */
-:root:root .k-res { container-type: inline-size; box-sizing: border-box; width: 100%; min-width: 0; margin: 0; color: var(--ink); --rs: var(--card-2); --re: var(--line-strong); --rt: var(--ink); --ro: var(--card); }
+:root:root .k-res { container-type: inline-size; box-sizing: border-box; display: flex; flex-direction: column; width: 100%; min-width: 0; margin: 0; color: var(--ink); --rs: var(--card-2); --re: var(--line-strong); --rt: var(--ink); --ro: var(--card); }
 :root:root .k-res-clean { --rs: var(--fb-right-soft); --re: var(--fb-right); --rt: var(--fb-right-text); --ro: var(--fb-right-on); }
 :root:root .k-res-almost { --rs: var(--fb-almost-soft); --re: var(--fb-almost); --rt: var(--fb-almost-text); --ro: var(--fb-almost-on); }
 :root:root .k-res-not { --rs: var(--fb-wrong-soft); --re: var(--fb-wrong); --rt: var(--fb-wrong-text); --ro: var(--fb-wrong-on); }
-:root:root .k-res-in { box-sizing: border-box; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3) var(--space-6); height: 100%; padding: var(--space-3) var(--space-6); border: 2px solid var(--re); border-radius: var(--radius-3xl); background: var(--rs); }
+:root:root .k-res-in { box-sizing: border-box; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3) var(--space-6); flex: 1 1 auto; padding: var(--space-3) var(--space-6); border: 2px solid var(--re); border-radius: var(--radius-3xl); background: var(--rs); }
 :root:root .k-res-say { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-6); flex: 1 1 14rem; min-width: 0; }
 :root:root .k-res-v { display: inline-flex; flex: none; align-items: center; gap: var(--space-4); font-size: var(--fs-title); font-weight: var(--fw-bold); line-height: var(--lh-tight); white-space: nowrap; color: var(--rt); }
 :root:root .k-res-i { flex: none; width: 1em; height: 1em; }
