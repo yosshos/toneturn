@@ -697,6 +697,7 @@ export function genImprovStage(s: DrillSpec): Drill {
   const stage: StageGoal = {
     code: st.code,
     level,
+    tonic: key,
     checks: st.checks,
     feel,
     minPerBar: st.minPerBar,

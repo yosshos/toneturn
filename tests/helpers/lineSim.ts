@@ -36,9 +36,9 @@ export interface Take {
   bars: number;
 }
 /** A take of a stage in C (one salt = one fresh chart for an unseen stage). */
-export function takeOf(code: string, salt: string, o: { checks?: SM.StageCheckId[]; minPerBar?: number } = {}): Take {
+export function takeOf(code: string, salt: string, o: { checks?: SM.StageCheckId[]; minPerBar?: number; key?: number } = {}): Take {
   const i = STAGES.findIndex((s) => s.code === code);
-  const d = genImprovStage({ family: 'k-istage', kind: 'is-stage', key: 0, hands: 'RL', option: i, ...(salt ? { salt } : {}) } as never);
+  const d = genImprovStage({ family: 'k-istage', kind: 'is-stage', key: o.key ?? 0, hands: 'RL', option: i, ...(salt ? { salt } : {}) } as never);
   const g = d.goal.stage!;
   const stage = { ...g, ...(o.checks ? { checks: o.checks } : {}), ...(o.minPerBar !== undefined ? { minPerBar: o.minPerBar } : {}) };
   const dd = { ...d, goal: { ...d.goal, stage } } as Drill;

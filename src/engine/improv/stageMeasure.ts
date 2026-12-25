@@ -87,8 +87,10 @@ export interface StageGoal {
   motif?: { beat: number; midi: number; dur: number }[];
   /** Targets per change for the target card (pitch classes), from the stage's cards. */
   targets?: { at: number; pcs: number[] }[];
-  /** Reference lines for the novelty check (the model and recent clean takes, as MIDI sequences). */
-  refs?: number[][];
+  /** The take's tonic (pitch class 0-11): the novelty check reads a line by the degree of each note, in any key. Absent: 0. */
+  tonic?: number;
+  /** Reference lines for the novelty check: the step's last clean takes (at most `STAGE_LIMITS.noveltyTakes`, newest last), each as `stageLineRef` leaves it. */
+  refs?: LineRef[];
   /**
    * The modes the task names or the sheet shows over the chords (docs/SPEC-FOCUS-NOTES.md; graded by verdict/keyNotes.ts
    * modeFault): absent on a Harris stage and where no mode is named.
@@ -201,7 +203,7 @@ export interface StageMeasure {
   motifBack: number | null;
   /** The line ends on a chord tone of the last chord. */
   endsCt: boolean | null;
-  /** Highest share of the line's 4-note patterns found in one reference line (null without references). */
+  /** The highest aligned share (`alignedShare`: notes on the same beat and degree) of the line in one of the reference lines; null without references or under 6 notes. */
   novelty: number | null;
   /** B11, SHADOW: the round's constraints and their results (absent on a plain take). */
   constraints?: ConstraintResult[];
@@ -272,7 +274,10 @@ export const STAGE_LIMITS = {
   echo: 0.7,
   answerNotes: 3,
   motifBack: 2,
-  novelty: 0.7,
+  /** M9: a take this much like one of the last `noveltyTakes` clean takes (note by note, `alignedShare`) is practice only; a line of fewer than `noveltyNotes` notes is not judged. */
+  novelty: 0.6,
+  noveltyTakes: 10,
+  noveltyNotes: 6,
   /** The longest silence (bars) before it reads as a broken line (rest bars of the stage excepted). */
   gapBars: 3,
   /** A take counts for the line's rules (strong beats however few, the singing line) with this many improvised bars (A5 M10); a shorter one is practice. */
@@ -520,6 +525,36 @@ function topLine(ns: N[]): N[] {
     } else out.push(n);
   }
   return out;
+}
+
+/**
+ * One line as the novelty check reads it (docs/research/classical-2026-12-25 ANSWER-5 M9): every note a pair, its place on a
+ * quarter-beat grid from the take's first beat and its pitch above the take's tonic (the tonic nearest middle C, octave kept), so
+ * the same line in another key is the same line and a line moved off its beats is not.
+ */
+export type LineRef = readonly (readonly [number, number])[];
+/** The tonic as a MIDI note near middle C (54-65). */
+const tonicMidi = (tonic: number): number => 60 + ((mod12(tonic) + 6) % 12) - 6;
+const refOfLine = (g: Pick<StageGoal, 'tonic'>, line: readonly { beat: number; midi: number }[]): LineRef => {
+  const t = tonicMidi(g.tonic ?? 0);
+  return line.map((n) => [Math.round(n.beat * 4), Math.round(n.midi) - t] as const);
+};
+/** What a clean take leaves for the novelty check of the takes after it: its improvised line, by `refOfLine`. */
+export function stageLineRef(g: StageGoal, bpm: number, played: readonly PlayedNote[]): LineRef {
+  return refOfLine(g, topLine(stageLine(g, bpm, played)));
+}
+/** How much of the longer line is in the other, note by note: the longest common run of (place, degree) pairs in order, over the longer line's length (0..1). */
+export function alignedShare(a: LineRef, b: LineRef): number {
+  if (!a.length || !b.length) return 0;
+  const key = (x: readonly [number, number]) => x[0] * 512 + (x[1] + 256);
+  const A = a.map(key), B = b.map(key);
+  let prev = new Int32Array(B.length + 1);
+  let cur = new Int32Array(B.length + 1);
+  for (let i = 1; i <= A.length; i++) {
+    for (let j = 1; j <= B.length; j++) cur[j] = A[i - 1] === B[j - 1] ? prev[j - 1] + 1 : Math.max(prev[j], cur[j - 1]);
+    [prev, cur] = [cur, prev];
+  }
+  return prev[B.length] / Math.max(A.length, B.length);
 }
 
 const grams = (ms: number[]): string[] => {
@@ -843,7 +878,9 @@ export function measureStage(g: StageGoal, bpm: number, played: readonly PlayedN
     const c = chordOfNote(g, last);
     endsCt = !!c && c.cts.includes(mod12(last.midi));
   }
-  const novelty = g.refs?.length ? Math.max(...g.refs.map((r) => sharedShare(line.map((n) => n.midi), r))) : null;
+  // novelty (M9): against each of the step's last ten clean takes, note by note on the same beat and degree; a line under six notes is not judged alone (M10)
+  const mine = line.length >= STAGE_LIMITS.noveltyNotes ? refOfLine(g, line) : null;
+  const novelty = mine && g.refs?.length ? Math.max(...g.refs.slice(-STAGE_LIMITS.noveltyTakes).map((r) => alignedShare(mine, r))) : null;
   return {
     notes: ns.length,
     strong: { ok: sOk, of: sOf },
