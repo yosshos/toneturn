@@ -128,6 +128,7 @@ export const MT = {
   swingOk: (r: string): L => ({ en: `Swing steady (${r})`, he: `סווינג יציב (${r})` }),
   swingStraight: (r: string): L => ({ en: `Swing too straight (${r})`, he: `סווינג ישר מדי (${r})` }),
   swingHeavy: (r: string): L => ({ en: `Swing too heavy (${r})`, he: `סווינג כבד מדי (${r})` }),
+  swungStraight: (long: number): L => ({ en: `You swung the eighths (${long}% long); this one is straight`, he: `ניגנתם בסווינג (הארוכה ${long}%); התרגיל בשמיניות ישרות` }),
   swingUneven: { en: 'Swing uneven', he: 'סווינג לא אחיד' },
   whySwing: (r: string): L => ({ en: `At this tempo the long note is about ${r} of the beat.`, he: `בטמפו הזה הצליל הארוך הוא בערך ${r} מהפעמה.` }),
   whySwingUneven: { en: 'The same long-short on every beat.', he: 'אותו ארוך־קצר בכל פעמה.' },

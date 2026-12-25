@@ -5,6 +5,7 @@
 
 import { notesPerBeat } from '../drills/analyze';
 import { swingRatio } from '../drills/bassAnalyze';
+import { SWUNG_FROM } from '../drills/straightFeel';
 import type { Drill, PlayedNote } from '../drills/types';
 import { detectable, type CaseId, type DiagClass } from './cases';
 import { d4Class, GATE, type D4In } from './gate';
@@ -18,7 +19,7 @@ export const RHYTHM = {
   FIT: 0.08,
   SHARE: 0.75,
   /** Swing ratio: ≥ 1.4 swung, ≤ 1.15 straight. */
-  SWUNG: 1.4,
+  SWUNG: SWUNG_FROM,
   STRAIGHT: 1.15,
   /** Beat offset: a constant ±1 or ±½ beat (within this many beats) on ≥ 80 % of notes. */
   OFFSET_TOL: 0.12,

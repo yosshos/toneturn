@@ -77,6 +77,8 @@ export function missWhy(m: TakeMetrics): MissWhy {
     if (SAYS_TARGET.test(w.en)) return { ...w, got: w, aim: { en: 'as written', he: 'כמו שכתוב' }, src: 'factor' };
     return null;
   };
+  // a straight item played swung, and nothing else wrong (the line says what it is: no aim after it)
+  if (m.swung) return { ...T(m.swung.line), got: T(m.swung.line), aim: m.swung.aim, src: 'ratio' };
   // a take that ran away from the click (and nothing else)
   if (m.drift?.only && m.why) {
     const w = T(m.why);
@@ -106,7 +108,10 @@ export function missWhy(m: TakeMetrics): MissWhy {
   // the staff's first fault: where and what against what ("Bar 3: G♭ instead of G", "Bar 2: E late")
   // (a take whose notes are clean failed on something else: an allowed slip on the staff is not its reason)
   const slipsOk = !!counted0 && counted0.n > 0 && !notesFail;
-  if (m.mistake && !slipsOk) {
+  // (nor is a note a little late or early the reason of a take whose notes all counted: the measure over its limit is. "Bar 1, beat 2 came
+  // 25 ms early" was said of an uneven take with 114 of 114 notes right, 2026-12-24)
+  const measured = typeof m.accuracy === 'number' && notesClean(m.accuracy) ? factor() : null;
+  if (m.mistake && !slipsOk && !measured) {
     const w = T(m.mistake);
     return { ...w, got: w, aim: { en: 'the written note, on the beat', he: 'הצליל הכתוב, על הפעמה' }, src: 'spot' };
   }
