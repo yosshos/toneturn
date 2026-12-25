@@ -195,8 +195,8 @@ describe('voice, games, the studio and reading: the one credit and the one note'
     expect(w.vocal).toEqual({ axis: 'range' });
     expect(matchTake(plan([{ id: 'wu', target: { kind: 'vocal', axis: 'range', warm: true }, minutes: 2 }], { course: 'voice' }), w)).toEqual({ kind: 'block', blockKey: 'wu' });
     // both voice sessions hand the level to the store writer, which hands it to the take end
-    expect(src('src/ui/Vocal.tsx')).toMatch(/store\.recordVocal\(r, takes, \{[^}]*\blevel \}\)/);
-    expect(src('src/ui/VoiceTimed.tsx')).toMatch(/store\.recordVocal\([^;]*\{ passedLevel: passed \? level : null, level \}\)/);
+    expect(src('src/ui/Vocal.tsx')).toMatch(/writeTake\(store, \{ kind: 'sung', result: r, takes, level,/);
+    expect(src('src/ui/VoiceTimed.tsx')).toMatch(/writeTake\(store, \{ kind: 'sung', result: r, takes: [^\n]*, level, passed \}\)/);
     expect(src('src/storage/progress.ts')).toMatch(/takeEnded\(\{ kind: 'vocal', r: r1, takes: takes\.length, \.\.\.\(opts\.level !== undefined/);
   });
   it('the studio: its takes carry no key (the studio picks it), so they fill the improvisation block; a named key still must be the plan\'s', () => {

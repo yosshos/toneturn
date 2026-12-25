@@ -29,15 +29,14 @@ export const WRITER_SITES: WriterSite[] = [
   { name: 'recordPuzzleSolve', file: 'src/ui/App.tsx', count: 1, what: 'the progression puzzle (game-prog-puzzle, game:prog-puzzle:<yyyymmdd>; §4.2.2)' },
   { name: 'recordCompletion', file: 'src/ui/Lesson.tsx', count: 1, what: 'every Lesson (catalog ids, topic, review, weekly-puzzle, placement)' },
   { name: 'recordCompletion', file: 'src/ui/Vocal.tsx', count: 1, what: 'voice level test (technique-test, test-voice-c-<ts>, A-LT-TV-1)' },
-  { name: 'recordVocal', file: 'src/ui/Vocal.tsx', count: 1, what: 'vocal levels (vocal*)' },
-  { name: 'recordVocal', file: 'src/ui/VoiceTimed.tsx', count: 1, what: 'timed voice levels (vocal*)' },
-  { name: 'recordTierRun', file: 'src/ui/Tournament.tsx', count: 2, what: 'tiered game rows (game-*) through applyGameRun' },
-  { name: 'recordTierRun', file: 'src/ui/TrueFalse.tsx', count: 1, what: 'Truth or Bluff tier rows (game-*)' },
+  // (the one take writer, W5: the screens hand it a take)
+  { name: 'recordVocal', file: 'src/engine/takes/write.ts', count: 1, what: 'vocal levels and timed voice levels (vocal*)' },
+  { name: 'recordTierRun', file: 'src/engine/takes/write.ts', count: 3, what: 'tiered game rows (game-*) through applyGameRun: the daily, the ghost race, Truth or Bluff' },
   { name: 'payBonuses', file: 'src/ui/App.tsx', count: 3, what: 'momentum-bonus rows (weekly goal, session end, drill gains; the rank-promotion bonus retired with the ranks moment, SPEC-BADGES §3.3)' },
   // ---- raw writers (PM's half)
   { name: 'recordRatingEvents', file: 'src/ui/App.tsx', count: 2, what: 'Licks onUsed and onLickUsed events (lick-use)' },
-  { name: 'recordGameRounds', file: 'src/ui/Games.tsx', count: 1, what: 'memory-game rounds (g:*), tiered rows through applyGameRun' },
-  { name: 'recordTrueFalse', file: 'src/ui/TrueFalse.tsx', count: 1, what: 'True or false events' },
+  { name: 'recordGameRounds', file: 'src/engine/takes/write.ts', count: 1, what: 'memory-game rounds (g:*), tiered rows through applyGameRun' },
+  { name: 'recordTrueFalse', file: 'src/engine/takes/write.ts', count: 1, what: 'True or false events' },
   { name: 'recordGame2', file: 'src/ui/App.tsx', count: 14, what: 'single-player games (game events, tiered rows through applyGameRun), the groove, groove-off, duel, pitch memory, Sing Your Line (no rating events: gameRating has no entry for it, pinned in singLine.test.ts); the cadence builder with src: tool (§4.2.2: tagged events and the best only)' },
   { name: 'markPracticeDay', file: 'src/ui/App.tsx', count: 2, what: 'the measured-day listener, the five-answer mark' },
 ];
