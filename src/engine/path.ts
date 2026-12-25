@@ -2306,6 +2306,9 @@ export function testOutSession(unit: PathUnit, seed: number): { def: LessonDef; 
 /** Is a question step of the unit still open? A test-out ticks question steps only: with none left it has nothing to give. */
 export const testOutLeft = (unit: PathUnit): boolean => unit.steps.some((x) => (x.step.kind === 'topic' || x.step.kind === 'lesson') && !['done', 'mastered', 'tested', 'placed'].includes(x.state));
 
+/** Is there something to ask in a lesson? One without questions has no screen to show. */
+export const hasQuestions = (l: { questions?: readonly unknown[] } | null | undefined): boolean => (l?.questions?.length ?? 0) > 0;
+
 /** The steps a test-out marks "✓ by test": every step whose items were all answered right (P16). */
 export function testOutPassed(steps: string[], items: { id: string; correct: boolean }[]): string[] {
   const right = new Map<number, boolean>();

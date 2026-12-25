@@ -29,8 +29,10 @@ export interface UnitStep {
   /** The dimensions the step exercises (a dedicated passive take needs its dimension here). */
   dims?: readonly string[];
   /** false: a take of it says something, but may not set the unit's level (owner 2026-12-24): a side style of the learner's track,
-   *  or one hand or a melody alone where the skill is of two hands or of chords. Never chosen as a probe. Absent: it may. */
-  sets?: false;
+   *  or one hand or a melody alone where the skill is of two hands or of chords. Never chosen as a probe. 'side': a side style that asks
+   *  for the skill, at a level where the track's core has no exercise: it serves there, but never sets a level alone (game.ts `side`).
+   *  Absent: it may. */
+  sets?: false | 'side';
 }
 
 /** A unit = (sub-area, track) (§2.1), as the registry gives it. */

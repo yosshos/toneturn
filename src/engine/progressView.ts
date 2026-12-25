@@ -1656,6 +1656,10 @@ export interface CourseViewModel {
   /** Owner 2026-12-22, the piano: the course level by the areas' working levels (the same majority rule), when it is above the
    *  shown one: the course bar starts there, marked "placed by the test". Never stored, never a level reached. */
   placed?: number;
+  /** The level test placed some areas and has not reached others yet, too many for a course level: how many of each. Said in place of
+   *  a level: an area not tested is not a zero (reviewer 3, 2026-12-25: "Level 0, First steps, placed by the test" after part 1 had
+   *  placed five areas at 4 to 8). Display only: the level's rule is as it was. Repertoire is never tested, so never "to test". */
+  partial?: { placed: number; left: number };
   levelUps: LevelUp[];
 }
 
@@ -1676,7 +1680,11 @@ export function courseView(course: CourseId, src: ProgressSources): CourseViewMo
   const level = courseLevel(areas, hw, { practised, gatedImprov: src.improvGated, top: topOf(course) });
   const ups = (src.levelUps?.levelUps(course) ?? []).filter((u) => !u.track || u.track === track);
   const placed = hasKeySets(course) && !interim && counted.some((a) => a.placed !== null) ? majorityLevel(counted.map(areaWorking), undefined, topOf(course)) : null;
-  return { course, areas, level, derived: !stored && !interim, interim, ...(placed !== null && isPlacedLevel(level.level, placed) ? { placed } : {}), levelUps: ups };
+  const tested = counted.filter((a) => !a.def.repertoire);
+  const done = tested.filter((a) => a.placed !== null).length;
+  const left = tested.filter((a) => a.placed === null && a.level === null).length;
+  const partial = hasKeySets(course) && !interim && done > 0 && left > 0 && (level.level ?? 0) <= 0 && (placed ?? 0) <= 0 ? { placed: done, left } : undefined;
+  return { course, areas, level, derived: !stored && !interim, interim, ...(partial ? { partial } : placed !== null && isPlacedLevel(level.level, placed) ? { placed } : {}), levelUps: ups };
 }
 
 /** SPEC-CHART-PLAYER §4: the piano course's Comping row as the chart player reads it (its shown level and the sticky

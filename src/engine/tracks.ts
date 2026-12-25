@@ -41,7 +41,7 @@ export function stepTrackTag(levelId: string): TrackTag | undefined {
 /**
  * Is the step the core of its track, not one of its side styles: a sub-tag (`jazz:latin`, `jazz:soul`…), or a style that is no
  * track's own (pop, reggae: jazz material only as the on-ramp)? Four Latin montuno takes had set a jazz player's Comping at
- * Level 8, with no swing comping asked (owner 2026-12-24): a side style never sets a level in the level test.
+ * Level 8, with no swing comping asked (owner 2026-12-24): a side style never sets a level alone in the level test.
  */
 export function trackCore(levelId: string): boolean {
   if (stepTrackTag(levelId)?.includes(':')) return false;
@@ -53,6 +53,11 @@ export function trackCore(levelId: string): boolean {
   return !st || TRACK_OF_STYLE[st] !== undefined;
 }
 let STEP_STYLE: Map<string, StyleId | null> | null = null;
+/** Which side style stands in first where the core has no exercise (owner 2026-12-25: pop before Latin): 0 pop, 1 the others, 2 Latin. */
+export const sideRank = (levelId: string): number => {
+  const sub = stepTrackTag(levelId)?.split(':')[1];
+  return sub === undefined ? 0 : sub === 'latin' ? 2 : 1;
+};
 const familyTag = (fam: string): TrackTag | null => {
   const f = catalog().find((x) => x.id === fam);
   if (!f) return null;

@@ -16,6 +16,7 @@ import { noteOver, takeKeyOf, type TakeKey } from '../engine/improv/spelling';
 import { landMarks, type LandMark, type LandResult } from '../engine/landing';
 import { LAND_WINDOW } from '../engine/ruleCards';
 import { useWide as useFills } from './pageRoom';
+import { TAKE_FLOOR_GAP, type LookPlan } from './lookLayout';
 import { Button, Legend, Segmented, Sheet, Tap, Toggle, type LegendItem } from './kit';
 import { Icon } from './icons';
 import { LineIcon } from './LineIcon';
@@ -63,6 +64,13 @@ function useWide(): boolean {
 }
 export const pageShape = (wide: boolean, grand: boolean, live: boolean, short = false): { per: number; line: number } =>
   wide ? { per: live ? (short ? 4 : 8) : 16, line: 4 } : { per: grand ? 2 : 4, line: 2 };
+/** The first bar (0-based) of the live page while `bar` (from 1) is played: the page moves on by half of itself — a line — so the line being
+ *  played is on top and the next chord is always there, at the page's last bar too; it stays where the rest of the form is in view. */
+export const livePage = (bar: number, bars: number, per: number): number => {
+  const step = Math.max(1, per / 2);
+  const last = Math.max(0, Math.ceil((bars - per) / step) * step);
+  return Math.min(last, Math.floor((bar - 1) / step) * step);
+};
 /** A desk screen too short for two live lines with the take's controls (the live sheet's own sizing). */
 function useShort(): boolean {
   const q = '(max-height: 939px)';
@@ -347,7 +355,11 @@ export function LeadSheet({
   roles,
   say,
   land,
+  running,
+  onPlan,
 }: {
+  /** ScoreView's own: a take on a page with no take frame, and the systems a wide screen draws. */ running?: boolean;
+  onPlan?: (p: LookPlan | null) => void;
   /** The notes to land on, and what became of them (engine/landing.ts). */ land?: LandLayer | null;
   t: Transcript;
   /** A bass staff all along, or none (LiveLeadSheet): a staff that came with the first low note set the whole sheet again. */
@@ -396,7 +408,7 @@ export function LeadSheet({
         land={land}
         beatGrid
         noRest={noRest}
-        {...(fill ? { fitNext: 'whole' as const, writing: true } : {})}
+        {...(fill ? { fitNext: 'whole' as const, writing: true, running, onPlan } : {})}
       />
     </div>
   );
@@ -1444,11 +1456,16 @@ export function LiveLeadSheet({
   const fills = useFills();
   const short = useShort() && !fills;
   const shape = pageShape(wide, false, true, short);
+  // (eight bars whose staves would be too small to read in the room there is, or whose lines a page crowded with the rules hides: four, for
+  // as long as the window stays as it is — the page before the take is the take's page)
+  const win = typeof innerWidth === 'number' ? `${innerWidth}x${innerHeight}` : '';
+  const [small, setSmall] = useState<string | null>(null);
+  const per = small === win && fills ? Math.min(4, shape.per) : shape.per;
   // (between two takes: the page of the first note against the rules, else the page the take ended on)
   const bad = held ? withMisses(t, land).colour.indexOf('out') : -1;
   const lastBar = Math.max(1, ...t.piece.notes.map((n) => n.bar + 1));
   const bar = beat >= 0 ? Math.min(t.bars, Math.floor(beat / meter) + 1) : !held ? 1 : bad >= 0 ? t.piece.notes[bad].bar + 1 : Math.min(t.bars, lastBar);
-  const from = Math.floor((bar - 1) / shape.per) * shape.per;
+  const from = livePage(bar, t.bars, per);
   return (
     <div className="tx-live" data-tx-live={bar}>
       <section className="tx-card k-card">
@@ -1459,7 +1476,7 @@ export function LiveLeadSheet({
             <small>{tx('written', lang)}</small>
           </h4>
         )}
-        <LeadSheet t={t} from={from} count={shape.per} line={shape.line} lang={lang} cursor={beat >= 0 ? beat : null} fill={fills} roles={roles} bass={fills ? bass : undefined} land={land} />
+        <LeadSheet t={t} from={from} count={per} line={shape.line} lang={lang} cursor={beat >= 0 ? beat : null} fill={fills} running={open} onPlan={(p) => void (p && (p.paged || p.scale * 10 < TAKE_FLOOR_GAP) && p.lines > 1 && setSmall(win))} roles={roles} bass={fills ? bass : undefined} land={land} />
         {/* (a stage's take keeps the switch by its "To pass") */}
         {!roles && (
           <div className="tx-hint">

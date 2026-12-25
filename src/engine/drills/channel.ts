@@ -59,6 +59,10 @@ export const hiddenHeard = (d: StepData): boolean => onlyMode(d, 'ear') && !!(d.
 export const chartOnlyHidden = (d: StepData): boolean =>
   !hiddenHeard(d) && (d.modes ? onlyMode(d, 'symbol') && d.reveal === 'after' : d.show === 'none');
 
+/** A heard call to play back: its chord names say the answer, so they stay hidden with the notes until Show notes or the result
+ *  (reviewer 3, 2026-12-25: Harmony by ear stood with "Dm9 G7alt Cmaj9" on screen). An own line over the chords (trading fours, an
+ *  improvisation stage's call) needs them: they are its material, not its answer. */
+export const chordsHidden = (d: Pick<Drill, 'notes' | 'goal' | 'listen' | 'phrase'>): boolean => (!!d.listen || !!d.phrase) && d.notes.length > 0 && !d.goal.free && !d.goal.improv && !d.goal.stage;
 /** The notation is hidden until the result: an ear step (a heard call, the learner's own recording) or the bars only. */
 export const notationHidden = (d: StepData): boolean => onlyMode(d, 'ear') || chartOnlyHidden(d);
 

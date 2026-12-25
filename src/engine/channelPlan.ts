@@ -357,7 +357,7 @@ function freshOfLevel(lv: LevelDef, o: SightOpts, di: number, j: number): Drill 
 
 /** The §3.3 reading tier of a generated excerpt, memoised by item id (bounded: the excerpts of a few days). */
 const READ_TIER = new Map<string, number>();
-function excerptTier(d: Drill, inst: Instrument): number {
+export function excerptTier(d: Drill, inst: Instrument): number {
   const k = `${inst}|${d.itemId}`;
   let t = READ_TIER.get(k);
   if (t === undefined) {
@@ -451,22 +451,27 @@ export interface StoredSight {
   day: string;
   spec: Drill['spec'];
   title: { en: string; he: string };
+  /** The reading level it was picked for (null: none known yet). Absent: a pick from before 2026-12-25. */
+  tier?: number | null;
 }
 
 /**
  * Today's sight dose: the kept pick when it is today's (regenerated from its spec), else a new pick to keep. `done` =
- * the item has a take (it had none when picked).
+ * the item has a take (it had none when picked). A reading level that changed since the pick (a level test placed it: the test opens
+ * inside Drills, where the day's item had just been picked, so a Level 6 reader met a five-finger melody all day, reviewer 3,
+ * 2026-12-25) picks again, unless today's item was already played.
  */
 export function sightForToday(stored: StoredSight | null | undefined, o: Parameters<typeof sightDrill>[0]): { drill: Drill; keep: StoredSight | null; done: boolean } | null {
   if (stored && stored.day === o.day) {
     try {
       const d = { ...generate(stored.spec), title: stored.title };
-      return { drill: d, keep: null, done: (o.items[d.itemId]?.takes ?? 0) > 0 };
+      const done = (o.items[d.itemId]?.takes ?? 0) > 0;
+      if (done || stored.tier === undefined || stored.tier === (o.tier ?? null)) return { drill: d, keep: null, done };
     } catch {
       /* the stored spec no longer generates: pick again */
     }
   }
   const d = sightDrill(o);
   if (!d) return null;
-  return { drill: d, keep: { day: o.day, spec: d.spec, title: d.title }, done: false };
+  return { drill: d, keep: { day: o.day, spec: d.spec, title: d.title, tier: o.tier ?? null }, done: false };
 }

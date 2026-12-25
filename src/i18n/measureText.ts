@@ -20,6 +20,15 @@ const passNeed = (n: number): number => Math.ceil(0.8 * n - 1e-9);
 /** A top note that never came out: what to do instead (the touch line and the axis grade share it). */
 export const MT_TOP_OUT: L = { en: 'Bring the top note out: play it a little louder than the others', he: 'להוציא את הצליל העליון: לנגן אותו קצת חזק יותר מהשאר' };
 
+/** How much louder (`dir` 1) or softer (−1) it got, in words; none: that is said, never a bare zero. */
+export const changedBy = (n: number, dir: 1 | -1): L => {
+  const k = Math.round(n) * dir;
+  return k === 0 ? (dir > 0 ? { en: 'it did not get louder', he: 'העוצמה לא עלתה' } : { en: 'it did not get softer', he: 'העוצמה לא ירדה' }) : k > 0 ? { en: `${k} louder`, he: `חזק יותר ב־${k}` } : { en: `${-k} softer`, he: `חלש יותר ב־${-k}` };
+};
+export const changeAim = (n: number, dir: 1 | -1): L => (dir > 0 ? { en: `${Math.round(n)} louder or more`, he: `חזק יותר ב־${Math.round(n)} ומעלה` } : { en: `${Math.round(n)} softer or more`, he: `חלש יותר ב־${Math.round(n)} ומעלה` });
+/** How much of a change in loudness follows one steady line (0…1; the statistic's name is not a player's word), as a share. */
+export const steadyShare = (x: number): string => `${Math.max(1, Math.round(100 * x))}%`;
+
 export const MT = {
   // ---- crescendo / diminuendo halves (G2, E1–E3) ----
   crescOk: { en: 'Crescendo smooth', he: 'קרשנדו חלק' },

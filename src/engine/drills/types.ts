@@ -1254,6 +1254,8 @@ export interface TakeMetrics {
   latUncal?: boolean;
   /** On such a route: every note right and only its time wavered. It counts by its notes: no tempo penalty (tempo/step.ts). */
   timeAlone?: true;
+  /** Said after a clean take, and counted nowhere (verdict/topVoice.ts). */
+  advice?: { en: string; he: string };
   /** An improvisation with rest bars: it played in them, or left its own bars empty (goal.playRest), so the tempo is not the matter. */
   playRestMiss?: true;
   /** Owner 2026-12-13 (latency.ts steadyOffset): the take sat at a steady offset from the click (a sound delay, not

@@ -39,7 +39,24 @@ export interface UnitGame {
   confirmJump?: true;
   /** confirmJump units: a gap confirmation had no realisation (no more are asked). */
   belowDone?: true;
+  /** Indices of V with no exercise of the track's core: the probe there is of a side style (UnitStep.sets 'side'). It never sets a
+   *  level alone (owner 2026-12-25): a clean there counts only over a clean of the nearest core level below, and a miss there does
+   *  not end the climb before the nearest core level above was asked. */
+  side?: readonly number[];
 }
+const isSide = (g: Pick<UnitGame, 'side'>, i: number): boolean => !!g.side?.includes(i);
+/** The nearest core index below (above) i; −1 (n) when there is none. */
+const coreBelow = (g: Pick<UnitGame, 'side'>, i: number): number => {
+  let j = i - 1;
+  while (j >= 0 && isSide(g, j)) j--;
+  return j;
+};
+const coreAbove = (g: Pick<UnitGame, 'side' | 'n'>, i: number): number => {
+  let j = i + 1;
+  while (j < g.n && isSide(g, j)) j++;
+  return j;
+};
+const latestOf = (log: readonly GameEntry[], i: number): Outcome | undefined => [...log].reverse().find((e) => e.i === i)?.o;
 
 export const isClean = (o: Outcome): boolean => o === 'clean' || o === 'near';
 /** The latest outcome at index i is clean. */
@@ -48,21 +65,28 @@ const isCleanAt = (log: readonly GameEntry[], i: number): boolean => {
   return !!e && isClean(e.o);
 };
 
-export function newGame(n: number, start: number, o: { cap?: number; seeded?: boolean; confirmJump?: boolean } = {}): UnitGame {
+export function newGame(n: number, start: number, o: { cap?: number; seeded?: boolean; confirmJump?: boolean; side?: readonly number[] } = {}): UnitGame {
   const cap = Math.max(0, Math.min(n - 1, o.cap ?? n - 1));
-  return { n, start: Math.max(0, Math.min(cap, start)), cap, seeded: !!o.seeded, log: [], confirmDone: false, ...(o.confirmJump ? { confirmJump: true as const } : {}) };
+  return { n, start: Math.max(0, Math.min(cap, start)), cap, seeded: !!o.seeded, log: [], confirmDone: false, ...(o.confirmJump ? { confirmJump: true as const } : {}), ...(o.side?.length ? { side: o.side } : {}) };
 }
 
 /** The top bound when nothing above was missed: just above the cap. */
 const topOf = (g: Pick<UnitGame, 'n' | 'cap'>): number => Math.min(g.n, g.cap + 1);
 
 /** §4.1: the bracket from the log. low = the highest index whose latest outcome is clean (−1 none); high = the lowest
- *  index above low whose latest outcome is almost or miss (the cap's top when none). */
-export function bracketOf(g: Pick<UnitGame, 'n' | 'cap'>, log: readonly GameEntry[]): { low: number; high: number } {
+ *  index above low whose latest outcome is almost or miss (the cap's top when none). A clean of a side style is void once the core
+ *  level under it was missed, or where there is none. */
+export function bracketOf(g: Pick<UnitGame, 'n' | 'cap' | 'side'>, log: readonly GameEntry[]): { low: number; high: number } {
   const latest = new Map<number, Outcome>();
   for (const e of log) latest.set(e.i, e.o);
   let low = -1;
-  for (const [i, o] of latest) if (isClean(o) && i > low) low = i;
+  const void_ = (i: number): boolean => {
+    if (!isSide(g, i)) return false;
+    const b = coreBelow(g, i);
+    const o = latest.get(b);
+    return b < 0 || (o !== undefined && !isClean(o));
+  };
+  for (const [i, o] of latest) if (isClean(o) && i > low && !void_(i)) low = i;
   let high = topOf(g);
   for (const [i, o] of latest) if (!isClean(o) && i > low && i < high) high = i;
   return { low, high };
@@ -95,9 +119,9 @@ export function nextMove(g: UnitGame): Next {
   const top = topOf(g);
   const capped = (low === g.cap && g.cap < g.n - 1 && high === top) || undefined;
   // §4.4 seed rule: one clean at the seed stops the unit there
-  if (g.seeded && g.log.length === 1 && isClean(g.log[0].o)) return { kind: 'stop', placed: low, seedStop: true, ...(capped ? { capped } : {}) };
+  if (g.seeded && g.log.length === 1 && low >= 0 && !isSide(g, low)) return { kind: 'stop', placed: low, seedStop: true, ...(capped ? { capped } : {}) };
   if (ownProbes(g) >= UNIT_TAKES_MAX && !g.log[g.log.length - 1].confirm) {
-    if (high - low > 1) return { kind: 'stop', placed: low, budget: true, ...(capped ? { capped } : {}) };
+    if (high - low > 1) return { kind: 'stop', placed: sidePlaced(g, low), budget: true, ...(capped ? { capped } : {}) };
   }
   if (high - low <= 1) {
     if (!g.confirmDone) {
@@ -112,9 +136,15 @@ export function nextMove(g: UnitGame): Next {
       const gap = gapsOf(g, low)[0];
       if (gap !== undefined && !gapMissed(g, low) && gapAsked(g, low).length < GAP_CONFIRMS) return { kind: 'confirm', i: gap, dir: 'down' };
     }
+    // a side style never sets a level alone: the core level under it is asked first, and after a miss on one the core level above
+    if (low >= 0 && isSide(g, low) && latestOf(g.log, coreBelow(g, low)) === undefined) return { kind: 'probe', i: coreBelow(g, low), why: 'down' };
+    if (low >= 0 && high < top && isSide(g, high)) {
+      const up = coreAbove(g, high);
+      if (up < top && latestOf(g.log, up) === undefined) return { kind: 'probe', i: up, why: 'up' };
+    }
     return { kind: 'stop', placed: belowPlaced(g, low), ...(capped ? { capped } : {}) };
   }
-  if (ownProbes(g) >= UNIT_TAKES_MAX) return { kind: 'stop', placed: low, budget: true, ...(capped ? { capped } : {}) };
+  if (ownProbes(g) >= UNIT_TAKES_MAX) return { kind: 'stop', placed: sidePlaced(g, low), budget: true, ...(capped ? { capped } : {}) };
   const last = g.log[g.log.length - 1];
   if (isClean(last.o) && high === top && g.cap === g.n - 1) {
     const i = Math.min(top - 1, low + runOf(g, true));
@@ -128,6 +158,13 @@ export function nextMove(g: UnitGame): Next {
   return { kind: 'probe', i, why: i > (last?.i ?? -1) ? 'up' : 'down' };
 }
 
+/** The budget ended before the core level under a side style was asked: the highest clean core level under it. */
+function sidePlaced(g: UnitGame, low: number): number {
+  if (low < 0 || !isSide(g, low) || isCleanAt(g.log, coreBelow(g, low))) return low;
+  let j = low;
+  while (j >= 0 && (isSide(g, j) || !isCleanAt(g.log, j))) j--;
+  return j;
+}
 /** confirmJump: at most this many skipped levels are confirmed under a placement. **guess** (2: the sloppy-learner sim) */
 export const GAP_CONFIRMS = 2;
 /** confirmJump: the levels between the start and `low` never shown clean and not yet asked as a gap confirmation, lowest first. */

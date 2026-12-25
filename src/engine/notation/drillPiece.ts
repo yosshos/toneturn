@@ -66,6 +66,27 @@ function pieceNote(n: ExpNote, qk: number, hand: Hand): PieceNote {
   };
 }
 
+/** The values a shortened note is written as (a dotted 8th or 16th is a rhythm of its own, never a note let go early). */
+const LET_GO = [0.25, 0.5, 1, 1.5, 2, 3, 4];
+/** A length on the written grid (32nds), or on a triplet's. */
+const onGrid = (x: number): boolean => [8, 3, 6, 12].some((g) => Math.abs(x * g - Math.round(x * g)) < 1e-3);
+/**
+ * A drill may ask for a note a little shorter than it is written (a comping hit of 0.4 or 0.45 of a beat: an eighth, let go early), and
+ * that length was engraved to the letter: an eighth rest, a dotted 16th and a 32nd rest (played review 2026-12-24). The page writes the
+ * value it falls short of, by a fifth of it at most, where nothing of its hand starts before that value ends. What is asked and graded is
+ * the drill's own length, untouched. In place.
+ */
+export function writtenLengths(notes: PieceNote[]): void {
+  const starts = { R: [] as number[], L: [] as number[] };
+  for (const n of notes) starts[n.hand].push(n.start);
+  for (const n of notes) {
+    if (onGrid(n.dur) || Math.abs(n.start * 4 - Math.round(n.start * 4)) > 1e-3) continue;
+    const v = LET_GO.find((x) => x > n.dur);
+    if (!v || n.dur < 0.8 * v - 1e-6) continue;
+    if (!starts[n.hand].some((s) => s > n.start + 1e-6 && s < n.start + v - 1e-6)) n.dur = v;
+  }
+}
+
 /**
  * Coordinator 2026-12-21 (fingers-3 "held", a tune's melody over its held chord, k-sharm's block chord under a walking
  * line): a hand whose notes carry no staff voice but hold a note while others start is written in two voices, as the old
@@ -119,6 +140,7 @@ export function drillPiece(d: Drill, written = 0): DrillPiece {
     : Array.from({ length: count }, (_, k) => ({ number: String(k + 1), start: k * per, beats: per, sig }));
   const barAt = (q: number) => Math.max(0, bars.findIndex((b, k) => k === bars.length - 1 || q < b.start + b.beats - 1e-6));
   for (const n of notes) n.bar = barAt(n.start);
+  writtenLengths(notes);
   heldVoices(notes);
   // a lead sheet's chords, each over the onset it names (chordSpots.chartChords: a bar's symbols share it evenly); a switch
   // drill's scale lane rides in the same row (SPEC-SCALE-SWITCHING §8.3)

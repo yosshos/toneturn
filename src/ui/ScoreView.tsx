@@ -71,7 +71,7 @@ import { staffBox } from '../engine/staffLayout';
 import { measureLabelGlyphs, type VfTextFormatterApi } from './vfTextMetrics';
 import { relieveLedgers } from '../engine/notation/ledgerRelief';
 import { reportError } from '../cloud/errlog';
-import { PAGE_ROW, TAKE_CAP_GAP, takeBarNeeds, takeBarUnits, takeHeadUnits, takeLayout, type LookPlan } from './lookLayout';
+import { PAGE_ROW, TAKE_CAP_GAP, TAKE_FLOOR_GAP, takeBarNeeds, takeBarUnits, takeHeadUnits, takeLayout, type LookPlan } from './lookLayout';
 import { pageRoom, ROOM_AGAIN, ROOM_READ, usePageRoom, useWide, type PageRoom, roomNow } from './pageRoom';
 
 /** VexFlow's accidental for an alteration (−2…2). */
@@ -399,6 +399,7 @@ function StaffScore({
   pageOf,
   part,
   writing = false,
+  running = false,
   onPlan,
   repeats,
   lang = 'en',
@@ -534,6 +535,8 @@ function StaffScore({
   fitNext?: boolean | /** A wide screen only: every line of the page in view (a lead sheet that turns its own pages). */ 'whole';
   /** A sheet written as it is played (an improvisation): one sheet for the whole take — its lines and its size are set once. */
   writing?: boolean;
+  /** The take plays on a page that has no take frame (play along with the band): every line of a 'whole' page stays in view. */
+  running?: boolean;
   /** A piece: the bars being played now (its own bar indexes) — a wide screen keeps all of them in view where it can. */
   part?: { from: number; to: number };
   /** Bars of the whole item when `from`..`to` is one page of it (a review): every page keeps the whole item's size. */
@@ -599,10 +602,14 @@ function StaffScore({
   // (what was played never changes the drawing: played heads and rings are a layer over it. A sheet written as it is played is
   // one sheet from its first bar to its last: its form, with room kept for eighths)
   const music = `${writing ? `w${piece.fifths}|${piece.bars.length}|${from}` : pieceSig}|${labelKey}|${grand}|${staffClef}|${perc}|${chordRow}|${octaveClef}`;
-  const { plan, mid, fit: fitSoFar, measured, settled } = useTakePlan({ on: wideOn, writing, plain: !labels?.size, box: wrap, whole: fitNext === 'whole', running: fadeAhead, bars: pageOf ?? last - from + 1, ...(part ? { part: { from: part.from - from, to: part.to - from } } : {}), barU: writing ? Math.max(barGuess, takeBarUnits(8)) : barGuess, fifths: perc ? 0 : piece.fifths, id: music });
+  const { plan, mid, fit: fitSoFar, measured, settled } = useTakePlan({ on: wideOn, writing, plain: !labels?.size, box: wrap, whole: fitNext === 'whole', running: fadeAhead || running, bars: pageOf ?? last - from + 1, ...(part ? { part: { from: part.from - from, to: part.to - from } } : {}), barU: writing ? Math.max(barGuess, takeBarUnits(8)) : barGuess, fifths: perc ? 0 : piece.fifths, id: music });
   const smallFig = !!labels?.size && smallOf(plan);
   const planKey = plan ? `${plan.k}|${plan.lines}|${plan.shown}` : '';
-  useEffect(() => onPlan?.(plan), [planKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  // (told again when the drawing's own measure makes its staves too small to read, or large enough)
+  // (in braces: what the host's function returns is no clean-up of ours. A host that returned `false` took the screen down)
+  useEffect(() => {
+    onPlan?.(plan);
+  }, [planKey, !!plan && plan.scale * 10 < TAKE_FLOOR_GAP]); // eslint-disable-line react-hooks/exhaustive-deps
   // the geometry belongs to the piece it was measured on: a new piece with more bars must not read the old one's
   const [drawn, setDrawn] = useState<{ geo: ScoreGeometry; piece: Piece } | null>(null);
   const drawSig = useRef('');
@@ -1617,6 +1624,15 @@ export function scoreDynamics(piece: Pick<Piece, 'notes'>, fromBar = 0): { byNot
  *  hairpin it is under (which one, and written as words when the source says so), its slur. */
 export const notePerfOf = (n: Piece['notes'][number]): ExpNote =>
   ({ stac: n.staccato, accent: n.accent, ten: n.tenuto, ferm: n.fermata, hair: n.hair, hairSeg: n.hairSeg, hairText: n.hairText, slur: n.slur }) as Partial<ExpNote> as ExpNote;
+/** The marks of an onset (one voice's chord): a sign on any of its notes is the chord's, written once. The first note alone was read, so a
+ *  sign on another note of the chord stood in the legend and not on the staff (2026-12-24). An ornament's written-out notes after the first
+ *  are no part of the onset. */
+export function onsetPerfOf(ns: readonly Piece['notes'][number][]): ExpNote {
+  const at = ns.filter((n) => Math.abs(n.start - ns[0].start) < 1e-6).map(notePerfOf);
+  const any = <K extends keyof ExpNote>(k: K) => at.find((x) => x[k] !== undefined && x[k] !== false)?.[k];
+  const lead = at.find((x) => x.hair);
+  return { stac: any('stac'), accent: any('accent'), ten: any('ten'), ferm: any('ferm'), hair: lead?.hair, hairSeg: lead?.hairSeg, hairText: lead?.hairText, slur: any('slur') } as Partial<ExpNote> as ExpNote;
+}
 
 /**
  * One notation rule (perfMarks hairNotation): a change that runs over a system's edge is written in words on both
@@ -2035,7 +2051,7 @@ export function drawScore(VF: VF, el: HTMLDivElement, piece: Piece, bars: Layout
   const v2At = new Map<string, InstanceType<VF['StaveNote']>>();
   const perfOfEv = (e: LayoutEv, abs: number, prev: ItemPerf | undefined, hand: 'R' | 'L'): ItemPerf => {
     const n0 = e.refs.length ? pn[e.refs[0]] : undefined;
-    const asExp = n0 ? notePerfOf(n0) : null;
+    const asExp = n0 ? onsetPerfOf(e.refs.map((r) => pn[r])) : null;
     // the dynamic shown at an onset of a staff, whichever of its voices carries it (two voices: voice 2's head may be the
     // first note of the onset; the marks are written by voice 1's item)
     let dyn = e.refs.map((r) => dynShown.get(r)).find(Boolean) ?? (e.midis.length && !e.cont ? dynAtOnset.get(onsetKey(hand, abs)) : undefined);

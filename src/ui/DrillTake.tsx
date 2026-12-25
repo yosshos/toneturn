@@ -65,6 +65,7 @@ import { CountInToggle, useCountInPref } from './CountInTag';
 import { VelocityBars } from './VelocityBars';
 import { velBars, velBarsShown } from '../engine/drills/velBars';
 import { ChordChart } from './ChordChart';
+import { chordsHidden } from '../engine/drills/channel';
 import { drillCells, type ChartCell, type NoteRole } from '../engine/drills/chartCells';
 import { ornamentLegend, type OrnKind } from '../engine/ornaments';
 import { spellIn } from '../engine/aids';
@@ -330,6 +331,7 @@ export function EarCard({ drill, beat = -1, lang, bpm, roles }: { drill: Drill; 
   const bars = Math.ceil(drill.beats / meter - 1e-6);
   const band = (bar: number) => (drill.listen?.windows ?? []).some(([a, b]) => bar * meter >= a - 1e-6 && bar * meter < b - 1e-6);
   const dense = !!drill.phrase && bars > 8;
+  const hideChords = chordsHidden(drill);
   // Phrases by ear: hear the call again, or slowed, before the take (never during it).
   const [playing, setPlaying] = useState<null | 'call' | 'slow'>(null);
   const stopRef = useRef<AbortController | null>(null);
@@ -392,7 +394,7 @@ export function EarCard({ drill, beat = -1, lang, bpm, roles }: { drill: Drill; 
       {/* Slice 8: the shared chord chart — Listen / You per bar, the chords (trading fours), a rule's target note. */}
       <ChordChart
         cells={Array.from({ length: bars }, (_, i): ChartCell => {
-          const c = drill.chart ? drillCells(drill)[i] : undefined;
+          const c = drill.chart && !hideChords ? drillCells(drill)[i] : undefined;
           const role = band(i) ? 'band' : 'you';
           const dots = role === 'you' && roles?.[i]?.length ? { dots: roles[i] } : {};
           return c ? { ...c, role, ...(role === 'band' ? { target: undefined } : {}), ...dots } : { role, ...(dense ? { chord: undefined } : {}), ...dots };
@@ -680,6 +682,8 @@ export function DrillTake({ stops, line, drill: drillIn, bpm, lang, onDone, onBe
   const uncal = routeSt === 'skipped';
   /** The exercise's own level: Levels 0-3 have room in time (verdict/levelLimits.ts). */
   const level = useMemo(() => gradedLevelOf(drill), [drill.itemId]);
+  /** A take of the level test (StopHost.probe). */
+  const test = !!stops.probe;
   const cal = useMemo<DrillCalibration>(() => ({ ...calIn, ...(routeLat !== null ? { latencyMs: routeLat } : {}), ...(uncal ? { uncal: true } : {}) }), [calIn, routeLat, uncal]);
   const drumMidi = drum && input.src === 'midi';
   // An acoustic kit by microphone (calibrated): the basic groove levels, drums told apart by their sound (drumAcoustic).
@@ -1147,14 +1151,14 @@ export function DrillTake({ stops, line, drill: drillIn, bpm, lang, onDone, onBe
             ? () => {
                 if (useMidi) {
                   const g = midiGuitar();
-                  return analyzeGuitarTake(drill, bpm, g.played, cal, [], { pitchTrace: g.trace, level });
+                  return analyzeGuitarTake(drill, bpm, g.played, cal, [], { pitchTrace: g.trace, level, test });
                 }
                 const heard = frames.slice();
-                return analyzeGuitarTake(drill, bpm, heard.length ? detectOnsets(heard, onsetOptsFor(drill)) : notes.slice(), cal, heard, { level });
+                return analyzeGuitarTake(drill, bpm, heard.length ? detectOnsets(heard, onsetOptsFor(drill)) : notes.slice(), cal, heard, { level, test });
               }
             : pianoChords
               ? null
-              : () => analyzeTake(drill, bpm, notes.slice(), cal, { mic: !useMidi || !!drill.sung, voice: !!drill.sung, live: true, level });
+              : () => analyzeTake(drill, bpm, notes.slice(), cal, { mic: !useMidi || !!drill.sung, voice: !!drill.sung, live: true, level, test });
     const liveTimer = sofar
       ? window.setInterval(
           () => {
@@ -1242,12 +1246,12 @@ export function DrillTake({ stops, line, drill: drillIn, bpm, lang, onDone, onBe
           // B7: a MIDI guitar — strings by channel (when it sends them), bends and vibrato from pitch bend.
           const g = midiGuitar();
           const played = g.played.filter((p) => isAnswer(drill, bms, p, false));
-          return { played, grade: (d) => analyzeGuitarTake(d, bpm, played, cal, [], { pitchTrace: g.trace, level }), log: (m) => logGuitarTake(drill, bpm, m as GuitarTakeMetrics, { input: g.strings ? 'midi-strings' : 'midi' }) };
+          return { played, grade: (d) => analyzeGuitarTake(d, bpm, played, cal, [], { pitchTrace: g.trace, level, test }), log: (m) => logGuitarTake(drill, bpm, m as GuitarTakeMetrics, { input: g.strings ? 'midi-strings' : 'midi' }) };
         }
         // (no frames: the microphone's own notes, or a scripted take)
         const { played, heard } = frames.length ? heardByMic(drill, bms, frames) : { played: notes.filter((p) => isAnswer(drill, bms, p, 'strings')), heard: frames };
         if (drill.harmony?.mode === 'chords' && heard.length) harmonyFrames = heard;
-        return { played, grade: (d) => analyzeGuitarTake(d, bpm, played, cal, heard, { level }), log: (m) => logGuitarTake(drill, bpm, m as GuitarTakeMetrics, { input: 'mic' }) };
+        return { played, grade: (d) => analyzeGuitarTake(d, bpm, played, cal, heard, { level, test }), log: (m) => logGuitarTake(drill, bpm, m as GuitarTakeMetrics, { input: 'mic' }) };
       }
       // PIANO_AUDIT A2: the microphone is flagged so a loudness / release / pedal goal can't pass on notes alone.
       const pianoMicTake = !useMidi;
@@ -1255,7 +1259,7 @@ export function DrillTake({ stops, line, drill: drillIn, bpm, lang, onDone, onBe
       const answer = (ps: PlayedNote[]) => (drill.listen ? ps.filter((p) => isAnswer(drill, bms, p, pianoMicTake)) : ps);
       if (pianoChords) {
         const played = answer(scoreInformedNotes(drill, bpm, frames));
-        return { played, grade: (d) => analyzeTake(d, bpm, played, cal, { mic: true, level }) };
+        return { played, grade: (d) => analyzeTake(d, bpm, played, cal, { mic: true, level, test }) };
       }
       const played = answer(notes);
       // Sung licks (the voice course): the voice's timing tolerance, always by microphone.
@@ -1265,7 +1269,7 @@ export function DrillTake({ stops, line, drill: drillIn, bpm, lang, onDone, onBe
       const kb0 = !pianoMicTake && !drill.sung ? (midi.opts.only ?? midi.devices[0] ?? null) : null;
       const kb = kb0 && kb0 !== COMPUTER_KEYS_NAME ? kb0 : null;
       const velMap = kb ? velMapFor(kb) : null;
-      return { played, kb, keys: true, grade: (d) => analyzeTake(d, bpm, played, cal, { level, mic: pianoMicTake || !!drill.sung, voice: !!drill.sung, ...(!pianoMicTake ? { pedal, softPedal } : {}), ...(pianoMicTake && !drill.sung && frames.length ? { frames: frames.map((f) => ({ t: f.t, rms: f.rms })) } : {}), ...(velMap ? { velMap } : {}) }) };
+      return { played, kb, keys: true, grade: (d) => analyzeTake(d, bpm, played, cal, { level, test, mic: pianoMicTake || !!drill.sung, voice: !!drill.sung, ...(!pianoMicTake ? { pedal, softPedal } : {}), ...(pianoMicTake && !drill.sung && frames.length ? { frames: frames.map((f) => ({ t: f.t, rms: f.rms })) } : {}), ...(velMap ? { velMap } : {}) }) };
     };
     setPhase('count');
     // SPEC-STOPPED-TAKES: ended before its end, the take is judged on what was played and kept (nothing yet in the count-in)
@@ -1386,7 +1390,7 @@ export function DrillTake({ stops, line, drill: drillIn, bpm, lang, onDone, onBe
     h.log?.(m);
     if (h.kb) noteVelocities(h.kb, h.played.map((p) => p.vel));
     // owner 2026-12-18: a one-hand step whose keyboard heard both hands is graded on both (bothHands.ts)
-    const both = h.keys && useMidi && !drill.sung ? bothHandsOf(drill, bpm, h.played, cal, { level, mic: false, voice: false, pedal, softPedal }, m) : null;
+    const both = h.keys && useMidi && !drill.sung ? bothHandsOf(drill, bpm, h.played, cal, { level, test, mic: false, voice: false, pedal, softPedal }, m) : null;
     done(both ? { ...m, both } : m, h.played);
   };
   const go = async () => {

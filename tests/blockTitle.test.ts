@@ -13,11 +13,12 @@ import type { BlockTarget } from '../src/engine/workout2';
 const block = (axis: string, ...levels: string[]): BlockTarget => ({ kind: 'rung', rung: levels[0], group: 'major', cells: levels.map((l) => `major:0:${l}`), axis }) as unknown as BlockTarget;
 
 describe('a block is titled by what it is', () => {
-  it('comping steps of a line family: "Comping", in both languages', () => {
+  it('comping steps of a line family: "Comping", in both languages, and once (it is the area\'s one sub-area)', () => {
     setLabelCourse('keys');
     for (const lang of ['en', 'he'] as const) {
       const b = block('improv', 'k-harrisline-9', 'k-harrisline-8');
-      expect(blockSubNames(b, lang)).toEqual([SUB_AREA.comping.name[lang]]);
+      expect(blockSubNames(b, lang)).toEqual([]);
+      expect(blockSubNames(block('technique', 'scales-1'), lang)).toEqual([SUB_AREA.scales.name[lang]]);
       expect(blockLabel(STRINGS[lang], b, lang)).toBe(axisName('keys', 'comping', lang));
     }
   });

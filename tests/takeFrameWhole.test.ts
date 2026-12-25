@@ -42,7 +42,7 @@ const allowList = (): string[] => {
 };
 describe('the frame\'s allow-list: the take line, the music, the result strip', () => {
   it('the kit rule lists the take line, the shared renderers, the one-line legend, the result strip and the kept parts', () => {
-    expect(allowList()).toEqual(['chord-chart', 'drill-staff', 'drum-score', 'ear-card', 'fs-rhythm', 'impro', 'k-legend-1', 'k-take-line', 'k-tf-keep', 'k-res', 'kd-legend', 'keys-diagram', 'mode-ear', 'name-mode', 'score-clear-row', 'score-view', 'sung-staff', 'symbols-view', 'take-staff', 'tx-live', 'vl-score', 'wait-mode'].sort());
+    expect(allowList()).toEqual(['chord-chart', 'drill-staff', 'drum-score', 'ear-card', 'fs-rhythm', 'impro', 'k-legend-1', 'k-take-line', 'k-tf-keep', 'k-res', 'kd-legend', 'keys-diagram', 'mode-ear', 'name-mode', 'score-clear-row', 'score-view', 'sung-staff', 'sv-direction', 'symbols-view', 'take-staff', 'tx-live', 'vl-score', 'wait-mode'].sort());
   });
   it('no second layer: the piece coach\'s own allow-list rule is gone', () => {
     expect(css).not.toMatch(/html\[data-taking\] \.pc-practice\.pc-fit > :not\(/);

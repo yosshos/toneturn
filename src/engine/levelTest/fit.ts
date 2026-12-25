@@ -56,6 +56,9 @@ export const harderThan = (a: ProbeSize, b: ProbeSize): boolean => a.notes > b.n
 /** The steps that may set the unit's level (UnitStep.sets). */
 export const settingSteps = (steps: readonly UnitStep[]): readonly UnitStep[] => (steps.some((s) => s.sets === false) ? steps.filter((s) => s.sets !== false) : steps);
 
+/** The indices of the unit's levels where only a side style serves (UnitStep.sets 'side'). */
+export const sideLevels = (u: Pick<TestUnit, 'steps' | 'levels'>): number[] => u.levels.flatMap((l, i) => (u.steps.some((s) => s.level === l && s.sets === undefined) ? [] : [i]));
+
 /** The steps that may probe a level of the unit; a level with none that fits keeps its lightest one. */
 export function fittingSteps(u0: Pick<TestUnit, 'steps' | 'levels'>, use: UseData): readonly UnitStep[] {
   const sizeOf = use.sizeOf;

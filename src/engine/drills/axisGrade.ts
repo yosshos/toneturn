@@ -19,7 +19,7 @@ import { axisCost, rhoOthers, verdictWeight, type LoadIn } from './load';
 import { PLACE_TARGET_MS, PLACE_WINDOW_MS, placeAim, placeKept, placeMeasure, placeRaws, TF } from './placement';
 import { LRI, PDI, tempoMark } from './isoLatin';
 import { countNoun } from '../plural';
-import { MT_TOP_OUT } from '../../i18n/measureText';
+import { MT_TOP_OUT, steadyShare } from '../../i18n/measureText';
 
 /** The thresholds (one table; the tests read these). Values from touch.ts / MEASUREMENT-AUDIT unless marked guess. */
 export const AXIS_THRESH = {
@@ -209,7 +209,7 @@ function gradeShape(v: ExprValue, c: Ctx): AxisVerdict {
   else if (!worst.startOk) ln = { en: `${cap(name.en)}: started at ${worst.start}, aim a ${from} start.`, he: `${name.he}: התחיל ב־${worst.start}, היעד התחלה ב־${from}.` };
   // nothing rose: name the level it stayed at (a measured value, never a bare zero)
   else if (rise <= 0) ln = { en: `${cap(name.en)}: stayed near ${worst.start}, aim a change of ${needR} or more.`, he: `${name.he}: נשאר סביב עוצמה ${worst.start}, היעד שינוי של ${needR} לפחות.` };
-  else if (worst.r2 < AXIS_THRESH.shapeR2) ln = { en: `${cap(name.en)} uneven: steadiness ${worst.r2.toFixed(2)}, aim ${AXIS_THRESH.shapeR2.toFixed(2)} or more.`, he: `${name.he} לא אחיד: יציבות ${worst.r2.toFixed(2)}, היעד ${AXIS_THRESH.shapeR2.toFixed(2)} לפחות.` };
+  else if (worst.r2 < AXIS_THRESH.shapeR2) ln = { en: `${cap(name.en)} uneven: ${steadyShare(worst.r2)} steady, aim ${steadyShare(AXIS_THRESH.shapeR2)} or more.`, he: `${name.he} לא אחיד: יציב ב־${steadyShare(worst.r2)}, היעד ${steadyShare(AXIS_THRESH.shapeR2)} לפחות.` };
   else ln = { en: `${cap(name.en)}: ${verb.en} ${rise}, aim ${needR} or more.`, he: `${name.he}: ${verb.he}${rise}, היעד ${needR} לפחות.` };
   return { ...base, ok: worst.ok, n: 1, m: rise, sev: worst.sev, line: ln };
 }
