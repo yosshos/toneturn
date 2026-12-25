@@ -233,9 +233,9 @@ describe('the Why? sheet renders the voicing line and names the miss (review of 
       const mm = { ...m, mistake: spotLine(d, ts.spots, bpm)! };
       const t = strip(sheetTitle(mm, lang === 'en' ? 'Not yet' : 'עוד לא', false, lang));
       expect(t).not.toMatch(/^(Not yet|עוד לא)$/);
-      // one wrong key of these is inside what the bar allows (SPEC-TAKE-VERDICT §2), so the header says what did miss: the accents
+      // one wrong key of these is inside what the bar allows (SPEC-TAKE-VERDICT §2), so the header says what did miss: the top voice
       expect(m.errors!.n).toBeLessThanOrEqual(errorsAllowed(m.errors!.of));
-      expect(t).toMatch(lang === 'en' ? /Accents not louder; aim/ : /ההטעמות לא חזקות מהשאר; יעד/);
+      expect(t).toMatch(lang === 'en' ? /Top voice as loud as the rest .*; aim/ : /הקול העליון חזק כמו השאר .*; יעד/);
       // a take with more of them is headed by the errors
       const many = strip(sheetTitle({ ...mm, errors: { ...m.errors!, n: errorsAllowed(m.errors!.of) + 1, share: 0.5, say: { line: { en: '3 errors: C instead of B, bar 1', he: '3 טעויות: C במקום B, תיבה 1' }, aim: { en: 'no errors', he: 'בלי טעויות' }, first: { en: 'C instead of B, bar 1', he: 'C במקום B, תיבה 1' }, most: 0 } } }, 'Not yet', false, lang));
       expect(many).toMatch(lang === 'en' ? /C instead of B/ : /C במקום B/);
