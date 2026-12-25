@@ -125,6 +125,8 @@ A probe's take is graded once and credited by component through the one credit p
 
 ### 3.5 Anchor exercises (owner-approved 2026-12-18, v0.4)
 
+**Amended 2026-12-24 (owner): which exercises may set a level.** The test measures by the track the learner chose, and one hand alone never sets the level of a two-hand skill. A step may set a level (`UnitStep.sets`, `testUnits.ts setsLevel`) only when it is the core of its track (`tracks.ts trackCore`: no sub-tag such as `jazz:latin`, no style that is no track's own, such as pop) and asks for what the skill needs (`SubAreaDef.testNeeds`: both hands for Hands apart, Comping, Harmonize a melody and Chord melody; at least two notes at once for Building and Connecting chords and Left-hand harmony, three for Comping and Chord melody). A step that may not is never chosen as a probe; the anchors and the levels of a unit are those of the steps that may. A level with none is a content gap and is not probed: jazz Comping 3 and 4, jazz Bass 3, classical Building chords 5 (`tests/levelTest/levelTestSetsLevel.test.ts`).
+
 A sub-area teaches several families; probing a new family on every take would measure unfamiliarity with the format, and probing the family the learner drilled most would measure the drilling. So:
 
 - **Registry field** `anchors: AnchorDef[]` on every unit with probes (`SubAreaDef`, and the Ear and other courses' unit rows): `AnchorDef = { id, families: string[] }`, an ordered chain of families (the next continues where the previous one ends: e.g. a triad family to L2, then a seventh-chord family), or for generator units (Ear skills, Sight-reading, Melody by ear) the generator's modes. Data only; the engine never names a family.

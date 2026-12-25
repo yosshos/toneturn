@@ -7,6 +7,8 @@
 //   Drums, before: Grooves 7 · New 12 · New 11 — the path twice, no technique for a new drummer.
 //   Drums, now: Review 2 · Grooves · Coordination · Form · Technique · By ear · Reading — one drum family per area
 //     (its current level, the gated levels up to it).
+//   Re-recorded 2026-12-25 (dose and family steps by content level, dailyPlan.ts familyStepNow): the 46 Drums plans moved, no Ear plan. A
+//     new drummer (Level 0) no longer opens fills, reading and feet steps of Level 2 (they start above him); Form has no step at Level 0-1.
 // Re-record on purpose only: DA_GOLDEN_RECORD=1 npx vitest run tests/daGoldenEarDrums.test.ts (then say why above).
 import { describe, expect, it } from 'vitest';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';

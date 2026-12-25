@@ -10,7 +10,8 @@ import type { CourseId } from '../engine/courses';
 import type { Block, BlockTarget } from '../engine/workout2';
 import type { Drill, DrillSettings, ItemState } from '../engine/drills/types';
 import type { Settings } from '../storage/progress';
-import type { FamilyDef } from '../engine/drills/generate';
+import type { FamilyDef, LevelDef } from '../engine/drills/generate';
+import { techDifficulty, testedLevelIds } from '../engine/ladderFacts';
 import { families, currentLevel, itemKinds, levelDone, levelDrills, levelOfDrill, levelPlayed } from '../engine/drills/plan';
 import { keyMatrix, cellKey, type MatrixCell } from '../engine/drills/keyMatrix';
 import { ladderRungs, laterRungs, prereqEstablished, rungIdOf, styleRungTier, type LadderInst } from '../engine/drills/keyIndex';
@@ -59,8 +60,8 @@ import {
   type Pace,
 } from '../engine/dailyAllocation';
 import { weekStartOn } from '../engine/datedLog';
-import { cellLoad, windowTop, matrixInst, matrixTierOf, dayKeyIfKept, planGatesOf } from './todayTech';
-import { belowPlaced, stepOverGate, subCeilingOf, subGapShares, unitLevels, type SubGates } from '../engine/practice/subGate';
+import { cellLoad, windowTop, matrixInst, matrixTierOf, dayKeyIfKept, planGatesOf, selfTier } from './todayTech';
+import { belowPlaced, gateOf, subWindow, stepOverGate, subCeilingOf, subGapShares, unitLevels, type SubGates } from '../engine/practice/subGate';
 import { SUB_AREAS, subOf } from '../engine/subAreas';
 import { contentTier } from '../engine/contentTier';
 import { requiredKeys } from '../engine/practice/keyState';
@@ -452,8 +453,19 @@ export function matrixSource(c: Ctx): DaSource | null {
   const sightOpts = { instrument: inst, items: c.items, order: c.ds.keyOrder, start: startsOfCtx(c)[READING_FAMILY[inst]], tier: readTier, key: week ? (week.group === 'minor' ? (week.root + 3) % 12 : week.root) : null, day: c.day, ...readingStep(steps) };
   const sight = sightForToday((c.s as { sightDose?: StoredSight | null }).sightDose, sightOpts);
   const sightOk = !!sight && !sight.done && canOffer(sightItem(sight.drill, sightLevelOf(sightOpts)), learner, ctx('dose.sight')).ok;
+  // a step is read against the level of its own sub-area (Touch and Time hold several)
+  const room: StepRoom | undefined = gates
+    ? (id) => {
+        const fam = id.replace(/-\d+$/, '');
+        if (areaOf(c.course, fam, id) !== areaOf(c.course, fam)) return null;
+        const sub = subOf(id);
+        if (!sub) return undefined;
+        const level = gateOf(gates, sub, tier);
+        return { level, top: subWindow(sub, level)?.hi ?? level + 1 };
+      }
+    : undefined;
   // a dose is owed only from area level 3 (Touch: with MIDI); its levels are the family's gated levels up to the current one
-  const doseLevels = (kind: 'time' | 'touch'): string[] => doseLevelsOf(fams, DOSE_FAMILY[kind], c.items, c.ds.keyOrder, startsOfCtx(c), learner, c.course, c.day);
+  const doseLevels = (kind: 'time' | 'touch'): string[] => doseLevelsOf(fams, DOSE_FAMILY[kind], c.items, c.ds.keyOrder, startsOfCtx(c), learner, c.course, c.day, room);
   const improvMode = improvModeOf(tracksOf(c.s, c.course));
   // owner 2026-12-20 (area-level-min-rule §1): a dose is owed from Level 3 in the area or in any sub-area it feeds (Time: Pulse,
   // Subdivision, Odd meters; Touch: Dynamics, Balance, Articulation, Pedal) — a strong sub-area is not held back by the area's minimum
@@ -544,9 +556,16 @@ export function drumsSource(c: Ctx): DaSource | null {
   const starts = startsOfCtx(c) as Partial<Record<string, number>>;
   const { learner, areaTier } = daLearner(c, { jazz: false, tier: 0, fams });
   const ctx = (selector: string, mode: OfferCtx['mode'] = 'plan'): OfferCtx => ({ selector, mode, course: c.course, day: c.day });
+  // the kit has no sub-areas: a step is read against its area's level (measured or placed), else the self-report's
+  const self = selfTier(c.s, c.ds);
+  const room: StepRoom = (id) => {
+    const area = areaOf(c.course, id.replace(/-\d+$/, ''), id);
+    const level = Math.max((area ? areaTier[area] : null) ?? self, 0);
+    return { level, top: level + 1 };
+  };
   const cands0: CandCell[] = [];
   fams.forEach((f, i) => {
-    const cur = currentLevel(f, c.items, c.ds.keyOrder, starts[f.id]);
+    const cur = familyStepNow(f, c.items, c.ds.keyOrder, starts[f.id], room);
     if (!cur) return;
     const axis = areaOf(c.course, f.id, cur.id) ?? '';
     let ids = new Set<string>();
@@ -576,7 +595,7 @@ export function drumsSource(c: Ctx): DaSource | null {
       const ks = pick(axis, Math.min(m, DRUM_FAMILY_MINUTES)).slice(0, 1);
       if (!ks.length) return null;
       const fam = famOfKey(ks[0]);
-      const levels = doseLevelsOf(fams, fam, c.items, c.ds.keyOrder, starts, learner, c.course, c.day);
+      const levels = doseLevelsOf(fams, fam, c.items, c.ds.keyOrder, starts, learner, c.course, c.day, room);
       return levels.length ? { target: { kind: 'family', family: fam, levels, axis }, picked: ks } : null;
     },
     input: () => c.input,
@@ -1067,18 +1086,54 @@ export function sightItem(d: Drill, level: { id: string } | null): OfferItem {
   return { kind: 'level', fam: String(d.spec.family), levelId: level?.id ?? levelOfDrill(d)?.id ?? `${d.spec.family}-?`, key: d.spec.key };
 }
 
+/** Where the learner stands for a step: his level in the step's own sub-area (or area), and the highest level open to him there. Null:
+ *  the step is another area's (a reading step of the Touch family), so not this block's. */
+export type StepRoom = (levelId: string) => { level: number; top: number } | null | undefined;
 /**
- * A dose's levels (DA §4.2 rule 6): the family's levels up to its current one (the existing floor: the placed / tested
- * start counts, drillStart), each through the gate; the current level is always among them unless an explicit edge
- * waits (round 15: no new ceiling, no default chain on hub levels).
+ * The step of a family a dose or a family block works on now. A family's own step number says the order it was written in, not
+ * its level: a player placed at Time Level 6 has steps 1 to 5 behind him and step 6 is 5 against 4, past Level 8 (reviewer 2,
+ * 2026-12-24: it opened his first two workouts). So with `room` the choice reads each step's content level against the
+ * learner's: only the steps open to him, less what the test placed and what is done; one in progress first, then the one at
+ * his level, one above, then the nearest below. Null: the family has nothing for him yet. Without `room` (no levels known):
+ * the family's current step by number, as before.
  */
-export function doseLevelsOf(fams: FamilyDef[], fam: string, items: Record<string, ItemState>, order: DrillSettings['keyOrder'], starts: Partial<Record<string, number>> | undefined, learner: OfferLearner, course: CourseId, day: string): string[] {
+export function familyStepNow(f: FamilyDef, items: Record<string, ItemState>, order: DrillSettings['keyOrder'], start: number | undefined, room?: StepRoom): LevelDef | null {
+  if (!room) return currentLevel(f, items, order, start) ?? null;
+  const open = f.levels.flatMap((l) => {
+    const r = room(l.id);
+    const t = contentTier(l.id);
+    if (r === null) return [];
+    return !r || t === null || t <= r.top ? [{ l, off: r && t !== null ? t - r.level : 0 }] : [];
+  });
+  if (!open.length) return null;
+  const known = testedLevelIds(f.levels, start, techDifficulty);
+  const kinds = itemKinds(items);
+  const left = open.filter((x) => !known.has(x.l.id) && !levelDone(x.l, items, order));
+  const far = (off: number): number => (off < 0 ? 1.5 - off : off);
+  const by = (a: (typeof open)[number], b: (typeof open)[number]) => Number(levelPlayed(b.l, kinds)) - Number(levelPlayed(a.l, kinds)) || far(a.off) - far(b.off) || a.l.level - b.l.level;
+  if (left.length) return left.sort(by)[0].l;
+  // (everything open is behind him: the hardest of it, for review)
+  return [...open].sort((a, b) => b.off - a.off || b.l.level - a.l.level)[0].l;
+}
+/**
+ * A dose's levels (DA §4.2 rule 6): the family's steps up to the one it works on now (familyStepNow, always the last), each
+ * through the gate; with `room` none is above what is open to the learner.
+ */
+export function doseLevelsOf(fams: FamilyDef[], fam: string, items: Record<string, ItemState>, order: DrillSettings['keyOrder'], starts: Partial<Record<string, number>> | undefined, learner: OfferLearner, course: CourseId, day: string, room?: StepRoom): string[] {
   const f = fams.find((x) => x.id === fam);
   if (!f) return [];
-  const cur = currentLevel(f, items, order, starts?.[f.id]);
+  const cur = familyStepNow(f, items, order, starts?.[f.id], room);
+  if (!cur) return [];
+  const curTier = contentTier(cur.id) ?? 0;
   // owner 2026-12-22: an untouched level wholly below its sub-area's placement is not part of the dose (`hidden`, the one floor)
   const kinds = learner.hidden ? itemKinds(items) : null;
-  const upTo = f.levels.slice(0, f.levels.indexOf(cur) + 1).filter((l) => !learner.hidden?.(`tech:${l.id}`) || levelPlayed(l, kinds!));
+  // (of its own level only the steps written before it: the ones after are still ahead)
+  const isBefore = (l: LevelDef): boolean => {
+    const t = contentTier(l.id) ?? 0;
+    return room!(l.id) !== null && t <= (room!(l.id)?.top ?? Infinity) && (t < curTier || (t === curTier && l.level < cur.level));
+  };
+  const before = room ? f.levels.filter(isBefore) : f.levels.slice(0, f.levels.indexOf(cur));
+  const upTo = [...before, cur].filter((l) => l === cur || !learner.hidden?.(`tech:${l.id}`) || levelPlayed(l, kinds!));
   return offerFilter(upTo, (l) => ({ kind: 'level', fam: f.id, levelId: l.id }), learner, { selector: 'da.dose', mode: 'plan', course, day }).map((l) => l.id);
 }
 

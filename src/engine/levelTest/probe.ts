@@ -94,7 +94,7 @@ export function shortestProbe(u: Pick<TestUnit, 'steps' | 'anchors'>, level: num
   const sizeOf = use.sizeOf;
   if (!sizeOf) return null;
   const at = u.steps.filter((s) => s.level === level && u.anchors.some((a) => a.families.includes(s.family)));
-  const step = [...at].sort((a, b) => (sizeOf(a.id, level)?.sec ?? 0) - (sizeOf(b.id, level)?.sec ?? 0) || a.load - b.load)[0];
+  const step = [...at].sort((a, b) => (sizeOf(a.id, level)?.sec ?? 1e9) - (sizeOf(b.id, level)?.sec ?? 1e9) || a.load - b.load)[0];
   const anchor = step ? u.anchors.find((a) => a.families.includes(step.family)) : undefined;
   return step && anchor ? { step, anchor } : null;
 }

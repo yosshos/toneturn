@@ -4,6 +4,7 @@
 :root {
   --kd-violet: #6d28d9;
   --kd-teal: #0f766e;
+  --kd-name: #1d2433;
   --kd-lh: var(--kd-violet);
   --kd-rh: var(--kd-teal);
   --kd-acc: var(--c2-acc, #6d28d9);
@@ -37,8 +38,17 @@
   border-radius: 16px;
   padding: 12px 12px 8px;
 }
-/* the first lesson's keyboard: the note's name at the foot of its white key */
-:root .kd-named .keys-pad.kd .key-label { position: absolute; inset-inline: 0; bottom: 4px; text-align: center; font-size: 0.8rem; font-weight: 700; color: #1d2433; }
+/* the first lesson's keyboard: the note's name at the foot of its white key, on one line ("סול" on a phone's key too), and the
+   mark of the note to play above the name, never over it */
+/* (no octave names under it, and low on a short wide screen: the Ready button stays in view) */
+:root .kd-named .keys-pad.kd { margin-bottom: 0; }
+@media (max-height: 800px) {
+  :root .kd-named .keys-pad.kd { height: 88px; }
+  :root .kd-named .kd-card { padding: var(--space-4) var(--space-6); }
+}
+:root .kd-named .keys-pad.kd .key-label { position: absolute; inset-inline: -4px; bottom: 3px; text-align: center; white-space: nowrap; line-height: 1; font-size: clamp(0.6rem, 2.7vw, 0.8rem); font-weight: 700; color: var(--kd-name); }
+:root .kd-named .keys-pad.kd .kd-dot { bottom: 19px; width: min(16px, 84%); }
+:root .kd-named .keys-pad.kd .kd-dot.next { bottom: 17px; width: min(20px, 98%); }
 :root .keys-pad.kd {
   height: clamp(92px, 22vw, 118px);
   max-width: 680px;

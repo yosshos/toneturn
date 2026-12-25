@@ -69,6 +69,10 @@ export interface SubAreaDef {
   micBlind?: boolean;
   /** §3.6 (owner-approved 2026-12-18): read from every other take of the test; dedicated takes only for `dedicated`. */
   passiveFrom?: PassiveFrom;
+  /** What a step must ask for to set a level here in the level test (owner 2026-12-24): both hands, and at least so many notes
+   *  sounding at once (a chord). One hand alone, or a melody alone, never sets the level of a skill of two hands or of chords:
+   *  the left hand alone of a tune had set Chord melody at Level 6. Absent: the skill is one hand's or one line's by nature. */
+  testNeeds?: { hands?: 2; voices?: number };
   /** §3.5: declared anchor chains (families); absent = the registry's default chains (testUnits.ts defaultAnchors). */
   anchors?: readonly AnchorDef[];
   /** §3.5: features or families no anchor covers, with the reason. */

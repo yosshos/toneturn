@@ -2303,6 +2303,9 @@ export function testOutSession(unit: PathUnit, seed: number): { def: LessonDef; 
   return { def: { id: 'topic', version: 1, skill: src[0]?.skill ?? 'degrees', scoring: { xpPerCorrect: 5, attemptLimit: 1 }, intro: [], questions: qs }, steps: src.map((s) => s.id) };
 }
 
+/** Is a question step of the unit still open? A test-out ticks question steps only: with none left it has nothing to give. */
+export const testOutLeft = (unit: PathUnit): boolean => unit.steps.some((x) => (x.step.kind === 'topic' || x.step.kind === 'lesson') && !['done', 'mastered', 'tested', 'placed'].includes(x.state));
+
 /** The steps a test-out marks "✓ by test": every step whose items were all answered right (P16). */
 export function testOutPassed(steps: string[], items: { id: string; correct: boolean }[]): string[] {
   const right = new Map<number, boolean>();

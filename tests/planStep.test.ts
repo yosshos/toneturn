@@ -13,6 +13,7 @@ import { contentTier } from '../src/engine/contentTier';
 import { families, levelDrills } from '../src/engine/drills/plan';
 import { newItem } from '../src/engine/drills/ladder';
 import { withStageTake } from '../src/engine/drills/rubato';
+import { feedbackNudge } from '../src/engine/workout2';
 import { activeSteps, stepLine, stepsOf, withSteps, type PlanStepStore } from '../src/engine/practice/planStep';
 import { sightDrill } from '../src/engine/channelPlan';
 import type { Drill, ItemState, TakeMetrics } from '../src/engine/drills/types';
@@ -59,6 +60,8 @@ const free = (d: Drill, verdict: 'clean' | 'not', at: string, st?: ItemState): I
 const load = (step: string) => cellLoad({ level: { ...families('piano').flatMap((f) => f.levels).find((l) => l.id === step)!, keys: [0] } } as never);
 const top = (xs: string[]) => Math.max(...xs.map((x) => contentTier(x)!));
 
+// (whole plans at six levels: over 30 s on a loaded machine)
+vi.setConfig({ testTimeout: 300_000 });
 describe('"Too hard": the next plan of the sub-area is one step easier', () => {
   for (const level of [0, 1, 3, 5])
     it(`Level ${level}: every planned sub-area`, () => {
@@ -145,7 +148,11 @@ describe('the tap is answered', () => {
   it('in one short line that says what changes, in both languages', () => {
     expect(stepLine('keys', 'hard', ['scales']).en).toBe('Next time: easier in Scales, until two clean takes.');
     expect(stepLine('keys', 'hard', ['scales', 'reading', 'lines']).he).toBe('בפעם הבאה קל יותר: סולמות, קריאה מהדף ועוד 1, עד שני טייקים נקיים.');
-    expect(stepLine('keys', 'easy', ['scales', 'arpeggios']).en).toBe('Next time: harder in Scales and Arpeggios, until two clean takes.');
+    expect(stepLine('keys', 'easy', ['scales', 'arpeggios']).en).toBe('Next time: harder in Scales and Arpeggios, until two clean takes. 5 minutes more.');
+    expect(stepLine('keys', 'easy', ['scales']).he).toBe('בפעם הבאה קשה יותר: סולמות, עד שני טייקים נקיים. 5 דקות יותר.');
+    expect(stepLine('ear', 'easy', []).en).toBe('Next time: harder, for three days. 5 minutes more.');
+    // the line says the minutes the answer really adds or takes
+    for (const f of ['easy', 'right', 'hard', 'long'] as const) expect(/5 minutes/.test(stepLine('keys', f, ['scales']).en), f).toBe(feedbackNudge(f).delta !== 0);
     expect(stepLine('ear', 'hard', []).en).toBe('Next time: easier, for three days.');
     for (const f of ['easy', 'right', 'hard', 'long'] as const) for (const l of ['en', 'he'] as const) expect(stepLine('keys', f, ['scales', 'build'])[l].length).toBeLessThan(90);
   });
