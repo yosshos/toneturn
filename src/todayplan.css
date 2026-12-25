@@ -37,8 +37,8 @@
 .wk-ctx { display: flex; flex-wrap: wrap; gap: var(--space-3); }
 .wk-ctx-note { font-size: var(--fs-xs); color: var(--ink-dim); line-height: var(--lh-normal); }
 /* The one next step under the plan's title (TodayNextStep): the kit's quiet text button, at the title's edge. */
-:root:root .wk-next-step.k-btn { align-self: flex-start; max-width: 100%; margin: calc(-1 * var(--space-2)) 0 0; padding-inline: 0; }
-.wk-next-step .k-btn-l { white-space: normal; text-align: start; }
+:root:root .wk-next-step.k-btn { align-self: flex-start; max-width: 100%; white-space: normal; margin: calc(-1 * var(--space-2)) 0 0; padding-inline: 0; }
+.wk-next-step .k-btn-l { min-width: 0; white-space: normal; text-align: start; }
 .wk-ctx-line { margin: calc(-1 * var(--space-2)) 0 0; font-size: var(--fs-caption); font-weight: var(--fw-medium); color: var(--ink-dim); }
 /* today's tracks (§12.1): All + one kit Chip per track */
 .trk-chips { display: flex; flex-wrap: wrap; gap: var(--space-3); }

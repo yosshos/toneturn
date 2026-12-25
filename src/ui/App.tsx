@@ -266,7 +266,7 @@ import { clearFactsQueue, queueFacts } from '../storage/factsOutbox';
 import { useCoachQuiet } from './coachQuiet';
 import { familyById, itemTargetBpm } from '../engine/drills/plan';
 import { hubTodayDrills, improvOffered, inKeyDrills, lickOffered, tasteBeyond } from '../engine/drills/offerLevel';
-import { blockLabel, blockSubName, FreshWorkoutContext, mapBlocksOf, nothingMeasured, setLabelCourse, WorkoutCard, WorkoutRunScreen, type DaCardInfo } from './Workout';
+import { blockLabel, blockSubName, freshBlocks, FreshWorkoutContext, mapBlocksOf, setLabelCourse, WorkoutCard, WorkoutRunScreen, type DaCardInfo } from './Workout';
 import { WorkoutMap } from './WorkoutMap';
 import type { WorkoutDebriefProps } from './session/WorkoutDebrief';
 import { addSession, endBlockEarly, reviewsDone, fillBlock, improvBlockTarget, isTodayTech, creditLive, markTried, noteRound, repeatsRound, roundSig, servedSteps, withConceptSkip, plusFive, areaMinutes, betweenNow, blockLeftMs, liveLeftMs, minutesOf, repertoireOpens, canRescale, clearBetween, contextSwap, extendLast, feedbackNudge, focusAreas, focusBlocks, focusIdOf, improvMode, markServed, parseFocus, reasonLine, rescale, sessionReason, targetFocusBlocks, total as blocksTotal, nextBlock, nextForBlock, nudgedRatings, runLeftMs, startRun, suggestWorkout, improvLevelToday, pieceWhyToday, teacherItems, teacherToday, openTeacherWork, teacherPick, workedToday, servedLesson, unitRemaining, unserved, waitingArea, withTeacher, type Block, type BlockTarget, type FocusMode, type FocusTarget, type RepPick, type SuggestInput, type WorkoutRun } from '../engine/workout2';
@@ -2658,6 +2658,7 @@ export function App() {
   const [awardToast, setAwardToast] = useState<string | null>(null);
   // ---- re-calibration after every session (docs/SPEC-PLACEMENT.md §6): the level, the path and the workout follow
   // the evidence more often than at unit boundaries ----
+  const isNewBlock = useMemo(() => freshBlocks(progress), [progress]);
   const [recalOffer, setRecalOffer] = useState<{ kind: 'promote' | 'retest'; key: string; area?: DomainId } | null>(null);
   /** An answered offer (taken or not) does not come back for its week; a taken one also needs new answers (TEST_OUT_AT). */
   const snoozeRecal = (taken = false) => {
@@ -3118,8 +3119,8 @@ export function App() {
     practiceSkill(step.skill);
   };
   const openTestOut = (unit: PathUnit) => {
-    const seed = (Date.now() ^ (Math.random() * 1e9)) >>> 0;
     if (!testOutLeft(unit)) return;
+    const seed = (Date.now() ^ (Math.random() * 1e9)) >>> 0;
     const { def, steps } = testOutSession(unit, seed);
     pendingStep.current = { id: `testout:${unit.id}`, kind: 'check', after: lastSession(), testOut: steps };
     openGenerated(def, undefined, false, { key: `testout:${unit.id}`, title: s.uiLang === 'en' ? 'Test out' : 'מבחן מעבר' });
@@ -6373,7 +6374,7 @@ export function App() {
 
   return (
     <CourseContext.Provider value={courseCtx}>
-    <FreshWorkoutContext.Provider value={nothingMeasured(progress)}>
+    <FreshWorkoutContext.Provider value={isNewBlock}>
     <MiniGateContext.Provider value={gate}>
     <TheoryHelpContext.Provider value={theoryApi}>
     <RoundEndRowContext.Provider value={roundEndRowApi}>

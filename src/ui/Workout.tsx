@@ -12,10 +12,10 @@ import type { Strings } from '../i18n/strings';
 import type { PathView } from '../engine/path';
 import { TOPIC_GEN } from '../engine/topicKit';
 import { plusFive, plusFiveOffer, blockLeftMs, blockSummary, minutesOf, focusIdOf, LIMITS, parseFocus, runLeftMs, total, WHY_WORD, whyOf, type Block, type BlockTarget, type FocusMode, type WorkoutRun } from '../engine/workout2';
-import { keyName } from '../engine/drills/generate';
-import { familyById } from '../engine/drills/plan';
+import { itemIdOf, keyName } from '../engine/drills/generate';
+import { familyById, levelKeys } from '../engine/drills/plan';
 import { clickRun } from '../engine/drills/timeline';
-import type { FamilyId } from '../engine/drills/types';
+import type { DrillSpec, FamilyId, ItemState } from '../engine/drills/types';
 import type { CellState, FocusSheet } from '../engine/drills/focusSheet';
 import { ROLE_NAME } from './PracticeKeys';
 import type { DomainId } from '../engine/rating';
@@ -32,7 +32,7 @@ import type { TrackId } from '../engine/styles';
 import { trackName } from './trackName';
 import { Handoff } from './handoff';
 import { WorkoutMap, type MapBlock } from './WorkoutMap';
-import { SUB_AREA, subOf as subAreaOf } from '../engine/subAreas';
+import { SUB_AREA, subOf as subAreaOf, subsOfArea, type PianoSubId } from '../engine/subAreas';
 
 type Lang = 'he' | 'en';
 const W = {
@@ -218,16 +218,33 @@ export function blockLabel(t: Strings, b: BlockTarget, lang: Lang, id?: string):
 }
 const hueOf = (b: BlockTarget) => (b.kind === 'area' ? DOMAIN_HUE[b.area] : b.kind === 'path' ? 'var(--mint)' : b.kind === 'strengthen' || b.kind === 'keys' || b.kind === 'key' || b.kind === 'rung' || b.kind === 'item' || b.kind === 'family' ? 'var(--hue-instrument)' : b.kind === 'rubato' ? 'var(--amber)' : b.kind === 'improv' ? 'var(--hue-creative)' : b.kind === 'teacher' ? 'var(--purple)' : b.kind === 'warmup' || b.kind === 'mistakes' ? 'var(--amber)' : b.kind === 'game' ? 'var(--hue-creative)' : b.kind === 'vocal' ? 'var(--hue-voice)' : b.kind === 'practice' ? 'var(--hue-instrument)' : b.kind === 'round' ? 'var(--lilac)' : 'var(--hue-pitch)');
 
-/** True while nothing the learner played is measured yet (a new learner, day one): no block "needs strengthening" then. */
-export const FreshWorkoutContext = createContext(false);
+/** Is a block's exercise new to the learner (never played)? It "needs strengthening" only once it was played. */
+export const FreshWorkoutContext = createContext<(t: BlockTarget) => boolean>(() => false);
 /** Nothing measured: no take of any item, no history (the progress record of a new learner). */
 export const nothingMeasured = (p: { drillItems?: Record<string, { takes?: number }>; history?: unknown[] } | null | undefined): boolean =>
   !p || ((p.history?.length ?? 0) === 0 && !Object.values(p.drillItems ?? {}).some((x) => wasPlayed(x as Parameters<typeof wasPlayed>[0])));
+/**
+ * The blocks that are new to a learner: every block on day one, and after it a block none of whose exercises was ever played, in any
+ * key (seen 2026-12-25: a beginner's first scale "needs strengthening", because he had played his first lesson).
+ */
+export function freshBlocks(p: { drillItems?: Record<string, ItemState>; history?: unknown[] } | null | undefined): (t: BlockTarget) => boolean {
+  const none = nothingMeasured(p);
+  let played: Set<string> | null = null;
+  return (t) => {
+    if (none) return true;
+    const steps = t.kind === 'rung' ? (t.cells ?? []).map((c) => c.split(':').slice(2).join(':')) : t.kind === 'family' ? (t.levels ?? []).slice(-1) : [];
+    // (a variation of an exercise is the exercise)
+    played ??= new Set(Object.entries(p?.drillItems ?? {}).flatMap(([id, st]) => (wasPlayed(st) ? [id.split(':x-')[0]] : [])));
+    const levels = steps.map((id) => familyById(id.replace(/-\d+$/, '') as FamilyId)?.levels.find((l) => l.id === id));
+    if (!levels.length || levels.some((l) => !l)) return false;
+    return !levels.some((l) => l!.specs.some((sp) => levelKeys(l!, 'fifths-up').some((key) => played!.has(itemIdOf({ ...sp, key } as DrillSpec)))));
+  };
+}
 /** "Why today" (SPEC-PATH-TODAY-PRACTICE §2): a small chip on a block — new from the path, from your teacher, … */
 export function WhyChip({ target, lang }: { target: BlockTarget; lang: Lang }) {
   const fresh = useContext(FreshWorkoutContext);
   const w0 = whyOf(target);
-  const w = w0 === 'strengthen' && fresh ? 'fresh' : w0;
+  const w = w0 === 'strengthen' && fresh(target) ? 'fresh' : w0;
   if (!w) return null;
   return (
     <span className={`wk-why why-${w}`} data-why={w}>
@@ -847,6 +864,9 @@ function StudioWorkoutCard({ t, lang, blocks, run, nextLine, edited, onStart, on
   );
 }
 
+/** An area with one sub-area (Comping, Sight-reading) does not say its name twice: "Comping · Comping". */
+const soleSub = (sub: PianoSubId): boolean => subsOfArea(SUB_AREA[sub].area).length === 1;
+
 /**
  * A block's own sub-line for the hand-over line "Next: <area> — <sub-area>": the sub-area a technique segment trains, the
  * topic an Ear segment asks, the piece a Repertoire block plays. Null when the block has none (its area name stands alone).
@@ -855,7 +875,7 @@ export function blockSubName(b: BlockTarget, lang: Lang, pieceName?: (id: string
   if (b.kind === 'topic') return TOPIC_GEN[b.topic]?.title[lang] ?? null;
   if (b.kind === 'rung' && b.cells?.length) {
     const sub = subAreaOf(b.cells[0].split(':').slice(2).join(':'));
-    return sub ? SUB_AREA[sub].name[lang] : null;
+    return sub && !soleSub(sub) ? SUB_AREA[sub].name[lang] : null;
   }
   if (b.kind === 'improv' && b.piece) return pieceName?.(b.piece) ?? null;
   if (b.kind === 'improv' && b.song && !b.tune) return easySongTitle(b.song)?.[lang] ?? null;
@@ -870,7 +890,7 @@ export function blockSubNames(b: BlockTarget, lang: Lang, pieceName?: (id: strin
     const out: string[] = [];
     for (const c of b.cells) {
       const sub = subAreaOf(c.split(':').slice(2).join(':'));
-      const name = sub ? SUB_AREA[sub].name[lang] : null;
+      const name = sub && !soleSub(sub) ? SUB_AREA[sub].name[lang] : null;
       if (name && !out.includes(name)) out.push(name);
     }
     return out;
