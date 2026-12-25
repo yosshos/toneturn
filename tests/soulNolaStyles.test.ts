@@ -144,7 +144,7 @@ describe('gospel piano (STYLE-SOUL §1, owner additions)', () => {
   it('the walk-ups: the bass 1–2–3–4 and 2–3–♯4–5', () => {
     const w1 = generate({ family: 'k-gospel', kind: 'gs-walk', key: 0, hands: 'RL', option: 0 });
     expect([0, 2, 3, 4].map((b) => pc(at(w1, b, 'L')[0]))).toEqual([0, 2, 4, 5]);
-    expect(w1.chart![0]).toBe('C B♭/D C/E');
+    expect(w1.chart![0]).toBe('C / B♭/D C/E'); // the root a half note, then two quarters
     const w2 = generate({ family: 'k-gospel', kind: 'gs-walk', key: 0, hands: 'RL', option: 1 });
     expect([0, 2, 3, 4].map((b) => pc(at(w2, b, 'L')[0]))).toEqual([2, 4, 6, 7]);
   });
@@ -302,7 +302,7 @@ describe('odd meters in jazz (STYLE-MEDITERRANEAN-TOUCH §1)', () => {
   it('the first and last group; the change on a group boundary; the next chord an 8th early; the 9/8 cycle closes with 3+3+3', () => {
     expect(onsets(lvDrills('k-odd-2')[0], 1, 'R', 7)).toEqual([0, 4]);
     const sp = generate({ family: 'k-odd', kind: 'od-split', key: 0, hands: 'RL', option: 1 });
-    expect(sp.chart![0]).toBe('Dm7 G7');
+    expect(sp.chart![0]).toBe('Dm7 / / / G7 / / / /'); // 4 + 5 eighths of 9/8
     expect(onsets(sp, 0, 'R', 9)).toEqual([0, 4]);
     const an = generate({ family: 'k-odd', kind: 'od-ant', key: 0, hands: 'RL', option: 0 });
     expect(onsets(an, 1, 'R', 7)).toEqual([4, 6]);
