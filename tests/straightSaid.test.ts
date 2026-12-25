@@ -66,4 +66,27 @@ describe('straight eighths, said', () => {
     expect(missWhy(analyzeTake(d, 80, wrong)).en).not.toMatch(/swung/);
     for (const s of ALL.filter((x) => x.spec.swing).slice(0, 20)) expect(analyzeTake(s, 80, play(s, 80, 0.72)).swung, s.itemId).toBeUndefined();
   });
+  it('a straight take that is only uneven is never called swung: even on average, at every tempo and spread; a slight lilt next to never', () => {
+    let seed = 7;
+    const rnd = () => ((seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff);
+    const g = () => Math.sqrt(-2 * Math.log(rnd() || 1e-9)) * Math.cos(2 * Math.PI * rnd());
+    const ds = ALL.filter(saidStraight);
+    const called = (long: number) => {
+      let n = 0;
+      let c = 0;
+      for (const bpm of [60, 90, 120, 160, 200])
+        for (const sd of [10, 20, 30])
+          for (const d of ds) {
+            n++;
+            if (analyzeTake(d, bpm, play(d, bpm, long, () => g() * sd)).swung) c++;
+          }
+      return c / n;
+    };
+    expect(called(0.5)).toBe(0);
+    expect(called(0.55)).toBeLessThan(0.005);
+    expect(called(0.57)).toBeLessThan(0.02);
+    // (and a real swing, a little loose, still is)
+    const real = ds.filter((d) => analyzeTake(d, 100, play(d, 100, 0.63, () => g() * 8)).swung).length;
+    expect(real / ds.length).toBeGreaterThan(0.95);
+  }, 160_000);
 });
