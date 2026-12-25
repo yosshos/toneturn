@@ -17,14 +17,17 @@ const days = (n: number) => Array.from({ length: n }, (_, i) => i);
 const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
 
 describe('#5: items at their target return for the checks they owe', () => {
-  for (const [track, floor] of [['jazz', 25], ['classical', 10]] as const)
+  // `asked`: of the takes that check an item that came back, how many are asked at its target tempo and not under it. Measured 2026-12-25 over
+  // forty classical learners of 25 workouts: 0.900, and 0.022 from one learner to the next (the same forty before 1ed5d42ff: 0.901). 0.9 for one
+  // learner was the toss of a coin (19 of 40 over it): the limit is two spreads under what was measured. Ten jazz learners: 0.929, none under 0.9
+  for (const [track, floor, asked] of [['jazz', 25, 0.9], ['classical', 10, 0.856]] as const)
     it(`a diligent ${track} beginner: 25 daily workouts pass items (they passed ${track === 'jazz' ? 17 : 5} before), and new material still enters`, () => {
       const r = simulate({ p: diligent(), days: days(25), tracks: [track] });
       const n = numbers(r);
       expect(n.passed).toBeGreaterThanOrEqual(floor);
       expect(n.firstPass).toBeLessThanOrEqual(10);
       // what a return asks: the check at the target (never under it)
-      expect(sum(n.checksAtTarget) / sum(n.checks)).toBeGreaterThan(0.9);
+      expect(sum(n.checksAtTarget) / sum(n.checks)).toBeGreaterThan(asked);
       // new material in nearly every session, and the plans keep changing
       expect(n.newItems.filter((x) => x > 0).length).toBeGreaterThanOrEqual(23);
       expect(n.shapes).toBeGreaterThanOrEqual(18);
