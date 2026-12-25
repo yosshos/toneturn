@@ -293,7 +293,7 @@ export function LevelUpMoment({ records, lang, onContinue, alsoBadges = [], xp }
             ))}
             {alsoBadges.length > 0 && (
               <span data-level-up-badges={alsoBadges.length}>
-                {sorted.length > 1 ? ' · ' : lang === 'he' ? 'וגם: ' : 'Also: '}
+                {sorted.length > 1 ? '' : lang === 'he' ? 'וגם: ' : 'Also: '}
                 {alsoBadges.join(' · ')}
               </span>
             )}

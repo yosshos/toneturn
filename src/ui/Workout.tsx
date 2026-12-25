@@ -7,7 +7,7 @@ import { wasPlayed } from '../engine/drills/played';
 import { easySongTitle } from '../engine/easySongs';
 import { Bar, Button, Card, Chip, ExerciseSignature, IconButton, Segmented, Sheet, Slider, Tap, Toggle } from './kit';
 import { WorkoutDebrief, type WorkoutDebriefProps } from './session/WorkoutDebrief';
-import { createContext, useContext, useEffect, useState } from 'react';
+import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import type { Strings } from '../i18n/strings';
 import type { PathView } from '../engine/path';
 import { TOPIC_GEN } from '../engine/topicKit';
@@ -377,7 +377,7 @@ export interface DaCardInfo {
 }
 const DA_TX = {
   en: { pace: 'Pace', daily: 'daily', x3: '3× a week', x1: 'weekly', custom: 'custom', title: 'Your pace', sub: 'How often each skill comes up. The minutes follow.', rowDaily: 'Every skill, every day · about {T} min a day', row3: 'Every skill 3 times a week · about {T} min, {d} days a week', row1: 'Every skill once a week · about {T} min, {d} days a week · each skill progresses more slowly', min: 'For the best results in {course}: at least 5 sessions a week of {m} minutes.', all: 'Today covers all {n} skills', some: 'Today: {n} skills · on pace for {k} this week', noInput: "Connect your instrument or allow the microphone to measure today's practice", classic: 'Classic daily workout' },
-  he: { pace: 'קצב', daily: 'יומי', x3: '3 בשבוע', x1: 'שבועי', custom: 'מותאם אישית', title: 'הקצב שלכם', sub: 'כל כמה זמן כל מיומנות עולה. הדקות נגזרות מזה.', rowDaily: 'כל מיומנות, כל יום · כ־{T} דק׳ ביום', row3: 'כל מיומנות 3 פעמים בשבוע · כ־{T} דק׳, {d} ימים בשבוע', row1: 'כל מיומנות פעם בשבוע · כ־{T} דק׳, {d} ימים בשבוע · כל מיומנות מתקדמת לאט יותר', min: 'לתוצאות הטובות ביותר ב־{course}: לפחות 5 אימונים בשבוע, {m} דקות כל אחד.', all: 'היום מכסה את כל {n} המיומנויות', some: 'היום: {n} מיומנויות · בקצב של {k} השבוע', noInput: 'חברו את הכלי או אפשרו מיקרופון כדי למדוד את האימון של היום', classic: 'האימון היומי הקלאסי' },
+  he: { pace: 'קצב', daily: 'יומי', x3: '3 בשבוע', x1: 'שבועי', custom: 'מותאם אישית', title: 'הקצב שלכם', sub: 'כל כמה זמן כל מיומנות עולה. הדקות נגזרות מזה.', rowDaily: 'כל מיומנות, כל יום · כ־{T} דק׳ ביום', row3: 'כל מיומנות 3 פעמים בשבוע · כ־{T} דק׳, {d} ימים בשבוע', row1: 'כל מיומנות פעם בשבוע · כ־{T} דק׳, {d} ימים בשבוע · כל מיומנות מתקדמת לאט יותר', min: 'לתוצאות הטובות ביותר ב{course}: לפחות 5 אימונים בשבוע, {m} דקות כל אחד.', all: 'היום מכסה את כל {n} המיומנויות', some: 'היום: {n} מיומנויות · בקצב של {k} השבוע', noInput: 'חברו את הכלי או אפשרו מיקרופון כדי למדוד את האימון של היום', classic: 'האימון היומי הקלאסי' },
 };
 const timesWord = (k: number, lang: Lang) => (lang === 'he' ? (k === 1 ? 'פעם אחת' : k === 2 ? 'פעמיים' : `${k} פעמים`) : k === 1 ? 'once' : k === 2 ? 'twice' : `${k} times`);
 /** DA §10's one status line ("Today covers all 7 skills"); under the plan's bar since 2026-12-05. */
@@ -948,6 +948,11 @@ function FeedbackChips({ lang, onFeedback }: { lang: Lang; onFeedback: OnFeedbac
   const [picked, setPicked] = useState<string | null>(null);
   // the tap is answered: one short line with what it changes in the next plan
   const [line, setLine] = useState<{ en: string; he: string } | null>(null);
+  // on a phone the line opened under the buttons at the bottom: it comes into view
+  const said = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    if (line) said.current?.scrollIntoView?.({ block: 'center' });
+  }, [line]);
   return (
     <div className="wk-howwas">
       <h2>{tx.howWas}</h2>
@@ -959,7 +964,7 @@ function FeedbackChips({ lang, onFeedback }: { lang: Lang; onFeedback: OnFeedbac
         ))}
       </div>
       {line && (
-        <p className="muted wk-howwas-line" aria-live="polite" data-feedback-line="1">
+        <p ref={said} className="muted wk-howwas-line" aria-live="polite" data-feedback-line="1">
           <HeText text={line[lang]} lang={lang} values />
         </p>
       )}

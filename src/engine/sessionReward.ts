@@ -299,6 +299,7 @@ export function graphTitle(g: GraphChoice): T2 {
     const f = (v: number) => (g.unit === 'bpm' ? `♩${Math.round(v)}` : `${Math.round(v * 100)}%`);
     return { he: `${g.name.he}: ${f(g.from)} ← ${f(g.to)}`, en: `${g.name.en}: ${f(g.from)} → ${f(g.to)}` };
   }
+  if (g.kind === 'minutes' && !(g.lastWeekAvgMin > 0)) return { he: 'דקות השבוע', en: "This week's minutes" };
   if (g.kind === 'minutes') return { he: 'דקות השבוע, מול הממוצע של שבוע שעבר', en: "This week's minutes, against last week's average" };
   if (g.kind === 'average') return { he: `האימון הממוצע עלה: ${g.from} ← ${g.to} דק׳`, en: `Your average session rose: ${g.from} → ${g.to} min` };
   return { he: 'ימי האימון בחמשת השבועות האחרונים', en: 'Practice days, last five weeks' };

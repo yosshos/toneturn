@@ -23,6 +23,13 @@ describe('durations in Hebrew', () => {
     expect(he).toBe('<bdi data-dur="1">1 ש׳ 5 דק׳</bdi>');
     expect(he).not.toContain('dir="ltr"');
   });
+  it('Today: the Repertoire line reads "4 דק׳" and the course name takes its ב without a hyphen (seen on the picture, 2026-12-25)', () => {
+    // a stylesheet that forces left-to-right on a Hebrew count shows "דק׳ 4"
+    const rule = /\.wk-rep-min \{[^}]*\}/.exec(readFileSync('src/todayplan.css', 'utf8'))?.[0] ?? '';
+    expect(rule).toContain('unicode-bidi: isolate');
+    expect(rule).not.toContain('direction: ltr');
+    expect(readFileSync('src/ui/Workout.tsx', 'utf8')).toContain('לתוצאות הטובות ביותר ב{course}:');
+  });
   it('no Stats or Compare duration is wrapped as LTR text any more', () => {
     const stats = readFileSync('src/ui/Stats.tsx', 'utf8');
     expect(stats).not.toMatch(/<N>\{[^}]*fmtDuration/);
