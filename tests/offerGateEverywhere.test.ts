@@ -97,6 +97,8 @@ let SCAN: SubSpecHit[] = [];
 beforeAll(() => {
   SCAN = scanSpecs();
   FLAG = new Set(SCAN.map((h) => `${h.level}|${h.kind}|${h.option ?? ''}`));
+  // (the piano's catalogue is made once here: the first learner carried it, 100 to 130 of his 120 seconds, 2026-12-25)
+  buildKeyIndex(families('piano'), order);
 }, 600000);
 
 /** Every selector's output for one learner, as (selector, level / item id, tier info). */
