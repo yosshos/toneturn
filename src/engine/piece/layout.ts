@@ -167,6 +167,14 @@ function tupletSpans(b: Piece['bars'][number], idx: readonly { n: PieceNote; ref
     if (!tv || from < -1e-6 || to > b.beats + 1e-6) return null;
     const slot = L / n;
     const onSlot = (x: number) => Math.abs((x - from) / slot - Math.round((x - from) / slot)) < 1e-3;
+    // a note let go a little before its part ends, and nothing struck in between, fills the part (a drill's quarter-note triplet whose first
+    // note is an eighth long was no triplet: an eighth, a 32nd rest and a dotted 16th; coordinator 2026-12-25). Only where the tuplet shows by
+    // itself, two notes or more struck off the 16th grid: a lone 32nd before a rest is a 32nd
+    let filled = false;
+    const letGo = (x: { a: number; e: number }): boolean => {
+      const edge = from + Math.ceil((x.e - from) / slot - 1e-3) * slot;
+      return edge - x.e <= 0.3 * slot && !rel.some((y) => y.a > x.a + 1e-3 && y.a < edge - 1e-3);
+    };
     const inside: number[] = [];
     const tails: { j: number; end: number }[] = [];
     const heldIn = new Set<number>();
@@ -176,7 +184,7 @@ function tupletSpans(b: Piece['bars'][number], idx: readonly { n: PieceNote; ref
         // owner 2026-12-20 (hl-ta: "C major triad on every degree" fell back to 16ths from its last beat): a note that starts
         // in the span's last part and rings on past it is that part at the tuplet value; the ring is a tie after the span
         const rings = x.e > to + 1e-6;
-        if (taken(j) || !onSlot(x.a) || (!rings && !onSlot(x.e)) || (rings && !more)) return null;
+        if (taken(j) || !onSlot(x.a) || (!rings && !onSlot(x.e) && !(more && letGo(x) && (filled = true))) || (rings && !more)) return null;
         if (rings) {
           // (staff part 4: a ring from any part, not only the last — a triplet-stage melody's dotted value, a quarter of
           // the triplet tied over the beat; nothing else of the voice starts under it, below)
@@ -192,6 +200,7 @@ function tupletSpans(b: Piece['bars'][number], idx: readonly { n: PieceNote; ref
         inside.push(j);
       }
     }
+    if (filled && inside.filter((j) => !heldIn.has(j) && off(rel[j].a)).length < 2) return null;
     // (a span holds at least one note off the 16th grid: on-grid notes alone are never bracketed)
     if (!inside.some((j) => !heldIn.has(j) && (off(rel[j].a) || (off(rel[j].e) && !tails.some((t) => t.j === j))))) return null;
     // onset groups (chords) by slot; each item from its slot to the next onset (or its end: a rest fills the gap)

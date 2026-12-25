@@ -88,6 +88,21 @@ export function writtenLengths(notes: PieceNote[]): void {
 }
 
 /**
+ * A drill's last note often rings for a whole beat from wherever it falls: from the second triplet of a bar's last beat it ran a third of a
+ * beat over the bar line, and the page wrote one more bar for it, a tied dotted 16th and rests (coordinator 2026-12-25). Where such a ring
+ * ends off the written grid and nothing else sounds past that bar line, the page ends it at the line. The drill's own length is what is
+ * graded. In place.
+ */
+export function endAtBarLine(notes: PieceNote[], barLines: readonly number[]): void {
+  const last = Math.max(0, ...notes.map((n) => n.start + n.dur));
+  const line = [...barLines].reverse().find((x) => x < last - 1e-6);
+  if (line === undefined || last - line >= 1 || Math.abs((last - line) * 8 - Math.round((last - line) * 8)) < 1e-3) return;
+  const over = notes.filter((n) => n.start + n.dur > line + 1e-6);
+  if (over.some((n) => n.start > line - 1e-6 || n.start + n.dur < last - 1e-6)) return;
+  for (const n of over) n.dur = r6(line - n.start);
+}
+
+/**
  * Coordinator 2026-12-21 (fingers-3 "held", a tune's melody over its held chord, k-sharm's block chord under a walking
  * line): a hand whose notes carry no staff voice but hold a note while others start is written in two voices, as the old
  * drill staff drew it — the held notes in one, the notes moving over or under them in the other (the upper line stems
@@ -129,6 +144,7 @@ export function drillPiece(d: Drill, written = 0): DrillPiece {
   const noteOf = d.notes.map((_, i) => i);
   if (greyHand) for (const a of along) notes.push(pieceNote(up({ pitch: a.pitch, beat: a.beat, dur: a.dur ?? 1, hand: greyHand, ...(a.spell ? { spell: a.spell } : {}) }), qk, greyHand));
   const per = (d.meter || 4) * qk;
+  if (!hasTimeline(d)) endAtBarLine(notes, Array.from({ length: 1 + Math.ceil(Math.max(0, ...notes.map((n) => n.start + n.dur)) / per) }, (_, k) => k * per));
   const end = Math.max(per, ...notes.map((n) => n.start + n.dur));
   const count = Math.max(1, Math.ceil(end / per - 1e-6));
   const sig: [number, number] = d.pulse === 8 ? [d.meter, 8] : [d.meter || 4, 4];
