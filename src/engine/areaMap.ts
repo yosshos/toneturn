@@ -114,6 +114,9 @@ export const LEVEL_HOME: Record<string, string> = {
   // Owner 2026-12-23: arpeggiated triads on every degree are Technique, arpeggios
   'k-sharm-7': 'arpeggios',
   'k-sharm-8': 'arpeggios',
+  // Owner 2026-12-25: block chords from the chord symbols are Building chords (STEP_SUB), so they rank in Harmony; with the jazz tags of
+  // that day they are a classical player's one Building step at Level 1, and Harmony could not be reached without them
+  'k-first-10': 'cadences',
   // SOLO v0.6 §10.6 item 7: the reharm steps of other families moved with Harmonize to Solo piano
   'k-reharm-4': 'k-rbr',
   'k-reharm-16': 'k-rbr',
@@ -314,6 +317,7 @@ export const MOVED_LEVELS: Readonly<Record<string, { from: string; sub?: SubId; 
   'k-sharm-8': { from: 'harmony', sub: 'build', until: Date.parse('2026-12-24T12:00:00Z') },
   'k-solo-11': { from: 'improv', until: Date.parse('2026-12-24T12:00:00Z') },
   'k-solo-12': { from: 'improv', until: Date.parse('2026-12-24T12:00:00Z') },
+  'k-first-10': { from: 'technique', until: Date.parse('2026-12-28T12:00:00Z') },
 };
 /** The record id of a pass from before its level's move, read by its old sub-area (subAreas.ts `subOf`). */
 export const wasRecordId = (sub: SubId, levelId: string): string => `${WAS_PREFIX}${sub}:${levelId}`;

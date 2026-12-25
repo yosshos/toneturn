@@ -514,7 +514,7 @@ function instrumentRows(course: CourseId, src: ProgressSources): AreaRow[] {
   const track: TrackId | null = hasTracks(course) ? (src.track ?? defaultTrackOf(course)!) : null;
   // SPEC-MULTI-TRACK §4.1: the track's own stored high-waters (trackStore.ts)
   const stored = axisForTrack(src.axis, course, track);
-  const inT = (id: string): boolean => !track || itemInTrack(id, track);
+  const inT = (id: string, at?: number): boolean => !track || itemInTrack(id, track, at);
   // the supply a level is read against: never a step that only the other track is shown (tracks.ts offeredInTrack)
   const offeredT = (id: string): boolean => !track || offeredInTrack(id, track);
   let coursePasses: AxisPass[] | null = null;
@@ -529,7 +529,7 @@ function instrumentRows(course: CourseId, src: ProgressSources): AreaRow[] {
     const tier = contentTier(id);
     return tier === null ? [] : [{ ...p, exerciseId: id, tier }];
   })];
-  const coursePassesOf = (): AxisPass[] => (coursePasses ??= drillAxes.flatMap((a) => evidenceOf(a).all).flatMap(withTwins).filter((p) => inT(p.exerciseId) && inTime(src, p)));
+  const coursePassesOf = (): AxisPass[] => (coursePasses ??= drillAxes.flatMap((a) => evidenceOf(a).all).flatMap(withTwins).filter((p) => inT(p.exerciseId, p.at) && inTime(src, p)));
   // R1: the Touch and Time cell records of the learner's combination takes (Touch not on the microphone, §2.8), and
   // SPEC-EVIDENCE-RULE §2 the direct-tier Touch cells of fully learned pieces (beside comboTier: a piece owns its marks)
   let cells: CellRecord[] | null = null;
@@ -562,12 +562,12 @@ function instrumentRows(course: CourseId, src: ProgressSources): AreaRow[] {
   const slowEv = { slows: () => (slows ??= slowItemsOf(items, comboBaseOf)) };
   // owner 2026-12-20 (area-level-min-rule §1): the area is the MINIMUM of its required, shown sub-areas — an extra condition of the
   // one tier test (axisRank.ts TierChecks.subs): at t it asks every sub-area required by then (firstLevelOf in the track, the input
-  // can measure it, a step exists at t) to hold its own level ≥ t; a required one never touched counts as unmet. The stored
+  // can measure it, a step of this track exists at t: odd metres at 7 and 8 are all jazz, owner 2026-12-25) to hold its own level ≥ t; a required one never touched counts as unmet. The stored
   // high-water and the shown rank never drop (axisRankStageA), so this only holds the area's next rise.
   const subMinChecks = (area: string): { conditions?: AxisCondition[]; tierChecks?: TierChecks } => {
     if (!hasKeySets(course)) return {};
     const asks = (t: number): SubId[] =>
-      subAreasOf(course).filter((s) => s.area === area && s.gates && !skipSub(s.id) && subMeasurable(s.id, !!src.micOnly) && (firstLevelOf(s.id, track ?? undefined) ?? 99) <= t && stepsOfSub(s.id, t).length > 0).map((s) => s.id);
+      subAreasOf(course).filter((s) => s.area === area && s.gates && !skipSub(s.id) && subMeasurable(s.id, !!src.micOnly) && (firstLevelOf(s.id, track ?? undefined) ?? 99) <= t && subAskedAt(s.id, t, track)).map((s) => s.id);
     if (!subAreasOf(course).some((s) => s.area === area && s.gates)) return {};
     return { conditions: ['subs'], tierChecks: { subs: { source: (t) => asks(t).length > 0, met: (t) => asks(t).every((s) => (subLevelsOf().get(s) ?? -1) >= t) } } };
   };
@@ -593,7 +593,7 @@ function instrumentRows(course: CourseId, src: ProgressSources): AreaRow[] {
   };
   const subsOf = (area: string): Partial<Record<SubId, number | null>> | undefined => (subAreasOf(course).length ? Object.fromEntries(subAreasOf(course).filter((s) => s.area === area).map((s) => [s.id, subLevelsOf().get(s.id) ?? null])) : undefined);
   let courseEvidence: KeyEvidence[] | null = null;
-  const courseEvidenceOf = (): KeyEvidence[] => (courseEvidence ??= keyEvidenceOf(drillAxes.flatMap((a) => evidenceOf(a).played)).filter((e) => inT(e.exerciseId)));
+  const courseEvidenceOf = (): KeyEvidence[] => (courseEvidence ??= keyEvidenceOf(drillAxes.flatMap((a) => evidenceOf(a).played)).filter((e) => inT(e.exerciseId) || e.passAts.some((at) => inT(e.exerciseId, at))));
   function axisEvidence(axis: AreaDef) {
     const mine = byAxis.get(axis.id);
     const isTech = axis.id === 'technique';
@@ -683,8 +683,8 @@ function instrumentRows(course: CourseId, src: ProgressSources): AreaRow[] {
     const ev = evidenceOf(axis);
     const { mine, played, persistPasses } = ev;
     const exs = track ? ev.exs.filter((e) => inT(e.id)) : ev.exs;
-    const all = track ? ev.all.filter((p) => inT(p.exerciseId)) : ev.all;
-    const passes = track ? ev.passes.filter((p) => inT(p.exerciseId)) : ev.passes;
+    const all = track ? ev.all.filter((p) => inT(p.exerciseId, p.at)) : ev.all;
+    const passes = track ? ev.passes.filter((p) => inT(p.exerciseId, p.at)) : ev.passes;
     const outOfTrack = !!track && !areaInTrack(axis.id, track, course);
     // (practice in free time starts an area too: "Not started" is only for one with no take at all)
     const started = !!mine || stageAxes.has(axis.id);
@@ -1643,6 +1643,10 @@ export function nextLevelLine<R extends Pick<AreaRow, 'level' | 'bar' | 'round' 
   if (r.bar && r.bar.next <= r.level) return { ...r, bar: null };
   return r;
 }
+
+/** Does level t of a sub-area ask anything of a track: a step of it offered to the track at t (owner 2026-12-25: odd metres at 7 and 8 are
+ *  all jazz, so a classical-only player's Time is never held by them)? No track: any step. */
+export const subAskedAt = (sub: SubId, t: number, track: TrackId | null): boolean => stepsOfSub(sub, t).some((id) => !track || offeredInTrack(id, track));
 
 /** An area as the course level of a level test reads it (progressModel.ts coursePlacedLevel). */
 export const testedRow = (a: Pick<AreaRow, 'level' | 'placed' | 'def'>) => ({ level: a.level, placed: a.placed, tested: !a.def.repertoire });

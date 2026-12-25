@@ -7992,7 +7992,7 @@ export function buildCatalog(): FamilyDef[] {
           'minor',
           [AN[3], AN[5]],
         ),
-        L('arpeggios', 12, '3 octaves hands together; jazz 7ths hands together', '3 אוקטבות בידיים יחד; ספטאקורדי ג׳אז בידיים יחד', [
+        L('arpeggios', 12, '3 octaves, hands together; maj7 / m7 / ø7 hands together', '3 אוקטבות, בידיים יחד; maj7 / m7 / ø7 בידיים יחד', [
           ar({ hands: 'RL', octaves: 3 }),
           ar({ hands: 'RL', octaves: 3, minor: true }),
           ar({ kind: 'arp-maj7', hands: 'RL' }),
