@@ -247,7 +247,8 @@ describe('§8 rows', () => {
       for (const u of PIANO.filter((x) => x.passiveFrom && isTested(x))) {
         const ded = sim.probes.filter((p) => p.unit === u.key).length;
         const x = res[u.key];
-        if (x && (x.how === 'passive' || x.how === 'dedicated' || x.how === 'passive-low')) expect(ded).toBeLessThanOrEqual(PASSIVE_CONFIRM_MAX);
+        // (owner 2026-12-25, the three-take rule: one more where a failure would lower the area)
+        if (x && (x.how === 'passive' || x.how === 'dedicated' || x.how === 'passive-low')) expect(ded).toBeLessThanOrEqual(PASSIVE_CONFIRM_MAX + 1);
         if (!x || !['passive', 'dedicated', 'passive-low', 'own', 'seed'].includes(x.how)) continue;
         n++;
         if (Math.abs(placedLevel(u, x.level) - trueLevel(u, lr.theta[u.key])) <= 1) ok++;

@@ -342,7 +342,7 @@ export function VoiceLevelTest({
       )}
       <span className="vlt-links">
         {/* the instrument runner's "Too hard — next": a miss at this level, the bracket moves down (same engine) */}
-        <button className="link" onClick={() => (setSt(recordTake(nx.state, ctx, 'miss')), setTake((t) => t + 1))} data-test-too-hard="1">
+        <button className="link" onClick={() => (setSt(recordTake(nx.state, ctx, 'miss', undefined, undefined, { tooHard: true })), setTake((t) => t + 1))} data-test-too-hard="1">
           {tx.tooHard}
         </button>
         {probe.firstOfUnit && pr.done > 0 && (

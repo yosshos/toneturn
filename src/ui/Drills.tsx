@@ -6071,7 +6071,7 @@ function SectionLevelTest({ autoBegin, lang, ds, lickBook, cal, items, onTake, o
     setLast(null);
     setTake((t) => t + 1);
   };
-  const record = (o: LtOutcome, obs?: LtPassiveObs, variantOk?: boolean): LtState | null => {
+  const record = (o: LtOutcome, obs?: LtPassiveObs, variantOk?: boolean, tooHard?: boolean): LtState | null => {
     if (!st || !c) return null;
     // owner 2026-12-21: a peek at the notes makes the take a staff take (a miss is then not a name miss: no re-probe)
     const base = nx?.state ?? st;
@@ -6080,7 +6080,7 @@ function SectionLevelTest({ autoBegin, lang, ds, lickBook, cal, items, onTake, o
     peekRef.current = false;
     heardRef.current = false;
     // owner 2026-12-22 (drills/takeAids.ts): Listen on a Reading probe / Show notes on a By-ear probe — the take does not move its unit
-    return ltRecordTake(peeked && base.pending ? { ...base, pending: { ...base.pending, presentation: 'staff' } } : base, c, o, obs, variantOk, { heard: heardIt, shown: peeked });
+    return ltRecordTake(peeked && base.pending ? { ...base, pending: { ...base.pending, presentation: 'staff' } } : base, c, o, obs, variantOk, { heard: heardIt, shown: peeked, ...(tooHard ? { tooHard } : {}) });
   };
   const peekRef = useRef(false);
   const heardRef = useRef(false);
@@ -6095,7 +6095,7 @@ function SectionLevelTest({ autoBegin, lang, ds, lickBook, cal, items, onTake, o
   };
   /** Too hard: the probe's try as it was played so far, else a miss of its own. */
   const tooHard = () => {
-    const s2 = endProbe() ?? record('miss');
+    const s2 = endProbe() ?? record('miss', undefined, undefined, true);
     if (s2) advanceTo(s2);
   };
   // a stopped reading passage was seen: another one comes, when the player is ready (a clean stop is no try)

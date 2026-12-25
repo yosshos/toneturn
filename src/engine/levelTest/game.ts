@@ -120,7 +120,7 @@ export type Next =
   | { kind: 'confirm'; i: number; dir: 'up' | 'down' }
   | { kind: 'stop'; placed: number; seedStop?: true; capped?: true; budget?: true };
 
-export const ownProbes = (g: UnitGame): number => g.log.filter((e) => !e.confirm).length;
+export const ownProbes = (g: UnitGame): number => g.log.filter((e) => !e.confirm && !e.deny).length;
 
 /** §4.2: the next move of a unit. */
 export function nextMove(g: UnitGame): Next {
@@ -202,8 +202,8 @@ function belowPlaced(g: UnitGame, low: number): number {
 }
 
 /** Record a take's outcome at index i. */
-export function recordOutcome(g: UnitGame, i: number, o: Outcome, confirm = false): UnitGame {
-  return { ...g, log: [...g.log, { i, o, ...(confirm ? { confirm: true as const } : {}) }], confirmDone: g.confirmDone || confirm };
+export function recordOutcome(g: UnitGame, i: number, o: Outcome, confirm = false, deny = false): UnitGame {
+  return { ...g, log: [...g.log, { i, o, ...(confirm ? { confirm: true as const } : {}), ...(deny ? { deny: true as const } : {}) }], confirmDone: g.confirmDone || confirm };
 }
 
 /** A level found to have no exercise for this player: out of the search, with no outcome. */
