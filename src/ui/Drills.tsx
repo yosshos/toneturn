@@ -1069,7 +1069,7 @@ function DrillsScreen({ starts, testClean, tested = false, lang, settings, onSet
   const txPhrases = usePhraseBook(settings.lickBook, onSettings, phraseBook);
   const phraseIdx = useRef(0);
   const vocabOn = view.k === 'vocab' || (view.k === 'run' && !!view.vocab);
-  useEffect(() => onVocabMode?.(vocabOn), [vocabOn]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => void onVocabMode?.(vocabOn), [vocabOn]); // eslint-disable-line react-hooks/exhaustive-deps
   useLayoutEffect(() => {
     const was = viewScroll.current;
     if (was.k === 'hub' && view.k !== 'hub') was.hubY = was.y;
@@ -2891,7 +2891,7 @@ function DrillRun({ onMode, subW, lang, ds, cal, queue, start, items, onTake, on
     return at !== null && at < queue.length ? at : start;
   });
   // The screen's header names the item being played (owner 2026-11-12: it kept the first item's title — "C major" over G).
-  useEffect(() => onIndex?.(i), [i]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => void onIndex?.(i), [i]); // eslint-disable-line react-hooks/exhaustive-deps
   // AUDIT-DEPTH-3 C6: a solo chorus rewritten in the editor replaces its item in the queue (same item id).
   const [edited, setEdited] = useState<Record<number, Drill>>({});
   const [chorusEd, setChorusEd] = useState(false);
@@ -6573,7 +6573,7 @@ function ProbeTake({ stops = TEST_STOPS, drill, ds, last, bpm, lang, cal, kit, o
   // an improvisation take writes the line as it is played, as practice does
   const [heard, setHeard] = useState<HeardNote[] | null>(null);
   const taking = beat >= 0 && !last;
-  useEffect(() => onTaking?.(taking), [taking]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => void onTaking?.(taking), [taking]); // eslint-disable-line react-hooks/exhaustive-deps
   // owner 2026-12-22: the ONE aids rule of every take (drills/takeAids.ts) — Listen and Show notes in every mode, the cost said by each
   const m0: Mode = mode ?? 'staff';
   const aids = takeAids(drill, m0, probeMeasured(unitChannel, m0));

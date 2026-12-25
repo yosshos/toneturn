@@ -606,7 +606,10 @@ function StaffScore({
   const smallFig = !!labels?.size && smallOf(plan);
   const planKey = plan ? `${plan.k}|${plan.lines}|${plan.shown}` : '';
   // (told again when the drawing's own measure makes its staves too small to read, or large enough)
-  useEffect(() => onPlan?.(plan), [planKey, !!plan && plan.scale * 10 < TAKE_FLOOR_GAP]); // eslint-disable-line react-hooks/exhaustive-deps
+  // (in braces: what the host's function returns is no clean-up of ours. A host that returned `false` took the screen down)
+  useEffect(() => {
+    onPlan?.(plan);
+  }, [planKey, !!plan && plan.scale * 10 < TAKE_FLOOR_GAP]); // eslint-disable-line react-hooks/exhaustive-deps
   // the geometry belongs to the piece it was measured on: a new piece with more bars must not read the old one's
   const [drawn, setDrawn] = useState<{ geo: ScoreGeometry; piece: Piece } | null>(null);
   const drawSig = useRef('');
