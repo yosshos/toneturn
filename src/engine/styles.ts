@@ -360,8 +360,8 @@ export function isJazzForm(sp: { family?: string; kind: string; option?: number;
   if (sp.swing) return true;
   // the scales families: blues, bebop and the Barry Harris scales
   if (sp.kind === 'scale') return !!sp.scale && JAZZ_SCALES.has(sp.scale);
-  // the bebop dominant among the modes
-  if (sp.kind === 'mode') return sp.option === 7;
+  // the bebop dominant among the piano's modes (its mode table: modeScales.ts MODES; the guitar's has another, where 7 is harmonic minor)
+  if (sp.kind === 'mode') return (sp.family === 'k-modes' || sp.family === 'k-mmhm') && sp.option === 7;
   // maj7, m7 and m7♭5 arpeggios (the dominant and the diminished 7th are both tracks')
   if (sp.kind === 'arp-maj7' || sp.kind === 'arp-m7' || sp.kind === 'arp-hd7') return true;
   // the four Barry Harris diminished scales harmonized (harmLadder H_SCALES 9–12)

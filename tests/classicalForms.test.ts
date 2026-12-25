@@ -112,6 +112,12 @@ describe('the forms of a shared step', () => {
       expect(formsInTracks(l, ['classical']).title, id).toEqual(TRIMMED_TITLES[id]);
     }
   });
+  it('another instrument\'s form is read by its own table: a classical guitarist keeps harmonic minor (g-scales-13, mode 7 there)', () => {
+    const g = families('guitar').flatMap((f) => f.levels).find((l) => l.id === 'g-scales-13')!;
+    expect(g.specs.some((s) => s.kind === 'mode' && s.option === 7)).toBe(true);
+    expect(formsInTracks(g, ['classical'])).toBe(g);
+    expect(isJazzForm({ family: 'k-modes', kind: 'mode', option: 7 })).toBe(true);
+  });
   it('By topic lists the same', () => {
     for (const f of P) for (const l of levelsInTracks(f.levels, ['classical'])) if (!onlyJazz.has(l.id)) expect(l.specs.some((s) => isJazzForm(s as Sp)), l.id).toBe(false);
   });
