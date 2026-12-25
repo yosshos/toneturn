@@ -4,7 +4,7 @@
 // Constants are read from coach.ts and compCaller.ts.
 import { describe, expect, it } from 'vitest';
 import { initPlan, nextTask, recordRep, recordSpotFree, troubleBars, troubleOf, CLEAN_ACC, repVerdict, barDifficulty, segment, type PlanState, type Task } from '../src/engine/piece/coach';
-import { chartCompHits, chartFaults, chartRepResult, gradeChartComp, type ChangeSeen } from '../src/engine/piece/chartTake';
+import { chartCompHits, chartFaults, chartRepResult, gradeChartComp, spotReason, type ChangeSeen } from '../src/engine/piece/chartTake';
 import { gradeComp, compItem } from '../src/engine/compCaller';
 import { COMP_WIN } from '../src/engine/compCaller';
 import { pieceFromChart } from '../src/engine/piece/fromChart';
@@ -125,5 +125,26 @@ describe('the hard-bar coach on a chart (T7)', () => {
       expect(g.marks.length).toBeGreaterThan(0);
       expect(g.barMarks.length).toBe(it.chords.length);
     }
+  });
+});
+
+describe('why a spot is looped, in words that are true of it (played review 2026-12-24)', () => {
+  const count = (b: number) => piece.chords!.filter((c) => c.bar === b).length;
+  const one = piece.bars.findIndex((_, b) => count(b) === 1);
+  const two = piece.bars.findIndex((_, b) => count(b) > 1);
+  const said = (bars: number[], from: number, to: number) => spotReason([{ cf: Object.fromEntries(bars.map((b) => [b, ['missed-change']])) }], piece, from, to).en;
+  it('"two changes in a bar" only where the bar that got no chord has two', () => {
+    expect([one, two].every((b) => b >= 0)).toBe(true);
+    expect(said([two], two, two)).toBe('two changes in a bar');
+    expect(said([one], one, one)).toBe('a change with no chord');
+    // (a bar with two in the spot, the missed one has one chord)
+    expect(said([one], 0, piece.bars.length - 1)).toBe('a change with no chord');
+    expect(said([one, two], 0, piece.bars.length - 1)).toBe('a change with no chord');
+  });
+  it('a take with nothing played on one chord a bar never says it; the other reasons are as they were', () => {
+    const g = gradeChartComp(piece, one, one, 'charleston', [], { win: COMP_WIN, bpm: 100, key: { key: 4, minor: true } });
+    expect(spotReason([g.faults], piece, one, one).en).toBe('a change with no chord');
+    expect([['late'], ['voicing'], ['rule'], []].map((f) => spotReason([{ cf: { 0: f } }], piece, 0, 1).en)).toEqual(['fast change', 'guide tones', 'stage rule', 'next part']);
+    expect(spotReason(null, piece, 0, 1).he).toBe('כל השיר');
   });
 });

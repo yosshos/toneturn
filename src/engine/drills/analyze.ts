@@ -21,11 +21,12 @@ import { gradeAxes, lineAim } from './axisGrade';
 import { micTouchGoal, type EnvFrame } from './micTouch';
 import type { PedalEvent } from './pedal';
 import { ownOffset, steadyOffset } from '../latency';
-import { MT, longShort } from '../../i18n/measureText';
+import { MT, longShort, steadyShare } from '../../i18n/measureText';
 import { ALMOST_SEV, errorsAllowed, notesClean, verdictOf } from '../verdict/bar';
 import { driftOf, errorNotes, FAR_SDS, onsetSpread, takeErrors } from '../verdict/take';
 import { errorsSay, spreadSay } from '../verdict/say';
 import type { TakeErrors } from '../verdict/count';
+import { TOP_ADVICE, topLeads, topVoiceIsAdvice } from '../verdict/topVoice';
 import { levelLimits, sdLimOf, spreadRoom, type LevelLimits } from '../verdict/levelLimits';
 import { measureSwitches, switchWait, switchWhy, WAIT_LINE } from './switchMeasure';
 import { keyFault, modeFault, modesNamed } from '../verdict/keyNotes';
@@ -765,7 +766,7 @@ export function onsetDrift(exp: readonly ExpNote[], T: readonly number[], dev: r
 }
 
 const RANK: Record<Verdict, number> = { not: 0, almost: 1, clean: 2 };
-export type AnalyzeOpts = { /** The exercise's level (takeMode.ts gradedLevelOf): Levels 0-3 have room in time (verdict/levelLimits.ts). */ level?: number | null; /** …that room, on the second grading (analyzeTake sets it). */ room?: LevelLimits; thresholds?: { cv: number; sd: number }; mic?: boolean; voice?: boolean; /** Untimed take: notes only (voice leading: each voicing when ready). */ rubato?: boolean; /** MEASUREMENT-AUDIT G6: the take's CC64 events (any MIDI take); pedal drills are graded on them. */ pedal?: PedalEvent[]; /** G13: the take's CC67 (soft pedal) events. */ softPedal?: PedalEvent[]; /** The piano by microphone: the take's energy (micTouch.ts). */ frames?: EnvFrame[]; /** Internal (owner 2026-12-22): the learner's own comping has left the take. */ compOut?: boolean; /** Internal: the octave-only re-grade (no second one inside it). */ octaveRegrade?: boolean; /** Internal (owner 2026-12-20): graded again with a dotted item's pairs as played (the share of the pair the second onset fell at): the ratio-only re-grade. */ pairRatio?: number; /** Internal: graded again with the take's steady offset removed (steadyOffset). */ offsetDone?: boolean; /** Internal (SPEC-VARIATION-STEPS §10.5 guard 1): the take's notes unshifted, the route's stored delay added back — the time-feel cards read only these. */ rawPlayed?: PlayedNote[]; /** SPEC-REPERTOIRE-READING §2.8: the keyboard's velocity map (velMap.ts); a score's dynamics by contrast on it. */ velMap?: readonly number[] | null; /** Owner 2026-12-21 (the cursor lagging on a long piece): the live marks' tick, which reads only the per-note results (liveGrade). The touch layer (dynamics, chords, pedal, lengths: 8 of 14 ms on a 76-bar run, every 120 ms) is not measured, so the metrics are NOT a verdict: never record or show them. */ live?: boolean };
+export type AnalyzeOpts = { /** A take of the level test. */ test?: boolean; /** The top voice is advice here, no measure (analyzeTake sets it: verdict/topVoice.ts). */ topAdvice?: boolean; /** The exercise's level (takeMode.ts gradedLevelOf): Levels 0-3 have room in time (verdict/levelLimits.ts). */ level?: number | null; /** …that room, on the second grading (analyzeTake sets it). */ room?: LevelLimits; thresholds?: { cv: number; sd: number }; mic?: boolean; voice?: boolean; /** Untimed take: notes only (voice leading: each voicing when ready). */ rubato?: boolean; /** MEASUREMENT-AUDIT G6: the take's CC64 events (any MIDI take); pedal drills are graded on them. */ pedal?: PedalEvent[]; /** G13: the take's CC67 (soft pedal) events. */ softPedal?: PedalEvent[]; /** The piano by microphone: the take's energy (micTouch.ts). */ frames?: EnvFrame[]; /** Internal (owner 2026-12-22): the learner's own comping has left the take. */ compOut?: boolean; /** Internal: the octave-only re-grade (no second one inside it). */ octaveRegrade?: boolean; /** Internal (owner 2026-12-20): graded again with a dotted item's pairs as played (the share of the pair the second onset fell at): the ratio-only re-grade. */ pairRatio?: number; /** Internal: graded again with the take's steady offset removed (steadyOffset). */ offsetDone?: boolean; /** Internal (SPEC-VARIATION-STEPS §10.5 guard 1): the take's notes unshifted, the route's stored delay added back — the time-feel cards read only these. */ rawPlayed?: PlayedNote[]; /** SPEC-REPERTOIRE-READING §2.8: the keyboard's velocity map (velMap.ts); a score's dynamics by contrast on it. */ velMap?: readonly number[] | null; /** Owner 2026-12-21 (the cursor lagging on a long piece): the live marks' tick, which reads only the per-note results (liveGrade). The touch layer (dynamics, chords, pedal, lengths: 8 of 14 ms on a 76-bar run, every 120 ms) is not measured, so the metrics are NOT a verdict: never record or show them. */ live?: boolean };
 
 /**
  * Grade one take (the one grader of drills, the piece coach, licks and guitar). Owner 2026-12-13 (G♭ session: every take a
@@ -776,8 +777,9 @@ export type AnalyzeOpts = { /** The exercise's level (takeMode.ts gradedLevelOf)
 export function analyzeTake(drill: Drill, bpm: number, played0: PlayedNote[], cal?: DrillCalibration, opts: AnalyzeOpts = {}): TakeMetrics {
   // owner 2026-12-24: the room of Levels 0-3. The limits of every level first; only a take that is not clean on them is graded with the
   // room, and the better verdict stands: it can never make a take worse
-  if (opts.level !== undefined) {
-    const { level, ...rest } = opts;
+  if (opts.level !== undefined || opts.test) {
+    const { level, test, ...rest0 } = opts;
+    const rest: AnalyzeOpts = topVoiceIsAdvice(drill, { level, test }) ? { ...rest0, topAdvice: true } : rest0;
     const strict = analyzeTake(drill, bpm, played0, cal, rest);
     const room = opts.thresholds || opts.voice || opts.rubato || drill.untimed ? null : levelLimits(level);
     if (!room || strict.verdict === 'clean') return strict;
@@ -1294,6 +1296,7 @@ function analyzeTakeCore(drill: Drill, bpm: number, played0: PlayedNote[], cal: 
   // Factors (severity > 1 = misses the goal; ≤ 1.5 = almost).
   const F: Factor[] = [...touch.factors];
   const pct = (x: number) => r1(x * 100);
+  let topAdvice = false;
   // SPEC-TAKE-VERDICT §2: a note error is counted in the accuracy; the notes the exercise is about are read once more, at the
   // same 95 % (SPEC-FOCUS-NOTES, verdict/keyNotes.ts): a miss there keeps the take from clean, never from "almost".
   const written0 = keyFault(perNote, {
@@ -1395,25 +1398,30 @@ function analyzeTakeCore(drill: Drill, bpm: number, played0: PlayedNote[], cal: 
   if ((goal.dynamics === 'cresc' || goal.dynamics === 'dim-cresc') && r2 !== null && !touch.report.shape && !opts.mic) {
     F.push({
       sev: Math.max((1 - r2) / 0.2, 40 / Math.max(1, crescRange)),
-      en: `Crescendo not smooth (R² ${r1(r2 * 10) / 10}, range ${Math.round(crescRange)})`,
-      he: `הקרשנדו לא חלק (R² ${r1(r2 * 10) / 10}, טווח ${Math.round(crescRange)})`,
-      aim: { en: `R² 0.8+, range 40+`, he: `R² 0.8+, טווח 40+` },
+      en: `Crescendo not smooth: ${steadyShare(r2)} steady, a change of ${Math.round(crescRange)}`,
+      he: `הקרשנדו לא חלק: יציב ב־${steadyShare(r2)}, שינוי של ${Math.round(crescRange)}`,
+      aim: { en: `80% steady, a change of 40 or more`, he: `יציב ב־80%, שינוי של 40 ומעלה` },
     });
   }
   // G7: voicing graded per chord in touch.ts when the take has voiced chords; the take mean otherwise (a melody over Alberti).
   if (accentGap !== null && !(goal.dynamics === 'voicing' && touch.report.lines.some((l) => l.id === 'voicing'))) {
-    const voicing = goal.dynamics === 'voicing';
-    const need = voicing ? 10 : 15;
+    // (the flag on every chord's top is the voice that leads, no accent: verdict/topVoice.ts. Its amount is the one it had)
+    const need = goal.dynamics === 'voicing' ? 10 : 15;
+    const voicing = goal.dynamics === 'voicing' || topLeads(drill);
     const sev = accentGap <= 0 ? 3 : need / accentGap;
     // owner rule (no discouraging zeros): a gap that rounds to 0 is said in words, never "0 louder"
     const gap = Math.max(0, Math.round(accentGap));
-    F.push(
+    const under = Math.round(-accentGap);
+    const top = Math.round(mean(vel.filter((x) => x.accent).map((x) => x.v)));
+    // (owner 2026-12-24: at Levels 0-3 and in the level test it is said, and costs nothing)
+    if (opts.topAdvice) topAdvice = sev > 1 && !(opts.mic && micUnmeasurable(drill).includes('dynamics'));
+    else F.push(
       voicing
         ? {
             sev,
             // L-128: plain words, never a raw "(+0)" velocity gap; owner 2026-12-11: the gap measured and its aim
-            en: gap > 0 ? `Top voice ${gap} louder` : 'Top voice not louder',
-            he: gap > 0 ? `הקול העליון חזק ב־${gap}` : 'הקול העליון לא חזק מהשאר',
+            en: gap > 0 ? `Top voice ${gap} louder` : under > 0 ? `Top voice ${under} softer than the rest` : `Top voice as loud as the rest (velocity ${top})`,
+            he: gap > 0 ? `הקול העליון חזק ב־${gap}` : under > 0 ? `הקול העליון חלש מהשאר ב־${under}` : `הקול העליון חזק כמו השאר (עוצמה ${top})`,
             aim: { en: `${need} louder or more`, he: `חזק ב־${need} ומעלה` },
           }
         : {
@@ -1629,7 +1637,8 @@ function analyzeTakeCore(drill: Drill, bpm: number, played0: PlayedNote[], cal: 
 
   // A2: by microphone every note sounds at velocity 64 with no release, so a loudness / articulation / pedal goal would
   // pass on the notes alone (an "even p" take "in band" at 64). Such a take is not measured and never passes.
-  const unmeasured = opts.mic ? micUnmeasurable(drill) : [];
+  // (a loudness that is only advice does not need the keyboard)
+  const unmeasured = opts.mic ? micUnmeasurable(drill).filter((x) => x !== 'dynamics' || !opts.topAdvice || !!goal.dynamics) : [];
   if (unmeasured.length)
     F.push({
       sev: 999,
@@ -1845,6 +1854,7 @@ function analyzeTakeCore(drill: Drill, bpm: number, played0: PlayedNote[], cal: 
     ...(key.of ? { key: { ...key, ...(keyLed && why === key.line ? { led: true as const } : {}) } } : {}),
     ...(octaveShift !== undefined ? { octaveShift } : {}),
     ...(slip ? { slip: true as const } : {}),
+    ...(topAdvice && verdict === 'clean' ? { advice: TOP_ADVICE } : {}),
     ...(playRestMiss && verdict !== 'clean' ? { playRestMiss: true as const } : {}),
     ...(oneHand ? { oneHand } : {}),
     // SPEC-CLIMB-SYNC §9.2a: the worst non-note factor (tempoRule missGrade sizes the drop by it and by the notes right)

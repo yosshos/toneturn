@@ -47,6 +47,35 @@ export function chartFaults(changes: ChangeSeen[], o: { win: number; ruleBars?: 
   return { cf, be, errorBar: worst ? Number(worst[0]) : null };
 }
 
+/** The reason a spot is looped, in a few words (§1.6). */
+const REASON = {
+  late: { en: 'fast change', he: 'החלפה מהירה' },
+  early: { en: 'fast change', he: 'החלפה מהירה' },
+  voicing: { en: 'guide tones', he: 'צלילי מפתח' },
+  'missed-change': { en: 'a change with no chord', he: 'החלפה בלי אקורד' },
+  two: { en: 'two changes in a bar', he: 'שתי החלפות בתיבה' },
+  rule: { en: 'stage rule', he: 'כלל השלב' },
+  none: { en: 'next part', he: 'החלק הבא' },
+  whole: { en: 'the whole tune', he: 'כל השיר' },
+} as const;
+/** The fault logged most often on the spot's bars (`log` null: not a spot, the whole tune). A change that got no chord is "two changes in a
+ *  bar" only where the bars that missed one have two: it was said of every one, on one chord a bar too (2026-12-24). */
+export function spotReason(log: readonly { cf?: Record<number, readonly string[]> }[] | null, p: Pick<Piece, 'chords'>, from: number, to: number): { en: string; he: string } {
+  if (!log) return REASON.whole;
+  const n = new Map<string, number>();
+  const missed = new Set<number>();
+  for (const r of log)
+    for (const [b, fs] of Object.entries(r.cf ?? {}))
+      if (+b >= from && +b <= to)
+        for (const f of fs) {
+          n.set(f, (n.get(f) ?? 0) + 1);
+          if (f === 'missed-change') missed.add(+b);
+        }
+  const top = [...n.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? 'none';
+  const two = (b: number) => (p.chords ?? []).filter((c) => c.bar === b).length > 1;
+  return REASON[top === 'missed-change' && [...missed].every(two) ? 'two' : (top as keyof typeof REASON)] ?? REASON.none;
+}
+
 /**
  * The coach's RepResult of a chart take: the take's own verdict (THE bar of its hits, or the RBI stage grade for a free part)
  * carried as given, and its faults as the per-bar errors the trouble memory reads.

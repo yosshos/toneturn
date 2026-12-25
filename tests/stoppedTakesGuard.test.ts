@@ -21,6 +21,7 @@ const STOPPERS: Record<string, 'hook' | string> = {
   'ui/VoiceTimed.tsx': 'Voice: Stop grades what was sung so far',
   'ui/Drone.tsx': 'a tool: no take',
   'ui/dev/KitGallery.tsx': 'the kit on show',
+  'ui/dev/PauseMock.tsx': 'the mockup of the pause strip (SPEC-PIECE-PAUSE): no take',
   'ui/kit/exercise.tsx': 'the button itself',
 };
 

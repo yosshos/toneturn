@@ -19,8 +19,9 @@
 //               written, is held to it with E4's band and creep. The same limits, no second grader.
 // Microphone takes have no velocity or release: only the timing measures (drift, swing) run on them.
 
+import { topLeads } from '../verdict/topVoice';
 import type { Drill, DrillCalibration, Dyn, ExpNote, Hand, NoteResult, PlayedNote, TouchLine, TouchMark, TouchReport, VelDiag } from './types';
-import { MT, barsLabel, handTag, ratioText, type L } from '../../i18n/measureText';
+import { MT, barsLabel, changeAim, changedBy, handTag, ratioText, steadyShare, type L } from '../../i18n/measureText';
 import { analyzePedal, transitions, type PedalEvent } from './pedal';
 import { analyzeMicTouch, type EnvFrame } from './micTouch';
 import { profileOf, specOnNeck } from '../registry/owner';
@@ -180,9 +181,10 @@ function half(os: On[], a: number, b: number, dir: 1 | -1, span: number, turnOff
   const need = 0.5 * span;
   // owner 2026-12-11: every shape line names what was measured (the change in velocity, its steadiness) and its aim
   const M = (x: L, en: string, he: string): L => ({ en: `${x.en}: ${en}`, he: `${x.he}: ${he}` });
-  const needAim: L = { en: `change ${Math.round(need)}+`, he: `שינוי ${Math.round(need)}+` };
+  const needAim: L = changeAim(need, dir);
   if (!f) return { fit: null, line: { id, ok: false, text: T(dir > 0 ? MT.crescNone : MT.dimNone), why: dir > 0 ? MT.whySmall : MT.whyDimEarly, aim: needAim }, sev: 2, tag: `${id}-none`, mark: null };
   const signed = dir * f.range;
+  const got = changedBy(signed, dir);
   // the biggest step between neighbours (a terraced "crescendo" climbs in jumps)
   let jump = 0;
   let jumpAt = -1;
@@ -206,7 +208,7 @@ function half(os: On[], a: number, b: number, dir: 1 | -1, span: number, turnOff
   const sevShape = Math.max((1 - f.r2) / 0.2, signed > 0 ? need / signed : 3, jump / (0.2 * span));
   // first half's peak (cresc) / trough (dim-cresc) turning early: only for the half that leads to the turn
   if (signed <= 0.15 * span && f.r2 < 0.5)
-    return { fit: f, line: { id, ok: false, text: T(M(dir > 0 ? MT.crescNone : MT.dimNone, `change ${Math.round(signed)}`, `שינוי ${Math.round(signed)}`)), why: dir > 0 ? MT.whySmall : MT.whyDimEarly, aim: needAim }, sev: Math.max(2, sevShape), tag: `${id}-none`, mark: null };
+    return { fit: f, line: { id, ok: false, text: T(M(dir > 0 ? MT.crescNone : MT.dimNone, got.en, got.he)), why: dir > 0 ? MT.whySmall : MT.whyDimEarly, aim: needAim }, sev: Math.max(2, sevShape), tag: `${id}-none`, mark: null };
   if (jump > 0.2 * span)
     return { fit: f, line: { id, ok: false, text: T(M(dir > 0 ? MT.crescJump(a + jumpAt + 1) : MT.dimJump(a + jumpAt + 1), `step ${Math.round(jump)}`, `קפיצה ${Math.round(jump)}`)), why: MT.whyJump, aim: { en: `steps under ${Math.round(0.2 * span)}`, he: `קפיצות מתחת ל־${Math.round(0.2 * span)}` } }, sev: Math.max(1.2, sevShape), tag: `${id}-jump`, mark: mk(jumpAt, 'jump') };
   if (turnOff < -allowed)
@@ -214,8 +216,8 @@ function half(os: On[], a: number, b: number, dir: 1 | -1, span: number, turnOff
   if (dir > 0 && flat && b > a + 4) return { fit: f, line: { id, ok: false, text: T(M(MT.crescFlat, `${Math.round(f2?.range ?? 0)} in the 2nd half`, `${Math.round(f2?.range ?? 0)} בחצי השני`)), why: MT.whyFlat, aim: { en: 'rising to the top', he: 'עולה עד השיא' } }, sev: Math.max(1.2, sevShape), tag: 'cresc-flat', mark: null };
   if (dir < 0 && lastShare > 0.5 && n >= 6) return { fit: f, line: { id, ok: false, text: T(M(MT.dimLate, `${Math.round(lastShare * 100)}% in the last quarter`, `${Math.round(lastShare * 100)}% ברבע האחרון`)), why: MT.whyDimLate, aim: { en: 'spread evenly', he: 'פרוס באופן שווה' } }, sev: Math.max(1.2, sevShape), tag: 'dim-late', mark: mk(n - 1 - q, 'jump') };
   if (dir < 0 && firstShare > 0.5 && n >= 6) return { fit: f, line: { id, ok: false, text: T(M(MT.dimEarly, `${Math.round(firstShare * 100)}% in the first quarter`, `${Math.round(firstShare * 100)}% ברבע הראשון`)), why: MT.whyDimEarly, aim: { en: 'spread evenly', he: 'פרוס באופן שווה' } }, sev: Math.max(1.2, sevShape), tag: 'dim-early', mark: null };
-  if (signed < need) return { fit: f, line: { id, ok: false, text: T(M(dir > 0 ? MT.crescSmall : MT.dimSmall, `change ${Math.round(signed)}`, `שינוי ${Math.round(signed)}`)), why: MT.whySmall, aim: needAim }, sev: Math.max(1.05, sevShape), tag: `${id}-small`, mark: null };
-  if (f.r2 < 0.8) return { fit: f, line: { id, ok: false, text: T(M(dir > 0 ? MT.crescUneven : MT.dimUneven, `R² ${f.r2.toFixed(2)}`, `R² ${f.r2.toFixed(2)}`)), why: dir > 0 ? MT.whyUneven : MT.whyDimUneven, aim: { en: 'R² 0.80+', he: 'R² 0.80+' } }, sev: Math.max(1.05, sevShape), tag: `${id}-uneven`, mark: null };
+  if (signed < need) return { fit: f, line: { id, ok: false, text: T(M(dir > 0 ? MT.crescSmall : MT.dimSmall, got.en, got.he)), why: MT.whySmall, aim: needAim }, sev: Math.max(1.05, sevShape), tag: `${id}-small`, mark: null };
+  if (f.r2 < 0.8) return { fit: f, line: { id, ok: false, text: T(M(dir > 0 ? MT.crescUneven : MT.dimUneven, `${steadyShare(f.r2)} steady`, `יציב ב־${steadyShare(f.r2)}`)), why: dir > 0 ? MT.whyUneven : MT.whyDimUneven, aim: { en: '80% steady or more', he: 'יציב ב־80% ומעלה' } }, sev: Math.max(1.05, sevShape), tag: `${id}-uneven`, mark: null };
   return { fit: f, line: { id, ok: true, text: T(dir > 0 ? MT.crescOk : MT.dimOk) }, sev: sevShape, tag: null, mark: null };
 }
 
@@ -1260,7 +1262,8 @@ export function analyzeTouch(drill: Drill, bpm: number, per: NoteResult[], cal: 
     report.fingers = fingersOf(drill, per, span, add);
     // second round: accents in place (G9), sudden marks (G12), the model take (G14), melody over accompaniment
     // (a variation take's accents are its `accent` axis, graded once by axisGrade.ts)
-    if (g.dynamics !== 'voicing' && !g.expr?.length) {
+    // (nor a drill whose flags say which voice leads: verdict/topVoice.ts)
+    if (g.dynamics !== 'voicing' && !g.expr?.length && !topLeads(drill)) {
       const a = accentsOf(drill, perM, spanM, add, dynMarks);
       if (a) report.accents = a;
     }

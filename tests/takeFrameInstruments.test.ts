@@ -36,6 +36,7 @@ const RENDERERS: Record<string, { file: string; root: string | null }> = {
   ImproTake: { file: 'src/ui/ImproTake.tsx', root: 'impro' },
   LiveLeadSheet: { file: 'src/ui/ImprovTranscript.tsx', root: 'tx-live' },
   MarkLegend: { file: 'src/ui/kit/exercise.tsx', root: 'k-legend-1' },
+  TopDirection: { file: 'src/ui/Drills.tsx', root: 'sv-direction' },
   // after the take only (the frame is not held then) / controls that step aside while a take plays
   TakeTranscript: { file: 'src/ui/ImprovTranscript.tsx', root: null },
   Button: { file: 'src/ui/kit/index.tsx', root: null },

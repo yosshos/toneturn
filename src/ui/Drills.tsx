@@ -613,7 +613,13 @@ export function DrillScore({ drill, ds, result, beat = -1, lang = 'en', bpm, liv
         </Button>
       </>
     );
-  if (!isGuitarDrill(drill) && drill.goal.vl) return <VoiceLeadScore drill={drill} result={result} beat={beat} lang={lang} />;
+  if (!isGuitarDrill(drill) && drill.goal.vl)
+    return (
+      <>
+        <TopDirection drill={drill} lang={lang} />
+        <VoiceLeadScore drill={drill} result={result} beat={beat} lang={lang} />
+      </>
+    );
   // Owner 2026-12-18 (SPEC-LH-FOUNDATIONS Q3, mock-from-symbols.html): a step played from chord symbols shows the chart,
   // with the Extensions and Show notes switches
   // the symbol mode of a chart item: the chord chart with Extensions and Show notes (a from-symbols step, or a written
@@ -622,15 +628,9 @@ export function DrillScore({ drill, ds, result, beat = -1, lang = 'en', bpm, liv
   // the staff (owner Q8, 2026-12-18: the keyboard under the staff is gone; the fingering shows on the staff): technique and
   // sight-reading alike on the one shared staff renderer, ScoreView, as pieces use it (staff parts 3 and 4)
   if (!isGuitarDrill(drill)) {
-    // a melody inside one hand's chords: the direction a score writes once at the start, never a mark on every note
-    const top = topDirection(drill);
     return (
       <>
-        {top && (
-          <p className="sv-voicing sv-direction" data-direction="top">
-            {top[lang]}
-          </p>
-        )}
+        <TopDirection drill={drill} lang={lang} />
         <TakeStaff drill={drill} fingering={ds.showFingering} result={result} beat={beat} live={live} lang={lang} cue={cue} prior={prior} roles={roles} />
         {drill.keyNames && !result && <NamedKeys drill={drill} beat={beat} lang={lang} />}
       </>
@@ -669,12 +669,24 @@ export function DrillScore({ drill, ds, result, beat = -1, lang = 'en', bpm, liv
   const written = upTo === undefined || upTo > 0;
   return (
     <>
+      {written && <TopDirection drill={drill} lang={lang} />}
       {written && view !== 'staff' && <DrillTab leftHanded={ds.leftHanded} drill={drill} fingering={ds.showFingering} picking={!!ds.showPicking} result={result} beat={beat} upTo={upTo} live={live} cue={cue} prior={prior} lang={lang} />}
       {written && view !== 'tab' && <TakeStaff drill={drill} result={result} beat={beat} upTo={upTo} live={live} lang={lang} cue={cue && view === 'staff'} prior={prior} roles={roles} />}
       {chartOnly && <ChartView drill={drill} beat={beat} fromBeat={drill.freeFrom ?? 0} result={result} loop={loop} lang={lang} compact={written} roles={roles} />}
       {chartStep(drill) && <NotesSwitch on={model} onChange={setModel} lang={lang} />}
     </>
   );
+}
+
+/** A melody inside one hand's chords: the direction a score writes once at the start, never a mark on every note. Over every view of the
+ *  drill (staff, chords, tab): what a take asks is on the page it is played from. */
+function TopDirection({ drill, lang }: { drill: Drill; lang: Lang }) {
+  const top = topDirection(drill);
+  return top ? (
+    <p className="sv-voicing sv-direction" data-direction="top">
+      {top[lang]}
+    </p>
+  ) : null;
 }
 
 /**
@@ -716,6 +728,7 @@ function SymbolsScore({ drill, ds, result, beat, lang, live, loop, cue, prior, h
           </b>
         </p>
       )}
+      <TopDirection drill={drill} lang={lang} />
       <ExtSwitch lang={lang} />
       {/* coordinator 2026-12-22 (one screen): with the notes shown the staff carries the chord names, so the chart steps
           aside until the take is done (then its tabs carry the verdict) */}
@@ -5673,7 +5686,7 @@ const LT_TX = {
     mvAgree: (n: number) => `agrees at Level\u00a0${n} — the rest placed with it`,
     mvPassive: (n: number) => `Level\u00a0${n}, from your other takes`,
     mvDedicated: 'One check for what other takes cannot show',
-    mvCapped: (n: number) => `up to Level\u00a0${n} — its prerequisite is at Level\u00a0${n}`,
+    mvCapped: (n: number) => `up to Level\u00a0${n}, the level of what it builds on`,
     next: 'Next',
     noneYet: 'Every area starts at its beginning: practice opens the next level.',
     was: (n: number) => `was Level\u00a0${n}`,
@@ -5748,7 +5761,7 @@ const LT_TX = {
     mvAgree: (n: number) => `מסכים על רמה\u00a0${n} — השאר ממוקם איתו`,
     mvPassive: (n: number) => `רמה\u00a0${n}, מהנגינה שלך עד עכשיו`,
     mvDedicated: 'בדיקה אחת למה שלא נשמע בשאר',
-    mvCapped: (n: number) => `עד רמה\u00a0${n} — מה שהוא בנוי עליו ברמה\u00a0${n}`,
+    mvCapped: (n: number) => `עד רמה\u00a0${n}, הרמה של מה שהוא בנוי עליו`,
     next: 'הבא',
     noneYet: 'כל תחום מתחיל מההתחלה: התרגול פותח את הרמה הבאה.',
     was: (n: number) => `היה רמה\u00a0${n}`,
@@ -6095,7 +6108,7 @@ function SectionLevelTest({ autoBegin, lang, ds, lickBook, cal, items, onTake, o
     if (s2) advanceTo(s2);
   };
   // a stopped reading passage was seen: another one comes, when the player is ready (a clean stop is no try)
-  const readStops: StopHost = { kind: 'test', onStop: (s) => byPlayer(s) && drill && isReadingCall(drill.spec) && (setStoppedRead(true), setTake((t) => t + 1)) };
+  const readStops: StopHost = { kind: 'test', probe: true, onStop: (s) => byPlayer(s) && drill && isReadingCall(drill.spec) && (setStoppedRead(true), setTake((t) => t + 1)) };
   const [stoppedRead, setStoppedRead] = useState(false);
   const done = (mTake: TakeMetrics, played: PlayedNote[] = []) => {
     if (!drill || !unit || !probe) return;
@@ -6585,7 +6598,7 @@ const staffResult = (d: Drill): boolean => !isGuitarDrill(d) && !isDrumDrill(d) 
 
 /** A placement probe's score and take, with the score's now-cue following the take. */
 /** A probe is a check: a stop after errors is its try, a clean one is none (SPEC-STOPPED-TAKES rule 5). */
-const TEST_STOPS: StopHost = { kind: 'test' };
+const TEST_STOPS: StopHost = { kind: 'test', probe: true };
 
 function ProbeTake({ stops = TEST_STOPS, drill, ds, last, bpm, lang, cal, kit, onDone, autoStart = false, brief, mode, onPeek, onHeard, unitChannel, onTaking, look }: { /** A reading probe's own: a stopped passage was seen, another one comes. */ stops?: StopHost; /** SPEC-READ-PREVIEW: the probe's look (its level, its burn scope). */ look?: LookCtx; /** Owner 2026-12-22: the take runs (the probe screen gives the score its room). */ onTaking?: (on: boolean) => void; /** Owner 2026-12-22 (drills/takeAids.ts): Show notes opened in a view without the notation: the take is a staff take. */ onPeek?: () => void; /** Listen pressed before the take (a Reading probe then does not move its unit). */ onHeard?: () => void; /** What the probe's unit measures (TestUnit.channel). */ unitChannel?: 'reading' | 'byear' | null; /** SPEC-PRESENTATION-MODES §9: the probe's mode (levelTest/run.ts presentationFor: notes for a written item; a named item notes at or under the Reading level, else the keyboard picture, else its learned name). */ mode?: Mode; /** The step's brief (taskBrief.ts): open on a new kind — the count-in waits for Ready; a cold read hides the score until then. */ brief?: BriefProp; autoStart?: boolean; drill: Drill; ds: DrillSettings; last: TakeMetrics | null; bpm: number; lang: Lang; cal: DrillCalibration; kit?: Settings['drumKit']; onDone: (m: TakeMetrics, played: PlayedNote[]) => void }) {
   const [beat, setBeat] = useState(-1);

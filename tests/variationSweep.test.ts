@@ -214,3 +214,21 @@ describe('the variation layer in a 30-minute topic session (By topic, the keys r
     invariants(rows, trace);
   });
 });
+
+describe('the first swing a player meets is the triplet one (owner 2026-12-24)', () => {
+  it('whatever the draw; once a triplet one was played, on any item, the light and the heavy come too', () => {
+    const f = famOf('harris');
+    const bg = { gate: { inst: 'piano' }, subW: { subdivision: 6, pulse: 6, dynamics: 2, articulation: 2, balance: 2, lines: 6 } } as unknown as CoachBackground;
+    const firsts = (before: Record<string, ItemState>) =>
+      Array.from({ length: 24 }, (_, n) => {
+        const items = { ...seed([{ fam: 'harris', ids: f.levels.slice(0, 3).map((l) => l.id) }], 0), ...before };
+        const { rows } = session(f, items, bg, () => 'clean', 120, T0 + n * 3_600_000);
+        return rows.map((r) => r.t.drill.itemId.match(/:x-swing-([a-z]+)/)?.[1]).find(Boolean);
+      }).filter(Boolean);
+    const fresh = firsts({});
+    expect(fresh.length).toBeGreaterThan(5);
+    expect([...new Set(fresh)]).toEqual(['triplet']);
+    const done = 'scales:scale:7:R:x-swing-triplet';
+    expect(new Set(firsts({ [done]: { itemId: done, takes: 1, last: YESTERDAY, history: [] } as unknown as ItemState })).size).toBeGreaterThan(1);
+  }, 120_000);
+});

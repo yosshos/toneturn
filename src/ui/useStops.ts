@@ -19,6 +19,8 @@ export interface StopNote {
 }
 export interface StopHost {
   kind: StopKind;
+  /** The level test (a counted take of a round is a `test` too, and no level test). */
+  probe?: true;
   /** The one way out of a take component for a stop (never called for one that became a take: that is `onDone`). */
   onStop?: (s: StopNote) => void;
   /** A module whose errors are counted on limits of its own (the piece coach): the part's errors. */

@@ -8,7 +8,8 @@ import { notesPerBeat } from '../src/engine/drills/analyze';
 import { exprCandidates, materialOf, withExpr, type ExprValue } from '../src/engine/drills/expr';
 import { VARY_SHARE, varyNps } from '../src/engine/tempo/step';
 import { demoTimeline, DEMO_LEGATO, DEMO_STACCATO } from '../src/engine/demoTimeline';
-import { lickDrill, lickStepsFor, LICK_STEPS, nextLickStep, pickVariation, VARY_GAP, varyAcquired, varyFirst, varyHash, varyMark, varyNote, type VaryCtx } from '../src/engine/drills/variation';
+import { gradeAxes } from '../src/engine/drills/axisGrade';
+import { lickDrill, lickStepsFor, LICK_STEPS, nextLickStep, pickVariation, swingFirst, VARY_GAP, varyAcquired, varyFirst, varyHash, varyMark, varyNote, type VaryCtx } from '../src/engine/drills/variation';
 import type { Drill, DrillSpec, ItemState } from '../src/engine/drills/types';
 
 const gen = (s: Partial<DrillSpec>): Drill => generate({ key: 8, tempo: 60, ...s } as DrillSpec);
@@ -201,5 +202,32 @@ describe('the demo plays the dynamics', () => {
     const st = demoTimeline(X(thirds, { axis: 'artic', value: 'staccato' }), 80).notes;
     const lg = demoTimeline(thirds, 80).notes;
     expect(st[0].duration).toBeCloseTo((lg[0].duration / DEMO_LEGATO) * DEMO_STACCATO, 6);
+  });
+});
+
+describe('the first swing (owner 2026-12-24): the triplet, as the band and the licks', () => {
+  const line = gen({ family: 'scales', kind: 'scale', hands: 'R', octaves: 2 } as Partial<DrillSpec>);
+  const swings = (bpm: number, items: Record<string, ItemState> = {}) => swingFirst(exprCandidates(line, { W: () => 8, bpm }), items).filter((v) => v.axis === 'swing').map((v) => v.value);
+  const played = (value: string): Record<string, ItemState> => {
+    const d = X(line, { axis: 'swing', value });
+    return { [d.itemId]: { ...newItem(d), takes: 1 } };
+  };
+  it('alone until it was played on some item, then all three; the other values are never held back', () => {
+    expect(swings(100)).toEqual(['triplet']);
+    expect(swings(100, played('light'))).toEqual(['triplet']);
+    expect(swings(100, played('triplet'))).toEqual(['triplet', 'light', 'heavy']);
+    const all = exprCandidates(line, { W: () => 8, bpm: 100 });
+    expect(swingFirst(all, {}).filter((v) => v.axis !== 'swing')).toEqual(all.filter((v) => v.axis !== 'swing'));
+  });
+  it('above the triplet\'s fastest tempo (160) a fast item still gets one: the light swing', () => {
+    expect([swings(160), swings(161), swings(240)]).toEqual([['triplet'], ['light'], ['light']]);
+  });
+  it('exact triplets under it are right, never "too heavy"; the values, their ids and their ranges are as they were', () => {
+    const d = X(line, { axis: 'swing', value: 'triplet' });
+    expect(d.itemId).toBe(`${line.itemId}:x-swing-triplet`);
+    const at = (value: string, ratio: number) => gradeAxes(X(line, { axis: 'swing', value }), [], undefined, { bpm: 100, swing: { ratio, sd: 0.01 } })[0];
+    expect(at('triplet', 2 / 3).ok).toBe(true);
+    expect(at('triplet', 0.6).line?.en).toMatch(/almost even/);
+    expect([at('light', 2 / 3).ok, at('light', 0.6).ok, at('heavy', 0.72).ok]).toEqual([false, true, true]);
   });
 });
