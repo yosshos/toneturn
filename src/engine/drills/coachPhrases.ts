@@ -337,6 +337,10 @@ export const RUN_LINES = {
   quartersNext: () => T('Now in time: quarters at ♩60.', `עכשיו בזמן: ברבעים, ${tempoMark(60, 'he')}.`),
   readyForTempo: (bpm: number) => T(`Ready for tempo: ♩${bpm}.`, `מוכנים לטמפו: ${tempoMark(bpm, 'he')}.`),
   oneMoreFree: () => T('One more clean take in free time.', 'עוד פעם אחת נקייה בלי קצב.'),
+  /** A piece's part taken with one hand alone (`alone`: "Right hand alone", the instrument's own name for the part): clean twice, back to both. */
+  handAloneTwice: (alone: T2) => T(`${alone.en}: clean twice. Both hands again.`, `${alone.he}: נקי פעמיים. חוזרים לשתי הידיים.`),
+  /** The same, clean once: one more, then both hands. */
+  handAloneMore: (alone: T2) => T(`${alone.en}: clean. One more, then both hands.`, `${alone.he}: נקי. עוד פעם אחת, ואז שתי הידיים.`),
 };
 
 /**

@@ -49,6 +49,9 @@ describe('the one phrase source (coachPhrases RUN_LINES / LADDER_LINES)', () => 
     expect(RUN_LINES.slower({ en: 'Not in the fingers yet.', he: 'עוד לא בידיים.' })).toEqual({ en: 'Not in the fingers yet. Slower.', he: 'עוד לא בידיים. לאט יותר.' });
     expect(LADDER_LINES.raised(80, 84).en).toBe('3 clean at ♩ 80 → ♩ 84');
     expect(LADDER_LINES.notYet(80).he).toBe('עוד לא — שוב ב-⁦♩ 80⁩');
+    const rh = { en: 'Right hand alone', he: 'יד ימין לבד' };
+    expect(RUN_LINES.handAloneMore(rh)).toEqual({ en: 'Right hand alone: clean. One more, then both hands.', he: 'יד ימין לבד: נקי. עוד פעם אחת, ואז שתי הידיים.' });
+    expect(RUN_LINES.handAloneTwice(rh)).toEqual({ en: 'Right hand alone: clean twice. Both hands again.', he: 'יד ימין לבד: נקי פעמיים. חוזרים לשתי הידיים.' });
     expect(countLine(1, 'en')).toBe('1 wrong note — again.');
     expect(countLine(3, 'he', false)).toBe('3 צלילים שגויים.');
   });
