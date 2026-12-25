@@ -163,6 +163,8 @@ export interface StageMeasure {
   notes: number;
   /** Chord tones on the strong beats / strong-beat notes. */
   strong: { ok: number; of: number };
+  /** The improvised bars of the take (the windows, rest bars included): a take counts for the line's rules with STAGE_LIMITS.scoredBars or more. */
+  bars: number;
   /** Changes landed on a target / changes with a note (target cards only). */
   targets: { hit: number; of: number } | null;
   /** Share of the line's time inside the scale shown over each chord (0..1); worst chord by notes outside. */
@@ -273,6 +275,8 @@ export const STAGE_LIMITS = {
   novelty: 0.7,
   /** The longest silence (bars) before it reads as a broken line (rest bars of the stage excepted). */
   gapBars: 3,
+  /** A take counts for the line's rules (strong beats however few, the singing line) with this many improvised bars (A5 M10); a shorter one is practice. */
+  scoredBars: 8,
   /** A last bar whose last note is held this long (beats; at most the bar) is the ending, not a thin bar (A5 §5 fault 4, M5: two beats to the end). */
   finalLong: 2,
 } as const;
@@ -843,6 +847,7 @@ export function measureStage(g: StageGoal, bpm: number, played: readonly PlayedN
   return {
     notes: ns.length,
     strong: { ok: sOk, of: sOf },
+    bars: allBars,
     targets,
     inScale: dur ? ok / dur : 0,
     worstChord,
@@ -899,15 +904,17 @@ export function stageFactors(m: StageMeasure, g: StageGoal, bpm: number): StageF
     });
   }
   const strict = g.checks.includes('strongCt');
-  if ((strict || g.level >= 3) && m.strong.of >= 4) {
+  // A take of 8 improvised bars or more is judged on its strong beats however few notes land on them (A5 §5 fault 3, M10: "fewer than
+  // four" let a line that kept off the strong beats, or kept 3 wrong notes there, pass); a shorter take keeps the floor of four notes.
+  if ((strict || g.level >= 3) && (m.strong.of >= 4 || m.bars >= L.scoredBars)) {
     const need = strict ? L.strongCtStrict : L.strongCt;
-    const share = m.strong.ok / m.strong.of;
+    const share = m.strong.of ? m.strong.ok / m.strong.of : 0;
     if (share < need) {
       const want = Math.ceil(need * m.strong.of);
       F.push({
         id: 'strong', sev: 1 + (need - share) * 4,
-        en: `Strong beats: ${m.strong.ok} of ${m.strong.of} chord tones, aim ${want}. Land a chord tone on each strong beat`,
-        he: `פעמות חזקות: ${m.strong.ok} מתוך ${m.strong.of} צלילי אקורד, היעד ${want}. נחתו על צליל אקורד בכל פעמה חזקה`,
+        en: m.strong.of ? `Strong beats: ${m.strong.ok} of ${m.strong.of} chord tones, aim ${want}. Land a chord tone on each strong beat` : 'Strong beats: no note on a strong beat. Land a chord tone on each strong beat',
+        he: m.strong.of ? `פעמות חזקות: ${m.strong.ok} מתוך ${m.strong.of} צלילי אקורד, היעד ${want}. נחתו על צליל אקורד בכל פעמה חזקה` : 'פעמות חזקות: אין צליל על פעמה חזקה. נחתו על צליל אקורד בכל פעמה חזקה',
         aim: { en: `${pct(need)}% chord tones`, he: `${pct(need)}% צלילי אקורד` },
       });
     }
