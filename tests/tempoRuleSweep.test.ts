@@ -26,7 +26,7 @@ const order = 'fifths-up' as const;
 const P = families('piano');
 const fam = (id: string): FamilyDef => P.find((f) => f.id === id)!;
 const AB = 8;
-const T0 = Date.parse('2026-12-05T08:00:00');
+const T0 = Date.parse('2026-12-05T08:00:00Z');
 const scales3 = fam('scales').levels.find((l) => l.id === 'scales-3')!;
 const X: Drill = specDrills(scales3, 0, order).find((d) => d.spec.key === AB)!;
 

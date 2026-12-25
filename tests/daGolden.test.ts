@@ -149,6 +149,12 @@
 // minutes. No other cause.
 // Re-recorded 2026-12-25: 102 of 1,270 cases, all keys. The Touch and Time doses offer the steps of the player's content level (fix 830bf27a5):
 // the `levels` of those two blocks, and no other field. The same plans, byte for byte, as the code of that fix by itself.
+// Re-recorded 2026-12-25 (evening), 31 of 1,270 cases, all classical and all in one block: guitar `tested` 17, `gen` 2, `adv` 6 (da-technique
+// and da-harmony cells), keys `adv` 6 (da-technique cells); the blocks, their order and their minutes are the same in every one. The one
+// cause: e56f60f32, a classical-only player is never given the jazz forms of a shared step (a form such as the bebop dominant mode of g-scales-13,
+// the Barry Harris scale forms, the substitute and borrowed-approach forms of g-cadlib-2 / -8 is left out of the step; the cells that fill
+// the freed places follow). Proved by the revert: with e56f60f32 reverted on the parent of this record, all 31 return to the plans
+// of b0f3ec7fe byte for byte; the other 1,239 cases did not move with or without it. No jazz, pop or bass case moved.
 import { describe, expect, it } from 'vitest';
 import { appendFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';

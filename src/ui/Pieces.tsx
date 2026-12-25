@@ -40,7 +40,7 @@ import type { BpsGate } from '../engine/piece/bps';
 import { libraryTarget } from '../engine/piece/libraryTarget';
 import { bookWithEvents, paceOf, type RateBook } from '../engine/mastery/learnerRate';
 import { pieceSyncKey } from '../engine/piece/pieceMerge';
-import { PHRASES, SPOT_LINES } from '../engine/drills/coachPhrases';
+import { PHRASES, RUN_LINES, SPOT_LINES } from '../engine/drills/coachPhrases';
 import { barLabel, chunkDrill } from '../engine/piece/toDrill';
 import { missedBar } from '../engine/piece/judge';
 import { readingTierOfDrill } from '../engine/measure/readingTier';
@@ -2323,9 +2323,9 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
       setHs(hn.state);
       if (chosenHand) {
         noteDetail(m, played, out.res, out.clean, out.whyEn, task.tempo);
-        const alone = partAlone(inst, chosenHand, lang);
-        const twice = hn.back ? (he ? `${alone}: נקי פעמיים. חוזרים לשתי הידיים.` : `${alone}: clean twice. Both hands again.`) : null;
-        const more = !twice && out.clean && !m0.stopped && hs.viaOffer ? (he ? `${alone}: נקי. עוד פעם אחת, ואז שתי הידיים.` : `${alone}: clean. One more, then both hands.`) : null;
+        const alone = { en: partAlone(inst, chosenHand, 'en'), he: partAlone(inst, chosenHand, 'he') };
+        const twice = hn.back ? RUN_LINES.handAloneTwice(alone)[lang] : null;
+        const more = !twice && out.clean && !m0.stopped && hs.viaOffer ? RUN_LINES.handAloneMore(alone)[lang] : null;
         return after(plan, flow, twice ?? more, said);
       }
     }
