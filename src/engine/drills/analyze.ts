@@ -1714,7 +1714,7 @@ function analyzeTakeCore(drill: Drill, bpm: number, played0: PlayedNote[], cal: 
   // (sure of it: a slight lilt whose loose timing carried the middle pair over the line is no swing)
   const swungAt = pairs && pairs.ratio / (1 - pairs.ratio) >= SWUNG_FROM && pairs.ratio <= SWUNG_MOST && pairs.sd <= SWUNG_SD && pairs.ratio - (2 * pairs.sd) / Math.sqrt(pairs.n) >= SWUNG_SURE ? pairs.ratio : null;
   const swungRe = swungAt !== null ? analyzeTake({ ...drill, swingRatio: swungAt }, bpm, played0, cal, { ...opts, swungRegrade: true }) : null;
-  const swungInfo = swungRe && VERDICT_RANK[swungRe.verdict] > VERDICT_RANK[verdict] ? { ratio: swungAt!, line: MT.swungStraight(Math.round(100 * swungAt!)), aim: { en: 'straight eighths', he: 'שמיניות ישרות' } } : null;
+  const swungInfo = swungRe && VERDICT_RANK[swungRe.verdict] > VERDICT_RANK[verdict] ? { ratio: swungAt!, only: swungRe.verdict === 'clean', line: MT.swungStraight(Math.round(100 * swungAt!)), aim: { en: 'straight eighths', he: 'שמיניות ישרות' } } : null;
   if (swungInfo) ((why = swungInfo.line), (whyAim = swungInfo.aim));
   // owner 2026-12-22: an improvisation stage's take says what happened and what to do, with the bars (improv/stageSay.ts);
   // the verdict, its factors and `why` stay the grader's
