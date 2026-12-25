@@ -30,6 +30,7 @@ const RENDERERS: Record<string, { file: string; root: string | null }> = {
   EarModeLegend: { file: 'src/ui/KeysDiagram.tsx', root: 'kd-legend' },
   NameCard: { file: 'src/ui/KeysDiagram.tsx', root: 'name-mode' },
   KeysDiagram: { file: 'src/ui/KeysDiagram.tsx', root: 'keys-diagram' },
+  NamedKeys: { file: 'src/ui/KeysDiagram.tsx', root: 'keys-diagram' },
   DiagramLegend: { file: 'src/ui/KeysDiagram.tsx', root: 'kd-legend' },
   VoiceLeadScore: { file: 'src/ui/VoiceLeadScore.tsx', root: 'vl-score' },
   SymbolsScore: { file: 'src/ui/Drills.tsx', root: 'symbols-view' },

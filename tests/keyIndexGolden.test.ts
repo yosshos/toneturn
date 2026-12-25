@@ -25,6 +25,9 @@
 // The same day, `voicings` alone: the top voice's flag of the open voicings is on the top note. The voice-leading pass moved the notes and
 // left it on a middle one. Of 21,271 drills 6 changed (two kinds, three keys each), in `accent` alone.
 //
+// Re-recorded 2026-12-25, `scales`, `fingers` and `control` (piano): a chromatic scale's own tonic is named as the scale is (B♭ chromatic
+// starts on B♭, not A♯). Proved by switching that one line off: every digest is then the one pinned before.
+//
 // The second half checks the small replaced pieces against the straightforward versions they replaced (kept here as the
 // oracle, not in src): pcOptimum's numeric memo key, the guitar placement and drop-2 searches with early pruning.
 import { describe, expect, it } from 'vitest';
