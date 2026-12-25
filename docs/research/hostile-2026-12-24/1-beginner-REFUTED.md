@@ -1,0 +1,4 @@
+# Checked against code and pictures (12-24 night): nothing wholly false; 4, 11, 12, 15 overstated
+Bugs in work, plan side (agent a19d2bdcc891721ec): 1 keys outside the level + "Too hard" dead, 2 puzzle loop, 5 level test, 6 "Session 1", 12, 16, 13 pickup in 8 songs.
+Bugs waiting, grading side: 3 uncalibrated still judged on piano, 4 left hand starved in 3-minute blocks (handTurn.ts:129) and red / yellow wording, 9 two SDs, 10 free takes marked late (diagPolicy.ts:30), 11 slower for playing in rests, 14 a player who just stops, 15 nothing easier after misses, 19 voice against screen, 20 held notes in free time.
+Owner decisions: 7 song titles and a song at Level 0, 8 Jazz preselected + 30 min, 17 first lesson, 18 games' first stage, timing spread for beginners (spread 25 ms = 31 % clean, 35 ms = 3 %).
