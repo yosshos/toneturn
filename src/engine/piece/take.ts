@@ -14,7 +14,7 @@ import { barCounts, judgeTake, notesLine, saidErrors, takeLine, worstBar } from 
 import { recoveryLine } from './recovery';
 import { acceptFlex, acceptWritten, type BarVariant } from './accept';
 import { continuityOf } from './continuity';
-import { flexJudge, type FlexResult } from './rubato';
+import { flexJudge, type FlexNote, type FlexResult } from './rubato';
 import { withRep, type RepCtx } from './repState';
 import { recordFlowRep, recordMemory, recordPre, recordSpotPre, withNextUp, type FlowEvent, type FlowState, type FlowTask } from './stages';
 import { barLabel } from './toDrill';
@@ -158,12 +158,15 @@ export interface PieceTakeOut {
   shadow?: ReturnType<typeof touchShadow>;
 }
 
+/** The written notes as the flexible judge reads them: the beat, the pitch, the hand and the grace notes before it (drills/grace.ts). */
+export const flexNotesOf = (drill: Pick<Drill, 'notes'>): FlexNote[] => drill.notes.map((n) => ({ beat: n.beat, pitch: n.pitch, hand: n.hand, ...(n.graces?.length ? { graces: n.graces } : {}) }));
+
 /** The flexible judge of a take's notes (rubato.ts) with what a teacher accepts (accept.ts). */
 function flexOf(x: Pick<PieceTakeIn, 'p' | 'plan' | 'drill' | 'handSpan' | 'variants'>, task: Task, played: PlayedNote[]): FlexResult {
   const { p, plan, drill } = x;
   const t0b = p.bars[task.from]?.start ?? 0;
   const bounds = p.bars.map((b, i) => (b.boundary && i > task.from && i <= task.to ? b.start - t0b : -1)).filter((v) => v >= 0);
-  const fx0 = flexJudge(drill.notes.map((n) => ({ beat: n.beat, pitch: n.pitch, hand: n.hand })), played, task.tempo, { boundaries: bounds, end: drill.beats, phraseEnds: phraseEndWindows(p, plan, task.from, task.to) });
+  const fx0 = flexJudge(flexNotesOf(drill), played, task.tempo, { boundaries: bounds, end: drill.beats, phraseEnds: phraseEndWindows(p, plan, task.from, task.to) });
   // §2.8 the same acceptance as the strict judge: ornaments, edition variants, wide chords (accept.ts)
   const fa = acceptFlex(p, task.from, drill.notes, fx0, { handSpan: x.handSpan, variants: x.variants });
   return { ...fx0, acc: fa.acc, errors: fa.errors };

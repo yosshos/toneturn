@@ -5,7 +5,8 @@
 // a broadening into a phrase end and a gentle push forward are accepted; uneven notes (jitter) and stops before a hard
 // spot (hesitations) are flagged. Pure.
 
-import type { ExpNote, NoteResult, TakeMetrics } from '../drills/types';
+import type { ExpNote, Grace, NoteResult, TakeMetrics } from '../drills/types';
+import { freeGraces } from '../drills/grace';
 import type { TakeErrors } from '../verdict/count';
 import { FAR_SDS, takeErrors, withErr } from '../verdict/take';
 
@@ -13,6 +14,8 @@ export interface FlexNote {
   beat: number;
   pitch: number;
   hand?: 'R' | 'L';
+  /** Written grace notes before this note (drills/grace.ts): small, no time of their own; a key played for one is never an added key. */
+  graces?: Grace[];
 }
 export interface FlexPlayed {
   pitch: number;
@@ -40,6 +43,8 @@ export interface FlexResult {
   keys: NonNullable<TakeMetrics['extras']>;
   /** Index of the played note matched to each written note (null = missed). */
   match: (number | null)[];
+  /** The written grace notes (drills/grace.ts freeGraces, as every module): played / written, and the indexes of the notes whose graces were left out. A soft count, never an error. */
+  graces: { ok: number; total: number; missed: number[] };
   /** Onset groups matched: their beat, the time played (ms) and the local tempo there (bpm). */
   curve: { beat: number; t: number; bpm: number }[];
   /** RMS distance of the onsets from the local tempo curve, in beats. */
@@ -181,7 +186,7 @@ function localFit(gs: { beat: number; t: number }[], i: number, seg: (b: number)
   return { t: sy / sw + slope * (gs[i].beat - mx), spb: slope };
 }
 
-type FlexTiming = Omit<FlexResult, 'acc' | 'match' | 'errors' | 'per' | 'keys'>;
+type FlexTiming = Omit<FlexResult, 'acc' | 'match' | 'errors' | 'per' | 'keys' | 'graces'>;
 /**
  * The onsets at the wrong moment: off the player's own tempo by more than FAR_SDS times the jitter tolerance (and
  * FLEX_HESITATE_MS), while the onsets on both sides fit each other: the note moved, the music did not (a stop moves
@@ -287,10 +292,13 @@ export function flexJudge(exp: FlexNote[], played: FlexPlayed[], bpm: number, op
     const p = match[i] === null ? null : played[match[i]!];
     return { exp: { dur: 0, hand: 'R', ...e } as ExpNote, played: p ? { pitch: p.pitch, on: p.on - lat, off: null, vel: p.vel ?? 64 } : null, dev: null, ok: !!p };
   });
-  const keys = played.map((p, j) => ({ p, j })).filter(({ p, j }) => !used.has(j) && p.on - lat <= lastT).map(({ p }) => ({ pitch: p.pitch, on: p.on - lat, beat: beatOnCurve(timing.curve, p.on - lat), ...(p.vel !== undefined ? { vel: p.vel } : {}) }));
+  // written graces (drills/grace.ts, the one code): a free key just before its main note, of the grace's pitch, is the grace: not an added key
+  const free = new Set(played.map((_, j) => j).filter((j) => !used.has(j)));
+  const fg = freeGraces({ notes: exp as ExpNote[] }, played.map((p) => ({ ...p, off: null, vel: p.vel ?? 64 })), (i) => match[i], free);
+  const keys = played.map((p, j) => ({ p, j })).filter(({ p, j }) => !used.has(j) && !fg.taken.has(j) && p.on - lat <= lastT).map(({ p }) => ({ pitch: p.pitch, on: p.on - lat, beat: beatOnCurve(timing.curve, p.on - lat), ...(p.vel !== undefined ? { vel: p.vel } : {}) }));
   const late = new Map(per0.flatMap((r, i) => (r.ok && timing.late.has(groupBeat(groups, r.exp.beat)) ? [[i, timing.late.get(groupBeat(groups, r.exp.beat))!] as const] : [])));
   const errors = takeErrors(per0, keys, { late });
-  return { acc: Math.round(errors.share * 1000) / 1000, errors, per: withErr(per0, errors), keys: keys.filter((_, j) => !errors.brushes.includes(j)), match, ...timing };
+  return { acc: Math.round(errors.share * 1000) / 1000, errors, per: withErr(per0, errors), keys: keys.filter((_, j) => !errors.brushes.includes(j)), match, graces: fg.graces, ...timing };
 }
 /** The onset group a written beat belongs to. */
 const groupBeat = (groups: readonly { beat: number }[], beat: number): number => groups.find((g) => Math.abs(g.beat - beat) < 1 / 48)?.beat ?? NaN;
