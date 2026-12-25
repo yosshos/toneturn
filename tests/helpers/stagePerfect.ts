@@ -16,23 +16,30 @@ export interface LineNote {
 }
 const mod12 = (n: number) => ((n % 12) + 12) % 12;
 
-/** Quarter notes on chord tones above the split: the 3rd as each chord starts, then the 5th, the root and the 3rd. */
-export function chordToneLine(d: Drill): LineNote[] {
+/**
+ * Quarter notes on chord tones above the split: the 3rd as each chord starts, then the 5th, the root and the 3rd.
+ * `v` (default 0, the line above): another line of the same kind, for a player who takes the step again and again (the novelty check
+ * compares a take with the last ten clean ones): the chord tones turn by `v`, and some bars move up an octave.
+ */
+export function chordToneLine(d: Drill, v = 0): LineNote[] {
   const low = Math.max(d.freeAbove ?? d.goal.stage?.split ?? 60, 60);
   const out: LineNote[] = [];
   for (let b = 0; b < d.beats - 1e-6; b++) {
     const sp = d.goal.improv!.spans.find((s) => b >= s.at - 1e-6 && b < s.at + s.beats - 1e-6);
     if (!sp) continue;
     const [root, third, fifth] = sp.iv;
-    const iv = [third, fifth, root, third][Math.round(b - sp.at) % 4];
-    out.push({ beat: b, dur: 0.9, pitch: low + mod12(sp.root + iv - low) });
+    // (the 3rd stays on a chord's first beat, as the cards of the steps ask; the beats after it turn)
+    const k = Math.round(b - sp.at);
+    const iv = [third, fifth, root, third][v && k > 0 ? ((k - 1 + v) % 3) + 1 : k % 4];
+    const up = v && (v * 7 + Math.floor(b / (d.meter || 4))) % 3 === 0 ? 12 : 0;
+    out.push({ beat: b, dur: 0.9, pitch: low + mod12(sp.root + iv - low) + up });
   }
   return out;
 }
 
 /** The line with the named lick put on the first bar the brief names (`lick: false` leaves it out). */
-export function perfectLine(d: Drill, o: { lick?: boolean } = {}): LineNote[] {
-  const line = chordToneLine(d);
+export function perfectLine(d: Drill, o: { lick?: boolean; v?: number } = {}): LineNote[] {
+  const line = chordToneLine(d, o.v ?? 0);
   const v = o.lick === false ? null : todayLickView(d);
   if (!v) return line;
   const at = (v.bars[0] - 1) * (d.meter || 4);
@@ -50,4 +57,35 @@ export function played(d: Drill, line: readonly LineNote[], bpm = d.startBpm): P
     return (b * 60000) / bpm;
   };
   return line.map((n) => ({ pitch: n.pitch, on: ms(n.beat), off: ms(n.beat) + (n.dur * 60000) / bpm - 5, vel: 72 }));
+}
+
+/**
+ * A singing line that keeps a stage with the line rule (most moves by step: stageMeasure M1): a chord tone (the target of a change where the stage has
+ * one) on every beat, a scale tone a step from it on the off-beat. `v` turns where it wanders, so another take is another line. It is made
+ * on the degrees of the key (in C, then moved to the take's tonic), so the same `v` in another key is the same line a transposition away.
+ */
+export function singingLine(d: Drill, v = 0): LineNote[] {
+  const g = d.goal.stage!;
+  const out: LineNote[] = [];
+  const t = g.tonic ?? 0;
+  const shift = ((t + 6) % 12) - 6;
+  const rel = (pcs: number[]) => pcs.map((pc) => mod12(pc - t));
+  let prev = [72, 67, 76, 64, 70][v % 5];
+  const pick = (pcs: number[], near: number) => {
+    let best = near;
+    let dist = 99;
+    for (let p = 62; p <= 84; p++) if (pcs.includes(mod12(p)) && Math.abs(p - near) < dist && p !== near) (best = p), (dist = Math.abs(p - near));
+    return best;
+  };
+  for (const [a, z] of g.windows)
+    for (let b = a; b < z - 1e-6; b++) {
+      const sc = g.scales.find((s) => b >= s.at - 1e-6 && b < s.at + s.beats - 1e-6);
+      if (!sc) continue;
+      const on = rel(g.targets?.find((x) => Math.abs(x.at - b) < 1e-6)?.pcs ?? sc.cts);
+      const p1 = pick(on, Math.max(62, Math.min(84, prev + ((Math.round(b) * 7 + v * 5) % 7) - 3)));
+      const p2 = pick(rel(sc.pcs), p1);
+      prev = p2;
+      out.push({ beat: b, dur: 0.45, pitch: p1 + shift }, { beat: b + 0.5, dur: 0.3, pitch: p2 + shift });
+    }
+  return out;
 }

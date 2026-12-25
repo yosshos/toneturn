@@ -1084,15 +1084,17 @@ export function stageFactors(m: StageMeasure, g: StageGoal, bpm: number): StageF
     if (share < L.stepShare - EPS)
       F.push({
         id: 'shape', sev: 1 + (L.stepShare - share) * 4,
-        en: `A singing line: ${sh.ok} of ${sh.of} moves are steps (${pct(share)}%), aim ${pct(L.stepShare)}%. Play steps between your chord tones`,
-        he: `קו שר: ${sh.ok} מתוך ${sh.of} מהלכים הם צעדים (${bdi(`${pct(share)}%`)}), היעד ${bdi(`${pct(L.stepShare)}%`)}. נגנו צעדים בין צלילי האקורד`,
+        // (never a zero shown: a line of no steps says that in words)
+        en: sh.ok ? `A singing line: ${sh.ok} of ${sh.of} moves are steps, aim ${pct(L.stepShare)}%. Play steps between your chord tones` : `A singing line: none of your ${sh.of} moves is a step, aim ${pct(L.stepShare)}%. Play steps between your chord tones`,
+        he: sh.ok ? `קו שר: ${sh.ok} מתוך ${sh.of} מהלכים הם צעדים, היעד ${bdi(`${pct(L.stepShare)}%`)}. נגנו צעדים בין צלילי האקורד` : `קו שר: אף אחד מ־${sh.of} המהלכים שלכם אינו צעד, היעד ${bdi(`${pct(L.stepShare)}%`)}. נגנו צעדים בין צלילי האקורד`,
         aim: { en: `${pct(L.stepShare)}% steps`, he: `${bdi(`${pct(L.stepShare)}%`)} צעדים` },
       });
     if (sh.leaps > sh.allowed)
       F.push({
-        id: 'shape', sev: 1 + (sh.leaps - sh.allowed) * 0.5,
-        en: `${sh.leaps} big leaps (a minor 6th or more) without a step back, ${sh.allowed} allowed. Play a step back after a big leap`,
-        he: `${sh.leaps} קפיצות גדולות (סקסטה קטנה ומעלה) בלי צעד חזרה, מותר ${sh.allowed}. אחרי קפיצה גדולה נגנו צעד חזרה`,
+        // (below the steps' share in severity: a line of leaps is named by its steps first)
+        id: 'shape', sev: 1 + Math.min(3, sh.leaps - sh.allowed) * 0.3,
+        en: `${sh.leaps} big leaps (a minor 6th or more) with no step back; ${sh.allowed === 1 ? '1 is' : `${sh.allowed} are`} allowed. Play a step back after a big leap`,
+        he: `${sh.leaps} קפיצות גדולות (סקסטה קטנה ומעלה) בלי צעד חזרה; ${sh.allowed === 1 ? 'מותרת אחת' : `מותרות ${sh.allowed}`}. אחרי קפיצה גדולה נגנו צעד חזרה`,
         aim: { en: `a step back after a leap`, he: `צעד חזרה אחרי קפיצה` },
       });
   }

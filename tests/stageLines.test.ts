@@ -12,7 +12,7 @@ import { passLines } from '../src/engine/improv/stageTask';
 import { keepCleanLine, stageLinesOf, STAGE_LINES_KEY } from '../src/storage/stageLines';
 import { freshStartIfNeeded, PROGRESS_EPOCH } from '../src/storage/freshStart';
 import { DEFAULT_SETTINGS, emptyProgress } from '../src/storage/progress';
-import { played, type LineNote } from './helpers/stagePerfect';
+import { played, singingLine, type LineNote } from './helpers/stagePerfect';
 import type { Drill, PlayedNote } from '../src/engine/drills/types';
 
 class MemLS {
@@ -101,6 +101,16 @@ describe('the novelty check through the take path', () => {
     const r = take(d, changed);
     expect(r.m.stage!.novelty!).toBeGreaterThanOrEqual(0.6);
     expect(r.m.verdict).not.toBe('clean');
+  });
+  it('the same line in another key is the same line: a take in G of the line played in C is caught', () => {
+    const c = stage('3d', 0);
+    const g = stage('3d', 7);
+    expect(take(c, singingLine(c, 3)).m.verdict).toBe('clean');
+    const again = take(g, singingLine(g, 3));
+    expect(again.m.stage!.novelty!).toBeGreaterThanOrEqual(0.99);
+    expect(again.m.verdict).not.toBe('clean');
+    // another line in G is fresh
+    expect(take(g, singingLine(g, 4)).m.verdict).toBe('clean');
   });
   it('keeps the last ten, newest last, and the pass line of the take says the condition', () => {
     for (let k = 0; k < 14; k++) take(d, line(d, k));

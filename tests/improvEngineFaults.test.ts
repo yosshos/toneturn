@@ -253,7 +253,8 @@ describe('fault 1: the shape of the line is judged (a singing line, M1; one figu
     const thirds = Array.from({ length: 32 }, (_, i) => [60, 64, 67, 64][i % 4] + (i % 8 > 3 ? 12 : 0) - 12 * (i % 8 > 3 ? 1 : 0));
     const fs = F(thirds);
     expect(fs.length).toBeGreaterThan(0);
-    expect(fs[0].en).toMatch(/A singing line: 0 of /);
+    expect(fs[0].en).toMatch(/A singing line: none of your \d+ moves is a step/);
+    expect(fs[0].en).not.toMatch(/\b0\b/);
     expect(fs[0].he).toMatch(/קו שר/);
   });
   it('a leap after a rest is a new phrase, not a move; a repeated note is no move; under six moves it is not judged', () => {

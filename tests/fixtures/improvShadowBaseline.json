@@ -1213,9 +1213,9 @@
  },
  "2u@0|sparse": {
   "v": "not",
-  "why": "A singing line: 2 of 9 moves are steps (22%), aim 40%. Play steps between your chord tones",
+  "why": "A singing line: 2 of 9 moves are steps, aim 40%. Play steps between your chord tones",
   "f": [
-   "A singing line: 2 of 9 moves are steps (22%), aim 40%. Play steps between your chord tones"
+   "A singing line: 2 of 9 moves are steps, aim 40%. Play steps between your chord tones"
   ]
  },
  "2u@0|wrong": {
@@ -1248,9 +1248,9 @@
  },
  "2u@7|sparse": {
   "v": "not",
-  "why": "A singing line: 1 of 11 moves are steps (9%), aim 40%. Play steps between your chord tones",
+  "why": "A singing line: 1 of 11 moves are steps, aim 40%. Play steps between your chord tones",
   "f": [
-   "A singing line: 1 of 11 moves are steps (9%), aim 40%. Play steps between your chord tones"
+   "A singing line: 1 of 11 moves are steps, aim 40%. Play steps between your chord tones"
   ]
  },
  "2u@7|wrong": {
@@ -1749,9 +1749,9 @@
  },
  "3u@0|sparse": {
   "v": "not",
-  "why": "A singing line: 2 of 10 moves are steps (20%), aim 40%. Play steps between your chord tones",
+  "why": "A singing line: 2 of 10 moves are steps, aim 40%. Play steps between your chord tones",
   "f": [
-   "A singing line: 2 of 10 moves are steps (20%), aim 40%. Play steps between your chord tones"
+   "A singing line: 2 of 10 moves are steps, aim 40%. Play steps between your chord tones"
   ]
  },
  "3u@0|wrong": {
@@ -1786,9 +1786,9 @@
  },
  "3u@7|sparse": {
   "v": "not",
-  "why": "A singing line: 0 of 9 moves are steps (0%), aim 40%. Play steps between your chord tones",
+  "why": "A singing line: none of your 9 moves is a step, aim 40%. Play steps between your chord tones",
   "f": [
-   "A singing line: 0 of 9 moves are steps (0%), aim 40%. Play steps between your chord tones"
+   "A singing line: none of your 9 moves is a step, aim 40%. Play steps between your chord tones"
   ]
  },
  "3u@7|wrong": {
@@ -1826,8 +1826,8 @@
   "why": "Rule broken: Approach each chord (5/23)",
   "f": [
    "Chorus 2 repeats chorus 1 (82% the same shapes). Develop new ideas",
-   "A singing line: 5 of 27 moves are steps (19%), aim 40%. Play steps between your chord tones",
-   "4 big leaps (a minor 6th or more) without a step back, 3 allowed. Play a step back after a big leap"
+   "A singing line: 5 of 27 moves are steps, aim 40%. Play steps between your chord tones",
+   "4 big leaps (a minor 6th or more) with no step back; 3 are allowed. Play a step back after a big leap"
   ]
  },
  "4a@0|wrong": {
@@ -1868,7 +1868,7 @@
   "why": "Rule broken: Approach each chord (6/23)",
   "f": [
    "Chorus 2 repeats chorus 1 (89% the same shapes). Develop new ideas",
-   "A singing line: 6 of 23 moves are steps (26%), aim 40%. Play steps between your chord tones"
+   "A singing line: 6 of 23 moves are steps, aim 40%. Play steps between your chord tones"
   ]
  },
  "4a@7|wrong": {
@@ -1904,9 +1904,9 @@
  },
  "4bm@0|sparse": {
   "v": "not",
-  "why": "A singing line: 2 of 14 moves are steps (14%), aim 40%. Play steps between your chord tones",
+  "why": "A singing line: 2 of 14 moves are steps, aim 40%. Play steps between your chord tones",
   "f": [
-   "A singing line: 2 of 14 moves are steps (14%), aim 40%. Play steps between your chord tones"
+   "A singing line: 2 of 14 moves are steps, aim 40%. Play steps between your chord tones"
   ]
  },
  "4bm@0|wrong": {
@@ -1937,9 +1937,9 @@
  },
  "4bm@7|sparse": {
   "v": "not",
-  "why": "A singing line: 0 of 12 moves are steps (0%), aim 40%. Play steps between your chord tones",
+  "why": "A singing line: none of your 12 moves is a step, aim 40%. Play steps between your chord tones",
   "f": [
-   "A singing line: 0 of 12 moves are steps (0%), aim 40%. Play steps between your chord tones"
+   "A singing line: none of your 12 moves is a step, aim 40%. Play steps between your chord tones"
   ]
  },
  "4bm@7|wrong": {
@@ -1972,7 +1972,7 @@
   "v": "not",
   "why": "Rule broken: Approach each chord (0/11)",
   "f": [
-   "A singing line: 0 of 7 moves are steps (0%), aim 40%. Play steps between your chord tones"
+   "A singing line: none of your 7 moves is a step, aim 40%. Play steps between your chord tones"
   ]
  },
  "4c@0|wrong": {
@@ -2006,7 +2006,7 @@
   "v": "not",
   "why": "Rule broken: Approach each chord (0/11)",
   "f": [
-   "A singing line: 0 of 8 moves are steps (0%), aim 40%. Play steps between your chord tones"
+   "A singing line: none of your 8 moves is a step, aim 40%. Play steps between your chord tones"
   ]
  },
  "4c@7|wrong": {
@@ -2313,9 +2313,9 @@
  },
  "4u@0|sparse": {
   "v": "not",
-  "why": "A singing line: 1 of 13 moves are steps (8%), aim 40%. Play steps between your chord tones",
+  "why": "A singing line: 1 of 13 moves are steps, aim 40%. Play steps between your chord tones",
   "f": [
-   "A singing line: 1 of 13 moves are steps (8%), aim 40%. Play steps between your chord tones"
+   "A singing line: 1 of 13 moves are steps, aim 40%. Play steps between your chord tones"
   ]
  },
  "4u@0|wrong": {
@@ -2351,9 +2351,9 @@
  },
  "4u@7|sparse": {
   "v": "almost",
-  "why": "A singing line: 4 of 11 moves are steps (36%), aim 40%. Play steps between your chord tones",
+  "why": "A singing line: 4 of 11 moves are steps, aim 40%. Play steps between your chord tones",
   "f": [
-   "A singing line: 4 of 11 moves are steps (36%), aim 40%. Play steps between your chord tones"
+   "A singing line: 4 of 11 moves are steps, aim 40%. Play steps between your chord tones"
   ]
  },
  "4u@7|wrong": {
@@ -2389,9 +2389,9 @@
  },
  "4um@0|sparse": {
   "v": "not",
-  "why": "A singing line: 1 of 13 moves are steps (8%), aim 40%. Play steps between your chord tones",
+  "why": "A singing line: 1 of 13 moves are steps, aim 40%. Play steps between your chord tones",
   "f": [
-   "A singing line: 1 of 13 moves are steps (8%), aim 40%. Play steps between your chord tones"
+   "A singing line: 1 of 13 moves are steps, aim 40%. Play steps between your chord tones"
   ]
  },
  "4um@0|wrong": {
@@ -2427,9 +2427,9 @@
  },
  "4um@7|sparse": {
   "v": "not",
-  "why": "A singing line: 2 of 11 moves are steps (18%), aim 40%. Play steps between your chord tones",
+  "why": "A singing line: 2 of 11 moves are steps, aim 40%. Play steps between your chord tones",
   "f": [
-   "A singing line: 2 of 11 moves are steps (18%), aim 40%. Play steps between your chord tones"
+   "A singing line: 2 of 11 moves are steps, aim 40%. Play steps between your chord tones"
   ]
  },
  "4um@7|wrong": {
@@ -2464,7 +2464,7 @@
   "v": "not",
   "why": "Rule broken: Enclose: above, below (0/4)",
   "f": [
-   "A singing line: 0 of 17 moves are steps (0%), aim 40%. Play steps between your chord tones"
+   "A singing line: none of your 17 moves is a step, aim 40%. Play steps between your chord tones"
   ]
  },
  "5am@0|wrong": {
@@ -2498,7 +2498,7 @@
   "v": "not",
   "why": "Rule broken: Enclose: above, below (0/4)",
   "f": [
-   "A singing line: 4 of 15 moves are steps (27%), aim 40%. Play steps between your chord tones"
+   "A singing line: 4 of 15 moves are steps, aim 40%. Play steps between your chord tones"
   ]
  },
  "5am@7|wrong": {
@@ -2863,9 +2863,9 @@
  },
  "5um@0|sparse": {
   "v": "not",
-  "why": "A singing line: 0 of 21 moves are steps (0%), aim 40%. Play steps between your chord tones",
+  "why": "A singing line: none of your 21 moves is a step, aim 40%. Play steps between your chord tones",
   "f": [
-   "A singing line: 0 of 21 moves are steps (0%), aim 40%. Play steps between your chord tones"
+   "A singing line: none of your 21 moves is a step, aim 40%. Play steps between your chord tones"
   ]
  },
  "5um@0|wrong": {
@@ -2899,9 +2899,9 @@
  },
  "5um@7|sparse": {
   "v": "not",
-  "why": "A singing line: 2 of 23 moves are steps (9%), aim 40%. Play steps between your chord tones",
+  "why": "A singing line: 2 of 23 moves are steps, aim 40%. Play steps between your chord tones",
   "f": [
-   "A singing line: 2 of 23 moves are steps (9%), aim 40%. Play steps between your chord tones"
+   "A singing line: 2 of 23 moves are steps, aim 40%. Play steps between your chord tones"
   ]
  },
  "5um@7|wrong": {
@@ -2938,7 +2938,7 @@
   "why": "Chorus 2 repeats chorus 1 (100% the same shapes). Develop new ideas",
   "f": [
    "Chorus 2 repeats chorus 1 (100% the same shapes). Develop new ideas",
-   "A singing line: 6 of 20 moves are steps (30%), aim 40%. Play steps between your chord tones"
+   "A singing line: 6 of 20 moves are steps, aim 40%. Play steps between your chord tones"
   ]
  },
  "6a@0|wrong": {
@@ -2979,7 +2979,7 @@
   "why": "Chorus 2 repeats chorus 1 (100% the same shapes). Develop new ideas",
   "f": [
    "Chorus 2 repeats chorus 1 (100% the same shapes). Develop new ideas",
-   "A singing line: 4 of 23 moves are steps (17%), aim 40%. Play steps between your chord tones"
+   "A singing line: 4 of 23 moves are steps, aim 40%. Play steps between your chord tones"
   ]
  },
  "6a@7|wrong": {
@@ -3020,7 +3020,7 @@
   "why": "Chorus 2 repeats chorus 1 (100% the same shapes). Develop new ideas",
   "f": [
    "Chorus 2 repeats chorus 1 (100% the same shapes). Develop new ideas",
-   "A singing line: 13 of 74 moves are steps (18%), aim 40%. Play steps between your chord tones"
+   "A singing line: 13 of 74 moves are steps, aim 40%. Play steps between your chord tones"
   ]
  },
  "6am@0|wrong": {
@@ -3061,7 +3061,7 @@
   "why": "Chorus 2 repeats chorus 1 (100% the same shapes). Develop new ideas",
   "f": [
    "Chorus 2 repeats chorus 1 (100% the same shapes). Develop new ideas",
-   "A singing line: 25 of 68 moves are steps (37%), aim 40%. Play steps between your chord tones"
+   "A singing line: 25 of 68 moves are steps, aim 40%. Play steps between your chord tones"
   ]
  },
  "6am@7|wrong": {
@@ -3230,7 +3230,7 @@
   "v": "not",
   "why": "Rule broken: Transform one motif (0/1)",
   "f": [
-   "A singing line: 4 of 16 moves are steps (25%), aim 40%. Play steps between your chord tones"
+   "A singing line: 4 of 16 moves are steps, aim 40%. Play steps between your chord tones"
   ]
  },
  "6d@0|wrong": {
@@ -3297,9 +3297,9 @@
  },
  "6e@0|sparse": {
   "v": "not",
-  "why": "A singing line: 0 of 7 moves are steps (0%), aim 40%. Play steps between your chord tones",
+  "why": "A singing line: none of your 7 moves is a step, aim 40%. Play steps between your chord tones",
   "f": [
-   "A singing line: 0 of 7 moves are steps (0%), aim 40%. Play steps between your chord tones"
+   "A singing line: none of your 7 moves is a step, aim 40%. Play steps between your chord tones"
   ]
  },
  "6e@0|wrong": {
@@ -3331,9 +3331,9 @@
  },
  "6e@7|sparse": {
   "v": "not",
-  "why": "A singing line: 0 of 8 moves are steps (0%), aim 40%. Play steps between your chord tones",
+  "why": "A singing line: none of your 8 moves is a step, aim 40%. Play steps between your chord tones",
   "f": [
-   "A singing line: 0 of 8 moves are steps (0%), aim 40%. Play steps between your chord tones"
+   "A singing line: none of your 8 moves is a step, aim 40%. Play steps between your chord tones"
   ]
  },
  "6e@7|wrong": {
@@ -3365,9 +3365,9 @@
  },
  "6u@0|sparse": {
   "v": "not",
-  "why": "A singing line: 3 of 14 moves are steps (21%), aim 40%. Play steps between your chord tones",
+  "why": "A singing line: 3 of 14 moves are steps, aim 40%. Play steps between your chord tones",
   "f": [
-   "A singing line: 3 of 14 moves are steps (21%), aim 40%. Play steps between your chord tones"
+   "A singing line: 3 of 14 moves are steps, aim 40%. Play steps between your chord tones"
   ]
  },
  "6u@0|wrong": {
@@ -3433,9 +3433,9 @@
  },
  "6um@0|sparse": {
   "v": "not",
-  "why": "A singing line: 4 of 15 moves are steps (27%), aim 40%. Play steps between your chord tones",
+  "why": "A singing line: 4 of 15 moves are steps, aim 40%. Play steps between your chord tones",
   "f": [
-   "A singing line: 4 of 15 moves are steps (27%), aim 40%. Play steps between your chord tones"
+   "A singing line: 4 of 15 moves are steps, aim 40%. Play steps between your chord tones"
   ]
  },
  "6um@0|wrong": {
@@ -3469,9 +3469,9 @@
  },
  "6um@7|sparse": {
   "v": "not",
-  "why": "A singing line: 4 of 15 moves are steps (27%), aim 40%. Play steps between your chord tones",
+  "why": "A singing line: 4 of 15 moves are steps, aim 40%. Play steps between your chord tones",
   "f": [
-   "A singing line: 4 of 15 moves are steps (27%), aim 40%. Play steps between your chord tones"
+   "A singing line: 4 of 15 moves are steps, aim 40%. Play steps between your chord tones"
   ]
  },
  "6um@7|wrong": {
@@ -3587,7 +3587,7 @@
   "v": "not",
   "why": "Rule broken: The 3rd on beat 1 (40/94)",
   "f": [
-   "A singing line: 23 of 59 moves are steps (39%), aim 40%. Play steps between your chord tones"
+   "A singing line: 23 of 59 moves are steps, aim 40%. Play steps between your chord tones"
   ]
  },
  "7b@0|wrong": {
@@ -3622,7 +3622,7 @@
   "v": "not",
   "why": "Rule broken: The 3rd on beat 1 (41/94)",
   "f": [
-   "A singing line: 19 of 74 moves are steps (26%), aim 40%. Play steps between your chord tones"
+   "A singing line: 19 of 74 moves are steps, aim 40%. Play steps between your chord tones"
   ]
  },
  "7b@7|wrong": {
@@ -3690,7 +3690,7 @@
   "v": "not",
   "why": "Rule broken: Delayed resolution (0/6)",
   "f": [
-   "A singing line: 4 of 11 moves are steps (36%), aim 40%. Play steps between your chord tones"
+   "A singing line: 4 of 11 moves are steps, aim 40%. Play steps between your chord tones"
   ]
  },
  "7cm@7|wrong": {
@@ -3915,9 +3915,9 @@
  },
  "7u@0|sparse": {
   "v": "almost",
-  "why": "A singing line: 5 of 13 moves are steps (38%), aim 40%. Play steps between your chord tones",
+  "why": "A singing line: 5 of 13 moves are steps, aim 40%. Play steps between your chord tones",
   "f": [
-   "A singing line: 5 of 13 moves are steps (38%), aim 40%. Play steps between your chord tones"
+   "A singing line: 5 of 13 moves are steps, aim 40%. Play steps between your chord tones"
   ]
  },
  "7u@0|wrong": {
@@ -3950,9 +3950,9 @@
  },
  "7u@7|sparse": {
   "v": "almost",
-  "why": "A singing line: 5 of 15 moves are steps (33%), aim 40%. Play steps between your chord tones",
+  "why": "A singing line: 5 of 15 moves are steps, aim 40%. Play steps between your chord tones",
   "f": [
-   "A singing line: 5 of 15 moves are steps (33%), aim 40%. Play steps between your chord tones"
+   "A singing line: 5 of 15 moves are steps, aim 40%. Play steps between your chord tones"
   ]
  },
  "7u@7|wrong": {
@@ -4390,9 +4390,9 @@
  },
  "8e@0|sparse": {
   "v": "not",
-  "why": "A singing line: 9 of 37 moves are steps (24%), aim 40%. Play steps between your chord tones",
+  "why": "A singing line: 9 of 37 moves are steps, aim 40%. Play steps between your chord tones",
   "f": [
-   "A singing line: 9 of 37 moves are steps (24%), aim 40%. Play steps between your chord tones"
+   "A singing line: 9 of 37 moves are steps, aim 40%. Play steps between your chord tones"
   ]
  },
  "8e@0|wrong": {
@@ -4425,9 +4425,9 @@
  },
  "8e@7|sparse": {
   "v": "almost",
-  "why": "A singing line: 11 of 37 moves are steps (30%), aim 40%. Play steps between your chord tones",
+  "why": "A singing line: 11 of 37 moves are steps, aim 40%. Play steps between your chord tones",
   "f": [
-   "A singing line: 11 of 37 moves are steps (30%), aim 40%. Play steps between your chord tones"
+   "A singing line: 11 of 37 moves are steps, aim 40%. Play steps between your chord tones"
   ]
  },
  "8e@7|wrong": {
@@ -4460,9 +4460,9 @@
  },
  "8u@0|sparse": {
   "v": "not",
-  "why": "A singing line: 1 of 12 moves are steps (8%), aim 40%. Play steps between your chord tones",
+  "why": "A singing line: 1 of 12 moves are steps, aim 40%. Play steps between your chord tones",
   "f": [
-   "A singing line: 1 of 12 moves are steps (8%), aim 40%. Play steps between your chord tones"
+   "A singing line: 1 of 12 moves are steps, aim 40%. Play steps between your chord tones"
   ]
  },
  "8u@0|wrong": {
@@ -4495,9 +4495,9 @@
  },
  "8u@7|sparse": {
   "v": "not",
-  "why": "A singing line: 3 of 11 moves are steps (27%), aim 40%. Play steps between your chord tones",
+  "why": "A singing line: 3 of 11 moves are steps, aim 40%. Play steps between your chord tones",
   "f": [
-   "A singing line: 3 of 11 moves are steps (27%), aim 40%. Play steps between your chord tones"
+   "A singing line: 3 of 11 moves are steps, aim 40%. Play steps between your chord tones"
   ]
  },
  "8u@7|wrong": {
@@ -4532,9 +4532,9 @@
  },
  "8um@0|sparse": {
   "v": "not",
-  "why": "A singing line: 2 of 21 moves are steps (10%), aim 40%. Play steps between your chord tones",
+  "why": "A singing line: 2 of 21 moves are steps, aim 40%. Play steps between your chord tones",
   "f": [
-   "A singing line: 2 of 21 moves are steps (10%), aim 40%. Play steps between your chord tones"
+   "A singing line: 2 of 21 moves are steps, aim 40%. Play steps between your chord tones"
   ]
  },
  "8um@0|wrong": {
@@ -4570,9 +4570,9 @@
  },
  "8um@7|sparse": {
   "v": "not",
-  "why": "A singing line: 4 of 18 moves are steps (22%), aim 40%. Play steps between your chord tones",
+  "why": "A singing line: 4 of 18 moves are steps, aim 40%. Play steps between your chord tones",
   "f": [
-   "A singing line: 4 of 18 moves are steps (22%), aim 40%. Play steps between your chord tones"
+   "A singing line: 4 of 18 moves are steps, aim 40%. Play steps between your chord tones"
   ]
  },
  "8um@7|wrong": {
@@ -5052,9 +5052,9 @@
  },
  "5e@0|sparse": {
   "v": "not",
-  "why": "A singing line: 0 of 7 moves are steps (0%), aim 40%. Play steps between your chord tones",
+  "why": "A singing line: none of your 7 moves is a step, aim 40%. Play steps between your chord tones",
   "f": [
-   "A singing line: 0 of 7 moves are steps (0%), aim 40%. Play steps between your chord tones"
+   "A singing line: none of your 7 moves is a step, aim 40%. Play steps between your chord tones"
   ]
  },
  "5e@0|wrong": {
@@ -5086,9 +5086,9 @@
  },
  "5e@7|sparse": {
   "v": "not",
-  "why": "A singing line: 0 of 7 moves are steps (0%), aim 40%. Play steps between your chord tones",
+  "why": "A singing line: none of your 7 moves is a step, aim 40%. Play steps between your chord tones",
   "f": [
-   "A singing line: 0 of 7 moves are steps (0%), aim 40%. Play steps between your chord tones"
+   "A singing line: none of your 7 moves is a step, aim 40%. Play steps between your chord tones"
   ]
  },
  "5e@7|wrong": {
@@ -5184,9 +5184,9 @@
  },
  "6f@0|sparse": {
   "v": "almost",
-  "why": "A singing line: 5 of 15 moves are steps (33%), aim 40%. Play steps between your chord tones",
+  "why": "A singing line: 5 of 15 moves are steps, aim 40%. Play steps between your chord tones",
   "f": [
-   "A singing line: 5 of 15 moves are steps (33%), aim 40%. Play steps between your chord tones"
+   "A singing line: 5 of 15 moves are steps, aim 40%. Play steps between your chord tones"
   ]
  },
  "6f@0|wrong": {
@@ -5217,9 +5217,9 @@
  },
  "6f@7|sparse": {
   "v": "almost",
-  "why": "A singing line: 5 of 14 moves are steps (36%), aim 40%. Play steps between your chord tones",
+  "why": "A singing line: 5 of 14 moves are steps, aim 40%. Play steps between your chord tones",
   "f": [
-   "A singing line: 5 of 14 moves are steps (36%), aim 40%. Play steps between your chord tones"
+   "A singing line: 5 of 14 moves are steps, aim 40%. Play steps between your chord tones"
   ]
  },
  "6f@7|wrong": {
@@ -5252,7 +5252,7 @@
   "v": "not",
   "why": "Rule broken: End on a guide tone (0/1)",
   "f": [
-   "A singing line: 0 of 6 moves are steps (0%), aim 40%. Play steps between your chord tones"
+   "A singing line: none of your 6 moves is a step, aim 40%. Play steps between your chord tones"
   ]
  },
  "6fm@0|wrong": {
@@ -5315,10 +5315,10 @@
  },
  "6g@0|sparse": {
   "v": "not",
-  "why": "6 big leaps (a minor 6th or more) without a step back, 4 allowed. Play a step back after a big leap",
+  "why": "A singing line: 12 of 54 moves are steps, aim 40%. Play steps between your chord tones",
   "f": [
-   "A singing line: 12 of 54 moves are steps (22%), aim 40%. Play steps between your chord tones",
-   "6 big leaps (a minor 6th or more) without a step back, 4 allowed. Play a step back after a big leap"
+   "A singing line: 12 of 54 moves are steps, aim 40%. Play steps between your chord tones",
+   "6 big leaps (a minor 6th or more) with no step back; 4 are allowed. Play a step back after a big leap"
   ]
  },
  "6g@0|wrong": {
@@ -5348,15 +5348,15 @@
   "v": "not",
   "why": "Rule broken: End on a guide tone (0/1)",
   "f": [
-   "5 big leaps (a minor 6th or more) without a step back, 4 allowed. Play a step back after a big leap"
+   "5 big leaps (a minor 6th or more) with no step back; 4 are allowed. Play a step back after a big leap"
   ]
  },
  "6g@7|sparse": {
   "v": "not",
   "why": "Rule broken: End on a guide tone (0/1)",
   "f": [
-   "A singing line: 15 of 59 moves are steps (25%), aim 40%. Play steps between your chord tones",
-   "6 big leaps (a minor 6th or more) without a step back, 4 allowed. Play a step back after a big leap"
+   "A singing line: 15 of 59 moves are steps, aim 40%. Play steps between your chord tones",
+   "6 big leaps (a minor 6th or more) with no step back; 4 are allowed. Play a step back after a big leap"
   ]
  },
  "6g@7|wrong": {
@@ -5380,7 +5380,7 @@
    "Strong beats: 13 of 37 chord tones, aim 19. Land a chord tone on each strong beat",
    "Gaps: 2 bars under 2 notes. Keep the line going in every bar",
    "Rushing: your line ran at ♩128, the click ♩120. Lock to the click",
-   "5 big leaps (a minor 6th or more) without a step back, 4 allowed. Play a step back after a big leap"
+   "5 big leaps (a minor 6th or more) with no step back; 4 are allowed. Play a step back after a big leap"
   ]
  },
  "8f@0|good": {
@@ -5395,7 +5395,7 @@
   "why": "Chorus 2 repeats chorus 1 (80% the same shapes). Develop new ideas",
   "f": [
    "Chorus 2 repeats chorus 1 (80% the same shapes). Develop new ideas",
-   "A singing line: 17 of 47 moves are steps (36%), aim 40%. Play steps between your chord tones"
+   "A singing line: 17 of 47 moves are steps, aim 40%. Play steps between your chord tones"
   ]
  },
  "8f@0|wrong": {
