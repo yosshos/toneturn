@@ -1294,6 +1294,7 @@ function SoundSetting({ t, s, onChange }: { t: Strings; s: Settings; onChange: (
               [he ? 'וורליצר' : 'Wurlitzer', 'Greg Sullivan (CC BY 3.0)'],
               [he ? 'תופים' : 'Drums', 'Virtuosity Drums — Versilian Studios & Karoryfer Samples (CC0)'],
               [he ? 'קונטרבס' : 'Double bass', 'D. Smolken (CC0)'],
+              [he ? 'כלי מיתר' : 'Strings', 'VSCO 2 Community Edition — Versilian Studios / Sam Gossner, Ivy Audio / Simon Dalzell (CC0)'],
               [he ? 'שאר הכלים המוקלטים' : 'Other recorded instruments', 'Versilian Community Sample Library (CC0)'],
               [he ? 'סמלי הדמות' : 'Avatar symbols', 'IconOven Stroke icons — Appic Marketing (MIT)'],
             ] as const

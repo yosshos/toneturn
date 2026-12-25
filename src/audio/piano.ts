@@ -16,6 +16,7 @@ import type { NoteEvent, PercKind } from '../engine/lesson';
 import { Cancelled, type AudioEngine, type CueKind, type RhythmAudio, type RhythmTimelineLike } from '../game/adapters';
 import { renderFx } from './fx';
 import { layerGain, layerOf, RoundRobin, WURLI_LAYERS, wurliGain } from './layers';
+import { MAX_STRETCH, nearestNote, planBows, STRING_RELEASE, stringRate, stringSetId, stringStem, type StringArt, type StringInst, type StringSetInfo } from './strings';
 import { Leslie, organKey, PercussionGate, REGISTRATIONS, swellGain, type Registration } from './organ';
 import { autoPan, epKey } from './epiano';
 import { damperTau, layerFor, nearestLoaded, NO_DAMPER_FROM, releaseNoiseGain, releaseResGain, targetDb, vel127, type GrandLayer } from './grand';
@@ -44,6 +45,8 @@ const GRAND_TRIM = 0.61;
 const DRUM_TRIM_DB: Record<string, number> = { kick: 5.5, snare: 1.5, rim: 4.5, hat: 7, 'hat-foot': 6, 'hat-open': 5, ride: 8, 'ride-bell': 6, crash: 2, 'tom-hi': 2, 'tom-lo': 2 };
 /** The pizzicato bass, matched to the earlier single-layer bass at a velocity of 0.7. */
 const BASS_TRIM = 0.8;
+/** The recorded strings (VSCO 2 CE) at a velocity of 0.75; a first level, to be set by ear with the first backing. */
+const STRING_TRIM = 0.8;
 /**
  * Instruments with recorded dynamics (0.58, VCSL): the vibraphone (soft mallets for soft playing, hard for loud —
  * so the colour never jumps back) and the marimba. The middle layer loads first; the trim matches the earlier
@@ -149,6 +152,8 @@ export class PianoEngine implements AudioEngine, RhythmAudio {
   private strips: Partial<Record<ChannelId, ChannelStrip>> = {};
   private mixer: MixerSettings = mixerOf(null);
   private bassBus!: GainNode;
+  /** The recorded strings; they share the band's strip with the bass until the mixer gets a channel of its own. */
+  private stringBus!: GainNode;
   private delayNode: DelayNode | null = null;
   private delayFb: GainNode | null = null;
   /** Apply mixer settings (levels, EQ, effects, sends); kept for when the audio graph is built later. */
@@ -372,6 +377,8 @@ export class PianoEngine implements AudioEngine, RhythmAudio {
     if (id === 'grand' || /^grand-v\d\d$/.test(id)) return { rate: T.rate, tail: T.grandTail, mono: T.monoGrand };
     if (id.startsWith('grand-')) return { rate: T.rate, tail: T.bandTail, mono: T.monoRelease };
     if (id === 'drums-jazz' || id === 'bass-pizz' || id === 'bass') return { rate: T.rate, tail: T.bandTail, mono: T.monoBand };
+    // the recorded strings: a sustained note is 8 s and is re-bowed (planBows), so a tier may keep less of it
+    if (id.startsWith('str-')) return { rate: T.rate, tail: id.endsWith('-sus') ? T.stringTail : T.bandTail, mono: T.monoBand };
     return { rate: T.rate, tail: Infinity, mono: false };
   }
   private decoders = new Map<number, BaseAudioContext>();
@@ -916,6 +923,104 @@ export class PianoEngine implements AudioEngine, RhythmAudio {
     const vc: Voice = { out, oscs: [src], end: stopAt };
     this.voices.add(vc);
     src.onended = () => {
+      this.voices.delete(vc);
+      out.disconnect();
+    };
+    return true;
+  }
+
+  /** Load a recorded string set (violins, violas, cellos or double bass; sustained, spiccato or pizzicato) on demand. */
+  loadStrings(inst: StringInst, art: StringArt): Promise<boolean> {
+    return this.loadStems(stringSetId(inst, art));
+  }
+
+  /** A string set is decoded and can sound now. */
+  stringsReady(inst: StringInst, art: StringArt): boolean {
+    return this.stems.has(stringSetId(inst, art));
+  }
+
+  /**
+   * One recorded string note: the dynamic layer from the velocity, the nearest recorded note re-tuned by its measured
+   * pitch (never stretched past MAX_STRETCH), an alternate recording never the same twice in a row, the level along a
+   * line through the layers' measured loudness. The sound is started early by its measured attack, so that it has most
+   * of its loudness on `start` (a bowed note starts slowly); a sustained note is re-bowed at least every `bar` seconds
+   * and whenever the recording runs out, each new bow cross-faded; at the note's end the string is damped.
+   * False (and the set is asked for) when it is not loaded, or the note is out of its range.
+   */
+  playString(inst: StringInst, art: StringArt, midi: number, v: number, start: number, dur: number, o: { bar?: number } = {}): boolean {
+    const ctx = this.ctx;
+    const id = stringSetId(inst, art);
+    const set = this.info[id] as unknown as StringSetInfo | undefined;
+    const bufs = this.stems.get(id);
+    if (!ctx || !set?.layers || !bufs) {
+      void this.loadStems(id);
+      return false;
+    }
+    this.touch(id);
+    // the layer for the velocity; the other one when it has no note near enough
+    const want = layerOf(v, set.layers.length);
+    const order = [want, ...set.layers.map((_, k) => k).filter((k) => k !== want)];
+    let li = -1;
+    let k = 0;
+    for (const c of order) {
+      const n = nearestNote(set.layers[c], midi);
+      if (n.dist <= MAX_STRETCH[art]) {
+        li = c;
+        k = n.i;
+        break;
+      }
+    }
+    if (li < 0) return false;
+    const layer = set.layers[li];
+    const note = layer.notes[k];
+    const take = this.rr.pick(`${id}:${layer.dyn}:${note}`, layer.rr);
+    const buf = bufs.get(stringStem(layer.dyn, note, take + 1)) ?? bufs.get(stringStem(layer.dyn, note, 1));
+    if (!buf) return false;
+    const rate = stringRate(midi, note, layer.cents[k]);
+    const attack = layer.attack[k] / rate;
+    const length = buf.duration / rate;
+    const rel = STRING_RELEASE[art];
+    const held = Math.max(dur, 0.05);
+    const xfade = 0.12;
+    const bows = art === 'sus' ? planBows(held, { length, attack, rebow: o.bar, xfade }) : [{ at: -attack, offset: 0, fadeIn: 0 }];
+    const out = ctx.createGain();
+    const peak = layerGain(v, set.layers.map((l) => l.db), li) * STRING_TRIM;
+    out.gain.setValueAtTime(peak, Math.max(ctx.currentTime, start - attack));
+    out.gain.setTargetAtTime(0, start + held, rel / 3); // the string is damped
+    out.connect(this.stringBus);
+    const stopAt = start + held + rel * 2;
+    const srcs: AudioBufferSourceNode[] = [];
+    const curve = (n: number, up: boolean) => Float32Array.from({ length: n }, (_, j) => (up ? Math.sin : Math.cos)((j / (n - 1)) * Math.PI * 0.5));
+    bows.forEach((b, n) => {
+      let t0 = start + b.at;
+      let offset = b.offset; // seconds into the recording as it sounds (the buffer's own seconds are offset × rate)
+      if (t0 < ctx.currentTime) {
+        // late (the note was asked for with less than its attack to spare): join the recording where it would be now
+        offset += ctx.currentTime - t0;
+        t0 = ctx.currentTime;
+      }
+      const from = offset * rate;
+      if (from >= buf.duration - 0.05) return;
+      const src = ctx.createBufferSource();
+      src.buffer = buf;
+      src.playbackRate.value = rate;
+      const env = ctx.createGain();
+      if (b.fadeIn > 0) env.gain.setValueCurveAtTime(curve(16, true), t0, b.fadeIn);
+      const next = bows[n + 1];
+      const endAt = next ? start + next.at + xfade : stopAt;
+      if (next) env.gain.setValueCurveAtTime(curve(16, false), start + next.at, xfade);
+      src.connect(env).connect(out);
+      src.start(t0, from);
+      src.stop(Math.min(endAt, t0 + (buf.duration - from) / rate) + 0.02);
+      srcs.push(src);
+    });
+    if (!srcs.length) {
+      out.disconnect();
+      return false;
+    }
+    const vc: Voice = { out, oscs: srcs, end: stopAt };
+    this.voices.add(vc);
+    srcs[srcs.length - 1].onended = () => {
       this.voices.delete(vc);
       out.disconnect();
     };
@@ -1512,6 +1617,9 @@ export class PianoEngine implements AudioEngine, RhythmAudio {
     this.bassBus = ctx.createGain();
     this.bassBus.gain.value = 0.75;
     this.bassBus.connect(this.strips.bass!.input);
+    this.stringBus = ctx.createGain();
+    this.stringBus.gain.value = 0.75;
+    this.stringBus.connect(this.strips.bass!.input);
 
     this.percBus = ctx.createGain();
     this.percBus.gain.value = 0.85;

@@ -29,6 +29,8 @@ export interface TierSpec {
   bandTail: number;
   /** Fold the band's stereo samples (the drums) to mono. */
   monoBand: boolean;
+  /** Longest sustained string note kept (s); the player re-bows a note when its recording runs out. */
+  stringTail: number;
   /** Decode rate (Hz); null = the playing context's rate (48 kHz). */
   rate: number | null;
   /** Decoded memory this tier may hold (MB); past it, idle sets are let go and new ones refused. */
@@ -47,12 +49,12 @@ export interface TierSpec {
  */
 export const TIERS: Record<SoundTier, TierSpec> = {
   // 4 layers: pp, mp, mf, f (lowest velocities 35, 57, 81, 105)
-  lite: { grandLayers: [2, 7, 10, 13], grandTail: 4, monoGrand: true, releaseRes: false, monoRelease: true, bandTail: 2.5, monoBand: true, rate: 32000, budgetMB: 150, preloadBand: false, idleMs: 2 * 60_000 },
+  lite: { grandLayers: [2, 7, 10, 13], grandTail: 4, monoGrand: true, releaseRes: false, monoRelease: true, bandTail: 2.5, monoBand: true, stringTail: 4, rate: 32000, budgetMB: 150, preloadBand: false, idleMs: 2 * 60_000 },
   // 5 layers (35, 51, 73, 89, 113): the everyday velocity 0.75 (= 95) gets its own layer; 6 s tails
-  standard: { grandLayers: [2, 6, 9, 11, 14], grandTail: 6, monoGrand: false, releaseRes: true, monoRelease: true, bandTail: 3.5, monoBand: true, rate: 32000, budgetMB: 300, preloadBand: false, idleMs: 4 * 60_000 },
+  standard: { grandLayers: [2, 6, 9, 11, 14], grandTail: 6, monoGrand: false, releaseRes: true, monoRelease: true, bandTail: 3.5, monoBand: true, stringTail: 6, rate: 32000, budgetMB: 300, preloadBand: false, idleMs: 4 * 60_000 },
   // the full library, as before: 16 layers, full tails, 48 kHz, stereo. The 16-layer grand alone is ~1.23 GB, so the
   // cap sits above it (the report's "≤ 1 GB" needs shared tails or Int16 voices — Phase 4).
-  studio: { grandLayers: null, grandTail: Infinity, monoGrand: false, releaseRes: true, monoRelease: false, bandTail: Infinity, monoBand: false, rate: null, budgetMB: 1600, preloadBand: true, idleMs: 20 * 60_000 },
+  studio: { grandLayers: null, grandTail: Infinity, monoGrand: false, releaseRes: true, monoRelease: false, bandTail: Infinity, monoBand: false, stringTail: Infinity, rate: null, budgetMB: 1600, preloadBand: true, idleMs: 20 * 60_000 },
 };
 
 /** What the browser tells us about the device (all optional: Safari exposes little). */
