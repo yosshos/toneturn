@@ -440,7 +440,7 @@ export function AreaLine({ a, lang, onOpenGap, steps, sessions = 0, closed }: { 
   if (a.levelBar)
     return (
       <span className="sm-line sm-line-lb" data-area-level={a.level ?? ''} data-area-status={a.status}>
-        <BarHead course={a.course} bar={a.levelBar} lang={lang} end={steps ? <span className="lb-end">{<LevelSteps pts={steps} sessions={sessions} level={a.level} />}</span> : undefined} />
+        <BarHead course={a.course} bar={a.levelBar} lang={lang} state={a.unchecked ? noLevelWords(a, lang) : undefined} end={steps ? <span className="lb-end">{<LevelSteps pts={steps} sessions={sessions} level={a.level} />}</span> : undefined} />
         {a.pieceSubs ? (
           // owner 2026-12-19: Repertoire · Pieces and Repertoire · Études, one line each (no separate Études row)
           <PieceSubLines a={a} lang={lang} />
@@ -477,7 +477,7 @@ export function AreaLine({ a, lang, onOpenGap, steps, sessions = 0, closed }: { 
             <LevelName n={a.level} lang={lang} />
           </span>
         ) : (
-          <small className="sm-state">{a.status === 'not-started' ? (lang === 'he' ? 'עוד לא התחיל' : 'Not started') : st}</small>
+          <small className="sm-state">{a.status === 'not-started' ? (a.unchecked ? noLevelWords(a, lang) : lang === 'he' ? 'עוד לא התחיל' : 'Not started') : st}</small>
         )}
       </span>
       {drawn !== null && b && <Bar value={Math.min(BAR_DRAW_MAX, drawn)} label={lw('nextLevel', lang, { n: b.next })} />}
@@ -527,7 +527,7 @@ export function strongestArea(areas: AreaRow[]): AreaRow | null {
 }
 
 /** A started area with no level yet: what is already there, never an empty "Started" (owner 2026-12-08). */
-export function startedWords(a: Pick<AreaRow, 'status' | 'interim' | 'passed' | 'waiting'> & Partial<Pick<AreaRow, 'rep' | 'fresh' | 'round' | 'area'>>, lang: Lang): string {
+export function startedWords(a: Pick<AreaRow, 'status' | 'interim' | 'passed' | 'waiting' | 'unchecked'> & Partial<Pick<AreaRow, 'rep' | 'fresh' | 'round' | 'area'>>, lang: Lang): string {
   if (a.status !== 'started' || a.interim) return noLevelWords(a, lang);
   const he = lang === 'he';
   // §4.2 a first level waiting for its round says so (the evidence line under it counted toward a level already reached)
@@ -539,7 +539,7 @@ export function startedWords(a: Pick<AreaRow, 'status' | 'interim' | 'passed' | 
     if (r.learned) out.push(he ? `${r.learned} ${r.learned === 1 ? 'יצירה נלמדה' : 'יצירות נלמדו'}` : `${r.learned} ${r.learned === 1 ? 'piece' : 'pieces'} learned`);
     if (r.learning) out.push(he ? `לומדים ${r.learning === 1 ? 'יצירה אחת' : `${countNoun(r.learning, 'יצירות', 'he')}`}` : `Learning ${r.learning} ${r.learning === 1 ? 'piece' : 'pieces'}`);
     if (r.refresh) out.push(he ? `${r.refresh} מוכנות לרענון` : `${r.refresh} ready for a refresh`);
-    if (out.length) return out.join(' · ');
+    if (out.length) return [...(a.unchecked ? [noLevelWords(a, lang)] : []), ...out].join(' · ');
   }
   // SPEC-AREA-MEASURE §3.4: By ear counts phrases played back on first hearing, the same rule
   // (once an exercise has passed, the passed count below says more than the attempt count)

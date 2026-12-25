@@ -149,6 +149,22 @@ export function majorityLevel(levels: (number | null)[], nAlso?: number, top = L
   return null;
 }
 
+/**
+ * The course level a level test gives (display only, never a level reached; owner 2026-12-22): the majority over the areas' working
+ * levels. Owner 2026-12-25: an area not checked, with no level of its own, stands outside it (Repertoire is never tested and only
+ * pulled it down), and a level shown never drops — so it is the higher of two counts, over every area and over the areas the test
+ * placed. An area that gets a low level of its own counts once it no longer lowers the level. While tested areas are still open
+ * only the first count is read: the test's next part could take the other back. Null: nothing was placed.
+ */
+export function coursePlacedLevel(rows: readonly { level: number | null; placed: number | null; /** A level test asks it (not Repertoire). */ tested: boolean }[], top = LEVEL_TOP): number | null {
+  if (!rows.some((r) => r.placed !== null)) return null;
+  const work = (r: { level: number | null; placed: number | null }) => (r.level === null && r.placed === null ? null : Math.max(lvOf(r.level), lvOf(r.placed)));
+  const all = majorityLevel(rows.map(work), undefined, top);
+  if (rows.some((r) => r.tested && r.placed === null && r.level === null)) return all;
+  const mine = majorityLevel(rows.filter((r) => r.placed !== null).map(work), undefined, top);
+  return all === null ? mine : mine === null ? all : Math.max(all, mine);
+}
+
 /** The course high-water (`courseHW` and `N_last`, `ax:<course>:store`, merge max on `l`). */
 export interface CourseHW {
   l: number | null;

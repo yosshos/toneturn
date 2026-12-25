@@ -22,7 +22,7 @@ import { areaFamilies, areasOf, familyOfLevelId, keepStoredPass, MOVED_LEVELS, p
 import { axisRankStageA, BLOCK_PREFIX, instrumentAreaLevel, mergePassRecords, type AxisCondition, type AxisExercise, type AxisPass, type TierChecks } from './axisRank';
 import { wasPlayed } from './drills/played';
 import { voiceExercises, voicePlayedByArea, voiceWarmPasses, type VoiceTakeLike } from './voicePasses';
-import { courseLevel, isCounted, majorityLevel, topOf, type AreaLevel, type CourseHW, type CourseLevelView, type LevelUp } from './progressModel';
+import { courseLevel, coursePlacedLevel, isCounted, majorityLevel, topOf, type AreaLevel, type CourseHW, type CourseLevelView, type LevelUp } from './progressModel';
 import { earAreaLevel, EAR_AREAS, roundOffer, type EarArea, type EarTierEntry as EngineTierEntry, type EarState, type RoundOffer } from './earLevel';
 import { EAR_TIER, roundEligible } from '../content/earTier';
 import { stageAPasses, warmEvidenceOf, type AverageRule, type AxisStore, type EarRoundStore, type EarTrialStore, type ImprovStore, type LevelUpLog } from './progressSources';
@@ -172,6 +172,8 @@ const inTime = (src: Pick<ProgressSources, 'evidenceBefore'>, p: { at: number })
 /** One row plus what the row screens need beyond `AreaLevel`. */
 export interface AreaRow extends AreaLevel {
   def: AreaDef;
+  /** A level test placed areas of the course and not this one, and it has no level of its own: "Not yet checked". */
+  unchecked?: boolean;
   /** Exercises played on the axis (facts line). */
   played: number;
   /** Exercises passed at their target (sticky Stage A records, any tier). */
@@ -210,10 +212,10 @@ export interface AreaRow extends AreaLevel {
   /** Owner 2026-12-20 (area-level-min-rule §4), the piano: the level each sub-area of this area was placed at by the level
    *  test (`placedTier[area].subs`). The sub-area's gate reads it beside its own level (practice/subGate.ts subGatesFrom). */
   placedSubs?: Partial<Record<SubId, number>>;
-  /** Owner 2026-12-22, the piano: the placement of the sub-areas the test placed only through their area (one under the
-   *  area's placed level; workingLevel.ts placedSubLevel). Never a sub-area `placedSubs` names. */
   /** The sub-areas the level test found just starting (owner 2026-12-25: one caps its area, levelTest/result.ts justCap). */
   placedJust?: string[];
+  /** Owner 2026-12-22, the piano: the placement of the sub-areas the test placed only through their area (one under the
+   *  area's placed level; workingLevel.ts placedSubLevel). Never a sub-area `placedSubs` names. */
   placedRest?: Partial<Record<SubId, number>>;
   /** Owner 2026-12-19 (docs/mock-repertoire-etudes.html): Repertoire's piece-fed sub-areas on the piano's classical track,
    *  Pieces then Études, each with its level, cells, need and whether it holds the Repertoire level yet. */
@@ -1642,6 +1644,9 @@ export function nextLevelLine<R extends Pick<AreaRow, 'level' | 'bar' | 'round' 
   return r;
 }
 
+/** An area as the course level of a level test reads it (progressModel.ts coursePlacedLevel). */
+export const testedRow = (a: Pick<AreaRow, 'level' | 'placed' | 'def'>) => ({ level: a.level, placed: a.placed, tested: !a.def.repertoire });
+
 /** Which row builder a course uses (Ear and voice have their own; every instrument shares one). */
 function rowsOf(course: CourseId): 'ear' | 'voice' | 'instrument' {
   return singsIn(course) ? 'voice' : courseProfile(course) ? 'instrument' : 'ear';
@@ -1681,12 +1686,14 @@ export function courseView(course: CourseId, src: ProgressSources): CourseViewMo
   const hw: CourseHW | null = interim ? null : stored ?? (counted.length ? { l: majorityLevel(counted.map((a) => a.level), undefined, topOf(course)), nLast: counted.length } : null);
   const level = courseLevel(areas, hw, { practised, gatedImprov: src.improvGated, top: topOf(course) });
   const ups = (src.levelUps?.levelUps(course) ?? []).filter((u) => !u.track || u.track === track);
-  const placed = hasKeySets(course) && !interim && counted.some((a) => a.placed !== null) ? majorityLevel(counted.map(areaWorking), undefined, topOf(course)) : null;
+  const placed = hasKeySets(course) && !interim ? coursePlacedLevel(counted.map(testedRow), topOf(course)) : null;
+  // (an area the test did not check says so until it has a level of its own)
+  const marked = hasKeySets(course) && counted.some((a) => a.placed !== null) ? areas.map((a) => (counted.includes(a) && a.level === null && a.placed === null ? { ...a, unchecked: true } : a)) : areas;
   const tested = counted.filter((a) => !a.def.repertoire);
   const done = tested.filter((a) => a.placed !== null).length;
   const left = tested.filter((a) => a.placed === null && a.level === null).length;
   const partial = hasKeySets(course) && !interim && done > 0 && left > 0 && (level.level ?? 0) <= 0 && (placed ?? 0) <= 0 ? { placed: done, left } : undefined;
-  return { course, areas, level, derived: !stored && !interim, interim, ...(partial ? { partial } : placed !== null && isPlacedLevel(level.level, placed) ? { placed } : {}), levelUps: ups };
+  return { course, areas: marked, level, derived: !stored && !interim, interim, ...(partial ? { partial } : placed !== null && isPlacedLevel(level.level, placed) ? { placed } : {}), levelUps: ups };
 }
 
 /** SPEC-CHART-PLAYER §4: the piano course's Comping row as the chart player reads it (its shown level and the sticky
