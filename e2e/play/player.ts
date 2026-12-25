@@ -6,7 +6,7 @@ import type { Drill } from '../../src/engine/drills/types';
 import { expTimeMs } from '../../src/engine/drills/analyze';
 import { voiceLog } from '../../src/speech/voiceLog';
 import { tts } from '../../src/ui/services';
-import { perfectLine } from '../../tests/helpers/stagePerfect';
+import { perfectLine, singingLine } from '../../tests/helpers/stagePerfect';
 
 /**
  * What to play. The hands are the owner's, measured from 246 recorded takes (11,772 notes, 2026-12-23), as three profiles:
@@ -27,6 +27,10 @@ export interface Plan {
   vel?: number;
   /** Keys let go at this share of the written length (a dry, short take: 0.3). */
   dry?: number;
+  /** An improvised line of chord tones on every beat, never a singing line (the shape rule of a stage then names it). */
+  arpeggio?: true;
+  /** Which improvised line (default: the take's number, so every take is another line); the same number is the same line again. */
+  line?: number;
 }
 /** Timing spread within a take, ms: 10th, 50th and 90th percentile over the takes. */
 const SPREAD: Record<'clean' | 'rough' | 'broken', [number, number, number]> = { clean: [11, 15.4, 23], rough: [15, 18.9, 28], broken: [17, 32, 100] };
@@ -345,7 +349,7 @@ export const sdOf = (x: number[]) => {
   return Math.sqrt(x.reduce((a, b) => a + (b - m) ** 2, 0) / Math.max(1, x.length));
 };
 /** The notes a learner plays in this take: the written ones, and an improvised line where the take leaves it to the player. */
-function wanted(t: Take): { ev: Ev[]; improvised: boolean } {
+function wanted(t: Take, plan: Plan): { ev: Ev[]; improvised: boolean } {
   const written = t.notes.map((n) => ({ beat: n.beat, dur: n.dur, pitch: n.pitch, hand: n.hand }));
   const d = drillOf(t.itemId);
   if (!d?.goal.improv?.spans?.length) return { ev: written, improvised: false };
@@ -353,7 +357,9 @@ function wanted(t: Take): { ev: Ev[]; improvised: boolean } {
   const bar = (b: number) => Math.floor(b / d.meter + 1e-6);
   // ("a bar of rest between phrases": three bars played, one silent — more silence is judged thin, stageMeasure restBars)
   const breathe = (d.goal.improv.cards as readonly string[]).includes('rest-bar');
-  const line = perfectLine(d).filter((n) => (!rest || bar(n.beat) % (rest.play + rest.rest) < rest.play) && (!breathe || bar(n.beat) % 4 !== 3));
+  // (a stage with the line rule asks for a singing line, and every take of a step is another line: the app compares it with the last ten clean ones)
+  const base = d.goal.stage?.line && !d.goal.improv.today && !plan.arpeggio ? singingLine(d, plan.line ?? t.id) : perfectLine(d, { v: plan.line ?? t.id });
+  const line = base.filter((n) => (!rest || bar(n.beat) % (rest.play + rest.rest) < rest.play) && (!breathe || bar(n.beat) % 4 !== 3));
   // (a motif to develop: it comes back as it was given in the learner's bars of its own chord, whatever its notes are)
   const motif = d.goal.stage?.motif;
   if (motif?.length) {
@@ -446,7 +452,7 @@ export async function playTake(plan: Plan, begun = false): Promise<Played> {
   const r = source((plan.seed ?? 264) * 1009 + t.id * 7919);
   const dr = drillOf(t.itemId);
   const title = dr ? `${plain(dr.title.en)} [${dr.keySig ?? '-'}]` : '';
-  const { ev, improvised } = wanted(t);
+  const { ev, improvised } = wanted(t, plan);
   // (`begun`: the take started on its first notes, they are played already)
   const beats = [...new Set(ev.map((e) => e.beat))].sort((x, y) => x - y).slice(begun ? 1 : 0);
   const wrongAt = mistakes(r, beats.length, plan);

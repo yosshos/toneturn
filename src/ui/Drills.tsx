@@ -54,6 +54,7 @@ import { passKept, taskSentence } from '../engine/improv/stageTask';
 import { axisDrill, pickedRulesDrill, plainStageDrill, type ConId } from '../engine/drills/variationAxes';
 import { withCloser } from '../engine/improv/closer';
 import { logStageShadow } from '../storage/stageShadow';
+import { keepCleanLine } from '../storage/stageLines';
 import { diagTraceOf, patchTrace, recordDiagTrace, recordTrace, withDiagTrace, withLabel, type DiagTrace } from '../storage/takeTraces';
 import { labelAllowed, orderQuestions, poolable, rubatoOnlyDone, stampLate } from './diagPolicy';
 import { ASKS_PER_SESSION, clickBpmOf, diagnose, withDiag, type DiagResult, type DiagSite } from '../engine/diagnose';
@@ -3850,6 +3851,8 @@ function DrillRun({ onMode, subW, lang, ds, cal, queue, start, items, onTake, on
     if (whole && sk.recordTakeAnalysis) void recordTakeAnalysis(drill, m, bpm, own).then(() => refreshProfile(undefined, undefined, { ...items, ...local.current })).catch(() => {});
     // B2 / B3 (shadow): an improvisation stage's new measures, logged for the 2027-01-08 review; they never touch the verdict
     if (sk.recordTakeAnalysis && m.stage && drill.goal.stage) logStageShadow(stageShadowRecord(m.stage, drill.goal.stage, m.bpm || bpm, m.verdict, new Date().toISOString(), m.captured));
+    // the improvisation novelty check's memory: a clean take's line joins its step's last ten (storage/stageLines.ts), so the same line again is practice only
+    if (whole && sk.recordTakeAnalysis && m.stage && drill.goal.stage) keepCleanLine(drill, m.verdict, m.bpm || bpm, _played);
     // SPEC-SOLO-PIANO §5.2 (shadow): the two-role independence check of a Solo take, logged for the 2027-01-08 review with
     // the `solo:` record it would write; it never touches the verdict
     if (sk.recordTakeAnalysis && m.indep) {

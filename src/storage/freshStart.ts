@@ -47,6 +47,8 @@ const PROGRESS_KEYS = [
   'toneturn.drillDirty.v1', 'toneturn.drillPulled.v1',
   // the practice-activity records and their outbox (storage/activity.ts; records before the cutoff never come back)
   'toneturn.activity.v1',
+  // the improvisation novelty check's last clean lines per step (storage/stageLines.ts; device only)
+  'toneturn.stageLines.v1',
 ];
 
 export function keepOnly(s: Partial<Settings> | null | undefined): Partial<Settings> {

@@ -38,7 +38,7 @@ import { neckOf, specOnNeck } from '../registry/owner';
 import type { InstrumentProfile } from '../registry';
 import { twoHandsOn } from '../registry';
 import { lickBeats, lickById } from '../licks';
-import { capturedNotes, insidePcs, measureStage, poolKindOf, restMarked, stageFactors, stageLine, type StageGoal } from '../improv/stageMeasure';
+import { capturedNotes, insidePcs, measureStage, poolKindOf, restMarked, stageFactors, stageLine, type LineRef, type StageGoal } from '../improv/stageMeasure';
 import { lhAccomp } from '../improv/lhAccomp';
 import { ownComp } from '../improv/ownComp';
 import { servesLeftHand } from './handsServed';
@@ -774,7 +774,7 @@ const SWUNG_SD = 0.09;
 /** …and what is left of the long eighth once its own scatter is taken off. */
 const SWUNG_SURE = 0.575;
 const VERDICT_RANK = { not: 0, almost: 1, clean: 2 } as const;
-export type AnalyzeOpts = { /** Graded once more as swung (analyzeTake's own). */ swungRegrade?: boolean; /** A take of the level test. */ test?: boolean; /** The top voice is advice here, no measure (analyzeTake sets it: verdict/topVoice.ts). */ topAdvice?: boolean; /** The exercise's level (takeMode.ts gradedLevelOf): Levels 0-3 have room in time (verdict/levelLimits.ts). */ level?: number | null; /** …that room, on the second grading (analyzeTake sets it). */ room?: LevelLimits; thresholds?: { cv: number; sd: number }; mic?: boolean; voice?: boolean; /** Untimed take: notes only (voice leading: each voicing when ready). */ rubato?: boolean; /** MEASUREMENT-AUDIT G6: the take's CC64 events (any MIDI take); pedal drills are graded on them. */ pedal?: PedalEvent[]; /** G13: the take's CC67 (soft pedal) events. */ softPedal?: PedalEvent[]; /** The piano by microphone: the take's energy (micTouch.ts). */ frames?: EnvFrame[]; /** Internal (owner 2026-12-22): the learner's own comping has left the take. */ compOut?: boolean; /** Internal: the octave-only re-grade (no second one inside it). */ octaveRegrade?: boolean; /** Internal (owner 2026-12-20): graded again with a dotted item's pairs as played (the share of the pair the second onset fell at): the ratio-only re-grade. */ pairRatio?: number; /** Internal: graded again with the take's steady offset removed (steadyOffset). */ offsetDone?: boolean; /** Internal (SPEC-VARIATION-STEPS §10.5 guard 1): the take's notes unshifted, the route's stored delay added back — the time-feel cards read only these. */ rawPlayed?: PlayedNote[]; /** SPEC-REPERTOIRE-READING §2.8: the keyboard's velocity map (velMap.ts); a score's dynamics by contrast on it. */ velMap?: readonly number[] | null; /** Owner 2026-12-21 (the cursor lagging on a long piece): the live marks' tick, which reads only the per-note results (liveGrade). The touch layer (dynamics, chords, pedal, lengths: 8 of 14 ms on a 76-bar run, every 120 ms) is not measured, so the metrics are NOT a verdict: never record or show them. */ live?: boolean };
+export type AnalyzeOpts = { /** Graded once more as swung (analyzeTake's own). */ swungRegrade?: boolean; /** A take of the level test. */ test?: boolean; /** The top voice is advice here, no measure (analyzeTake sets it: verdict/topVoice.ts). */ topAdvice?: boolean; /** The exercise's level (takeMode.ts gradedLevelOf): Levels 0-3 have room in time (verdict/levelLimits.ts). */ level?: number | null; /** …that room, on the second grading (analyzeTake sets it). */ room?: LevelLimits; thresholds?: { cv: number; sd: number }; mic?: boolean; voice?: boolean; /** Untimed take: notes only (voice leading: each voicing when ready). */ rubato?: boolean; /** MEASUREMENT-AUDIT G6: the take's CC64 events (any MIDI take); pedal drills are graded on them. */ pedal?: PedalEvent[]; /** G13: the take's CC67 (soft pedal) events. */ softPedal?: PedalEvent[]; /** The piano by microphone: the take's energy (micTouch.ts). */ frames?: EnvFrame[]; /** Internal (owner 2026-12-22): the learner's own comping has left the take. */ compOut?: boolean; /** Internal: the octave-only re-grade (no second one inside it). */ octaveRegrade?: boolean; /** Internal (owner 2026-12-20): graded again with a dotted item's pairs as played (the share of the pair the second onset fell at): the ratio-only re-grade. */ pairRatio?: number; /** Internal: graded again with the take's steady offset removed (steadyOffset). */ offsetDone?: boolean; /** Internal (SPEC-VARIATION-STEPS §10.5 guard 1): the take's notes unshifted, the route's stored delay added back — the time-feel cards read only these. */ rawPlayed?: PlayedNote[]; /** SPEC-REPERTOIRE-READING §2.8: the keyboard's velocity map (velMap.ts); a score's dynamics by contrast on it. */ velMap?: readonly number[] | null; /** An improvisation stage's novelty check: the step's last clean lines (storage/stageLines.ts), newest last; absent or empty = no history, nothing to compare. */ lines?: readonly LineRef[]; /** Owner 2026-12-21 (the cursor lagging on a long piece): the live marks' tick, which reads only the per-note results (liveGrade). The touch layer (dynamics, chords, pedal, lengths: 8 of 14 ms on a 76-bar run, every 120 ms) is not measured, so the metrics are NOT a verdict: never record or show them. */ live?: boolean };
 
 /**
  * Grade one take (the one grader of drills, the piece coach, licks and guitar). Owner 2026-12-13 (G♭ session: every take a
@@ -1540,7 +1540,7 @@ function analyzeTakeCore(drill: Drill, bpm: number, played0: PlayedNote[], cal: 
   }
   // SPEC-PRACTICE-BY-SUBAREA §5.2 (B5): an improvisation stage's measures — what was played against the target
   const stageM = goal.stage
-    ? measureStage(goal.stage, bpm, played0, drill.meter || 4, goal.improv?.licks, { ...(cal ? { velBand: { p: velocityBand('p', cal), f: velocityBand('f', cal) } } : {}), ...(opts.rawPlayed ? { rawPlayed: opts.rawPlayed } : {}), lick: todayLickSpans(drill, bpm, played0) })
+    ? measureStage(opts.lines?.length && !goal.stage.refs ? { ...goal.stage, refs: [...opts.lines] } : goal.stage, bpm, played0, drill.meter || 4, goal.improv?.licks, { ...(cal ? { velBand: { p: velocityBand('p', cal), f: velocityBand('f', cal) } } : {}), ...(opts.rawPlayed ? { rawPlayed: opts.rawPlayed } : {}), lick: todayLickSpans(drill, bpm, played0) })
     : null;
   if (stageM && goal.stage) for (const f of stageFactors(stageM, goal.stage, bpm)) F.push(f);
   // SPEC-FOCUS-NOTES: the mode asked or shown over each chord of an improvisation (a chord-tone pool shows no mode)
@@ -1662,6 +1662,8 @@ function analyzeTakeCore(drill: Drill, bpm: number, played0: PlayedNote[], cal: 
   const worst = F.reduce<Factor | null>((a, b) => (!a || b.sev > a.sev ? b : a), null);
   // THE verdict (verdict/bar.ts): the notes right, the worst other measure; a stop or a missed key note keeps it from clean
   const verdict: Verdict = verdictOf({ right: accuracy, errors, worst: worst?.sev ?? 0, faults: hesitations + key.faults });
+  // A5 M1 / M9: the shape of the line, or the same line again, is the take's only fault (the notes right, every other measure and rule within its limit): slower is no cure
+  const lineOnly = verdict !== 'clean' && !!stageM && clean && wrong === 0 && missing === 0 && hesitations === 0 && F.some((f) => f.sev > 1 && (f.id === 'shape' || f.id === 'novelty')) && F.every((f) => f.sev <= 1 || f.id === 'shape' || f.id === 'novelty');
   // the line of the notes, when they are what kept the take from clean: the closest name for the errors
   const noteWhy = clean ? null : gathered.reduce<Factor | null>((a, b) => (!a || b.sev > a.sev ? b : a), noteF);
   const led = noteWhy && !(worst && worst.sev > Math.max(1, noteWhy.sev)) ? noteWhy : worst;
@@ -1873,6 +1875,7 @@ function analyzeTakeCore(drill: Drill, bpm: number, played0: PlayedNote[], cal: 
     ...(slip ? { slip: true as const } : {}),
     ...(topAdvice && verdict === 'clean' ? { advice: TOP_ADVICE } : {}),
     ...(playRestMiss && verdict !== 'clean' ? { playRestMiss: true as const } : {}),
+    ...(lineOnly ? { lineOnly: true as const } : {}),
     ...(oneHand ? { oneHand } : {}),
     // SPEC-CLIMB-SYNC §9.2a: the worst non-note factor (tempoRule missGrade sizes the drop by it and by the notes right)
     worst: Math.round(Math.max(worst?.sev ?? 0, looseSev) * 100) / 100,

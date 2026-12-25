@@ -9,6 +9,10 @@
 // then the same day, owner: a chord of the key takes the scale of its degree, tests/keyScales.test.ts. The lines here are made from the
 // scales, so 20 takes over plain triads and minor-key Vs play other notes; no measure, share or severity changed;
 // then natural minor over the tonic minor chord at Levels 0-3: 2 takes, the same verdicts, other notes in the line).
+// Re-recorded 2026-12-25 (the four faults of the shared engine, tests/improvEngineFaults.test.ts): the singing line (A5 M1) is a new factor of
+// the stages from Level 1 that judge it. Of 810 takes 49 changed, each only by that factor added (47 'sparse' takes, chord tones in quarters:
+// 23 clean -> not, 6 clean -> almost, 1 almost -> not, 17 not -> not; and two more not -> not, 6g@7 'good' and 'rush'); no other factor, no verdict of any
+// other cause moved.
 import { describe, expect, it } from 'vitest';
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { STAGES, stageRunsIn } from '../src/engine/improv/stageLadder';

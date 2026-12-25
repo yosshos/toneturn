@@ -8,7 +8,7 @@ import { notesClean } from '../verdict/bar';
 import type { Drill, TakeMetrics } from '../drills/types';
 import { RULE_CARDS, cardNeed } from '../ruleCards';
 import { MODES_NAMED_FROM } from './stageLadder';
-import { STAGE_LIMITS, constraintName, poolKindOf, restsAllowed, stageFactors, type StageFactorId, type StageGoal } from './stageMeasure';
+import { STAGE_LIMITS, constraintName, poolKindOf, restsAllowed, scoredTake, stageFactors, stageLineKey, type StageFactorId, type StageGoal } from './stageMeasure';
 import { lhStepName, lhStepRhythm, PIANO_LH } from './lhRung';
 import { countNoun } from '../plural';
 import { NOTE_NAMES } from '../keyNames';
@@ -189,8 +189,11 @@ export function passLines(d: Drill): PassLine[] {
     const p = d.goal.phrase.pass;
     add('phrase', p.includes('monotonous') ? T('phrases of 3 notes or more', 'משפטים של 3 צלילים ומעלה') : p.includes('organized') ? T('phrases with rests between them', 'משפטים עם הפסקות ביניהם') : T('phrases of different lengths that start in different places', 'משפטים באורכים שונים שמתחילים במקומות שונים'));
   }
+  if (g.line === 'steps' && scoredTake(g, d.meter || 4)) add('shape', T('a singing line: most moves by step, a big leap answered by a step back', 'קו שר: רוב המהלכים בצעדים, וקפיצה גדולה נענית בצעד חזרה'));
+  if (g.line === 'figure' && scoredTake(g, d.meter || 4)) add('shape', T('one figure, the same rhythm and shape on each chord', 'דמות אחת, אותו קצב ואותה צורה על כל אקורד'));
   if (has('endsCt')) add('ends', T('end on a note of the last chord', 'סיימו על צליל של האקורד האחרון'));
-  if (g.refs?.length) add('novelty', T('not a line you played before', 'לא קו שכבר ניגנתם'));
+  // (a standing condition of a take that counts: with no clean take before it, it is trivially kept)
+  if (stageLineKey(d) && scoredTake(g, d.meter || 4)) add('novelty', T('not a line you played before', 'לא קו שכבר ניגנתם'));
   add('time', T('in time with the click', 'בקצב של המטרונום'), ['tempo', 'steady']);
   return out;
 }

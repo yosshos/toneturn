@@ -5,7 +5,7 @@ import { declaredModes } from '../src/engine/drills/channel';
 import { describe, expect, it } from 'vitest';
 import { STAGES, ladderOf, stageOfStep, stageRunsIn, cardsFor } from '../src/engine/improv/stageLadder';
 import { chordSym, genImprovStage, improvStageFamily, stageForm, unseenChart, stream, degreeWalk } from '../src/engine/improv/stageGen';
-import { measureStage, stageFactors, stageChips, sharedShare, STAGE_LIMITS } from '../src/engine/improv/stageMeasure';
+import { measureStage, stageFactors, stageChips, sharedShare, stageLineRef, STAGE_LIMITS } from '../src/engine/improv/stageMeasure';
 import { analyzeTake, expTimeMs } from '../src/engine/drills/analyze';
 import { RULE_CARDS } from '../src/engine/ruleCards';
 import type { Drill, DrillSpec, PlayedNote } from '../src/engine/drills/types';
@@ -304,10 +304,11 @@ describe('the measures on synthetic takes', () => {
   it('novelty: a line equal to a reference is named (a memorised line is practice only)', () => {
     const d = genImprovStage(spec(idx('3d'), 0, false));
     const line = goodLine(d, bpm, { swing: true });
-    const g = { ...d.goal.stage!, refs: [line.map((n) => n.pitch)] };
+    const g = { ...d.goal.stage!, refs: [stageLineRef(d.goal.stage!, bpm, line)] };
     const m = measureStage(g, bpm, line, 4);
     expect(m.novelty!).toBeGreaterThanOrEqual(STAGE_LIMITS.novelty);
     expect(stageFactors(m, g, bpm).some((x) => /the same as a line you played before/.test(x.en))).toBe(true);
+    // (the chorus variety check still reads shapes: a line moved a fifth is the same shape)
     expect(sharedShare([60, 62, 64, 65, 67], [70, 72, 74, 75, 77])).toBe(1);
   });
   it('analyzeTake: the stage measures ride on the take, a good line with the written LH is clean, rushing is not', () => {

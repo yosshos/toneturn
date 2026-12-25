@@ -28,6 +28,7 @@ import { useDemoProgress, useDemoSounding } from './demoStore';
 import { callSound, REPLAY_SLOW } from '../engine/drills/phraseDrills';
 import { midi } from '../speech/midi';
 import { noteVelocities, velMapFor } from '../storage/velMap';
+import { stageLinesOf } from '../storage/stageLines';
 import { COMPUTER_KEYS_NAME } from '../speech/computerKeys';
 import { connectKeyboard, InputSourceChip, MidiGuardLine, useInputDecision } from './InputSource';
 import { inputSource, inputState, watchMidiLoss } from '../speech/inputSource';
@@ -1269,7 +1270,7 @@ export function DrillTake({ stops, line, drill: drillIn, bpm, lang, onDone, onBe
       const kb0 = !pianoMicTake && !drill.sung ? (midi.opts.only ?? midi.devices[0] ?? null) : null;
       const kb = kb0 && kb0 !== COMPUTER_KEYS_NAME ? kb0 : null;
       const velMap = kb ? velMapFor(kb) : null;
-      return { played, kb, keys: true, grade: (d) => analyzeTake(d, bpm, played, cal, { level, test, mic: pianoMicTake || !!drill.sung, voice: !!drill.sung, ...(!pianoMicTake ? { pedal, softPedal } : {}), ...(pianoMicTake && !drill.sung && frames.length ? { frames: frames.map((f) => ({ t: f.t, rms: f.rms })) } : {}), ...(velMap ? { velMap } : {}) }) };
+      return { played, kb, keys: true, grade: (d) => analyzeTake(d, bpm, played, cal, { level, test, lines: stageLinesOf(d), mic: pianoMicTake || !!drill.sung, voice: !!drill.sung, ...(!pianoMicTake ? { pedal, softPedal } : {}), ...(pianoMicTake && !drill.sung && frames.length ? { frames: frames.map((f) => ({ t: f.t, rms: f.rms })) } : {}), ...(velMap ? { velMap } : {}) }) };
     };
     setPhase('count');
     // SPEC-STOPPED-TAKES: ended before its end, the take is judged on what was played and kept (nothing yet in the count-in)

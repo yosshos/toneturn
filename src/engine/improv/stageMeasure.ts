@@ -87,8 +87,16 @@ export interface StageGoal {
   motif?: { beat: number; midi: number; dur: number }[];
   /** Targets per change for the target card (pitch classes), from the stage's cards. */
   targets?: { at: number; pcs: number[] }[];
-  /** Reference lines for the novelty check (the model and recent clean takes, as MIDI sequences). */
-  refs?: number[][];
+  /**
+   * The line rule in force on the improvised line (A5 M1, M1b; stageGen lineRuleOf): 'steps' = a singing line (most moves by step, a big
+   * leap answered by a step back); 'figure' = one figure kept in every bar (for a step whose rule is an arpeggio). Absent: none (Level 0,
+   * the vocabulary steps, a chart's block, a take under an interval, rhythm, arpeggio or lick card). Judged only in a take that counts (`scored`).
+   */
+  line?: 'steps' | 'figure';
+  /** The take's tonic (pitch class 0-11): the novelty check reads a line by the degree of each note, in any key. Absent: 0. */
+  tonic?: number;
+  /** Reference lines for the novelty check: the step's last clean takes (at most `STAGE_LIMITS.noveltyTakes`, newest last), each as `stageLineRef` leaves it. */
+  refs?: LineRef[];
   /**
    * The modes the task names or the sheet shows over the chords (docs/SPEC-FOCUS-NOTES.md; graded by verdict/keyNotes.ts
    * modeFault): absent on a Harris stage and where no mode is named.
@@ -163,6 +171,12 @@ export interface StageMeasure {
   notes: number;
   /** Chord tones on the strong beats / strong-beat notes. */
   strong: { ok: number; of: number };
+  /** The improvised bars of the take (the windows, rest bars included). */
+  bars: number;
+  /** The take counts for the line's rules (A5 M10): STAGE_LIMITS.scoredBars improvised bars or more, in answers of STAGE_LIMITS.answerBars or more (two-bar answers are practice). */
+  scored: boolean;
+  /** The singing line / one figure kept (goal.line), measured only in a take that counts; null otherwise. */
+  line: LineMeasure | null;
   /** Changes landed on a target / changes with a note (target cards only). */
   targets: { hit: number; of: number } | null;
   /** Share of the line's time inside the scale shown over each chord (0..1); worst chord by notes outside. */
@@ -199,7 +213,7 @@ export interface StageMeasure {
   motifBack: number | null;
   /** The line ends on a chord tone of the last chord. */
   endsCt: boolean | null;
-  /** Highest share of the line's 4-note patterns found in one reference line (null without references). */
+  /** The highest aligned share (`alignedShare`: notes on the same beat and degree) of the line in one of the reference lines; null without references or under 6 notes. */
   novelty: number | null;
   /** B11, SHADOW: the round's constraints and their results (absent on a plain take). */
   constraints?: ConstraintResult[];
@@ -270,9 +284,24 @@ export const STAGE_LIMITS = {
   echo: 0.7,
   answerNotes: 3,
   motifBack: 2,
-  novelty: 0.7,
+  /** M9: a take this much like one of the last `noveltyTakes` clean takes (note by note, `alignedShare`) is practice only; a line of fewer than `noveltyNotes` notes is not judged. */
+  novelty: 0.6,
+  noveltyTakes: 10,
+  noveltyNotes: 6,
   /** The longest silence (bars) before it reads as a broken line (rest bars of the stage excepted). */
   gapBars: 3,
+  /** A take counts for the line's rules (strong beats however few, the singing line) with this many improvised bars (A5 M10), in answers of `answerBars` or more; a shorter one is practice. */
+  scoredBars: 8,
+  answerBars: 4,
+  /** M1, the singing line: the share of pitch-changing moves that are a half or whole step; a leap of `leapSemis` or more (a minor 6th) is answered by a step back (one fault allowed in 8 bars); nothing over an octave; under `lineMoves` moves it is not judged. */
+  stepShare: 0.4,
+  leapSemis: 8,
+  lineMoves: 6,
+  /** M1b, one figure kept: the share of the bars (after the first, cadence bars out) that keep bar 1's rhythm, directions and chord tones; under `figureBars` such bars it is not judged. */
+  figureShare: 0.75,
+  figureBars: 3,
+  /** A last bar whose last note is held this long (beats; at most the bar) is the ending, not a thin bar (A5 §5 fault 4, M5: two beats to the end). */
+  finalLong: 2,
 } as const;
 
 /** The pitch classes that count as inside over a chord: the scale shown, and what the app itself gave over it. The one list the measure,
@@ -516,6 +545,99 @@ function topLine(ns: N[]): N[] {
   return out;
 }
 
+/** Does a take of this stage count for the line's rules (A5 M10)? 8 improvised bars or more, in answers of 4 bars or more: the two-bar answers of "Answer the phrase" and the short quick studies are practice. */
+export function scoredTake(g: Pick<StageGoal, 'windows'>, meter: number): boolean {
+  return g.windows.reduce((s, [a, z]) => s + Math.ceil((z - a - EPS) / meter), 0) >= STAGE_LIMITS.scoredBars && g.windows.every(([a, z]) => (z - a) / meter >= STAGE_LIMITS.answerBars - EPS);
+}
+/** The shape of the line (A5 M1 / M1b): for 'steps', `ok` of `of` moves are steps and `leaps` big leaps went unanswered (`allowed` forgiven); for 'figure', `ok` of `of` bars kept bar 1's figure. */
+export interface LineMeasure {
+  kind: 'steps' | 'figure';
+  ok: number;
+  of: number;
+  leaps: number;
+  allowed: number;
+}
+/**
+ * The line's shape, on the improvised line (the top note of each onset), phrase by phrase: a move links two notes of one window, the next
+ * starting within a beat of the last one ending (as the interval cards read a line, ruleCards moves). 'steps': the moves that change pitch, the
+ * share that are a half or whole step; a leap of STAGE_LIMITS.leapSemis or more is answered by a step the other way, or the three notes are
+ * chord tones of one chord; nothing over an octave. 'figure': every bar but bar 1 and the cadence bars (the last, and every 4th) keeps bar 1's
+ * onsets on the quarter-beat grid and its directions, all on chord tones.
+ */
+function lineShape(g: StageGoal, line: N[], meter: number, bars: number): LineMeasure {
+  const L = STAGE_LIMITS;
+  const winOf = (n: N) => g.windows.findIndex(([a, z]) => n.beat >= a - 0.25 && n.beat < z - 0.25 + EPS);
+  const linked = (a: N, b: N) => winOf(a) === winOf(b) && b.beat - (a.beat + a.dur) <= 1 + EPS;
+  const isCt = (n: N) => !!chordOfNote(g, n)?.cts.includes(mod12(n.midi));
+  if (g.line === 'figure') {
+    const barsOf: N[][] = [];
+    for (const [a, z] of g.windows) for (let b = a; b < z - EPS; b += meter) barsOf.push(line.filter((n) => n.beat >= b - 0.15 && n.beat < b + meter - 0.15).map((n) => ({ ...n, raw: b })));
+    const sig = (ns: N[]) => ({ on: ns.map((n) => Math.round((n.beat - n.raw) * 4)).join(), dir: ns.slice(1).map((n, i) => Math.sign(n.midi - ns[i].midi)).join() });
+    const first = barsOf[0] ?? [];
+    const f = sig(first);
+    const body = barsOf.map((ns, i) => ({ ns, i })).filter(({ i }) => i > 0 && i < barsOf.length - 1 && (i + 1) % 4 !== 0);
+    const kept = first.length >= 3 && first.every(isCt) ? body.filter(({ ns }) => { const s = sig(ns); return ns.length > 0 && s.on === f.on && s.dir === f.dir && ns.every(isCt); }).length : 0;
+    return { kind: 'figure', ok: kept, of: body.length, leaps: 0, allowed: 0 };
+  }
+  let moves = 0, steps = 0, leaps = 0;
+  line.forEach((b, i) => {
+    const a = line[i - 1];
+    if (!a || !linked(a, b)) return;
+    const d = b.midi - a.midi;
+    if (d !== 0) {
+      moves++;
+      if (Math.abs(d) <= 2) steps++;
+    }
+    if (Math.abs(d) <= L.leapSemis - 1) return;
+    if (Math.abs(d) > 12) return void leaps++;
+    const c = line[i + 1];
+    if (!c || !linked(b, c)) return;
+    const back = Math.sign(c.midi - b.midi) === -Math.sign(d) && Math.abs(c.midi - b.midi) >= 1 && Math.abs(c.midi - b.midi) <= 2;
+    const ca = chordOfNote(g, a);
+    const oneChord = !!ca && ca === chordOfNote(g, b) && ca === chordOfNote(g, c) && [a, b, c].every(isCt);
+    if (!back && !oneChord) leaps++;
+  });
+  return { kind: 'steps', ok: steps, of: moves, leaps, allowed: Math.floor(bars / 8) };
+}
+
+/**
+ * One line as the novelty check reads it (docs/research/classical-2026-12-25 ANSWER-5 M9): every note a pair, its place on a
+ * quarter-beat grid from the take's first beat and its pitch above the take's tonic (the tonic nearest middle C, octave kept), so
+ * the same line in another key is the same line and a line moved off its beats is not.
+ */
+export type LineRef = readonly (readonly [number, number])[];
+/** The tonic as a MIDI note near middle C (54-65). */
+const tonicMidi = (tonic: number): number => 60 + ((mod12(tonic) + 6) % 12) - 6;
+const refOfLine = (g: Pick<StageGoal, 'tonic'>, line: readonly { beat: number; midi: number }[]): LineRef => {
+  const t = tonicMidi(g.tonic ?? 0);
+  return line.map((n) => [Math.round(n.beat * 4), Math.round(n.midi) - t] as const);
+};
+/**
+ * The step a take's line is kept under for the novelty check (storage/stageLines.ts): the stage, in any key. None for a chart's block take (its own
+ * evidence) and a tune's Role take (the tune's own form).
+ */
+export function stageLineKey(d: Pick<Drill, 'spec' | 'goal'>): string | null {
+  const g = d.goal.stage;
+  return g && !g.block && !d.spec.tune ? `${d.spec.family}:${d.spec.option ?? 0}` : null;
+}
+/** What a clean take leaves for the novelty check of the takes after it: its improvised line, by `refOfLine`. */
+export function stageLineRef(g: StageGoal, bpm: number, played: readonly PlayedNote[]): LineRef {
+  return refOfLine(g, topLine(stageLine(g, bpm, played)));
+}
+/** How much of the longer line is in the other, note by note: the longest common run of (place, degree) pairs in order, over the longer line's length (0..1). */
+export function alignedShare(a: LineRef, b: LineRef): number {
+  if (!a.length || !b.length) return 0;
+  const key = (x: readonly [number, number]) => x[0] * 512 + (x[1] + 256);
+  const A = a.map(key), B = b.map(key);
+  let prev = new Int32Array(B.length + 1);
+  let cur = new Int32Array(B.length + 1);
+  for (let i = 1; i <= A.length; i++) {
+    for (let j = 1; j <= B.length; j++) cur[j] = A[i - 1] === B[j - 1] ? prev[j - 1] + 1 : Math.max(prev[j], cur[j - 1]);
+    [prev, cur] = [cur, prev];
+  }
+  return prev[B.length] / Math.max(A.length, B.length);
+}
+
 const grams = (ms: number[]): string[] => {
   const iv = ms.slice(1).map((m, i) => m - ms[i]);
   const out: string[] = [];
@@ -662,20 +784,24 @@ export function measureStage(g: StageGoal, bpm: number, played: readonly PlayedN
   let restLeft = restsAllowed(g, meter);
   let prevCnt = -1;
   let prevEnd0 = -1;
+  const lastEnd = g.windows.length ? g.windows[g.windows.length - 1][1] : 0;
   for (const [a, z] of g.windows) {
     if (Math.abs(a - prevEnd0) > EPS) prevCnt = -1;
     for (let b = a; b < z - EPS; b += meter) {
-      const cnt = ns.filter((n) => n.beat >= b - 0.25 && n.beat < b + meter - 0.25).length;
+      const inBar = ns.filter((n) => n.beat >= b - 0.25 && n.beat < b + meter - 0.25);
+      const cnt = inBar.length;
+      // the take's last bar may hold one long note (a held tonic): it is the ending, never a thin bar (fault 4, 2026-12-25)
+      const finalLong = b + meter >= lastEnd - EPS && cnt > 0 && inBar[inBar.length - 1].dur >= Math.min(STAGE_LIMITS.finalLong, meter) - EPS;
       // a rest bar: fully silent, right after a phrase (a bar with notes), within the 1-in-4 allowance
       const rest = cnt === 0 && cnt < g.minPerBar && prevCnt > 0 && restLeft > 0;
       const own = opts.lick?.find((l) => l.from <= b + EPS && l.to >= b + meter - EPS);
-      const min = own ? Math.min(g.minPerBar, own.on.filter((x) => x >= b - 0.25 && x < b + meter - 0.25).length) : g.minPerBar;
+      const min = Math.min(own ? Math.min(g.minPerBar, own.on.filter((x) => x >= b - 0.25 && x < b + meter - 0.25).length) : g.minPerBar, finalLong ? 1 : Infinity);
       if (cnt < min) {
         if (rest) restLeft--;
         else (thinBars++, thinAt.push(Math.round(b / meter) + 1));
       }
       if (rest) restStarts.push(b);
-      else if (cnt < shadowMin) thinShadow++;
+      else if (cnt < (finalLong ? Math.min(shadowMin, 1) : shadowMin)) thinShadow++;
       prevCnt = cnt;
     }
     prevEnd0 = z;
@@ -833,10 +959,16 @@ export function measureStage(g: StageGoal, bpm: number, played: readonly PlayedN
     const c = chordOfNote(g, last);
     endsCt = !!c && c.cts.includes(mod12(last.midi));
   }
-  const novelty = g.refs?.length ? Math.max(...g.refs.map((r) => sharedShare(line.map((n) => n.midi), r))) : null;
+  // novelty (M9): against each of the step's last ten clean takes, note by note on the same beat and degree; judged in a take that counts, and a line under six notes is not judged alone (M10)
+  const scored = scoredTake(g, meter);
+  const mine = scored && line.length >= STAGE_LIMITS.noveltyNotes ? refOfLine(g, line) : null;
+  const novelty = mine && g.refs?.length ? Math.max(...g.refs.slice(-STAGE_LIMITS.noveltyTakes).map((r) => alignedShare(mine, r))) : null;
   return {
     notes: ns.length,
     strong: { ok: sOk, of: sOf },
+    bars: allBars,
+    scored,
+    line: g.line && scored ? lineShape(g, line, meter, allBars) : null,
     targets,
     inScale: dur ? ok / dur : 0,
     worstChord,
@@ -863,7 +995,7 @@ export function measureStage(g: StageGoal, bpm: number, played: readonly PlayedN
 
 /** A take factor (analyze.ts Factor): severity ≥ 1 keeps the take from clean; `aim` = the target. */
 /** The stage's own measures that can keep a take from clean (stageFactors), by name. */
-export type StageFactorId = 'notes' | 'scale' | 'strong' | 'thin' | 'gap' | 'tempo' | 'steady' | 'feel' | 'variety' | 'cont' | 'answers' | 'motif' | 'ends' | 'novelty';
+export type StageFactorId = 'notes' | 'scale' | 'strong' | 'thin' | 'gap' | 'tempo' | 'steady' | 'feel' | 'variety' | 'cont' | 'answers' | 'motif' | 'ends' | 'novelty' | 'shape';
 export interface StageFactor {
   id: StageFactorId;
   sev: number;
@@ -893,15 +1025,17 @@ export function stageFactors(m: StageMeasure, g: StageGoal, bpm: number): StageF
     });
   }
   const strict = g.checks.includes('strongCt');
-  if ((strict || g.level >= 3) && m.strong.of >= 4) {
+  // A take of 8 improvised bars or more is judged on its strong beats however few notes land on them (A5 §5 fault 3, M10: "fewer than
+  // four" let a line that kept off the strong beats, or kept 3 wrong notes there, pass); a shorter take keeps the floor of four notes.
+  if ((strict || g.level >= 3) && (m.strong.of >= 4 || m.scored)) {
     const need = strict ? L.strongCtStrict : L.strongCt;
-    const share = m.strong.ok / m.strong.of;
+    const share = m.strong.of ? m.strong.ok / m.strong.of : 0;
     if (share < need) {
       const want = Math.ceil(need * m.strong.of);
       F.push({
         id: 'strong', sev: 1 + (need - share) * 4,
-        en: `Strong beats: ${m.strong.ok} of ${m.strong.of} chord tones, aim ${want}. Land a chord tone on each strong beat`,
-        he: `פעמות חזקות: ${m.strong.ok} מתוך ${m.strong.of} צלילי אקורד, היעד ${want}. נחתו על צליל אקורד בכל פעמה חזקה`,
+        en: m.strong.of ? `Strong beats: ${m.strong.ok} of ${m.strong.of} chord tones, aim ${want}. Land a chord tone on each strong beat` : 'Strong beats: no note on a strong beat. Land a chord tone on each strong beat',
+        he: m.strong.of ? `פעמות חזקות: ${m.strong.ok} מתוך ${m.strong.of} צלילי אקורד, היעד ${want}. נחתו על צליל אקורד בכל פעמה חזקה` : 'פעמות חזקות: אין צליל על פעמה חזקה. נחתו על צליל אקורד בכל פעמה חזקה',
         aim: { en: `${pct(need)}% chord tones`, he: `${pct(need)}% צלילי אקורד` },
       });
     }
@@ -943,6 +1077,34 @@ export function stageFactors(m: StageMeasure, g: StageGoal, bpm: number): StageF
     F.push({ id: 'motif', sev: 1.2, en: `The motif came back ${m.motifBack} time${m.motifBack === 1 ? '' : 's'}, aim ${L.motifBack}. Bring its shape or rhythm back, varied`, he: `המוטיב חזר ${m.motifBack} פעמים, היעד ${L.motifBack}. החזירו את הצורה או הקצב שלו, בווריאציה`, aim: { en: `${L.motifBack}+ times`, he: `${L.motifBack}+ פעמים` } });
   if (m.endsCt === false)
     F.push({ id: 'ends', sev: 1.1, en: 'The line ended off the chord. End on a chord tone', he: 'הקו נגמר מחוץ לאקורד. סיימו על צליל אקורד', aim: { en: 'a chord tone last', he: 'צליל אקורד בסוף' } });
+  // the shape of the line (A5 M1 / M1b): judged in a take that counts, with enough moves to say anything (M10)
+  const sh = m.line;
+  if (sh && sh.kind === 'steps' && sh.of >= L.lineMoves) {
+    const share = sh.ok / sh.of;
+    if (share < L.stepShare - EPS)
+      F.push({
+        id: 'shape', sev: 1 + (L.stepShare - share) * 4,
+        // (never a zero shown: a line of no steps says that in words)
+        en: sh.ok ? `A singing line: ${sh.ok} of ${sh.of} moves are steps, aim ${pct(L.stepShare)}%. Play steps between your chord tones` : `A singing line: none of your ${sh.of} moves is a step, aim ${pct(L.stepShare)}%. Play steps between your chord tones`,
+        he: sh.ok ? `קו שר: ${sh.ok} מתוך ${sh.of} מהלכים הם צעדים, היעד ${bdi(`${pct(L.stepShare)}%`)}. נגנו צעדים בין צלילי האקורד` : `קו שר: אף אחד מ־${sh.of} המהלכים שלכם אינו צעד, היעד ${bdi(`${pct(L.stepShare)}%`)}. נגנו צעדים בין צלילי האקורד`,
+        aim: { en: `${pct(L.stepShare)}% steps`, he: `${bdi(`${pct(L.stepShare)}%`)} צעדים` },
+      });
+    if (sh.leaps > sh.allowed)
+      F.push({
+        // (below the steps' share in severity: a line of leaps is named by its steps first)
+        id: 'shape', sev: 1 + Math.min(3, sh.leaps - sh.allowed) * 0.3,
+        en: `${sh.leaps} big leaps (a minor 6th or more) with no step back; ${sh.allowed === 1 ? '1 is' : `${sh.allowed} are`} allowed. Play a step back after a big leap`,
+        he: `${sh.leaps} קפיצות גדולות (סקסטה קטנה ומעלה) בלי צעד חזרה; ${sh.allowed === 1 ? 'מותרת אחת' : `מותרות ${sh.allowed}`}. אחרי קפיצה גדולה נגנו צעד חזרה`,
+        aim: { en: `a step back after a leap`, he: `צעד חזרה אחרי קפיצה` },
+      });
+  }
+  if (sh && sh.kind === 'figure' && sh.of >= L.figureBars && sh.ok / sh.of < L.figureShare - EPS)
+    F.push({
+      id: 'shape', sev: 1 + (L.figureShare - sh.ok / sh.of) * 4,
+      en: `One figure: ${sh.ok} of ${countNoun(sh.of, 'bars', 'en')} keep the first bar's rhythm and shape on chord tones, aim ${Math.ceil(L.figureShare * sh.of)}. Play the same figure on each chord`,
+      he: `דמות אחת: ${sh.ok} מתוך ${countNoun(sh.of, 'תיבות', 'he')} שומרות על הקצב והצורה של התיבה הראשונה בצלילי אקורד, היעד ${Math.ceil(L.figureShare * sh.of)}. נגנו את אותה דמות על כל אקורד`,
+      aim: { en: `${pct(L.figureShare)}% of bars`, he: `${bdi(`${pct(L.figureShare)}%`)} מהתיבות` },
+    });
   if (m.novelty !== null && m.novelty >= L.novelty)
     F.push({ id: 'novelty', sev: 1.2, en: `${pct(m.novelty)}% the same as a line you played before. Improvise a new one`, he: `${pct(m.novelty)}% זהה לקו שניגנתם קודם. אלתרו קו חדש`, aim: { en: `under ${pct(L.novelty)}%`, he: `מתחת ל־${pct(L.novelty)}%` } });
   return F;
