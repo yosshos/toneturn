@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CLEAN_BACK, HANDS_NONE, handsNote, handsOffer, handsPick, type HandsState, type PartTake } from '../src/engine/piece/handsApart';
+import { CLEAN_BACK, HANDS_NONE, handsNote, handsOffer, handsOfferBars, handsPick, type HandsState, type PartTake } from '../src/engine/piece/handsApart';
 import { PIANO } from '../src/engine/piece/instrument';
 import { readFileSync } from 'node:fs';
 
@@ -81,5 +81,22 @@ describe('hands apart: the screen keeps the plan out of a one-hand take', () => 
     expect(src).toMatch(/data-piece-hands-offer/);
     expect(src).toMatch(/data-piece-hands-pick/);
     expect(src).toMatch(/\{handsBtn\}/);
+  });
+});
+
+describe('hands apart: the offer names the bars the hand will play', () => {
+  // (played run 2026-12-25, Invention No. 1: the strip said "Left hand alone, bars 1–4" and, in the same box, "Next: Bars 3–4": the
+  // coach narrows the failed part to the bar that broke, and the hand is played on those bars)
+  it("the next take's bars, when the coach has narrowed them; else the failed take's", () => {
+    expect(handsOfferBars({ from: 0, to: 3 }, { from: 2, to: 3 })).toEqual({ from: 2, to: 3 });
+    expect(handsOfferBars({ from: 0, to: 3 }, null)).toEqual({ from: 0, to: 3 });
+  });
+  it('the offer button is named by them (Pieces.tsx)', () => {
+    const src = readFileSync('src/ui/Pieces.tsx', 'utf-8');
+    expect(src).toMatch(/const offerBars = task \? handsOfferBars\(task, result\?\.next \?\? null\)/);
+    const at = src.indexOf('const handsBtn');
+    expect(at).toBeGreaterThan(0);
+    expect(src.slice(at, at + 700)).toMatch(/barLabel\(p, offerBars\.from, offerBars\.to/);
+    expect(src.slice(at, at + 700)).not.toMatch(/barLabel\(p, task\.from, task\.to/);
   });
 });

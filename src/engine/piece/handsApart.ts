@@ -67,6 +67,14 @@ export function handsOffer(s: HandsState, o: { hands: boolean; both: boolean }):
   return { hand: l > r ? 'L' : 'R', onlyOne: false };
 }
 
+/**
+ * The bars the offered hand is named on: the next take's (the coach narrows a failed part to the bar that broke, and the hand is played
+ * there), else the failed take's. The strip's own "Next: Bars 3–4" and the offer must say the same bars (played run 2026-12-25).
+ */
+export function handsOfferBars(task: { from: number; to: number }, next: { from: number; to: number } | null): { from: number; to: number } {
+  return next ?? task;
+}
+
 /** The offer taken (via: the coach's button) or a hand chosen by the player (null = both hands again). */
 export function handsPick(s: HandsState, hand: PartHand | null, viaOffer: boolean): HandsState {
   return { hist: hand ? s.hist : [], pick: hand, viaOffer: !!hand && viaOffer, cleanRun: 0 };

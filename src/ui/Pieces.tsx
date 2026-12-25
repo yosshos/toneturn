@@ -138,7 +138,7 @@ import { BarCompareButton, HearButton } from './HearDrill';
 import { PieceListen } from './PieceListen';
 import { withLibraryOrnaments } from '../engine/ornaments';
 import { heardBar, listenNoteDue, listenNoteLine, listenNoteShown, recordListen, twoHands } from '../engine/piece/listen';
-import { HANDS_NONE, handsNote, handsOffer, handsPick, type HandsState, type PartHand } from '../engine/piece/handsApart';
+import { HANDS_NONE, handsNote, handsOffer, handsOfferBars, handsPick, type HandsState, type PartHand } from '../engine/piece/handsApart';
 import '../classical.css';
 import { isTypingTarget } from './typingTarget';
 import { ReportButton } from './ReportProblem';
@@ -1293,7 +1293,7 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
   /** The line on the result strip while no take is judged (a brief, a plan change), and what its reading time is counted from. */
   const [toast, setToastText] = useState<string | null>(null);
   /** The last take on the result strip (owner-approved 2026-12-23): its words, what else the coach said, what is asked next. */
-  const [result, setResult] = useState<{ w: ResultWords; note: string | null; ask: NextAsk | null } | null>(null);
+  const [result, setResult] = useState<{ w: ResultWords; note: string | null; ask: NextAsk | null; /** The bars of the next take (the offer of one hand names these). */ next: { from: number; to: number } | null } | null>(null);
   const clock = useRef<StartClock | null>(null);
   /** The line's reading time (owner 2026-12-23): from its painting until it can be read, no other line and no count-in takes its place. */
   const [read, setRead] = useState<LineOnScreen | null>(null);
@@ -1963,7 +1963,7 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
     // (what the coach said beyond the strip's own words: its step, why the next take is slower)
     const why = tin.down && !tin.last && tin.down !== 'miss' && !tin.downNamed ? DOWN_LINES[tin.down][lang] : null;
     const more = [tin.coachLine && parts.includes(tin.coachLine) ? tin.coachLine : null, why].filter((x): x is string => !!x).map((x) => leftOver(x, lang, [w.line?.[lang]])).filter((x): x is string => !!x);
-    return { w, note: more.length ? more.join('. ') : null, ask: tin.last ? ON_WITH_WORKOUT : tin.rest ? null : askOf(nft) };
+    return { w, note: more.length ? more.join('. ') : null, ask: tin.last ? ON_WITH_WORKOUT : tin.rest ? null : askOf(nft), next: nft.task && !tin.last && !tin.rest ? { from: nft.task.from, to: nft.task.to } : null };
   };
   const after = (pl0: PlanState, fl: FlowState, ln0: string | null, o0: AfterTake = {}) => {
     // the workout's block is over with this take: nothing of the piece comes next, so nothing of it is announced (no rest question either)
@@ -2638,9 +2638,11 @@ function PiecePractice({ settings, sp, onSave, onBack, onMinutes, onByHeart, onP
    *  first. Nothing switches by itself: the bars and the tempo stay the coach's, and a take of the hand never enters the plan. */
   const handsBothHere = !!inst.hands && !!task && !ft.pre && !ft.memory && twoHands(p, task.from, task.to);
   const handsAsk = handsBothHere && waiting && !running && !chosenHand && result ? handsOffer(hs, { hands: !!inst.hands, both: handsBothHere }) : null;
-  const handsBtn = handsAsk && task ? (
+  // (the bars the next take is on: the strip's own "Next", not the failed take's, when the coach narrowed them)
+  const offerBars = task ? handsOfferBars(task, result?.next ?? null) : null;
+  const handsBtn = handsAsk && task && offerBars ? (
     <Button size="sm" variant="ghost" onClick={() => setHs(handsPick(hs, handsAsk.hand, true))} data-piece-hands-offer={handsAsk.hand}>
-      {bidiLine(`${partAlone(inst, handsAsk.hand, he ? 'he' : 'en')}, ${barLabel(p, task.from, task.to, he ? 'he' : 'en')}`, he ? 'he' : 'en')}
+      {bidiLine(`${partAlone(inst, handsAsk.hand, he ? 'he' : 'en')}, ${barLabel(p, offerBars.from, offerBars.to, he ? 'he' : 'en')}`, he ? 'he' : 'en')}
     </Button>
   ) : null;
   /** The player's own choice, always there on a passage written for two hands: both, right or left (the Listen sheet's control, shorter words). */
