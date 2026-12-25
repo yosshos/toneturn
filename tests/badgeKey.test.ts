@@ -8,7 +8,8 @@ describe('a badge names its key', () => {
     const e = earnedOf([cleanAt('cadences:cadence-1:0:RL:op0', day(3), 60)], 'F04')!;
     for (const l of ['en', 'he'] as const) expect(factText(e.def, e.fact, l)).toMatch(/ · C · ♩60 · /);
     expect(factParts(e.def, e.fact, 'he').some((p) => p.t === 'name' && p.s === 'C')).toBe(true);
-    expect(factText(earnedOf([cleanAt('scales:scale:10:RL:o2', day(3), 60)], 'F04')!.def, earnedOf([cleanAt('scales:scale:10:RL:o2', day(3), 60)], 'F04')!.fact, 'en')).toContain(' · B♭ · ');
+const b = earnedOf([cleanAt('scales:scale:10:RL:o2', day(3), 60, { key: 10 })], 'F04')!;
+    expect(factText(b.def, b.fact, 'en')).toContain(' · B♭ · ');
   });
   it('no badge of one clean take shows a bare number for its key, and an old record with a number shows none', () => {
     for (const id of ['cadences:cadence-1:0:RL:op0', 'scales:scale:9:R:o1', 'scales:scale:9:RL:o1:m'])

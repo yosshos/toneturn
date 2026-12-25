@@ -7,6 +7,7 @@ import type { BadgeCtx, ItemView } from './badgeCtx';
 import { BADGE_COURSES } from './badgeCtx';
 import type { BadgeDef, BadgeFamily, BadgeValue, Crossing, FactArgs, Remains, RemainsUnit, SourceLink } from './badgeTypes';
 import type { CourseId } from './courses';
+import { COURSE_DEFS, INSTRUMENT_DEFS } from './registry';
 import type { ItemState } from './drills/types';
 import { catalog, keyName } from './drills/generate';
 import { guitarCatalog } from './drills/guitar';
@@ -128,7 +129,11 @@ function indexOf(c: BadgeCtx): ItemIndex {
 const NO_ITEMS: readonly ItemView[] = [];
 const itemsOf = (c: BadgeCtx, course?: string): readonly ItemView[] => (course ? (indexOf(c).byCourse.get(course) ?? NO_ITEMS) : c.items);
 /** The key as it is said ("B♭", "Cm"): the badge card showed its number, "Cadences · 0 · ♩60" (2026-12-25). None on the kit. */
-const keyFact = (i: ItemView): { key?: string } => (i.course !== 'drums' && i.key >= 0 ? { key: keyName(i.key, isMinor(i)) } : {});
+const onKit = (c: string | null): boolean => {
+  const inst = COURSE_DEFS[(c ?? '') as CourseId]?.modes[0].instrument;
+  return !!inst && INSTRUMENT_DEFS[inst].kind === 'kit';
+};
+const keyFact = (i: ItemView): { key?: string } => (!onKit(i.course) && i.key >= 0 ? { key: keyName(i.key, isMinor(i)) } : {});
 const itemFact = (i: ItemView, bpm?: number): FactArgs => ({ item: i.family, ...keyFact(i), ...(bpm ? { bpm } : {}) });
 // A dated unit is a pure function of its item, so the first-clean and closed units are built once and shared by every def.
 const FIRST_CLEAN_UNIT = new WeakMap<ItemView, Dated | null>();
