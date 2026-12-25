@@ -15,7 +15,7 @@ Facts: docs/AUDIT-COMPING-SOLO-STYLE-2026-12-15.md (AUD). Superseded in part: SP
 ## 1. The model (owner 2026-12-15)
 
 - **A track (מסלול) per course.** Piano has two: **Classical** and **Jazz**. A learner chooses one or both. Both, when chosen, are **equal**: there is no main track and no unequal split.
-- **Pop and rock (owner 2026-12-15, after RESEARCH-POP-IN-PIANO-PEDAGOGY-2026-12-15):** not required and not offered by default in either track. Classical methods sell pop as supplements, the exam boards never require it, and jazz beginner paths start from blues, swing and Latin. It is an **optional choice, "Songs & grooves (pop & rock)"**, asked at onboarding and switchable in settings. When on, its items credit the skill they train (Time; Solo piano in either track; Comping in Jazz) and never block a level. Each track's low levels are filled with its own material (classical: folk songs, broken chords, waltz; jazz: blues, swing, bossa). Melodies only from public-domain songs; modern songs only as chord charts for comping. Jazz-funk grooves (e.g. Chameleon, Cantaloupe Island) stay jazz material. Nothing built is removed.
+- **Pop and rock (owner 2026-12-25, replacing 2026-12-15):** no material is optional. Pop and rock are jazz material only: their steps are tagged jazz, and the piano has no "Also" row (registry `extras: []`). A stored pop extra is dropped by the record's normalisation; nothing earned is lost. (Was: an optional "Songs & grooves" choice that added material and never blocked a level.)
 - **Inside Jazz:**
   - standard jazz;
   - **Latin jazz is required**, from the level in §9 Q1 (bossa, samba, Afro-Cuban montuno);
@@ -124,6 +124,14 @@ These are only an outline of likely tracks:
   - The classical left-hand ladder: waltz bass, broken chords, march bass.
   - Latin rungs where they are missing.
   - The pop-comping families re-checked (§1).
+  - **After the owner's answer of 2026-12-25** (which shared steps are jazz: shells, tenths, 6th chords, 9 / 13, swung time, odd metres as comping, the gospel scales, a line over a walking bass). What a classical-only player has left where it is thin:
+    - Building chords, Level 1: `k-first-10` only (it ranks in Harmony since 2026-12-25, areaMap `LEVEL_HOME`; a pass from before still counts in Technique). **Classical Building chords Level 1 needs a real step:** the classical Solo spec plans new content there. Level 2: `voicings-2`, `k-sharm-43`, `-44`, `-73`. Level 3: `k-sharm-9` only (`voicings-18` is jazz; a pass from before the change still counts, styles.ts `MOVED_TAGS`).
+    - Odd meters, Level 6: `k-rhythm-4` only. Levels 7 and 8: none; the area skips the sub-area there (progressView.ts `subMinChecks`).
+    - The maj7, m7 and m7♭5 arpeggios are jazz (owner 2026-12-25, after a second research: ABRSM, RCM and Trinity ask only for the dominant and diminished 7th): `arpeggios-7` is jazz, and a classical-only player has `arpeggios-12` without them. The dominant and diminished 7th stay shared. A step that loses forms for a player shows the title of what is left (styles.ts `TRIMMED_TITLES`, read only in tracks.ts `formsInTracks`): no title names a form the player is not given.
+    - Next, approved by the owner and not built yet: whole-tone (`k-mmhm-21`) is shared at Level 8, as ABRSM Grade 8 asks it.
+    - No material is optional (owner 2026-12-25): every step is shared, jazz or classical.
+    - Open question for the owner: the church modes. They stay tagged as they are today until he decides.
+    - Sus as a plain triad: the 4th over the root and 5th, falling to the 3rd, in every key. `k-sharm-73` has it only as a 7sus4 shell; it stays shared as it is until the plain form is written.
 - **T6:** resume SPEC-SOLO-PIANO on this model. The left-hand role is V, Comping is O-jazz, and the AUD §7 moves follow the table.
 
 ## 9. Owner questions (answered 2026-12-15)

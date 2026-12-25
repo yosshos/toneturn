@@ -13,7 +13,7 @@ import { bestBpmOf, reachedAt, tempoShare } from '../drills/itemStatus';
 import { drillSummary, type DrillSumTake } from '../drills/sessionEnd';
 import { playedTakes, stageTimes } from '../drills/played';
 import { keyName } from '../drills/generate';
-import { isoLatin } from '../drills/isoLatin';
+import { FSI, isoLatin, PDI } from '../drills/isoLatin';
 import type { Drill, ItemState } from '../drills/types';
 import type { FamilyDef, LevelDef } from '../drills/generate';
 import { subShortName } from '../practice/keyGridView';
@@ -89,11 +89,10 @@ export function keyCells(fam: FamilyDef): { cells: DrillCell[]; rows: string[]; 
   }
   const hs = HANDS.filter((x) => cols.has(x.k));
   const name = (a: string): Bi => {
-    // the sub-area's short name; Hebrew reads the sub-area's Hebrew name (owner 2026-12-14: no English sub-area names on
-    // the Hebrew entry)
+    // the sub-area's short name (English in every language, as SUB_AREA's own)
     const short = a === 'other' ? 'other' : isFreeGroup(a) ? a : subShortName(a);
     const n = short.charAt(0).toUpperCase() + short.slice(1);
-    return { en: n, he: isPianoSub(a) ? SUB_AREA[a].name.he : a === 'touch' ? 'מגע' : a === 'time' ? 'זמן' : a === 'other' ? 'אחר' : n };
+    return { en: n, he: isPianoSub(a) ? `${FSI}${n}${PDI}` : a === 'touch' ? 'מגע' : a === 'time' ? 'זמן' : a === 'other' ? 'אחר' : n };
   };
   return { cells: [...byCell.values()], rows, rowLabels: rows.map(name), cols: hs.map((x) => x.k), colLabels: hs.map((x) => x.label), drillOf, stepOf };
 }
@@ -374,5 +373,5 @@ export function alsoLine(stepOf: StepOf | undefined, items: Record<string, ItemS
   }
   const names = Object.keys(SUB_AREA).filter((s) => subs.has(s)).map((s) => SUB_AREA[s as keyof typeof SUB_AREA].name);
   if (!names.length) return null;
-  return { en: `also counts for ${names.map((n) => n.en).join(', ')}`, he: `נחשב גם ל${names.map((n) => n.he).join(', ')}` };
+  return { en: `also counts for ${names.map((n) => n.en).join(', ')}`, he: `נחשב גם ל־${names.map((n) => n.he).join(', ')}` };
 }

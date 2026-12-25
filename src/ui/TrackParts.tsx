@@ -21,7 +21,7 @@ import { courseOf } from '../engine/courses';
 import type { TrackId } from '../engine/styles';
 import { sharedAreas, type TrackLevelsView } from '../engine/trackLevels';
 import { heldOf, leftOf, nextStepId, nextSteps, type TrackNext } from '../engine/nextStep';
-import { SUB_AREA } from '../engine/subAreas';
+import { BidiText } from './BidiText';
 import type { AreaRow, CourseViewModel } from '../engine/progressView';
 import { levelHint, lw, type Lang } from '../engine/levelLabel';
 import { countNoun } from '../engine/plural';
@@ -98,7 +98,7 @@ export function HeldLine({ view, lang }: { view: TrackLevelsView; lang: Lang }) 
               {he ? `${trackName(t.track, lang)} מוכן לרמה ${t.uncapped}, ומוחזק ב־${t.level} על ידי ` : `${trackName(t.track, lang)} is ready for Level ${t.uncapped}, held at ${t.level} by `}
               <Area course={view.course} area={h!.area} />
               {SEP}
-              {subWord(h!.sub, lang)}
+              <BidiText text={subWord(h!.sub, lang)} />
             </b>{' '}
             {he ? '(משותף)' : '(shared)'}
             {h!.left > 0 ? `: ${keysLeftWords(h!.left, lang)}.` : '.'}
@@ -366,7 +366,7 @@ export function TrackNextCards({ view, lang, onOpenGap, onArea }: { view: TrackL
               </div>
               {c.held && (
                 <p className="trk-nx-held" data-next-held={c.held.sub}>
-                  {he ? `${tn} מוכן ל${lvTo} כשה${SUB_AREA[c.held.sub].name.he} יגיעו ל־${c.to}` : `${tn} is ready for Level ${c.to} once ${subWord(c.held.sub, lang)} reach ${c.to}`}
+                  {he ? <BidiText text={`${tn} מוכן ל${lvTo} כש־${subWord(c.held.sub, lang)} יגיע ל־${c.to}`} /> : `${tn} is ready for Level ${c.to} once ${subWord(c.held.sub, lang)} reach ${c.to}`}
                   {c.held.left > 0 ? `: ${keysLeftWords(c.held.left, lang)}.` : '.'}
                 </p>
               )}

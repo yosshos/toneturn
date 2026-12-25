@@ -271,6 +271,10 @@ export function axisReaders(rows: Record<string, AxisRow> | undefined): AxisRead
       const r = byArea(c, store(c)?.placedTier, a);
       return r && !isGone(r) && r.just?.length ? r.just : null;
     },
+    placedOpen: (c, a) => {
+      const r = byArea(c, store(c)?.placedTier, a);
+      return r && !isGone(r) ? (r.open ?? null) : null;
+    },
     passes: (c, a) => byArea(c, store(c)?.passes, a) ?? [],
     levelUps: (c) => {
       const r = rows?.[levelLogRowId(c)];

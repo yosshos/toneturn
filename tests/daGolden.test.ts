@@ -163,6 +163,11 @@
 // picked there did not show). Only those 79 were re-recorded. Not re-recorded: strip-merge 39f34ac10 already differs from this
 // fixture in 31 cases without this change (keys `adv` classical 6, guitar `tested` 17, `gen` 2, `adv` 6), a drift this change did not
 // make; the 2 `gen` ones are among the 79 and hold the new plan, the other 29 are the record of e56f60f32 above (the two records were taken on different bases and joined once).
+// Re-recorded 2026-12-25 eve for the owner's jazz forms (maj7 / m7 / m7b5 arpeggios jazz, a step's jazz forms left out for a classical player):
+// 12 of 1,270 cases, all `adv` classical (keys 6, guitar 6). Each plan gains one minor-key cell (arpeggios-9 / g-cadlib-2 in D minor) where
+// a trimmed step left room; no other field moved, no other learner or course.
+// Joined 2026-12-25 for 0.269: 21 guitar classical cases (`tested` 17, `gen` 4) return toward the 0.268 plans because d2361562c gives the
+// classical guitarist harmonic minor (g-scales option 7) back: 17 equal the 0.268 plans exactly, the 4 `gen` ones also carry the one-cell rule above.
 import { describe, expect, it } from 'vitest';
 import { appendFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';

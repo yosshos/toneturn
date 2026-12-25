@@ -14,7 +14,7 @@ import { setRecScreenKind } from './recKeep';
 import { Icon } from './icons';
 import { axisNameText } from './AxisName';
 import { LevelTestSummary } from './LevelTestSummary';
-import { placedRecsOf, testFacts, type LevelTestResult } from './levelTestWrite';
+import { keptLevels, placedRecsOf, testFacts, type LevelTestResult } from './levelTestWrite';
 import { partWriter } from './levelTestSaved';
 import { lowerRows, measuredFamilies, SELF_REPORT_WELL_TIER, testPlacement } from '../engine/testPlacement';
 import type { Progress } from '../storage/progress';
@@ -286,6 +286,7 @@ export function VoiceLevelTest({
           lang={lang}
           course="voice"
           lines={preview.lines}
+          keep={progress ? keptLevels(progress, { course: 'voice', runs: [run], setup }, new Date().toISOString()) : {}}
           confirm={confirm}
           families={[]}
           lowerAreas={new Set()}
@@ -341,7 +342,7 @@ export function VoiceLevelTest({
       )}
       <span className="vlt-links">
         {/* the instrument runner's "Too hard — next": a miss at this level, the bracket moves down (same engine) */}
-        <button className="link" onClick={() => (setSt(recordTake(nx.state, ctx, 'miss')), setTake((t) => t + 1))} data-test-too-hard="1">
+        <button className="link" onClick={() => (setSt(recordTake(nx.state, ctx, 'miss', undefined, undefined, { tooHard: true })), setTake((t) => t + 1))} data-test-too-hard="1">
           {tx.tooHard}
         </button>
         {probe.firstOfUnit && pr.done > 0 && (

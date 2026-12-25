@@ -118,11 +118,11 @@ describe('the entry status line (p4) from the key\'s real state', () => {
     expect(st).toMatchObject({ required: true, level: 4, passed: ['scales'], notYet: ['arpeggios'] });
     expect(st.passed.map((s) => keyState(s, { pc: B_FLAT, minor: false }, l, 4))).toEqual(['req-passed']);
     expect(text(B_FLAT)).toBe('B♭ major is required for Level 4 · scales passed, arpeggios not yet');
-    expect(text(B_FLAT, 'he')).toBe('B♭ מז׳ור הוא חובה לרמה 4 · סולמות עבר, ארפג׳יו עוד לא');
+    expect(text(B_FLAT, 'he')).toBe('B♭ מז׳ור הוא חובה לרמה 4 · Scales עבר, Arpeggios עוד לא');
   });
   it('A♭ major: neither passed; E♭: scales fading; E: an extra key already done for Level 5; D♭: not needed', () => {
     expect(text(A_FLAT)).toBe('A♭ major is required for Level 4 · scales and arpeggios not yet');
-    expect(text(A_FLAT, 'he')).toBe('A♭ מז׳ור הוא חובה לרמה 4 · סולמות וארפג׳יו עוד לא');
+    expect(text(A_FLAT, 'he')).toBe('A♭ מז׳ור הוא חובה לרמה 4 · Scales ו־Arpeggios עוד לא');
     expect(text(E_FLAT)).toBe('E♭ major is required for Level 4 · arpeggios passed, scales fading');
     expect(text(E)).toBe('E major is an extra key for Level 4 · already done for Level 5');
     expect(text(1)).toBe('D♭ major is an extra key for Level 4 · not needed now, open any time');
@@ -157,7 +157,7 @@ describe('the plan and the key round (p4) are the coach\'s own', () => {
     expect((html.match(/data-bk-chip=/g) ?? []).length).toBe(ch.total);
   });
 
-  it('owner Q6 2026-12-14: folded = one line (the title and today\'s count), no chips until opened; Hebrew chips read Hebrew names', () => {
+  it('owner Q6 2026-12-14: folded = one line (the title and today\'s count), no chips until opened; the chips read the English names in Hebrew too (owner 2026-12-22)', () => {
     const round = fam.keyRound!;
     const ch = roundChips(round, plan.map((r) => r.area ?? ''));
     const folded = renderToStaticMarkup(createElement(KeyRoundBlock, { chips: ch, keyRef: { pc: A_FLAT, minor: false }, lang: 'en', minutes: 26, fold: true }));
@@ -167,11 +167,14 @@ describe('the plan and the key round (p4) are the coach\'s own', () => {
     expect(folded.replace(/<[^>]+>/g, '')).toBe(`Key round in A♭ major · ${ch.today} of ${ch.total} today`);
     const heFolded = renderToStaticMarkup(createElement(KeyRoundBlock, { chips: ch, keyRef: { pc: A_FLAT, minor: false }, lang: 'he', minutes: 26, fold: true }));
     expect(heFolded.replace(/<[^>]+>/g, '')).toBe(`סבב סולם ב־A♭ מז׳ור · ${ch.today} מתוך ${ch.total} היום`);
-    // opened (the unfolded block): every chip in Hebrew is a Hebrew name, no English sub-area name
-    const he = renderToStaticMarkup(createElement(KeyRoundBlock, { chips: ch, keyRef: { pc: A_FLAT, minor: false }, lang: 'he', minutes: 26 }));
-    const chipText = [...he.matchAll(/data-bk-chip="[^"]+"[^>]*>(.*?)<\/span><\/span>|data-bk-chip="[^"]+"[^>]*>(.*?)<\/span>/g)].map((m) => (m[1] ?? m[2]).replace(/<[^>]+>/g, ''));
-    expect(chipText.length).toBe(ch.total);
-    for (const t of chipText) expect(t).toMatch(/^[\u0590-\u05ff][\u0590-\u05ff׳״ '־-]*$/);
+    // opened (the unfolded block): the chips in Hebrew are the English chips, each name in its own isolate
+    const chipsOf = (lang: 'en' | 'he') => {
+      const html = renderToStaticMarkup(createElement(KeyRoundBlock, { chips: ch, keyRef: { pc: A_FLAT, minor: false }, lang, minutes: 26 }));
+      return html.split('data-bk-chip="').slice(1).map((p) => p.slice(p.indexOf('>') + 1).split(/<span class="bk-chip|<\/div>/)[0].replace(/<[^>]+>/g, ''));
+    };
+    expect(chipsOf('he').length).toBe(ch.total);
+    expect(chipsOf('he')).toEqual(chipsOf('en'));
+    for (const t of chipsOf('he')) expect(t).toMatch(/^[A-Z][A-Za-z ·&'-]*$/);
   });
 });
 

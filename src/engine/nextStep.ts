@@ -11,7 +11,8 @@
 //     left and the drill step a tap opens (its content is of that level, in the learner's own track).
 //   • Without a placement the areas are ranked by the level reached, as before (tests/nextStep.test.ts).
 
-import { isShownArea, majorityLevel } from './progressModel';
+import { coursePlacedLevel, isShownArea } from './progressModel';
+import { testedRow } from './progressView';
 import type { AreaRow } from './progressView';
 import { barGaps, courseOfRow, requiredSubs, subTarget } from './practice/levelBar';
 import { keyGaps, type GapTarget, type KeyGap } from './practice/keyGaps';
@@ -118,7 +119,7 @@ export function trackNextOf(view: TrackLevelsView, t: TrackLevel): TrackNext | n
   const S = new Set(hasTracks(view.course) ? sharedAreas(view.course) : []);
   // the working level: only a placement can put it above the level reached
   const anyPlaced = counted.some((a) => isPlacedLevel(a.level, a.placed));
-  const work = anyPlaced ? majorityLevel(counted.map((a) => areaWorking(a)), undefined, top) : null;
+  const work = anyPlaced ? coursePlacedLevel(counted.map(testedRow), top) : null;
   const placed = work !== null && work > (t.level ?? -1) ? work : null;
   const held = placed === null ? heldOf(t) : null;
   const to = held ? t.uncapped! : placed !== null ? Math.min(top, placed + 1) : (t.level ?? -1) + 1;

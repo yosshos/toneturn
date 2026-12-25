@@ -2,6 +2,7 @@
 // their presentation modes, the drill steps of each, the second sub-area a take credits, and the scope per track. One part of the
 // piano's row in courseContent.ts; subAreas.ts reads every course's. No lookups here.
 
+import { FSI, PDI } from './drills/isoLatin';
 import { stageNumsOf } from './improv/stageLadder';
 import type { Mode, ModesDef } from './presentationMode';
 import type { AlsoCredit, StepRow, SubAreaDef, SubKeyKind, SubScope } from './subAreas';
@@ -50,70 +51,73 @@ const SUB_MODES: Readonly<Record<PianoSubId, ModesDef>> = {
   pieces: M(['staff', 'memory'], 'staff', false), standards: M(['staff', 'memory'], 'staff', false), memory: M(['staff', 'memory'], 'staff', false),
 };
 
-const S = (id: PianoSubId, area: PianoAreaId, first: number | null, keyKind: SubKeyKind, en: string, he: string, extra: Partial<SubAreaDef> = {}): SubAreaDef => ({ id, area, first, keyKind, gates: first !== null, name: { en, he }, modes: SUB_MODES[id], ...extra });
+/** A sub-area's name is English in every UI language (owner 2026-11-29, 12-17, 12-19, 12-22), as an area's: this table is the one source. In a
+ *  Hebrew line it stands in an isolate of its own (isoLatin.ts FSI, which BidiText shows as <bdi>), so a list of names is joined outside. */
+const subNameOf = (en: string) => ({ en, he: `${FSI}${en}${PDI}` });
+const S = (id: PianoSubId, area: PianoAreaId, first: number | null, keyKind: SubKeyKind, en: string, extra: Partial<SubAreaDef> = {}): SubAreaDef => ({ id, area, first, keyKind, gates: first !== null, name: subNameOf(en), modes: SUB_MODES[id], ...extra });
 
 /** SPEC-CONTENT-PREREQ B.2: the improvisation units of the level test — probed on the stages (one anchor, `k-istage`), the
  *  other line families measured in practice, the confirmation by tempo. */
 const IMPROV_TEST_UNIT: Partial<SubAreaDef> = { anchors: [{ id: 'stage', families: ['k-istage'] }], anchorRest: 'SPEC-CONTENT-PREREQ B.2: an improvisation probe is the plain stage at its level plus one rule; the other line families are measured in practice', testConfirm: 'tempo' };
 /** Ordered as SPEC-PRACTICE-BY-SUBAREA §6.1 (By topic shows the sub-areas in this order). */
 export const PIANO_SUBS: readonly SubAreaDef[] = [
-  S('scales', 'technique', 0, 'key', 'Scales', 'סולמות'),
-  S('arpeggios', 'technique', 0, 'key', 'Arpeggios', 'ארפג׳יו'),
-  S('fingers', 'technique', 0, 'key', 'Fingers', 'אצבעות'),
-  S('hands', 'technique', 1, 'key', 'Hands apart', 'עצמאות ידיים', { testNeeds: { hands: 2 } }),
+  S('scales', 'technique', 0, 'key', 'Scales'),
+  S('arpeggios', 'technique', 0, 'key', 'Arpeggios'),
+  S('fingers', 'technique', 0, 'key', 'Fingers'),
+  S('hands', 'technique', 1, 'key', 'Hands apart', { testNeeds: { hands: 2 } }),
   // SPEC-LEVEL-TEST-ADAPTIVE §3.6 (owner 2026-12-18): Touch and Time read from every other take of the level test
-  S('dynamics', 'touch', 0, 'free', 'Dynamics', 'דינמיקה', { micBlind: true, passiveFrom: { measure: 'velocity', gate: 'notes-min', dedicated: ['dyn-contrast'] } }),
-  S('balance', 'touch', 1, 'free', 'Balance', 'איזון', { micBlind: true, passiveFrom: { baseline: 'area', dedicated: ['balance'] } }),
-  S('articulation', 'touch', 0, 'free', 'Articulation', 'ארטיקולציה', { passiveFrom: { measure: 'length', gate: 'notes-min', dedicated: ['art-contrast'] } }),
-  S('pedal', 'touch', 4, 'free', 'Pedal', 'פדל', { micBlind: true, passiveFrom: { baseline: 'area', dedicated: ['pedal'] } }),
-  S('pulse', 'time', 0, 'free', 'Pulse', 'דופק', { passiveFrom: { measure: 'timing', gate: 'note-clean', dedicated: [] } }),
-  S('subdivision', 'time', 2, 'free', 'Subdivision', 'חלוקה וסינקופה', { passiveFrom: { measure: 'timing', gate: 'note-clean', dedicated: ['swing', 'syncopation'] } }),
+  S('dynamics', 'touch', 0, 'free', 'Dynamics', { micBlind: true, passiveFrom: { measure: 'velocity', gate: 'notes-min', dedicated: ['dyn-contrast'] } }),
+  S('balance', 'touch', 1, 'free', 'Balance', { micBlind: true, passiveFrom: { baseline: 'area', dedicated: ['balance'] } }),
+  S('articulation', 'touch', 0, 'free', 'Articulation', { passiveFrom: { measure: 'length', gate: 'notes-min', dedicated: ['art-contrast'] } }),
+  S('pedal', 'touch', 4, 'free', 'Pedal', { micBlind: true, passiveFrom: { baseline: 'area', dedicated: ['pedal'] } }),
+  S('pulse', 'time', 0, 'free', 'Pulse', { passiveFrom: { measure: 'timing', gate: 'note-clean', dedicated: [] } }),
+  S('subdivision', 'time', 2, 'free', 'Subdivision', { passiveFrom: { measure: 'timing', gate: 'note-clean', dedicated: ['swing', 'syncopation'] } }),
   // CALIBRATION-PIANO-GRADES §8.5: 5/4, 5/8, 9/8 at L6, 7/8 at L7 (was L4)
-  S('oddmeter', 'time', 6, 'free', 'Odd meters', 'משקלים אי־זוגיים', { passiveFrom: { baseline: 'area', dedicated: ['oddmeter'] } }),
+  S('oddmeter', 'time', 6, 'free', 'Odd meters', { passiveFrom: { baseline: 'area', dedicated: ['oddmeter'] } }),
   // from L1 since 2026-12-23 (owner: the arpeggiated triads, its only Level 0 steps, are Technique): Level 0 holds no step of it
-  S('build', 'harmony', 1, 'key', 'Building chords', 'בניית אקורדים', { keys: 'H', testNeeds: { voices: 2 } }),
-  S('connect', 'harmony', 0, 'key', 'Connecting chords', 'חיבור אקורדים', { keys: 'H', testNeeds: { voices: 2 } }),
+  S('build', 'harmony', 1, 'key', 'Building chords', { keys: 'H', testNeeds: { voices: 2 } }),
+  S('connect', 'harmony', 0, 'key', 'Connecting chords', { keys: 'H', testNeeds: { voices: 2 } }),
   // SPEC Q5: from L2. SPEC-TRACKS §2: Comping is O-jazz, so a classical-only learner never needs it (the old classical
   // first level, L5, is gone with the style focus)
-  S('comping', 'comping', 2, 'key', 'Comping', 'ליווי', { keys: 'I', testNeeds: { hands: 2, voices: 3 } }),
+  S('comping', 'comping', 2, 'key', 'Comping', { keys: 'I', testNeeds: { hands: 2, voices: 3 } }),
   // SPEC-SOLO-PIANO v0.6 §10.1 (owner 2026-12-16): Solo piano = four sub-areas by the left hand's role; the RH (a melody or
   // an improvisation) is the variable inside each. LH alone is each LH role's first stage (§10.2 item 1). The retired
   // `lefthand` / `melodychords` have no second layer anywhere.
-  S('bass', 'solo', 0, 'key', 'Bass', 'בס', { keys: 'H', rhFrom: 2 }),
-  S('lhharmony', 'solo', 1, 'key', 'Left-hand harmony', 'הרמוניה ביד שמאל', { keys: 'H', rhFrom: 2, testNeeds: { voices: 2 } }),
+  S('bass', 'solo', 0, 'key', 'Bass', { keys: 'H', rhFrom: 2 }),
+  S('lhharmony', 'solo', 1, 'key', 'Left-hand harmony', { keys: 'H', rhFrom: 2, testNeeds: { voices: 2 } }),
   // SPEC-REHARM v2 (owner 2026-12-15, D1 / Q1): required from L1; L0 holds one practice rule (rb-root) that counts but never
   // blocks. No `fresh` flag (red team #1): the item is rule × key, the fresh tune per take is the generator's business.
   // SOLO v0.6 §10.1: moved whole from Harmony to Solo piano; the id stays so no stored record changes.
-  S('reharm', 'solo', 1, 'key', 'Harmonize a melody', 'הרמוניזציה של מנגינה', { keys: 'H', roundFree: true, testNeeds: { hands: 2 } }),
-  S('chordmelody', 'solo', 5, 'key', 'Chord melody', 'מנגינה באקורדים', { keys: 'H', testNeeds: { hands: 2, voices: 3 } }),
+  S('reharm', 'solo', 1, 'key', 'Harmonize a melody', { keys: 'H', roundFree: true, testNeeds: { hands: 2 } }),
+  S('chordmelody', 'solo', 5, 'key', 'Chord melody', { keys: 'H', testNeeds: { hands: 2, voices: 3 } }),
   // SPEC-CONTENT-PREREQ B.2 (owner 2026-12-21): an improvisation probe is the plain stage at its level (the one stage anchor)
   // plus one rule card of that level; its borderline confirmation is the same stage and rule one tempo step up (rising tempo
   // only there), not another anchor
-  S('vocabulary', 'improv', 2, 'key', 'Vocabulary', 'אוצר מילים', { keys: 'I', ...IMPROV_TEST_UNIT }),
-  S('lines', 'improv', 0, 'key', 'Lines', 'בניית קווים', { keys: 'I', ...IMPROV_TEST_UNIT }),
+  S('vocabulary', 'improv', 2, 'key', 'Vocabulary', { keys: 'I', ...IMPROV_TEST_UNIT }),
+  S('lines', 'improv', 0, 'key', 'Lines', { keys: 'I', ...IMPROV_TEST_UNIT }),
   // AUDIT-BY-EAR §4.1 / §6.1 (owner 2026-12-12): melodic L0; harmonic L3 (credit only L0–L2); transpose from L1, the
   // first level whose key set holds two keys of one mode, source and target both in K_T(L)
   // B3b (owner 2026-12-12): melody and harmony by ear are measured like scales — item = stage × key, fresh content, the
   // key set K_E(L) = K_H(L) (SPEC-SIGHT-READING-LADDER §9.2)
-  S('melodic', 'byear', 0, 'key', 'Melody by ear', 'מנגינה מהשמיעה', { keys: 'H', fresh: true }),
-  S('harmonic', 'byear', 3, 'key', 'Harmony by ear', 'הרמוניה מהשמיעה', { keys: 'H', fresh: true }),
-  S('transpose', 'byear', 1, 'key', 'Transposition', 'טרנספוזיציה'),
+  S('melodic', 'byear', 0, 'key', 'Melody by ear', { keys: 'H', fresh: true }),
+  S('harmonic', 'byear', 3, 'key', 'Harmony by ear', { keys: 'H', fresh: true }),
+  S('transpose', 'byear', 1, 'key', 'Transposition'),
   // AUDIT-BY-EAR §7.3: "Sing & play", credit only at every level, never in a gate, outside the By ear area level
-  S('sing', 'byear', null, 'fresh', 'Sing & play', 'לשיר ולנגן'),
+  S('sing', 'byear', null, 'fresh', 'Sing & play'),
   // B3b (owner 2026-12-12): Sight-reading is measured like scales — item = stage × key, fresh passages, the reading key
   // set K_R(L) (SPEC-SIGHT-READING-LADDER §3.4)
-  S('reading', 'reading', 0, 'key', 'Sight-reading', 'קריאה מהדף', { keys: 'R', fresh: true }),
-  S('pieces', 'repertoire', 0, 'outside', 'Pieces', 'יצירות'),
+  S('reading', 'reading', 0, 'key', 'Sight-reading', { keys: 'R', fresh: true }),
+  S('pieces', 'repertoire', 0, 'outside', 'Pieces'),
   // owner 2026-12-19 (SPEC-ETUDES "Études inside Repertoire"): Repertoire · Études, classical track only (O-classical).
   // One learned étude per level at Levels 0–2, two of contrasting kind from Level 3 (etudes.ts etudeNeedAt; RCM); the
   // Repertoire level needs Pieces and Études at each level. Library études, no drill steps; never tested or placed (a
   // piece sub-area of Repertoire, testUnits `repertoire`)
-  S('etudes', 'repertoire', 0, 'outside', 'Études', 'אטיודים'),
+  S('etudes', 'repertoire', 0, 'outside', 'Études'),
   // SPEC-STANDARDS-LIBRARY §14.2 (owner 2026-12-15): jazz standards, one tune = one item, its pass = the tune chip (the
   // tunes engine, engine/tunes/); no drill steps by design (subAreaLevels.ts KNOWN_EMPTY)
-  S('standards', 'repertoire', 0, 'outside', 'Standards', 'סטנדרטים'),
+  S('standards', 'repertoire', 0, 'outside', 'Standards'),
   // owner 2026-12-11: optional credit L1–L7, required at L8 (a run mode of pieces: no drill steps by design)
-  S('memory', 'repertoire', 8, 'outside', 'From memory', 'מהזיכרון'),
+  S('memory', 'repertoire', 8, 'outside', 'From memory'),
 ];
 
 function range(a: number, b: number): number[] {

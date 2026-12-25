@@ -26,7 +26,8 @@ describe('sub-area ids', () => {
       expect(areas, s.id).toContain(s.area);
       expect(s.name.en.trim(), s.id).not.toBe('');
       expect(s.name.he.trim(), s.id).not.toBe('');
-      expect(s.name.he, s.id).not.toBe(s.name.en);
+      // one name, English in every UI language, in its own isolate in a Hebrew line (owner 2026-12-17, 12-22)
+      expect(s.name.he, s.id).toBe(`\u2068${s.name.en}\u2069`);
     }
     for (const a of areas) expect(subsOfArea(a as never).length, a).toBeGreaterThan(0);
     expect(subsOfArea('byear')).toEqual(['melodic', 'harmonic', 'transpose', 'sing']);
@@ -85,7 +86,8 @@ describe('no two layers: STEP_SUB against the live area map', () => {
   // the rank to SUB_AREA[STEP_SUB[id]].area and deletes this list. SKILLS-FIX K1 made `k-switch` and the all-3rds
   // k-sharm levels (1–6) Technique, as STEP_SUB has them, so they left the list.
   const PENDING = fam({
-    'k-first': [7, 8, 9, 10, 11],
+    // (k-first-10, block chords, ranks in Harmony since 2026-12-25: areaMap LEVEL_HOME)
+    'k-first': [7, 8, 9, 11],
     harris: [1, 25, 26],
     // SPEC-REHARM v2 §2: k-reharm-18 moved to Reharm (Harmony), where axisOfFamily has it
     // SPEC-SOLO-PIANO 1.3 (the step table moves; the live rank follows in the promotion chunk): accomp-6 and k-reharm-7 to Comping, the LH-alone comp steps

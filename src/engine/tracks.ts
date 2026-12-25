@@ -13,7 +13,7 @@
 
 import { catalog } from './drills/generate';
 import { contentTier } from './contentTier';
-import { isJazzForm, TRACK_COURSES, TRACK_OF_FAMILY, TRACK_OF_LEVEL, TRACK_OF_STYLE, styleOfFamily, styleOfLevel, trackOfLevel, trackOfTag, type StyleId, type TrackId, type TrackTag } from './styles';
+import { isJazzForm, MOVED_TAGS, TRIMMED_TITLES, TRACK_COURSES, TRACK_OF_FAMILY, TRACK_OF_STYLE, styleOfFamily, styleOfLevel, trackOfLevel, trackOfTag, type StyleId, type TrackId, type TrackTag } from './styles';
 import { areaInTrack, scopeOf, STEP_SUB, subInTrack, subOf, SUB_SCOPE, type SubId } from './subAreas';
 import { tracksOf, type TrackSettings } from './trackRecord';
 
@@ -71,9 +71,10 @@ const PREFIXES = ['read:', 'ear:'];
 /**
  * The tag an exercise or pass record counts under, and the level its scope is read at. `cell:` records (a Touch or Time
  * measure of a combination take) are shared (§2: Touch's measures are S; the Time cells are measures, not material);
- * `blk:` records (unseen improvisation blocks) are Improvisation, O-jazz; an `xfer:` record takes its family's tag.
+ * `blk:` records (unseen improvisation blocks) are Improvisation, O-jazz; an `xfer:` record takes its family's tag. `at`: when a pass was
+ * earned; one from before its step changed track keeps the tag it had then (styles.ts MOVED_TAGS).
  */
-export function itemTrackTag(exerciseId: string): { tag: TrackTag; sub: SubId | undefined; level: number } | null {
+export function itemTrackTag(exerciseId: string, at?: number): { tag: TrackTag; sub: SubId | undefined; level: number } | null {
   if (exerciseId.startsWith('cell:')) return { tag: 'shared', sub: undefined, level: 0 };
   if (exerciseId.startsWith('blk:')) return { tag: 'jazz', sub: 'lines', level: 0 };
   if (exerciseId.startsWith('xfer:')) {
@@ -85,7 +86,8 @@ export function itemTrackTag(exerciseId: string): { tag: TrackTag; sub: SubId | 
   for (const p of PREFIXES) if (id.startsWith(p)) id = id.slice(p.length);
   const rung = RUNG.exec(id);
   const base = rung ? id.slice(0, rung.index) : id;
-  const tag = stepTrackTag(base);
+  const moved = MOVED_TAGS[base];
+  const tag = moved && at !== undefined && at < moved.until ? moved.was : stepTrackTag(base);
   if (!tag) return null;
   return { tag, sub: subOf(base), level: rung ? Number(rung[1]) : (contentTier(base) ?? 0) };
 }
@@ -94,10 +96,10 @@ export function itemTrackTag(exerciseId: string): { tag: TrackTag; sub: SubId | 
  * Does an exercise (or a pass record of it) count in a track's level? S sub-areas: always. O: only in its own track.
  * V: an item of the track's tags or `shared`. (A jazz scale is tagged jazz but sits in an S sub-area: a pass on it still
  * counts in both tracks — owner 2026-12-22, nobody loses a pass; what is offered follows the tag, `stepInTracks`.) Anything that is not a tagged piano item (other instruments, pieces, unknown
- * ids) counts as today.
+ * ids) counts as today. `at`: a pass record's time (itemTrackTag); an exercise, as supply, has none.
  */
-export function itemInTrack(exerciseId: string, track: TrackId): boolean {
-  const it = itemTrackTag(exerciseId);
+export function itemInTrack(exerciseId: string, track: TrackId, at?: number): boolean {
+  const it = itemTrackTag(exerciseId, at);
   if (!it) return true;
   if (it.sub) {
     const kind = scopeOf(it.sub, it.level);
@@ -121,14 +123,14 @@ export function pieceInTrack(x: { src?: string; period?: string | null }, track:
 
 /**
  * Is an exercise offered to a track, as the supply a level is read against? As `itemInTrack`, but in an S sub-area a step
- * whose own row names the other track (Touch · balance and dynamics from Level 5 hold one classical and one jazz form a
+ * whose tag, its own row's or its family's, names the other track (Touch · balance and dynamics from Level 5 hold one classical and one jazz form a
  * level) is not: a classical learner is never asked for a step no list shows him. Its passes still count for everyone
  * (`itemInTrack`).
  */
 export function offeredInTrack(exerciseId: string, track: TrackId): boolean {
   if (!itemInTrack(exerciseId, track)) return false;
-  const own = TRACK_OF_LEVEL[exerciseId];
-  const t = own ? trackOfTag(own) : null;
+  const it = itemTrackTag(exerciseId);
+  const t = it ? trackOfTag(it.tag) : null;
   return t === null || t === track;
 }
 
@@ -178,12 +180,14 @@ type Formed = { specs?: readonly Parameters<typeof isJazzForm>[0][] };
 export const formOutOfTracks = (sp: Parameters<typeof isJazzForm>[0], all: readonly Parameters<typeof isJazzForm>[0][], tracks: readonly TrackId[] | undefined): boolean =>
   !!tracks?.length && tracks.every((t) => t === 'classical') && isJazzForm(sp) && !all.every(isJazzForm);
 const TRIMMED = new WeakMap<object, object>();
-/** A step as the learner's tracks see it: without the forms that are another track's (the step itself when nothing goes). One object a step. */
+/** A step as the learner's tracks see it: without the forms that are another track's, under the title of what is left (styles.ts
+ *  TRIMMED_TITLES; the step itself when nothing goes). One object a step. */
 export function formsInTracks<L extends object>(level: L, tracks: readonly TrackId[] | undefined): L {
   const specs = (level as Formed).specs;
   if (!specs?.some((sp) => formOutOfTracks(sp, specs, tracks))) return level;
   let t = TRIMMED.get(level);
-  if (!t) TRIMMED.set(level, (t = { ...level, specs: specs.filter((sp) => !formOutOfTracks(sp, specs, tracks)) }));
+  const title = TRIMMED_TITLES[(level as { id?: string }).id ?? ''];
+  if (!t) TRIMMED.set(level, (t = { ...level, specs: specs.filter((sp) => !formOutOfTracks(sp, specs, tracks)), ...(title && 'title' in level ? { title } : {}) }));
   return t as L;
 }
 /** A family's steps in the learner's tracks, each with the forms that are theirs (a family with none left is not listed by its callers). */

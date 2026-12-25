@@ -152,7 +152,7 @@ export function heldForStep(cands: readonly StepCand[], steps: Readonly<Record<s
 
 type Bi = { en: string; he: string };
 const iso = (s: string): string => `⁨${s}⁩`;
-/** A unit's name: a piano sub-area is translated, an area name stays English (its own isolate in Hebrew). */
+/** A unit's name, a sub-area or an area: English in every language (its own isolate in Hebrew). */
 const unitName = (course: CourseId, u: string): Bi => (isPianoSub(u) ? SUB_AREA[u].name : { en: areaName(course, u), he: iso(areaName(course, u)) });
 
 export function stepLine(course: CourseId, f: 'easy' | 'right' | 'hard' | 'long', units: readonly string[]): Bi {

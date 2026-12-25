@@ -4,15 +4,15 @@ import { Fragment, type ReactNode } from 'react';
 import type { areaHold } from '../engine/areaHold';
 
 const SHOWN = 3;
-export function HeldBack({ hold, name, node, lang, className }: { hold: ReturnType<typeof areaHold>; name: (id: string) => string; /** The name as its own renderer draws it (AxisName.tsx SubName), else the text in an isolate. */ node?: (id: string) => ReactNode; lang: 'he' | 'en'; className?: string }) {
+export function HeldBack({ hold, name, lang, className }: { hold: ReturnType<typeof areaHold>; /** A sub-area's name, drawn in an isolate of its own (AxisName.tsx SubName). */ name: (id: string) => ReactNode; lang: 'he' | 'en'; className?: string }) {
   if (!hold) return null;
   const he = lang === 'he';
   const ids = hold.ids.slice(0, hold.ids.length > SHOWN ? SHOWN - 1 : SHOWN);
   const more = hold.ids.length - ids.length;
   const list = ids.map((id, i) => (
     <Fragment key={id}>
-      {i > 0 && (i === ids.length - 1 && !more ? (he ? (/^[\u05d0-\u05ea]/.test(name(id)) ? ' ו' : ' ו־') : ' and ') : ', ')}
-      {node ? node(id) : <bdi>{name(id)}</bdi>}
+      {i > 0 && (i === ids.length - 1 && !more ? (he ? ' ו־' : ' and ') : ', ')}
+      {name(id)}
     </Fragment>
   ));
   return (

@@ -1,5 +1,5 @@
 // Owner 2026-12-25: what is truly shared reaches a classical-only player, a jazz exercise never does. A shared step holds several forms;
-// the jazz ones (the Barry Harris scales, blues, bebop, the maj7 / m7 / m7♭5 arpeggios, stride, a walking bass) are never drawn for him,
+// the jazz ones (the Barry Harris scales, blues, bebop, stride, a walking bass) are never drawn for him,
 // in the key session, the daily plan's matrix or By topic, and no take of his gets a swing feel or an approach lick. A step all of whose
 // forms are jazz is a matter of its tag, not of this filter.
 import { describe, expect, it, vi } from 'vitest';
@@ -14,8 +14,10 @@ import { buildKeyIndex, narrowKeyIndex } from '../src/engine/drills/keyIndex';
 import { keyMatrix } from '../src/engine/drills/keyMatrix';
 import { keySessionLadder } from '../src/engine/drills/stages';
 import { coachStart, coachTake, coachAfter } from '../src/engine/drills/coach';
-import { formsInTracks, levelsInTracks } from '../src/engine/tracks';
-import { isJazzForm } from '../src/engine/styles';
+import { formsInTracks, itemInTrack, levelsInTracks, offeredInTrack, stepInTracks } from '../src/engine/tracks';
+import { firstLevelOf } from '../src/engine/subAreas';
+import { stepsOfSub } from '../src/engine/subAreaLevels';
+import { isJazzForm, TRIMMED_TITLES } from '../src/engine/styles';
 import { parseExpr } from '../src/engine/drills/expr';
 import type { TrackId } from '../src/engine/styles';
 vi.setConfig({ testTimeout: 300_000 });
@@ -29,7 +31,7 @@ const rec = (tracks: TrackId[]) => ({ tracks, electives: [] }) as never;
 
 describe('the forms of a shared step', () => {
   it('a classical-only player has the step without its jazz forms; with jazz, or no record, it is whole', () => {
-    for (const id of ['scales-33', 'arpeggios-12', 'k-sharm-2', 'k-sharm-4', 'k-sharm-6', 'k-sharm-8', 'k-modes-8', 'k-modes-11', 'k-keyx-4', 'k-ear-9', 'k-vl-5']) {
+    for (const id of ['arpeggios-12', 'scales-33', 'k-sharm-2', 'k-sharm-4', 'k-sharm-6', 'k-sharm-8', 'k-modes-8', 'k-modes-11', 'k-keyx-4', 'k-ear-9', 'k-vl-5']) {
       const l = mixed.find((x) => x.id === id)!;
       expect(l, id).toBeTruthy();
       const cl = formsInTracks(l, ['classical']);
@@ -38,6 +40,83 @@ describe('the forms of a shared step', () => {
       expect(formsInTracks(l, ['classical']), id).toBe(cl); // one object, so a screen keeps its place
       for (const t of [['jazz'], ['classical', 'jazz'], undefined] as (TrackId[] | undefined)[]) expect(formsInTracks(l, t), id).toBe(l);
     }
+  });
+  it('the modes, the sus step and the 7th chords are everyone\'s; the jazz steps are not listed (owner 2026-12-25)', () => {
+    const shown = new Set(P.flatMap((f) => levelsInTracks(f.levels, ['classical'])).map((l) => l.id));
+    for (const id of ['arpeggios-12', 'k-sharm-73', 'scales-19', 'scales-26', 'scales-27', 'voicings-2', 'k-first-10', 'k-rhythm-21', 'k-rhythm-26', 'k-rhythm-27']) expect(shown.has(id), id).toBe(true);
+    const jazz = ['arpeggios-7', 'k-sharm-65', 'k-sharm-66', 'k-sharm-71', 'k-sharm-72', 'k-sharm-74', 'voicings-3', 'k-gospel-12', 'k-vocab-1', 'k-vocab-10', 'k-indep-13', ...[1, 2, 3, 4, 5, 6, 7].map((n) => `k-odd-${n}`)];
+    for (const id of jazz) {
+      expect(shown.has(id), id).toBe(false);
+      expect(offeredInTrack(id, 'classical'), id).toBe(false); // nor asked of him by a level
+      expect(itemInTrack(id, 'classical'), id).toBe(true); // a pass he has keeps counting
+      expect(stepInTracks(id, ['jazz']), id).toBe(true);
+    }
+    expect(shown.has('voicings-18')).toBe(false); // (its passes from before the change: classicalNotStuck.test.ts)
+  });
+  it('the maj7, m7 and m7b5 arpeggios are jazz; the dominant and diminished 7th stay shared, and he has arpeggios at every level the area asks (owner 2026-12-25)', () => {
+    const steps = P.flatMap((f) => f.levels);
+    const a12 = formsInTracks(steps.find((x) => x.id === 'arpeggios-12')!, ['classical']);
+    expect(a12.specs.map((s) => s.kind).filter((k) => /^arp-(maj7|m7|hd7)$/.test(k))).toEqual([]);
+    expect(a12.specs.length).toBeGreaterThan(0);
+    for (const k of ['arp-maj7', 'arp-m7', 'arp-hd7']) expect(isJazzForm({ kind: k } as Sp), k).toBe(true);
+    for (const k of ['arp-dom7', 'arp-dim7']) expect(isJazzForm({ kind: k } as Sp), k).toBe(false);
+    const sevenths = steps.filter((l) => l.specs.some((s) => s.kind === 'arp-dom7' || s.kind === 'arp-dim7'));
+    expect(sevenths.length).toBeGreaterThan(0);
+    for (const l of sevenths) {
+      expect(stepInTracks(l.id, ['classical']), l.id).toBe(true);
+      expect(formsInTracks(l, ['classical']).specs.some((s) => s.kind === 'arp-dom7' || s.kind === 'arp-dim7'), l.id).toBe(true);
+    }
+    const first = firstLevelOf('arpeggios', 'classical')!;
+    for (let L = first; L <= 8; L++) {
+      if (!stepsOfSub('arpeggios', L).length) continue;
+      const his = stepsOfSub('arpeggios', L).filter((id) => stepInTracks(id, ['classical']) && offeredInTrack(id, 'classical') && formsInTracks(steps.find((x) => x.id === id)!, ['classical']).specs.length > 0);
+      expect(his.length, `arpeggios at Level ${L}`).toBeGreaterThan(0);
+    }
+  });
+  it('no title he sees names a form he is not given, in either language; the second titles are one layer (owner 2026-12-25)', () => {
+    const JAZZ_WORD = /jazz|ג['׳]אז|ג['׳]ז\b/i;
+    /** What names a jazz form in a title. */
+    const named = (s: Sp): RegExp | null =>
+      s.swing ? /swing|סווינג/i
+      : s.kind === 'scale' ? (s.scale === 'blues' ? /blues|בלוז/i : /bebop/.test(s.scale ?? '') ? /bebop|ביבופ/i : /6th|dim|Harris|שישית|מוקטן|האריס/i)
+      : /^arp-(maj7|m7|hd7)$/.test(s.kind) ? /maj7|m7|ø7|7th|ספטאקורד/i
+      : s.kind.startsWith('hl-') ? /Harris|האריס|diminished|מוקטן/i
+      : s.kind === 'kx-stride' ? /stride|סטרייד/i
+      : s.kind === 'mode' ? /bebop|ביבופ/i
+      : s.kind === 'two-part' ? /walking|מהלך/i
+      : s.kind === 'vl-cycle' ? /whole step|טון שלם/i
+      : null;
+    const trimmed = new Set<string>();
+    for (const f of P) {
+      const shown = levelsInTracks(f.levels, ['classical']);
+      if (shown.length) expect(f.title.en + ' ' + f.title.he, f.id).not.toMatch(JAZZ_WORD);
+      for (const l of shown) {
+        const title = `${l.title.en} ${l.title.he}`;
+        expect(title, l.id).not.toMatch(JAZZ_WORD);
+        const full = f.levels.find((x) => x.id === l.id)!;
+        const gone = full.specs.filter((s) => !l.specs.includes(s));
+        if (gone.length) trimmed.add(l.id);
+        for (const s of gone) {
+          const re = named(s as Sp);
+          expect(re, `${l.id}: a form left out (${s.kind}) has a name to look for`).not.toBeNull();
+          expect(title, `${l.id} names ${s.kind}`).not.toMatch(re!);
+        }
+      }
+    }
+    expect(trimmed.size).toBeGreaterThan(5);
+    for (const id of Object.keys(TRIMMED_TITLES)) expect(trimmed.has(id), `${id} has a second title but loses no form`).toBe(true);
+    // a jazz or two-track player has the whole step under its own title
+    for (const id of Object.keys(TRIMMED_TITLES)) {
+      const l = P.flatMap((f) => f.levels).find((x) => x.id === id)!;
+      for (const t of [['jazz'], ['classical', 'jazz']] as TrackId[][]) expect(formsInTracks(l, t).title, id).toBe(l.title);
+      expect(formsInTracks(l, ['classical']).title, id).toEqual(TRIMMED_TITLES[id]);
+    }
+  });
+  it('another instrument\'s form is read by its own table: a classical guitarist keeps harmonic minor (g-scales-13, mode 7 there)', () => {
+    const g = families('guitar').flatMap((f) => f.levels).find((l) => l.id === 'g-scales-13')!;
+    expect(g.specs.some((s) => s.kind === 'mode' && s.option === 7)).toBe(true);
+    expect(formsInTracks(g, ['classical'])).toBe(g);
+    expect(isJazzForm({ family: 'k-modes', kind: 'mode', option: 7 })).toBe(true);
   });
   it('By topic lists the same', () => {
     for (const f of P) for (const l of levelsInTracks(f.levels, ['classical'])) if (!onlyJazz.has(l.id)) expect(l.specs.some((s) => isJazzForm(s as Sp)), l.id).toBe(false);

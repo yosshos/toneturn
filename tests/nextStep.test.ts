@@ -104,15 +104,16 @@ describe('two tracks, no placement: the same next steps as before', () => {
     ['scales4comping2', { rows: HW(1), items: { ...earnedItems('scales', 4), ...earnedItems('comping', 2) } }],
     ['hw6', { rows: HW(6), items: earnedAll(3) }],
   ];
+  // (2026-12-25 eve: hw6's classical step names Time to do next, not Touch: Odd meters at 7 asks a classical player nothing)
   const WANT: Record<string, string> = {
     'jazz+classical nothing': '391ceac523d615d8436c2c5bf3be1cb26cb173de',
     'jazz+classical earned2': '32486cd0862024afa7fe9621e89e09960fcf8741',
     'jazz+classical scales4comping2': '971c37b868855bd5ead447651d93ed8c86aa9fe6',
-    'jazz+classical hw6': '6ded59d285d7841bc606c00fe66f8316ae61e833',
+    'jazz+classical hw6': 'a752c6578ada4085a019eb0049d26f8a41de5cd8',
     'classical+jazz nothing': 'cae302cb76ea46def2e1c58e84e258361eaae954',
     'classical+jazz earned2': '8b038854407936f382c50b1897621e52697cea15',
     'classical+jazz scales4comping2': '588c9e599bcac59ff66b52c97b5a2ac86cad70d9',
-    'classical+jazz hw6': '47773ca98944066386f553c6e76dc53c454c061e',
+    'classical+jazz hw6': 'fc10352cf437bedea38b81693a14edab7a3ca18a',
   };
   for (const tracks of [['jazz', 'classical'], ['classical', 'jazz']] as const)
     it.each(learners)(`${tracks.join(' + ')}: %s`, (name, l) => {

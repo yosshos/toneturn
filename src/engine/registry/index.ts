@@ -413,7 +413,8 @@ export const COURSE_DEFS = {
     drills: true,
     tracks: ['classical', 'jazz'],
     pick: 'many',
-    extras: ['pop'],
+    // owner 2026-12-25: no material is optional, and pop is jazz material only (its steps are tagged jazz: tests/trackTags): no "Also" row
+    extras: [],
     defaultTracks: ['jazz'],
     settings: ['pathMode', 'answers', 'channelSelf', 'fingerCoach'],
     answers: ['mic'],

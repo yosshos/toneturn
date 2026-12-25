@@ -202,8 +202,9 @@ export function KeysDoneLine({ k, lang }: { k: AreaKeys; lang: Lang }) {
 }
 
 /** "Not started yet" / "Started" / "No level yet" (SM §8.3): an area with no level never shows "0". */
-export function noLevelWords(r: Pick<AreaRow, 'status' | 'interim'>, lang: Lang): string {
+export function noLevelWords(r: Pick<AreaRow, 'status' | 'interim' | 'unchecked'>, lang: Lang): string {
   const he = lang === 'he';
+  if (r.unchecked) return he ? 'עוד לא נבדק' : 'Not yet checked';
   if (r.status === 'not-started') return lw('notStarted', lang);
   if (r.status === 'started' && !r.interim) return he ? 'התחלתם' : 'Started';
   return lw('noLevel', lang);

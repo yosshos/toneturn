@@ -120,7 +120,7 @@ import { verdictSaid, type TakeVerdict } from '../speech/spokenTake';
 import { HF_OFF, HF_REVIEW_MS, listTail, useHandsFree } from './handsFree';
 import { pauseActivity, resumeActivity } from './activity';
 import { afterLineGapMs, untilRead, type LineOnScreen } from '../engine/piece/between';
-import { writeLevelTest, placedRecsOf, retestAreasOf } from './levelTestWrite';
+import { writeLevelTest, keptLevels, placedRecsOf, retestAreasOf } from './levelTestWrite';
 import { SELF_REPORT_WELL_TIER } from '../engine/testPlacement';
 import type { IconKey } from './icons';
 import type { Progress } from '../storage/progress';
@@ -398,7 +398,7 @@ import { demoHeardRecently, recalledBriefs, rememberDemo, taskBriefOf, taskKindO
 import { BriefLine, useBriefGate, type BriefProp } from './TaskBrief';
 import { axisNameText } from './AxisName';
 import { drillsBlurb, drillAreaName, drillAreaOf, drillAreaOrder, drillCourseOf, type DrillInst } from './drillAreas';
-import { countLabel, levelLabel, lw } from '../engine/levelLabel';
+import { countLabel, keptBeforeLabel, levelLabel, lw } from '../engine/levelLabel';
 import { ReportButton } from './ReportProblem';
 import { hubItemInput } from '../engine/registry/owner';
 import { rowSteps, subTree, type TreeExercise } from '../engine/practice/subTree';
@@ -5977,7 +5977,7 @@ function SectionLevelTest({ autoBegin, lang, ds, lickBook, cal, items, onTake, o
   }, [autoBegin, progReady, saved, st]);
   const [last, setLast] = useState<TakeMetrics | null>(null);
   const [take, setTake] = useState(0);
-  const [result, setResult] = useState<{ run: UnitsRun; takes: number; xp: number; complete: boolean; bonus: boolean; before?: Record<string, number | null> } | null>(null);
+  const [result, setResult] = useState<{ run: UnitsRun; keep: Record<string, number>; takes: number; xp: number; complete: boolean; bonus: boolean; before?: Record<string, number | null> } | null>(null);
   // the reviewed take: its state after the engine recorded it (the move line reads its `last`), shown until the learner goes on
   const [review, setReview] = useState<LtState | null>(null);
   const session = useRef(`t${Date.now().toString(36)}`);
@@ -6062,7 +6062,8 @@ function SectionLevelTest({ autoBegin, lang, ds, lickBook, cal, items, onTake, o
     const p = loaded.current;
     const placedBefore = p && !whole && (scope?.kind ?? 'course') !== 'course' ? placedRecsOf(p.axisRows, course) : null;
     const before = placedBefore ? Object.fromEntries(run.areas.map((a) => [a.area, placedT(placedBefore[a.area])])) : undefined;
-    setResult({ run, takes: s.takes, xp: s.xp ?? 0, complete, bonus: whole && (!p || testBonusDue(p, course, new Date().toISOString())), ...(before ? { before } : {}) });
+    const keep = p ? keptLevels({ ...p, drillItems: items }, { course, runs: [run], setup: { byMic } }, new Date().toISOString(), (lane || undefined) as TrackId | undefined) : {};
+    setResult({ run, keep, takes: s.takes, xp: s.xp ?? 0, complete, bonus: whole && (!p || testBonusDue(p, course, new Date().toISOString())), ...(before ? { before } : {}) });
     if (complete) void written.then(() => saveTest(course, null, s.scope), () => undefined);
     else saveTest(course, s, s.scope);
   };
@@ -6073,7 +6074,7 @@ function SectionLevelTest({ autoBegin, lang, ds, lickBook, cal, items, onTake, o
     setLast(null);
     setTake((t) => t + 1);
   };
-  const record = (o: LtOutcome, obs?: LtPassiveObs, variantOk?: boolean): LtState | null => {
+  const record = (o: LtOutcome, obs?: LtPassiveObs, variantOk?: boolean, tooHard?: boolean): LtState | null => {
     if (!st || !c) return null;
     // owner 2026-12-21: a peek at the notes makes the take a staff take (a miss is then not a name miss: no re-probe)
     const base = nx?.state ?? st;
@@ -6082,7 +6083,7 @@ function SectionLevelTest({ autoBegin, lang, ds, lickBook, cal, items, onTake, o
     peekRef.current = false;
     heardRef.current = false;
     // owner 2026-12-22 (drills/takeAids.ts): Listen on a Reading probe / Show notes on a By-ear probe — the take does not move its unit
-    return ltRecordTake(peeked && base.pending ? { ...base, pending: { ...base.pending, presentation: 'staff' } } : base, c, o, obs, variantOk, { heard: heardIt, shown: peeked });
+    return ltRecordTake(peeked && base.pending ? { ...base, pending: { ...base.pending, presentation: 'staff' } } : base, c, o, obs, variantOk, { heard: heardIt, shown: peeked, ...(tooHard ? { tooHard } : {}) });
   };
   const peekRef = useRef(false);
   const heardRef = useRef(false);
@@ -6097,7 +6098,7 @@ function SectionLevelTest({ autoBegin, lang, ds, lickBook, cal, items, onTake, o
   };
   /** Too hard: the probe's try as it was played so far, else a miss of its own. */
   const tooHard = () => {
-    const s2 = endProbe() ?? record('miss');
+    const s2 = endProbe() ?? record('miss', undefined, undefined, true);
     if (s2) advanceTo(s2);
   };
   // a stopped reading passage was seen: another one comes, when the player is ready (a clean stop is no try)
@@ -6149,7 +6150,7 @@ function SectionLevelTest({ autoBegin, lang, ds, lickBook, cal, items, onTake, o
       );
     const name = nameOf(mv.unit);
     if (mv.level === null) return `${name}: ${tx.mvStart}`;
-    if (mv.how === 'passive' || mv.how === 'passive-low') return `${name}: ${tx.mvPassive(mv.level)}`;
+    if (mv.how === 'passive') return `${name}: ${tx.mvPassive(mv.level)}`;
     if (mv.capped) return `${name} ${tx.mvCapped(mv.level)}`;
     void s;
     return `${name}: ${tx.mvPlaced} ${mv.level}`;
@@ -6170,7 +6171,7 @@ function SectionLevelTest({ autoBegin, lang, ds, lickBook, cal, items, onTake, o
   }, [headLine, onHead]);
   useEffect(() => () => onHead?.(null), [onHead]);
   const moveIcon = (mv: LtMove | null): IconKey => (!mv ? 'next' : mv.kind === 'up' ? 'up' : mv.kind === 'down' ? 'down' : mv.kind === 'confirm' ? 'again' : mv.kind === 'agree' ? 'check' : 'check');
-  if (result) return <LevelTestResultView lang={lang} course={course} units={c?.units ?? []} run={result.run} takes={result.takes} xp={result.xp} bonus={result.bonus} complete={result.complete} before={result.before} state={st} onDone={onDone} />;
+  if (result) return <LevelTestResultView lang={lang} course={course} units={c?.units ?? []} run={result.run} keep={result.keep} takes={result.takes} xp={result.xp} bonus={result.bonus} complete={result.complete} before={result.before} state={st} onDone={onDone} />;
   // the improvisation test's own intro (mockup frame 7) when it opens without the offer (the rule picker, a level check)
   if ((!st || !c) && improv && !saved && !autoBegin) return <ImprovTestOffer lang={lang} units={2} onStart={() => begin(false)} onNotNow={onDone} />;
   if (!st || !c)
@@ -6311,7 +6312,9 @@ function SectionLevelTest({ autoBegin, lang, ds, lickBook, cal, items, onTake, o
         {unit.name.en !== axisNameText(course, unit.area) && (
           <>
             <span className="sep">·</span>
-            <span>{unit.name[lang]}</span>
+            <span>
+              <BidiText text={unit.name[lang]} />
+            </span>
           </>
         )}
         <span className="lt2-lvp">{tx.lvl(probe.level)}</span>
@@ -6412,7 +6415,7 @@ function SectionLevelTest({ autoBegin, lang, ds, lickBook, cal, items, onTake, o
 
 /** §6.1, §6.6: the result screen — per area the placed level (hollow marker) and each sub-area's level with its mark; a
  *  legend for every mark shown; XP per take and the test bonus line (whole course only). */
-function LevelTestResultView({ lang, course, units, run, takes, xp, bonus, complete, before, state, onDone }: { lang: Lang; course: CourseId; units: readonly LtUnit[]; run: UnitsRun; takes: number; xp: number; bonus: boolean; complete: boolean; state: LtState | null; /** §2.3 an area or sub-area test: each tested area's placed level before it (the change lines); absent = a whole-course test. */ before?: Readonly<Record<string, number | null>>; onDone: () => void }) {
+function LevelTestResultView({ lang, course, units, run, keep, takes, xp, bonus, complete, before, state, onDone }: { lang: Lang; course: CourseId; units: readonly LtUnit[]; run: UnitsRun; /** The areas this test placed lower than Progress goes on showing, with that level (levelTestWrite.ts keptLevels). */ keep: Readonly<Record<string, number>>; takes: number; xp: number; bonus: boolean; complete: boolean; state: LtState | null; /** §2.3 an area or sub-area test: each tested area's placed level before it (the change lines); absent = a whole-course test. */ before?: Readonly<Record<string, number | null>>; onDone: () => void }) {
   const tx = LT_TX[lang];
   const marks = new Set<string>();
   const byArea = new Map<string, UnitsRun['units']>();
@@ -6440,10 +6443,10 @@ function LevelTestResultView({ lang, course, units, run, takes, xp, bonus, compl
       plain = true;
     } else {
       right = <span className="lt2-plc">{tx.placedSub(u.level)}</span>;
-      if (u.how === 'passive' || u.how === 'passive-low') {
+      if (u.how === 'passive') {
         extra = <small className="w">{tx.fromOther}</small>;
         rowMarks.add('passive');
-      } else if (u.how === 'dedicated') {
+      } else if (u.how === 'dedicated' || u.how === 'passive-low') {
         extra = <small className="w">{tx.ownTake}</small>;
         rowMarks.add('ownTake');
       } else if (u.capped && u.with?.[0]) {
@@ -6467,7 +6470,7 @@ function LevelTestResultView({ lang, course, units, run, takes, xp, bonus, compl
     return (
       <div key={u.key} className="lt2-srow" data-lt-unit={u.key} data-lt-how={u.how}>
         <span className="nm">
-          {nameOf(u.key)}
+          <BidiText text={nameOf(u.key)} />
           {extra}
         </span>
         {right}
@@ -6485,10 +6488,11 @@ function LevelTestResultView({ lang, course, units, run, takes, xp, bonus, compl
         <div className="ah">
           <AreaName course={course} area={a.area} />
           {w?.right ?? (a.t !== null ? <span className="lt2-plc big">{tx.placedArea(a.t)}</span> : <span className="lt2-stag">{tx.areaStart}</span>)}
-          {before && a.t !== null && (before[a.area] ?? null) !== null && before[a.area] !== a.t && <span className="lt2-chg">{tx.was(before[a.area]!)}</span>}
+          {before && a.t !== null && (before[a.area] ?? null) !== null && before[a.area] !== a.t && keep[a.area] === undefined && <span className="lt2-chg">{tx.was(before[a.area]!)}</span>}
         </div>
         {w?.extra && <p className="lt2-wmark">{w.extra}</p>}
-        <HeldBack hold={areaHold(a.t, (byArea.get(a.area) ?? []).filter((u) => u.how !== 'just').map((u) => ({ id: u.key, level: isPlacedHow(u.how) ? u.level : null })))} name={nameOf} lang={lang === 'he' ? 'he' : 'en'} className="lt2-wmark" />
+        {keep[a.area] !== undefined && <p className="lt2-wmark" data-lt-kept={keep[a.area]}>{keptBeforeLabel(keep[a.area], lang)}</p>}
+        <HeldBack hold={areaHold(a.t, (byArea.get(a.area) ?? []).map((u) => ({ id: u.key, level: isPlacedHow(u.how) && u.how !== 'agreed' ? u.level : (u.cap ?? null) })))} name={(k) => <BidiText text={nameOf(k)} />} lang={lang === 'he' ? 'he' : 'en'} className="lt2-wmark" />
         {rows}
         {rm}
       </div>
@@ -6519,10 +6523,12 @@ function LevelTestResultView({ lang, course, units, run, takes, xp, bonus, compl
           // §2.3 / mockup lt-partial: only what changed ("Level 4 → Level 5"; unchanged reads "… stays Level 5")
           run.areas.map((a) => {
             const b0 = before[a.area] ?? null;
+            // (a lower result that changes nothing in Progress is no change: the card says what the test found and what stays)
+            const kept = keep[a.area];
             return (
               <b key={a.area} data-lt-change={a.area}>
                 <AreaName course={course} area={a.area} />
-                {a.t === null ? ` ${tx.areaStartLine}` : b0 === a.t ? ` ${tx.stays(a.t)}` : b0 === null ? `: ${tx.lvl(a.t)}` : `: ${tx.change(b0, a.t)}`}
+                {kept !== undefined ? ` ${tx.stays(kept)}` : a.t === null ? ` ${tx.areaStartLine}` : b0 === a.t ? ` ${tx.stays(a.t)}` : b0 === null ? `: ${tx.lvl(a.t)}` : `: ${tx.change(b0, a.t)}`}
               </b>
             );
           })

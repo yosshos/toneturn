@@ -24,6 +24,12 @@ export interface LiveRec {
   /** Owner 2026-12-22: the sub-areas the test found just starting (placed at no level): the area's placed level never stands
    *  for them (workingLevel.ts placedSubLevel). */
   just?: string[];
+  /** The level test that wrote it, and the level the area was placed at before that test: a test's later part may lower what its
+   *  earlier part wrote, but a sub-area that is just starting never takes a level shown before the test (owner 2026-12-25). */
+  test?: string;
+  was?: number;
+  /** The level without the cap of a sub-area that was asked and missed (levelTest/result.ts), where the cap lowered it. */
+  open?: number;
 }
 export interface GoneRec {
   gone: true;

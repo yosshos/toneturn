@@ -301,7 +301,7 @@ function LeftCount({ bar, lang }: { bar: AreaBar; lang: Lang }) {
 }
 
 /** The head: area name, its level · to Level N+1, and the count. */
-export function BarHead({ course, bar, lang, end }: { course: CourseId; bar: AreaBar; lang: Lang; end?: ReactNode }) {
+export function BarHead({ course, bar, lang, state, end }: { course: CourseId; bar: AreaBar; lang: Lang; /** Said in place of a level the area does not have ("Not yet checked"). */ state?: string; end?: ReactNode }) {
   return (
     <div className="lb-h">
       <span className="lb-an">
@@ -313,7 +313,9 @@ export function BarHead({ course, bar, lang, end }: { course: CourseId; bar: Are
             <PlacedLevel n={bar.placed} lang={lang} />
             {' · '}
           </>
-        ) : bar.level !== null && (
+        ) : bar.level === null ? (
+          state && `${state} · `
+        ) : (
           <>
             <LevelName n={bar.level} lang={lang} />
             {' · '}

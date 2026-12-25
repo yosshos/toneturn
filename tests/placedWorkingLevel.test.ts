@@ -254,19 +254,22 @@ describe('a learner with no placement gets exactly what they got before', () => 
   // picks its keys in the order of the key ladder (C, then G; D minor), and the Level 0 plan of both tracks holds an easy song
   // (hashed without `sharps` and `spell`; against the code before the naming, dump by dump: the same but for three titles, F♯°7 for G♭°7,
   // in the two dumps with scales to 4)
+  // Re-taken 2026-12-25 eve (owner's jazz tags; the dumps compared field by field with 0.268's): no level, gate or stored record fell. In
+  // the classical view Building's Level 3 keys point at k-sharm-9 (voicings-18 is jazz), Improvisation (not a classical area) shows no
+  // level from the jazz scales, and k-first-10's passes rank in Harmony instead of Technique (areaMap LEVEL_HOME; stored ones stay)
   it.each([
     ['nothing played', () => dumpOf({ rows: {} }), 'bad685d743c7d3df07b541770f74880fbe1f5339'],
     ['the self-report "well"', () => dumpOf({ rows: {} }, well), 'b55604eac4a1d4fad09ead34c116f1a2073ea376'],
-    ['an earned Level 2', () => dumpOf({ rows: HW(2), items: earnedAll(2) }), '1b2127017054385f0012f225484bb3cc3b44ec3a'],
-    ['scales earned to 3, nothing else', () => dumpOf({ rows: {}, items: earnedItems('scales', 3) }), 'bc28bcab83d84aa510cd6dc8f8ac6ce142fb60f8'],
-    ['scales to 4, comping to 2, Level 1', () => dumpOf({ rows: HW(1), items: { ...earnedItems('scales', 4), ...earnedItems('comping', 2) } }), '9091f822673742663f5df1736fa966311848b5c7'],
+    ['an earned Level 2', () => dumpOf({ rows: HW(2), items: earnedAll(2) }), 'a63bfe6a269899b03a4e42c977605b2f424d8798'],
+    ['scales earned to 3, nothing else', () => dumpOf({ rows: {}, items: earnedItems('scales', 3) }), '9faec6dcb0cb69641a6d74687bc06e65618a72a2'],
+    ['scales to 4, comping to 2, Level 1', () => dumpOf({ rows: HW(1), items: { ...earnedItems('scales', 4), ...earnedItems('comping', 2) } }), 'a965b66a3cd54562f77f0172bad03f927fbcaf08'],
   ])('%s', (_n, dump, hash) => expect(sha(dump())).toBe(hash));
   // Owner 2026-12-22 (piano audit #6, #17): a one-track learner's matrix and plan lost the other track's drills (the five above
   // are jazz only); with both tracks nothing changed (taken at 4970bf660, before it)
   it.each([
     ['jazz + classical, nothing played', () => dumpOf({ rows: {}, tracks: ['jazz', 'classical'] }), 'aca3587aa160bc65a7630c390d45f2b1b6a1b5d8'],
-    ['classical + jazz, an earned Level 2', () => dumpOf({ rows: HW(2), items: earnedAll(2), tracks: ['classical', 'jazz'] }), '3a4683c32994c9829eb68af8c787add7c2126bc6'],
-    ['classical + jazz, scales to 4, comping to 2', () => dumpOf({ rows: HW(1), items: { ...earnedItems('scales', 4), ...earnedItems('comping', 2) }, tracks: ['classical', 'jazz'] }), 'bca13b63898b1a6988beace543fb63b7480077a2'],
+    ['classical + jazz, an earned Level 2', () => dumpOf({ rows: HW(2), items: earnedAll(2), tracks: ['classical', 'jazz'] }), 'bf8b4b6060aa4777af0250865ac5db15a0dd9dc6'],
+    ['classical + jazz, scales to 4, comping to 2', () => dumpOf({ rows: HW(1), items: { ...earnedItems('scales', 4), ...earnedItems('comping', 2) }, tracks: ['classical', 'jazz'] }), '782950b99395ca7c563a9c59567033588d1609f4'],
   ])('%s', (_n, dump, hash) => expect(sha(dump())).toBe(hash));
   it('no gate, floor or mark appears without a placement', () => {
     register({ rows: HW(3) });

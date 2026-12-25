@@ -6,7 +6,7 @@
 // is plain data (saved before every probe: a reload shows the same pending probe). The course's registry is passed in
 // as data and lookups (`TestCtx`); nothing here names a course, an area, a level id, a family or a key. Pure.
 
-import { bracketOf, isClean, newGame, nextMove, recordOutcome, skipConfirm, type UnitGame } from './game';
+import { bracketOf, firstAsked, isClean, newGame, nextMove, recordOutcome, skipConfirm, skipLevel, type UnitGame } from './game';
 import { chooseProbe, hashOf, pickAnchor, shortestProbe, pickKey } from './probe';
 import { fittingSteps, sideLevels } from './fit';
 import { candidateOf, prereqUnits, unitOrder } from './order';
@@ -14,6 +14,7 @@ import { candidateModes, diagrammable, strongestMode, symbolReprobeMode, type Mo
 import type { Outcome, Presentation, Scope, StepEdge, TestUnit, UseData } from './types';
 import { drillXp } from '../drills/events';
 import { probeAidVoids } from '../drills/takeAids';
+import { justCap } from './result';
 import type { TakeMetrics } from '../drills/types';
 
 /** §5.4: a sitting ends after the unit in progress once this many minutes are used (owner-approved). */
@@ -120,14 +121,18 @@ export interface ProbeRec {
    *  items to judge: neither met nor missed). */
   variant?: string;
   variantOk?: boolean;
+  /** One more take before a failure is written (DENY_TAKES). */
+  deny?: true;
+  /** The player's "Too hard": a failed take of his own word, never one of those at the level a failure denies. */
+  tooHard?: true;
 }
 
 export interface UnitRun {
   game: UnitGame;
   anchor?: string;
   probes: ProbeRec[];
-  /** §3.6: dedicated takes asked (level index of the next one). */
-  ded?: { base: number; asked: number; at: number };
+  /** §3.6: dedicated takes asked (level index of the next one); `deny`: kept at that level by the three-take rule. */
+  ded?: { base: number; asked: number; at: number; deny?: true };
   result?: UnitResult;
   /** Probes of this unit taken with an aid that spoils its measure (Listen on Reading, Show notes on By ear): AID_VOID_MAX
    *  of them close the unit as not measured, so pressing Listen every time never loops the test. */
@@ -162,6 +167,8 @@ export interface Probe {
   variant?: string;
   /** A confirmation by tempo (TestUnit.confirmBy 'tempo'): the same take one tempo step up (tempo/start.ts testConfirmBpm). */
   tempoUp?: true;
+  /** One more take at the level a failure would deny (DENY_TAKES): another exercise or key. */
+  deny?: true;
 }
 
 export interface TestState {
@@ -178,7 +185,7 @@ export interface TestState {
   at: number;
   units: Record<string, UnitRun>;
   /** §3.6: outcomes per passive unit (index into its V). */
-  passive: Record<string, { i: number; o: Outcome }[]>;
+  passive: Record<string, { i: number; o: Outcome; /** A miss from a take below the unit's first level, read as a miss there. */ below?: true }[]>;
   /** Per dimension: gated takes of other units that exercised it. */
   dims: Record<string, number>;
   sitting: { n: number; usedSec: number; ended: boolean };
@@ -301,6 +308,57 @@ const placedOf = (st: TestState, key: string): number | null => {
 /** §4.4: the course estimate so far = the lower median of the units placed by their own probes. */
 function courseEstimate(st: TestState): number | null {
   return median(Object.values(st.units).flatMap((r) => (r.result && (r.result.how === 'own' || r.result.how === 'seed') && r.result.level !== null ? [r.result.level] : [])));
+}
+
+/**
+ * Owner 2026-12-25 (the three-take rule): a failure that would lower its area — "just starting", or placed under a level after its own
+ * takes missed — is written only after DENY_TAKES failed takes of the unit, DENY_AT of them at the level it denies, each on another
+ * exercise or key where the level has one (else the same one again). "Too hard" counts among the takes, never among those at the
+ * level. A player who stops first is "not yet checked", and so is one who has pressed "Too hard" through DENY_MAX extra takes.
+ */
+export const DENY_TAKES = 3;
+export const DENY_AT = 2;
+export const DENY_MAX = 4;
+const HEARD_HOWS: ReadonlySet<ResultHow> = new Set(['own', 'seed', 'passive', 'dedicated', 'passive-low']);
+/** Would a failure that leaves `u` at `level` (null: just starting) lower its area? Read against the area's other units heard in this
+ *  test, else the course estimate, else what is known of the area, else where the self-report starts the test (one under it). With
+ *  none of them, the area is just starting anyway: no. */
+function lowersArea(st: TestState, ctx: TestCtx, u: TestUnit, level: number | null): boolean {
+  const own = level ?? justCap(u);
+  if (own === null) return false;
+  const heard = ctx.units.flatMap((x) => {
+    const r = st.units[x.key]?.result;
+    return x.key !== u.key && x.area === u.area && (x.track === null || u.track === null || x.track === u.track) && r && HEARD_HOWS.has(r.how) && r.level !== null ? [r.level] : [];
+  });
+  const est = lowest(heard) ?? courseEstimate(st) ?? ctx.knownArea(u.area) ?? (ctx.selfLevel !== null ? ctx.selfLevel - 1 : null);
+  return est !== null && own < est;
+}
+/** Has the unit failed enough to write a failure that denies level `L`? */
+function denyMet(probes: readonly ProbeRec[], L: number): boolean {
+  const failed = probes.filter((p) => !isClean(p.o));
+  return failed.length >= DENY_TAKES && failed.filter((p) => p.level === L && !p.tooHard).length >= DENY_AT;
+}
+/** The next take at level `L` for the rule: an exercise not failed there yet, else one in a key not failed there yet, else the last one
+ *  again (a level with one exercise in one key); null after DENY_MAX extra takes. */
+function denyTake(st: TestState, ctx: TestCtx, u: TestUnit, view: TestUnit, run: UnitRun, L: number): { step: string; anchor: string; key: number | null } | null {
+  // (a "Too hard" there is never asked again either, though it does not count: pressing it alone ends in "not yet checked")
+  if (run.probes.filter((p) => p.deny).length >= DENY_MAX) return null;
+  const failedAt = run.probes.filter((p) => p.level === L && !isClean(p.o));
+  const asked = new Set(failedAt.map((p) => p.step));
+  const anchor = pickAnchor(view, L, ctx.use, st.seed);
+  const pick = anchor ? chooseProbe(view, L, anchor, { use: ctx.use, seed: st.seed, asked }) : null;
+  if (pick && !asked.has(pick.step.id)) {
+    const keyAsked = Object.values(st.units).flatMap((r) => r.probes.filter((p) => p.step === pick.step.id).map((p) => p.key ?? -1));
+    return { step: pick.step.id, anchor: pick.anchor.id, key: pickKey(pick.step.id, ctx.keysOf(pick.step.id, { level: L }), ctx.use, keyAsked, `${st.seed}:deny:${run.probes.length}`, false) };
+  }
+  for (const p of failedAt) {
+    const tried = new Set(failedAt.filter((x) => x.step === p.step).map((x) => x.key ?? -1));
+    const keys = ctx.keysOf(p.step, { level: L }).filter((k) => !tried.has(k));
+    if (keys.length) return { step: p.step, anchor: p.anchor, key: pickKey(p.step, keys, ctx.use, [...tried], `${st.seed}:deny:${run.probes.length}`, false) };
+  }
+  void u;
+  const last = failedAt[failedAt.length - 1];
+  return last ? { step: last.step, anchor: last.anchor, key: last.key } : null;
 }
 
 /** §2.1 in reach: the unit's first level ≤ its area's estimate (else the course estimate) + 1. */
@@ -443,10 +501,15 @@ function placePassives(st: TestState, ctx: TestCtx, force: boolean): TestState {
   let s = st;
   for (const k of openKeys(s)) {
     const u = unitMap(ctx).get(k);
-    if (!u || !hasMeasure(u) || s.units[k]?.ded) continue;
+    if (!u || !hasMeasure(u) || s.units[k]?.ded || s.units[k]?.game.log.length) continue;
     const b = passiveBracket(s, u);
     if (b.n < PASSIVE_MIN || (!force && b.high - b.low > 1)) continue;
     if (b.low < 0) {
+      // the three-take rule: read from the other takes, a failure that would lower the area needs DENY_AT of them missed at its first
+      // level, and no more clean than missed there; else the unit is probed on its own (the game's rule then holds)
+      const at0 = (s.passive[k] ?? []).filter((x) => x.i === 0 && !x.below);
+      const missed = at0.filter((x) => !isClean(x.o)).length;
+      if (lowersArea(s, ctx, u, null) && (missed < DENY_AT || missed < at0.length - missed)) continue;
       s = setResult(s, k, { level: null, how: 'just' });
       continue;
     }
@@ -458,10 +521,14 @@ function placePassives(st: TestState, ctx: TestCtx, force: boolean): TestState {
 /** §3.6: a dimension already met in ≥ PASSIVE_MIN gated takes needs no dedicated take. */
 const dedicatedLeft = (st: TestState, u: TestUnit): string[] => (u.passiveFrom?.dedicated ?? []).filter((d) => (st.dims[d] ?? 0) < PASSIVE_MIN);
 
+/** A passive unit with no take of its own: placed by its own measure in the others' takes. One without a measure (Balance, Pedal, Odd
+ *  meters: its baseline is only its area's level) was never asked, so it has no level: not yet checked (owner 2026-12-25). */
+const unasked = (u: TestUnit, i: number): UnitResult => (hasMeasure(u) ? { level: u.levels[i], how: 'passive' } : { level: null, how: 'notMeasured' });
+
 /** A passive baseline is known: placed there, or dedicated takes for what other takes could not show. */
 function afterPassiveBase(st: TestState, _ctx: TestCtx, u: TestUnit, baseIdx: number): TestState {
   const left = dedicatedLeft(st, u);
-  if (!left.length) return setResult(st, u.key, { level: u.levels[baseIdx], how: 'passive' });
+  if (!left.length) return setResult(st, u.key, unasked(u, baseIdx));
   const run: UnitRun = st.units[u.key] ?? { game: newGame(u.levels.length, baseIdx), probes: [] };
   return { ...st, units: { ...st.units, [u.key]: { ...run, ded: { base: baseIdx, asked: 0, at: baseIdx } } } };
 }
@@ -576,17 +643,29 @@ export function nextProbe(st0: TestState, ctx: TestCtx): Step {
     let run = st.units[key];
     if (!run) {
       const s0 = startOf(st, ctx, u);
-      run = { game: newGame(u.levels.length, s0.i, { cap: capIdx, seeded: s0.seeded, confirmJump: u.confirmBy === 'tempo', side: sideLevels(u) }), probes: [] };
+      run = { game: newGame(u.levels.length, s0.i, { cap: capIdx, seeded: s0.seeded, confirmJump: u.confirmBy === 'tempo', side: sideLevels(u), empty: u.levels.flatMap((l, i) => (view.steps.some((s) => s.level === l) ? [] : [i])) }), probes: [] };
     }
     // §3.6 dedicated takes
     if (run.ded) {
       const d = run.ded;
       const dims = dedicatedLeft(st, u);
       const L = u.levels[d.at];
+      if (d.deny) {
+        // the three-take rule keeps the dedicated takes at the level a failure would deny: another exercise or key; none left: not yet checked
+        const t = denyTake(st, ctx, u, view, run, L);
+        if (!t) {
+          st = setResult(st, key, { level: null, how: 'notMeasured' });
+          continue;
+        }
+        const probe: Probe = { unit: key, level: L, i: d.at, step: t.step, anchor: t.anchor, key: t.key, presentation: presentationFor(st, ctx, u, L, t.step, t.key), dedicated: dims[0] ?? 'dedicated', deny: true };
+        st = { ...st, pending: probe };
+        return { kind: 'probe', probe, state: st };
+      }
       const anchor = run.anchor ? u.anchors.find((a) => a.id === run!.anchor) : pickAnchor(view, L, ctx.use, st.seed);
       const pick = anchor ? chooseProbe(view, L, anchor, { use: ctx.use, seed: st.seed, asked: new Set(Object.values(st.units).flatMap((r) => r.probes.map((p) => p.step))) }) : null;
       if (!pick) {
-        st = setResult(st, key, { level: u.levels[d.base], how: 'passive' });
+        // (nothing to play at this level: after a missed take it is placed under what it missed)
+        st = setResult(st, key, d.asked ? { level: L, how: 'passive-low' } : unasked(u, d.base));
         continue;
       }
       const keyAsked = Object.values(st.units).flatMap((r) => r.probes.filter((p) => p.step === pick.step.id).map((p) => p.key ?? -1));
@@ -596,14 +675,25 @@ export function nextProbe(st0: TestState, ctx: TestCtx): Step {
       return { kind: 'probe', probe, state: st };
     }
     const mv = nextMove(run.game);
+    if (mv.kind === 'stop' && mv.placed < 0 && firstAsked(run.game) && lowersArea(st, ctx, u, null) && !denyMet(run.probes, u.levels[0])) {
+      // the three-take rule: one more take at the first level, on another exercise or key; none left: not yet checked
+      const t = denyTake(st, ctx, u, view, run, u.levels[0]);
+      if (!t) {
+        st = setResult(st, key, { level: null, how: 'notMeasured' });
+        continue;
+      }
+      const probe: Probe = { unit: key, level: u.levels[0], i: 0, step: t.step, anchor: t.anchor, key: t.key, presentation: presentationFor(st, ctx, u, u.levels[0], t.step, t.key), deny: true };
+      st = { ...st, pending: probe, last: st.last ?? { kind: 'confirm', at: u.levels[0] } };
+      return { kind: 'probe', probe, state: st };
+    }
     if (mv.kind === 'stop') {
-      const how: ResultHow = mv.placed < 0 ? 'just' : mv.seedStop ? 'seed' : 'own';
+      const how: ResultHow = mv.placed < 0 ? (firstAsked(run.game) ? 'just' : 'notMeasured') : mv.seedStop ? 'seed' : 'own';
       // capped: what it builds on (its prerequisites); a prerequisite asked first (§2.2, preTop) is bounded by its dependents
       const capBy = !mv.capped ? [] : st.preTop[key] !== undefined ? st.queue.filter((k2) => k2 !== key && prereqUnits(ctx.units, probeEdges(unitMap(ctx).get(k2)!, ctx.edges), k2).includes(key)) : prereqUnits(ctx.units, ctx.edges, key);
       const r: UnitResult = { level: mv.placed < 0 ? null : u.levels[mv.placed], how, ...(mv.capped ? { capped: true as const } : {}), ...(capBy.length ? { with: capBy } : {}), ...(run.game.borderline ? { borderline: true as const } : {}), ...(st.preTop[key] !== undefined ? { pre: true as const } : {}) };
       st = { ...st, units: { ...st.units, [key]: { ...run, result: r } } };
-      const ag = how === 'just' ? { st, move: null } : applyAgreement(st, ctx, u);
-      st = { ...ag.st, last: ag.move ?? { kind: 'placed', unit: key, level: r.level, how, ...(r.capped ? { capped: true as const } : {}) } };
+      const ag = r.level === null ? { st, move: null } : applyAgreement(st, ctx, u);
+      st = { ...ag.st, last: ag.move ?? (how === 'notMeasured' ? null : { kind: 'placed', unit: key, level: r.level, how, ...(r.capped ? { capped: true as const } : {}) }) };
       if (st.sitting.usedSec >= sittingSec()) {
         st = advance(st, ctx);
         if (st.done) return { kind: 'done', state: st };
@@ -633,8 +723,8 @@ export function nextProbe(st0: TestState, ctx: TestCtx): Step {
         st = { ...st, units: { ...st.units, [key]: { ...run, game: skipConfirm(run.game) } } };
         continue;
       }
-      // no step at that level for this learner: the level counts as missed (never a probe on an empty level)
-      st = { ...st, units: { ...st.units, [key]: { ...run, game: recordOutcome(run.game, i, 'miss') } } };
+      // no step at that level for this learner: out of the search, never a miss (owner 2026-12-25)
+      st = { ...st, units: { ...st.units, [key]: { ...run, game: skipLevel(run.game, i) } } };
       continue;
     }
     const keyAsked = Object.values(st.units).flatMap((r) => r.probes.filter((p) => p.step === pick.step.id).map((p) => p.key ?? -1));
@@ -695,11 +785,12 @@ function withPassive(st: TestState, ctx: TestCtx, u: TestUnit, level: number, ob
     if (sev === undefined || !Number.isFinite(sev)) continue;
     const out = passiveOutcome(sev);
     let i = snapIndex(x.levels, level);
-    if (i < 0) {
+    const below = i < 0;
+    if (below) {
       if (isClean(out)) continue;
       i = 0;
     }
-    s = { ...s, passive: { ...s.passive, [x.key]: [...(s.passive[x.key] ?? []), { i, o: out }] } };
+    s = { ...s, passive: { ...s.passive, [x.key]: [...(s.passive[x.key] ?? []), { i, o: out, ...(below ? { below: true as const } : {}) }] } };
   }
   if (obs.notesClean || obs.notes >= PASSIVE_NOTES_MIN) for (const d of obs.dims ?? []) s = { ...s, dims: { ...s.dims, [d]: (s.dims[d] ?? 0) + 1 } };
   return s;
@@ -707,7 +798,7 @@ function withPassive(st: TestState, ctx: TestCtx, u: TestUnit, level: number, ob
 
 /** Record the pending probe's take: its outcome for the unit, and what it shows the passive units (§3.6). `variantOk`: the
  *  probe variant's own measure (absent: not scored); logged with the probe, never moving the bracket. */
-export function recordTake(st: TestState, ctx: TestCtx, o: Outcome, obs?: PassiveObs, variantOk?: boolean, aids?: { heard?: boolean; shown?: boolean }): TestState {
+export function recordTake(st: TestState, ctx: TestCtx, o: Outcome, obs?: PassiveObs, variantOk?: boolean, aids?: { heard?: boolean; shown?: boolean; /** The player's "Too hard" (a miss of his own word). */ tooHard?: boolean }): TestState {
   const p = st.pending;
   if (!p) return st;
   const u = unitMap(ctx).get(p.unit)!;
@@ -725,7 +816,7 @@ export function recordTake(st: TestState, ctx: TestCtx, o: Outcome, obs?: Passiv
     const probes = run.probes.map((r, i) => (i === run.probes.length - 1 ? { ...r, reprobe: { m: p.presentation, o } } : r));
     return { ...st, pending: null, takes: st.takes + 1, xp: (st.xp ?? 0) + takeXp(o), sitting: { ...st.sitting, usedSec: st.sitting.usedSec + ctx.secondsOf(u) }, units: { ...st.units, [p.unit]: { ...run, probes } } };
   }
-  const rec: ProbeRec = { level: p.level, step: p.step, anchor: p.anchor, key: p.key, o, ...(p.confirm ? { confirm: true as const } : {}), ...(p.dedicated ? { dedicated: p.dedicated } : {}), ...(p.variant ? { variant: p.variant, ...(variantOk !== undefined ? { variantOk } : {}) } : {}) };
+  const rec: ProbeRec = { level: p.level, step: p.step, anchor: p.anchor, key: p.key, o, ...(p.confirm ? { confirm: true as const } : {}), ...(p.dedicated ? { dedicated: p.dedicated } : {}), ...(p.deny ? { deny: true as const } : {}), ...(aids?.tooHard ? { tooHard: true as const } : {}), ...(p.variant ? { variant: p.variant, ...(variantOk !== undefined ? { variantOk } : {}) } : {}) };
   let s: TestState = { ...st, pending: null, takes: st.takes + 1, xp: (st.xp ?? 0) + takeXp(o), sitting: { ...st.sitting, usedSec: st.sitting.usedSec + ctx.secondsOf(u) } };
   let move: Move | null = null;
   if (run.ded) {
@@ -734,17 +825,20 @@ export function recordTake(st: TestState, ctx: TestCtx, o: Outcome, obs?: Passiv
     const asked = d.asked + 1;
     let next: UnitRun = { ...run, probes: [...run.probes, rec], ded: { ...d, asked } };
     if (isClean(o)) next = { ...next, result: { level: u.levels[d.at], how: 'dedicated' } };
-    else if (asked >= PASSIVE_CONFIRM_MAX || d.at === 0) next = { ...next, result: d.at === 0 ? { level: null, how: 'just' } : { level: u.levels[d.at - 1], how: 'passive-low' } };
-    else next = { ...next, ded: { ...d, asked, at: d.at - 1 } };
+    else if (asked >= PASSIVE_CONFIRM_MAX || d.at === 0) {
+      const fail: UnitResult = d.at === 0 ? { level: null, how: 'just' } : { level: u.levels[d.at - 1], how: 'passive-low' };
+      // the three-take rule: a failure that would lower the area waits for its takes at the level it denies (the dedicated takes stay there)
+      next = lowersArea(s, ctx, u, fail.level) && !denyMet(next.probes, u.levels[d.at]) ? { ...next, ded: { ...d, asked, deny: true } } : { ...next, result: fail };
+    } else next = { ...next, ded: { ...d, asked, at: d.at - 1 } };
     s = { ...s, units: { ...s.units, [p.unit]: next } };
-    move = next.result ? { kind: 'placed', unit: p.unit, level: next.result.level, how: next.result.how } : { kind: 'down', from: p.level, to: u.levels[d.at - 1], almost: o === 'almost' };
+    move = next.result ? { kind: 'placed', unit: p.unit, level: next.result.level, how: next.result.how } : next.ded?.deny ? { kind: 'confirm', at: u.levels[d.at] } : { kind: 'down', from: p.level, to: u.levels[d.at - 1], almost: o === 'almost' };
     if (next.result?.how === 'dedicated') {
       const ag = applyAgreement(s, ctx, u);
       s = ag.st;
       if (ag.move) move = ag.move;
     }
   } else {
-    const game = recordOutcome(run.game, p.i, o, !!p.confirm);
+    const game = recordOutcome(run.game, p.i, o, !!p.confirm, !!p.deny);
     s = { ...s, units: { ...s.units, [p.unit]: { ...run, game, probes: [...run.probes, rec] } } };
     const nm = nextMove(game);
     if (nm.kind === 'confirm') move = { kind: 'confirm', at: u.levels[nm.i] };

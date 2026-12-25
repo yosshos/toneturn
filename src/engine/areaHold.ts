@@ -24,9 +24,12 @@ export function rowHold(row: {
   placed?: number | null;
   subs?: Readonly<Partial<Record<string, number | null>>>;
   placedSubs?: Readonly<Partial<Record<string, number>>>;
+  /** The sub-areas the test found just starting: checked, and under every level the area asks of them. */
+  placedJust?: readonly string[];
   levelBar?: { segs: readonly { sub: string | null }[] };
 }): ReturnType<typeof areaHold> {
   const top = (...xs: (number | null | undefined)[]) => xs.reduce<number | null>((m, x) => (x === null || x === undefined ? m : Math.max(m ?? x, x)), null);
   const ids = [...new Set((row.levelBar?.segs ?? []).map((s) => s.sub).filter((s): s is string => !!s))];
-  return areaHold(top(row.level, row.placed), ids.map((id) => ({ id, level: top(row.subs?.[id], row.placedSubs?.[id]) })));
+  const area = top(row.level, row.placed);
+  return areaHold(area, ids.map((id) => ({ id, level: top(row.subs?.[id], row.placedSubs?.[id]) ?? (row.placedJust?.includes(id) ? area : null) })));
 }
