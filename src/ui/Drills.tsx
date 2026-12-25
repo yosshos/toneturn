@@ -1,6 +1,7 @@
 // Technique drills (spec AI): the hub (today's items, families, the technique map), a family's levels with the
 // 12-key heat map, the run loop with the tempo ladder, drills settings, calibration and the drill creator.
 
+import { RunGuard, WaitingScreen } from './ErrorBoundary';
 import { handsServed, lineOnly } from '../engine/drills/handsServed';
 import { subGapShares } from '../engine/practice/subGate';
 import { activeSteps } from '../engine/practice/planStep';
@@ -19,7 +20,6 @@ import { holdTaking, useMenuAway, useTakeFrame } from './takeFrame';
 import { useWide } from './pageRoom';
 import type { Starts } from '../storage/testRows';
 import { legacyStarts, startsMirror } from '../storage/drillStarts';
-import { reportError } from '../cloud/errlog';
 import { areasOf, channelOfArea } from '../engine/areaMap';
 import { isOwn } from '../engine/drills/ownFingering';
 import { pianoTouch } from '../engine/drills/touch';
@@ -220,7 +220,7 @@ import { drillPaceOf } from '../engine/mastery/rateEvents';
 import { areaOf as itemAreaOf } from '../engine/snapshot';
 import { SoloChorusEditor } from './SoloChorus';
 import { PART_NAME, songDrill } from '../engine/drills/songDrills';
-import { Component, Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { theoryForDrill } from './TheoryHelp';
 import { useLessonLink } from './LessonLink';
 import { drillTakeMs } from './takeClock';
@@ -1839,20 +1839,6 @@ function reopenRun(): View | null {
   const o = loadOpenRun();
   const v = o && !o.session ? loadCoachRun(o.key) : null;
   return o && v ? { k: 'run', queue: [], i: 0, from: typeof o.backKey === 'number' ? { k: 'keypage', root: o.backKey } : { k: 'hub' }, coach: v.fam, ...(o.ladder ? { ladder: true } : {}), ...(o.today ? { today: { at: 0, minutes: 0 } } : {}), rk: o.key, reopened: true, ...(o.back ? { back: o.back } : {}), ...(typeof o.startKey === 'number' ? { startKey: o.startKey } : {}), ...(o.startStep ? { startStep: o.startStep, startSpec: o.startSpec } : {}) } : null;
-}
-/** A run screen that throws (never expected — a safety net) goes back instead of leaving the screen blank. */
-class RunGuard extends Component<{ children: ReactNode; onError: () => void }, { failed: boolean }> {
-  state = { failed: false };
-  static getDerivedStateFromError() {
-    return { failed: true };
-  }
-  componentDidCatch(error: unknown) {
-    reportError(error, 'boundary');
-    this.props.onError();
-  }
-  render() {
-    return this.state.failed ? null : this.props.children;
-  }
 }
 /** The local day ('YYYY-MM-DD'). */
 const localDayOf = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -6224,7 +6210,7 @@ function SectionLevelTest({ autoBegin, lang, ds, lickBook, cal, items, onTake, o
       </div>
     );
   }
-  if (!probe || !unit || !drill) return null;
+  if (!probe || !unit || !drill) return <WaitingScreen onHome={onDone} />;
   // what is played, by its own name ("C phrygian", "B♭ chromatic"), never the key read as major (playedKey.ts)
   const played = inst === 'drums' ? null : playedKey(drill);
   const keyTxt = played?.key ?? null;
