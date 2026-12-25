@@ -653,6 +653,12 @@ function StaffScore({
           el.innerHTML = '';
           tried = {};
           geo = drawScore(VF, el, piece, bars, k, octaveClef, u, repeats ? from : null, { defer: tried, timeSig, grand, clef: staffClef, labels, perc, chordRow, ...(p?.pad ? { pad: p.pad } : {}), ...(noRest?.size ? { noRest } : {}), ...(wideOn ? { tight: (writing && fitSoFar()) || true, headroom: (overlay ? 12 : 0) + 10, labelU: smallOf(p) ? LABEL_WIDE_U.small : LABEL_WIDE_U.big, ...(writing ? { atLeast: WRITING } : landFoot ? { atLeast: LAND_FOOT } : {}) } : {}), ...(beatGrid ? { grid: true } : {}) });
+          // a score whose bars could not hold their music at this many a line (drawScore had to draw it wider, so its notes came out
+          // small): the fewest bars a line that hold it at the usual size — only where the caller leaves the bars a line to the screen
+          if (!wideOn && barsPerLine === undefined && u === undefined && geo.widened && geo.widened > WIDEN_MAX && k > 1) {
+            k -= 1;
+            continue;
+          }
           if (!wideOn || !p) break;
           const next = measured(p, geo.height / Math.max(1, Math.ceil((bars.length + (p.pad ?? 0)) / k)), geo.minBar ?? 0, writing ? geo.fit : undefined);
           if (!next) break;
@@ -1532,6 +1538,16 @@ function evenAroundClefs(VF: VF, fmt: InstanceType<VF['Formatter']>, fw: number,
 const STAVE_PAD = 12;
 /** The least a bar's own music gets: one head, its sign and the air about them. */
 const SHORT_BAR = 48;
+/** A bar's music needs more than this share of the room it was given (its least width ÷ its width): the drawing is made wider. */
+const WIDEN_AT = 1;
+/** VexFlow's least width is generous (each note its head, its air and its neighbour's); a bar that has this share of it is read without
+ *  a note touching the next (the Invention's sixteenths, four bars a line: 0.5 of it reads clean, 0.3 prints the notes into each other). */
+const WIDEN_NEED = 0.5;
+/** A score drawn this much wider than its bars a line were (the notes that much smaller): the screen picks fewer bars a line instead. */
+export const WIDEN_MAX = 1.3;
+/** ...a little more than the music needs, in at most this many tries. */
+const WIDEN_AIR = 1.03;
+const WIDEN_PASSES = 3;
 /** The least air between the last head (its dots too) and the bar line. */
 const BAR_AIR = 4;
 /** A bar whose notes need more width than it has (VexFlow never sets them closer than its own least): they stand closer, all by the same
@@ -1953,7 +1969,7 @@ function scrollBox(box: HTMLElement, top: number, instant = false) {
 }
 
 /** Draws a passage into `el`: ScoreView's own drawing (exported for the sweeps that read the drawn notes and bar lines). */
-export function drawScore(VF: VF, el: HTMLDivElement, piece: Piece, bars: LayoutBar[], perLine: number, octaveClef = false, units?: number, signsFrom: number | null = null, opts: { /** The layout search: the last steps wait for `finish` (the try that is kept). */ defer?: { finish?: () => void; again?: () => ScoreGeometry }; timeSig?: boolean; grand?: boolean; clef?: Clef2; labels?: ReadonlyMap<number, string>; perc?: PercLook; ottRoom?: OttRoom; /** Write `piece.chords` over the top staff (a lead sheet). */ chordRow?: boolean; /** ScoreView `beatGrid`: every beat at a fixed place, each chord's name over its own. */ grid?: boolean; /** Bars whose rests are not drawn (an improvised bar: the overlay writes slashes there). */ noRest?: ReadonlySet<number>; /** A wide screen's take: the staves and the systems stand as far apart as the music drawn needs — no less (nothing of one touches the other), no more (the room goes to the size). `true` measures a first drawing. */ tight?: true | TightFit; /** …and no less than this (a sheet written as it is played). */ atLeast?: TightFit; /** The first line's missing bars (takeLayout). */ pad?: number; /** Room over each system's ink for the overlay's own row (the lead sheet's bar numbers) and for a played head over it. */ headroom?: number; /** The labels' size under the heads (drawing units; absent: VexFlow's own). */ labelU?: number } = {}): ScoreGeometry {
+export function drawScore(VF: VF, el: HTMLDivElement, piece: Piece, bars: LayoutBar[], perLine: number, octaveClef = false, units?: number, signsFrom: number | null = null, opts: { /** Drawn again this many times with wider bars (a bar's music needed more room than it had), from this width a bar. */ widen?: number; widenFrom?: number; /** The layout search: the last steps wait for `finish` (the try that is kept). */ defer?: { finish?: () => void; again?: () => ScoreGeometry }; timeSig?: boolean; grand?: boolean; clef?: Clef2; labels?: ReadonlyMap<number, string>; perc?: PercLook; ottRoom?: OttRoom; /** Write `piece.chords` over the top staff (a lead sheet). */ chordRow?: boolean; /** ScoreView `beatGrid`: every beat at a fixed place, each chord's name over its own. */ grid?: boolean; /** Bars whose rests are not drawn (an improvised bar: the overlay writes slashes there). */ noRest?: ReadonlySet<number>; /** A wide screen's take: the staves and the systems stand as far apart as the music drawn needs — no less (nothing of one touches the other), no more (the room goes to the size). `true` measures a first drawing. */ tight?: true | TightFit; /** …and no less than this (a sheet written as it is played). */ atLeast?: TightFit; /** The first line's missing bars (takeLayout). */ pad?: number; /** Room over each system's ink for the overlay's own row (the lead sheet's bar numbers) and for a played head over it. */ headroom?: number; /** The labels' size under the heads (drawing units; absent: VexFlow's own). */ labelU?: number } = {}): ScoreGeometry {
   // a wide take's finger numbers as drawn, and each hand's beams (clearLabels)
   const labelled: { ann: InstanceType<VF['Annotation']>; li: number; hand: 'R' | 'L'; up?: boolean }[] = [];
   const perc = opts.perc;
@@ -1978,6 +1994,7 @@ export function drawScore(VF: VF, el: HTMLDivElement, piece: Piece, bars: Layout
   /** The bars' notes to measure once the drawing is whole (their x fills the bar's anchors). */
   const toMeasure: { byAt: Map<number, InstanceType<VF['StaveNote']>>; anchors: { at: number; x: number }[] }[] = [];
   const lineAt = (li: number) => Math.max(0, li * perLine - pad);
+  let cramp = 0;
   const lines = Math.ceil((bars.length + pad) / perLine);
   // room each system has for an 8va / 15ma line over its notes and an 8vb / 15mb under them (opts.ottRoom: measured by a
   // first drawing, see below; none on the first pass): the line is never cut off at the drawing's edge or laid over
@@ -1988,7 +2005,7 @@ export function drawScore(VF: VF, el: HTMLDivElement, piece: Piece, bars: Layout
   const renderer = new VF.Renderer(el, VF.Renderer.Backends.SVG);
   renderer.resize(W, H);
   const ctx = renderer.getContext();
-  const geo: ScoreGeometry = { bars: [], width: W, height: H, ...(tight ? { topLine, fit: tight, ...(hasL ? { staffGap } : {}) } : {}) };
+  const geo: ScoreGeometry = { bars: [], width: W, height: H, ...(opts.widenFrom ? { widened: Math.round((W / Math.max(1, perLine) / opts.widenFrom) * 100) / 100 } : {}), ...(tight ? { topLine, fit: tight, ...(hasL ? { staffGap } : {}) } : {}) };
   // a tight score: what each hand drew in each system (its first drawing's spacing, tightOf; its finger numbers' place)
   const inked: { li: number; hand: 'R' | 'L'; el: Element }[] = [];
   // (what a draw added, read from its last sibling on: copying the whole list of children at every note took a quarter of a long
@@ -2375,7 +2392,11 @@ export function drawScore(VF: VF, el: HTMLDivElement, piece: Piece, bars: Layout
       const room = Math.min(...[top, ...(bot ? [bot] : [])].map((s) => s.getNoteEndX() - s.getNoteStartX()));
       const fw = Math.max(40, room - 22);
       // (what this bar's music takes at the least — heads, seconds, accidentals, ledger lines: takeLayout gives it that room)
-      if (opts.tight) geo.minBar = Math.max(geo.minBar ?? 0, fmt.preCalculateMinTotalWidth(voices));
+      const minW = fmt.preCalculateMinTotalWidth(voices);
+      if (opts.tight) geo.minBar = Math.max(geo.minBar ?? 0, minW);
+      // a bar given less than its music takes at the least prints its notes over the bar line and its neighbour (hostile review 7, the
+      // Inventions: sixteenths four to a line): how much too narrow the narrowest bar is, for the drawing made wider below
+      else cramp = Math.max(cramp, (minW * WIDEN_NEED) / fw);
       fmt.format(voices, fw);
       if (opts.tight && [...tv, ...bvs].some((x) => x.v.getTickables().some((t) => t instanceof VF.ClefNote))) evenAroundClefs(VF, fmt, fw, b.beats);
       if (!opts.grid) keepInBar(VF, fmt, room);
@@ -2461,6 +2482,12 @@ export function drawScore(VF: VF, el: HTMLDivElement, piece: Piece, bars: Layout
   // stay inside (the drawing's top, the system before, the drawing's bottom) and the drawing is made again with the
   // missing room added where it is missing; nothing else moves.
   // a wide screen's take: drawn again with the staves and the systems as far apart as the first drawing's ink needs
+  // a drawing whose bars are narrower than their music needs is drawn again as wide as that music needs (the same bars a line; the
+  // screen scales the drawing to its box, so the notes come out a little smaller and none touches the bar line or its neighbour)
+  if (!opts.tight && cramp > WIDEN_AT && (opts.widen ?? 0) < WIDEN_PASSES) {
+    el.innerHTML = '';
+    return drawScore(VF, el, piece, bars, perLine, octaveClef, Math.ceil((W / Math.max(1, perLine)) * cramp * WIDEN_AIR), signsFrom, { ...opts, widen: (opts.widen ?? 0) + 1, widenFrom: opts.widenFrom ?? W / Math.max(1, perLine) });
+  }
   if (measuring) {
     const own = tightOf(inked, (li, h) => staveY(li) + 40 + (h === 'L' ? staffGap : 0), hasL, signsFrom !== null, opts.headroom);
     const min = opts.atLeast;
