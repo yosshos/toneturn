@@ -36,6 +36,7 @@ const ALLOW: Record<string, string> = {
   'engine/drills/bassEar.ts:voicing': 'bass',
   'engine/drills/bassNiche2.ts:shell37': 'bass',
   // readers and graders: they judge or read a voicing, they build none
+  'engine/improv/stageMeasure.ts:heldVoicings': 'reader (which played notes are held chords)',
   'engine/compByEar.ts:isVoicingOf': 'reader',
   'engine/drills/analyze.ts:pairVoicingMisses': 'reader',
   'engine/drills/cadenceLibrary.ts:isDrop2': 'reader',
